@@ -87,9 +87,11 @@ const ASK_ITEMS = [
  {id:'tt',   g:'輸液與疫苗', why:'每個外傷患都需要 1 劑。冷鏈品項'},
  // 耗材與支援（不是藥，但沒有它藥也發不出去）
  {id:'_fuel',g:'耗材與支援', n:'發電機柴油', u:'L', why:'冷藏庫、工作燈與抽風都在同一條電路上',
-  sup:()=>{ const before=S.fuel; S.fuel=Math.min(300,S.fuel+rint(50,90)); return `柴油 +${Math.round(S.fuel-before)}L（已補）`; }},
+  sup:()=>{ const before=S.fuel; S.fuel=Math.min(300,S.fuel+rint(50,90));
+    if (!S.genOn && !S.genHit){ S.genOn=true; log('柴油補上了，發電機重新啟動。','l-ok'); }   // 之前是燒完才停的
+    return `柴油 +${Math.round(S.fuel-before)}L（已補）`; }},
  {id:'_ice', g:'耗材與支援', n:'冰寶與保冷袋', u:'組', why:'停電時的冷鏈只能靠它撐幾個小時',
-  sup:()=>{ S.iceBags+=rnd(2,3.5); return '冰寶與保冷袋（已補）'; }},
+  sup:()=>{ S.iceMin+=rint(180,320); return '冰寶與保冷袋（已補）'; }},
  {id:'_sharp',g:'耗材與支援', n:'空針、輸液套與酒精棉片', u:'批', why:'抽藥、輸液、消毒——沒有它，針劑就只是玻璃瓶',
   sup:()=>{ S.sup.sharp=true; return '空針與輸液套（已補）'; }},
  {id:'_bag', g:'耗材與支援', n:'藥袋、標籤紙與墨水', u:'批', why:'沒有標籤的藥就是不明藥物，交出去等於沒交',

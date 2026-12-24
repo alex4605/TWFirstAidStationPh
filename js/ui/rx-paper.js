@@ -43,7 +43,7 @@ function rxPaper(j){
   const p=j.pat, f=rxFormat(j), by=j.by;
   const row=(k,v,cls)=>`<div class="prow"><span>${k}</span><b${cls?` class="${cls}"`:''}>${v}</b></div>`;
   const bag = j.bag ? row('藥袋',`同一袋 ${j.bagK}/${j.bagN}　同袋其他品項：${S.jobs.filter(x=>x.kind==='rx'&&x.bag&&x.bag===j.bag&&x.n!==j.n)
-      .map(x=>x.drug.n.split(' ')[0]).join('、')||'尚未全部到齊'}`) : '';
+      .map(x=>drugShort(x.drug)).join('、')||'尚未全部到齊'}`) : '';
   const pt = row('病人',`${p.nm}　${p.age}歲${p.sex}　${p.wt} kg`);
   const tail = (j.ctrl&&f!=='ctrl'?'　（管制藥品）':'')+(j.stat?'　STAT':'');
   let body;

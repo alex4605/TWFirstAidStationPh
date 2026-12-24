@@ -31,10 +31,14 @@ function goNextDay(){
 
 /* 早上開站前：把昨天帶過來 */
 let CARRY = null;
+/* 存檔可能是舊版留下來的，或寫到一半：缺了下面任何一塊就當作沒有存檔，從新的狀態開始，不要整頁開不起來 */
+const usableCarry = c => !!c && ['drugs','patients','sup'].every(k=>c[k] && typeof c[k]==='object')
+  && Array.isArray(c.helpers) && c.helpers.every(x=>x && x.h && Array.isArray(x.scope))
+  && Number.isFinite(c.fuel) && Number.isFinite(c.fatigue);
 function applyCarry(){
   if (DAY<=4) return false;
   try { CARRY = JSON.parse(localStorage.getItem(CARRY_KEY(DAY))||'null'); } catch(e){ CARRY=null; }
-  if (!CARRY) return false;
+  if (!usableCarry(CARRY)){ CARRY=null; return false; }
   // 藥：夜班沒有藥師。夜裡用掉的沒有人記在帳上
   DRUGS.forEach(d=>{
     const c=CARRY.drugs[d.id]; if (!c) return;
@@ -55,6 +59,7 @@ function applyCarry(){
   // 留下來的幫手：昨天的授權與作業簡介還在；有人今天早上會走
   CARRY.helpers.forEach((x,i)=>{
     const stay = chance(.7) ? 1e9 : rint(90,300);
+    x.h.id='c'+i;                    // 今天新來的人也從 h1 編起，留下來的要換一組編號，交辦才不會交給另一個人
     S.helpers.push({h:x.h, scope:x.scope, active:true, briefed:x.briefed, err:0,
       joinedAt:0, leaveAt:stay, spot:null, away:0, chats:0, carried:true});
     if (stay<1e9) x.h.leaveWhy = pick(['上面的收容所要我回去顧我的家人。','站長把我調去別的站。','我撐了兩天，真的撐不住了。']);
@@ -80,7 +85,7 @@ function carryBriefHtml(){
   if (DAY<=4) return '';
   if (!CARRY) return `<div class="note warn">找不到${dayName(DAY-1)}的紀錄（換了裝置，或網站資料被清掉了）。今天從新的狀態開始。</div>`;
   const ev = CARRY.night ? CARRY.night.ev : [];
-  const out = DRUGS.filter(d=>d.have<=0).map(d=>d.n.split(' ')[0]);
+  const out = DRUGS.filter(d=>d.have<=0).map(d=>drugShort(d));
   return `<h2>昨天留下來的</h2>
     <div class="tblwrap"><table>
       ${ev.map(e=>`<tr><td style="white-space:nowrap">${e.t}</td><td class="verd ${e.ok==='ok'?'v0':e.ok==='mid'?'v1':'v2'}" style="text-align:left">${e.title}</td><td>${e.txt}</td></tr>`).join('')}

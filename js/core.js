@@ -11,20 +11,22 @@
 /* ---------- 0a. 可重現的亂數 ----------
    訓練工具需要「整班跑同一場」的能力：種子寫在網址 #seed=xxxx，
    同一個種子會生出完全相同的幫手、事件與時序，可橫向比較。 */
+const hashSeed = () => (/seed=([A-Za-z0-9_-]{1,16})/.exec(location.hash||'')||[])[1] || null;
+const hashDay  = () => { const m=/day=(\d{1,2})/.exec(location.hash||''), d=m?+m[1]:4; return d>=4&&d<=30?d:4; };
 const SEED = (()=>{
-  const m = /seed=([A-Za-z0-9_-]{1,16})/.exec(location.hash||'');
-  if (m) return m[1];
+  const given = hashSeed();
+  if (given) return given;
   const s = Math.random().toString(36).slice(2,8).toUpperCase();
   try { history.replaceState(null,'','#seed='+s); } catch(e){ /* 無法改寫網址時略過；本場種子仍然有效，只是不能分享連結 */ }
   return s;
 })();
 /* 第幾天。白班結束後可以「接續下一天」：網址會帶 day=5，前一天的結果從瀏覽器暫存讀回來。
    每一天的亂數另外派生，所以第五天的班表、幫手與事件跟第四天不一樣。 */
-const DAY = (()=>{ const m=/day=(\d{1,2})/.exec(location.hash||''); const d=m?+m[1]:4; return d>=4&&d<=30?d:4; })();
+const DAY = hashDay();
 const RUNKEY = SEED + (DAY>4 ? '/D'+DAY : '');
 const dayName = n => (['','','','','第四天','第五天','第六天','第七天','第八天','第九天','第十天'][n]) || `第 ${n} 天`;
-// 改了網址上的種子就重開一場
-addEventListener('hashchange',()=>{ if (!/seed=/.test(location.hash) || !location.hash.includes(SEED)) location.reload(); });
+// 改了網址上的種子或天數就重開一場（要整個比對：「AB」不等於「ABC」）
+addEventListener('hashchange',()=>{ if (hashSeed()!==SEED || hashDay()!==DAY) location.reload(); });
 const rng = (()=>{                       // mulberry32
   let h=1779033703^RUNKEY.length;
   for (let i=0;i<RUNKEY.length;i++){ h=Math.imul(h^RUNKEY.charCodeAt(i),3432918353); h=h<<13|h>>>19; }
@@ -40,6 +42,10 @@ const fxRnd = (a,b)=>a+Math.random()*(b-a);
 /** 玩家手打的文字要先跳脫才能放進 innerHTML（例如「<5 mg」） */
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,
   c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/** 工作單編號的兩位數寫法（#07） */
+const num = j => String(j.n).padStart(2,'0');
+/** 藥名的第一個字：「Morphine 10mg/1ml/A」→「Morphine」 */
+const drugShort = d => d.n.split(' ')[0];
 const rnd   = (a,b)=>a+rng()*(b-a);
 const rint  = (a,b)=>Math.floor(rnd(a,b+1));
 const pick  = arr=>arr[Math.floor(rng()*arr.length)];

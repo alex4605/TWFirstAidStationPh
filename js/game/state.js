@@ -24,7 +24,7 @@ const COMP = {
 const S = {
   t:0, speed:1, running:false, over:false, autopause:true,
   jobs:[], nextJob:0, sel:null, nextN:1,
-  fridge:4.0, fridgeBackup:false, iceBags:0, coldBreach:0,
+  fridge:4.0, fridgeBackup:false, iceMin:0, coldBreach:0,
   fuel:180, genOn:true, expo:6, stage:1, strikes:0,
   fatigue:8, atBench:true, task:null,
   dispensed:0, returned:0, errors:0, blocked:0, wrongBlock:0,
@@ -37,7 +37,7 @@ const S = {
   commsDown:0, byBad:{}, noticed:{}, asked:0, subs:0, partials:0, evts:[],
   sup:{sharp:true,label:true,oral:true,book:true}, supWarn:{},
   patrol:null, patrolIn:null, patrolSeen:[],
-  log:[], comp:{}, decisions:[], pending:[],
+  modalQ:[], log:[], comp:{}, decisions:[], pending:[],
 };
 for (const k in COMP) S.comp[k] = {good:0,bad:0,ev:[]};
 const clock = m => String(8+Math.floor(m/60)).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');

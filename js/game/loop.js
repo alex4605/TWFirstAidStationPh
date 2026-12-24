@@ -59,8 +59,8 @@ function step(dt){
       if (!p.given.some(g=>g.d===spec.dep.given)){
         spec.tries=(spec.tries||0)+1;
         if (spec.tries<8){ const at=S.t+rint(25,45);
-          const k=JOBS.findIndex(x=>x.t>at); JOBS.splice(k<0?JOBS.length:k,0,{...spec,t:at});
-          if (k>=0 && k<=S.nextJob) S.nextJob++; }
+          const k=JOBS.findIndex((x,i)=>i>=S.nextJob && x.t>at);   // 只往後面找位置，才不會插到已經走過的那一段
+          JOBS.splice(k<0?JOBS.length:k,0,{...spec,t:at}); }
         continue;
       }
     }
@@ -79,13 +79,13 @@ function step(dt){
       const t=DRUGS.filter(d=>d.st==='ctrl'&&d.have>0);
       if (t.length){ const d=pick(t), n=Math.min(d.have,rint(1,3)); d.have-=n;
         S.theft={who:'不明', d, n, t:S.t};
-        mark('P3',false,`空襲警報期間管制藥品櫃未上鎖，${d.n.split(' ')[0]} 短少 ${n} ${d.u}`);
-        log(`※ 警報結束後清點：${d.n.split(' ')[0]} 少了 ${n} ${d.u}。櫃子當時是開的。`,'l-bad');
+        mark('P3',false,`空襲警報期間管制藥品櫃未上鎖，${drugShort(d)} 短少 ${n} ${d.u}`);
+        log(`※ 警報結束後清點：${drugShort(d)} 少了 ${n} ${d.u}。櫃子當時是開的。`,'l-bad');
         dirty.stock=true; }
       continue; }
     if (c.remind){                          // 先給一劑的那張，剩下的要有人回來要
       const r=c.src;
-      log(`護理站問 #${String(r.n).padStart(2,'0')} ${r.drug.n.split(' ')[0]} 剩下的劑量什麼時候給。`,'l-warn');
+      log(`護理站問 #${num(r)} ${drugShort(r.drug)} 剩下的劑量什麼時候給。`,'l-warn');
       say('李護理師', `藥師，${r.pat.nm} 那張只拿到一劑，後面呢？`, 4600);
       continue; }
     const b = c.src;
@@ -110,7 +110,7 @@ function step(dt){
     const age = S.t-j.issued;
     if (j.stat && age>30 && !j.lateFlag){ j.lateFlag=true;
       mark('P1',false,`#${j.n}（STAT）等待逾 30 分鐘`);
-      log(`#${String(j.n).padStart(2,'0')} 為立即處方，已等待 ${Math.round(age)} 分鐘。`,'l-warn'); }
+      log(`#${num(j)} 為立即處方，已等待 ${Math.round(age)} 分鐘。`,'l-warn'); }
   }
   // 19:00：夜班的護理師開始問了
   if (S.t>=660 && !S.packReady && !S.eveAsked){ S.eveAsked=true;

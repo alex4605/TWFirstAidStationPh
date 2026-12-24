@@ -16,7 +16,7 @@ function keyedRand(key){
    標籤紙用完時每一張都手寫；平常也有三成是手寫的（標籤機卡紙、幫手代貼）。
    手寫的標籤，四張裡大約有一張會寫錯一格。 */
 function labelApplies(j){
-  if (j.kind!=='rx' || !['口服','藥水'].includes(j.drug.f)) return false;
+  if (j.kind!=='rx' || j.corrected || !['口服','藥水'].includes(j.drug.f)) return false;
   return !S.sup.label || keyedRand('lbl'+j.n) < .3 || !!activeWith('pack');
 }
 function makeLabel(j, units){
@@ -55,10 +55,10 @@ function labelDecide(j, fix){
       mark('P2', false, `#${j.n} 標籤的${LABEL_ERR[L.err]}寫錯了，沒有在交付前發現`); }
     go(); return;
   }
-  startWork(`重寫標籤：#${String(j.n).padStart(2,'0')}`, 1, ()=>{
+  startWork(`重寫標籤：#${num(j)}`, 1, ()=>{
     if (L.err){ mark('P2', true, `#${j.n} 交付前發現標籤的${LABEL_ERR[L.err]}寫錯，重寫`);
-      log(`#${String(j.n).padStart(2,'0')} 標籤上的${LABEL_ERR[L.err]}寫錯了，已重寫。`,'l-ok'); }
-    else log(`#${String(j.n).padStart(2,'0')} 的標籤其實沒有錯。重寫了一次。`);
+      log(`#${num(j)} 標籤上的${LABEL_ERR[L.err]}寫錯了，已重寫。`,'l-ok'); }
+    else log(`#${num(j)} 的標籤其實沒有錯。重寫了一次。`);
     go(); });
 }
 
@@ -78,7 +78,7 @@ function answerWq(j, i){
   const o=j.opts[i];
   startWork(`回答窗口的問題`, 1, ()=>{
     j.status='done'; j.doneAt=S.t; j.picked=i;
-    const dn=j.src.drug.n.split(' ')[0];
+    const dn=drugShort(j.src.drug);
     if (o.v==='good'){ mark('P6', true, `窗口交付 ${dn} 時回答正確`); log(`回答 ${j.who}：${dn} 的問題。`,'l-ok'); }
     else { mark('P6', false, `窗口交付 ${dn} 時的回答${o.v==='mid'?'不完整':'有誤'}`);
       log(`回答 ${j.who} 的問題——${o.v==='mid'?'不完整':'說錯了'}。`, o.v==='mid'?'l-warn':'l-bad'); }
@@ -87,7 +87,7 @@ function answerWq(j, i){
 }
 function renderWq(j){
   renderChoiceJob(j, {
-    title:`窗口一問 #${String(j.n).padStart(2,'0')}`,
+    title:`窗口一問 #${num(j)}`,
     sub:`${j.who}　·　領藥窗口　·　${clock(j.issued)}`,
     paper:'窗口',
     rows:`<div class="prow"><span>${j.who}</span><b class="big" style="font-size:12.5px;line-height:1.5">「${j.q}」</b></div>

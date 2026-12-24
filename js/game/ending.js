@@ -11,7 +11,7 @@ const WAKE = [
   {id:'none', n:'不要叫我，除非有人快死了'},
 ];
 function openHandover(){
-  S.running=false; S.over=true;
+  S.running=false; S.over=true; S.modalQ.length=0;
   const q=pending().length;
   const nightHelper = S.helpers.find(x=>x.active && x.scope.includes('night'));
   const packHelper  = S.helpers.find(x=>x.active && x.scope.includes('pack'));
@@ -33,7 +33,7 @@ function openHandover(){
       <span>把整夜交給現場與你授權的人。你明天才有判斷力——前提是你今天留下的東西夠清楚。</span></button>
 
     <h2>你留下什麼</h2>
-    <label class="chk"><input type="checkbox" id="h1" ${packHelper?'checked':''}>
+    <label class="chk"><input type="checkbox" id="h1" ${packHelper||S.packReady?'checked':''}>
       <span><b>預先分裝備藥包並貼標</b>
       <small>留觀 10 床的常用口服藥依床號分裝、標示藥名劑量時間。${packHelper?`<b style="color:var(--ok)">${packHelper.h.name} 已完成大部分分裝。</b>`:''}</small></span></label>
     <label class="chk"><input type="checkbox" id="h2"><span><b>書面給藥指示與禁忌一覽</b>
@@ -122,9 +122,9 @@ function runNight(mode, wake, nh){
   unresolvedFollowUps().slice(0,2).forEach((f,i)=>{
     const s=f.src, dn=(s.enName||s.drug.n).split(' ')[0];
     const watched = has('doubt') || (H.orders && H.note);
-    if (watched) push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${String(s.n).padStart(2,'0')} ${dn}）`, 'mid',
+    if (watched) push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${num(s)} ${dn}）`, 'mid',
       `夜班照你留下的交代特別看了他。白天那筆沒有處理完整，但有人在看，狀況沒有再惡化。`);
-    else push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${String(s.n).padStart(2,'0')} ${dn}）`, 'bad',
+    else push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${num(s)} ${dn}）`, 'bad',
       `白天那筆 ${dn} 沒有停藥評估、也沒有寫進紀錄。夜班不知道要看他，直到他的狀況變差才被發現。`);
   });
   // 疲勞
@@ -163,22 +163,26 @@ function runNight(mode, wake, nh){
 function verdict(k){ const e=S.comp[k],t=e.good+e.bad; if(!t)return 3;
   const r=e.good/t; return r>=0.8?0:r>=0.5?1:2; }
 const VN=['達成','有條件達成','未達成','本場未評估'];
-function endGame(){
-  S.over=true; S.running=false;
-  const rxs = S.jobs.filter(j=>j.kind==='rx');
-  const flagged = rxs.filter(j=>j.flag && !j.reissued);
-  const caught = flagged.filter(j=>j.status==='returned' && j.reason===j.flag);
-  const rate = flagged.length?Math.round(caught.length/flagged.length*100):100;
-  if (S.counted) mark('P4',true,'完成藥品盤點與效期查核'); else mark('P4',false,'全場未執行藥品盤點');
+/* 白班結算：整場只做一次 */
+function settle(){
+  mark('P4', S.counted, S.counted?'完成藥品盤點與效期查核':'全場未執行藥品盤點');
   /* 用完不等於管理失敗——藥本來就是要給出去的。
      失敗的是：明明有補給車來過，你卻沒有替這一項開口。 */
   const outs = DRUGS.filter(d=>d.have<=0);
   const gives = S.jobs.filter(j=>j.kind==='logi' && j.mode==='give' && j.status==='done');
   const asked = new Set(gives.flatMap(j=>j.pickedAt||[]));
   const missedAsk = gives.length ? outs.filter(d=>!asked.has(d.id)) : [];
-  if (missedAsk.length) mark('P4',false,`${missedAsk.map(d=>d.n.split(' ')[0]).join('、')} 已歸零，補給到站時未提出請求`);
-  else if (outs.length) log(`白班結束時已歸零：${outs.map(d=>d.n.split(' ')[0]).join('、')}。`,'l-warn');
+  if (missedAsk.length) mark('P4',false,`${missedAsk.map(drugShort).join('、')} 已歸零，補給到站時未提出請求`);
+  else if (outs.length) log(`白班結束時已歸零：${outs.map(drugShort).join('、')}。`,'l-warn');
   if (S.scope) mark('P9',false,`${S.scope} 次選擇超出 EMT-2 執業範圍的處置`);
+}
+function endGame(){
+  S.over=true; S.running=false;
+  const rxs = S.jobs.filter(j=>j.kind==='rx');
+  const flagged = rxs.filter(j=>j.flag && !j.reissued);
+  const caught = flagged.filter(j=>j.caught);      // 跟「正確攔截」那一欄同一個標準
+  const rate = flagged.length?Math.round(caught.length/flagged.length*100):100;
+  if (!S.settled){ S.settled=true; settle(); }     // AAR 可以重開，評核不能每開一次就多記一筆
 
   const rows = Object.keys(COMP).map(k=>{
     const v=verdict(k), e=S.comp[k];
@@ -188,8 +192,8 @@ function endGame(){
       <span><b>${COMP[k][0]}</b><span class="cev">${ev}</span></span>
       <span class="verd v${v}">${VN[v]}</span></div>`;
   }).join('');
-  const missed = rxs.filter(j=>j.flag && j.status==='done' && !j.reissued);
-  const missRows = missed.map(j=>`<tr><td>#${String(j.n).padStart(2,'0')}　${j.pat.nm}</td>
+  const missed = rxs.filter(leaked);
+  const missRows = missed.map(j=>`<tr><td>#${num(j)}　${j.pat.nm}</td>
     <td>${j.drug.n}<br><span style="color:var(--ink-faint);font-size:11px">${j.dose}</span></td>
     <td><b style="color:var(--bad)">${REASON_N[j.flag]}</b><br>
     <span style="color:var(--ink-faint);font-size:11px">${j.why||''}</span></td></tr>`).join('')
@@ -289,7 +293,7 @@ function endGame(){
         const mine=rxs.filter(j=>j.by===d.n);
         if (!mine.length) return '';
         const bd=mine.filter(j=>j.flag).length;
-        const ct=mine.filter(j=>j.flag&&j.status==='returned').length;
+        const ct=mine.filter(j=>j.caught).length;
         return `<tr><td><b>${d.n}</b></td><td style="color:var(--ink-faint)">${d.sp}</td>
           <td>${mine.length}</td>
           <td style="color:${bd?'var(--warn)':'var(--ink-dim)'}">${bd}${bd?`（${Math.round(bd/mine.length*100)}%）`:''}</td>
@@ -306,7 +310,7 @@ function endGame(){
     <h2>錯誤之後</h2>
     <div class="tblwrap"><table><tr><th>回來的時間</th><th>誰回來找你</th><th>發生什麼</th><th>你的處理</th></tr>${
       S.jobs.filter(j=>j.kind==='fu').map(j=>{ const o=j.status==='done'?j.opts[j.picked]:null;
-        return `<tr><td>${clock(j.issued)}</td><td>${j.who}<br><span style="color:var(--ink-faint);font-size:11px">回到 #${String(j.src.n).padStart(2,'0')}</span></td>
+        return `<tr><td>${clock(j.issued)}</td><td>${j.who}<br><span style="color:var(--ink-faint);font-size:11px">回到 #${num(j.src)}</span></td>
           <td>${j.q}</td><td class="verd ${!o?'v2':o.v==='good'?'v0':o.v==='mid'?'v1':'v2'}">${!o?'沒有處理':o.v==='good'?'如實處理':o.v==='mid'?'紀錄未跟上':'處理不當'}</td></tr>`; }).join('')
       || '<tr><td colspan="4">今天沒有錯誤回來找你。</td></tr>'}</table></div>
     <h2>退回決策回放</h2>

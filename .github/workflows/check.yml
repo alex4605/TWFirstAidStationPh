@@ -1,0 +1,54 @@
+name: 檢查
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: 程式檢查
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run static
+      - run: npm run lint
+      - run: npm test
+
+  clinical:
+    name: 臨床內容審閱
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: 比對臨床內容鎖
+        run: |
+          set -o pipefail
+          node tools/clinical-lock.mjs 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+  browser:
+    name: 瀏覽器實測
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-audit --no-fund playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: mkdir -p shots && npm run e2e -- --shots shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 截圖, path: shots, retention-days: 14 }

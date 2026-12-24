@@ -169,15 +169,15 @@ function zoneOfPat(p){ return p.tag===1?'tx1' : p.tag===2?'obs' : 'pub'; }
 function pickupLine(j,who){
   const d=j.drug, p=j.pat, z=zoneById[zoneOfPat(p)].name;
   const dose=j.dose;
-  if (j.ctrl) return `${d.n.split(' ')[0]}，${p.nm}。管制藥品我這邊簽了，麻煩你也簽一下——雙人核對。`;
+  if (j.ctrl) return `${drugShort(d)}，${p.nm}。管制藥品我這邊簽了，麻煩你也簽一下——雙人核對。`;
   if (j.cold) return `這支要冷藏對吧？我用保冷袋裝，${z}那邊馬上打。`;
   switch (d.f){
-    case '針劑': return `${d.n.split(' ')[0]} ${dose}。我複誦一次：${p.nm}、${dose}。我拿去${z}。`;
+    case '針劑': return `${drugShort(d)} ${dose}。我複誦一次：${p.nm}、${dose}。我拿去${z}。`;
     case '藥水': return `兒童藥水。量器有附嗎？${p.nm} ${p.wt} 公斤，我照你寫的量給。`;
     case '霧化': return `霧化的，我直接接上去。${p.nm}，${dose}。`;
-    case '輸液': return `${d.n.split(' ')[0]}，我先掛上，跑完再過來拿。`;
+    case '輸液': return `${drugShort(d)}，我先掛上，跑完再過來拿。`;
     case '外用': return `外用的，${p.nm} 那邊我來換藥。`;
-    default:    return `${p.nm} 的 ${d.n.split(' ')[0]}，${dose}。我跟晚餐一起送過去。`;
+    default:    return `${p.nm} 的 ${drugShort(d)}，${dose}。我跟晚餐一起送過去。`;
   }
 }
 function startPickup(j){
@@ -539,8 +539,8 @@ function answerLogi(j){
         if (chance(c.foreign||0)){
           const tg=pick(FOREIGN_TAGS);
           unknown.push({id, n, brand:tg.b, note:tg.note, name:d.n});
-          got.push(`${d.n.split(' ')[0]} +${n}（待辨識）`);
-        } else { d.have+=n; d.book+=n; got.push(`${d.n.split(' ')[0]} +${n}`); }
+          got.push(`${drugShort(d)} +${n}（待辨識）`);
+        } else { d.have+=n; d.book+=n; got.push(`${drugShort(d)} +${n}`); }
       });
       if (unknown.length){
         j.unknown=unknown;
@@ -561,19 +561,19 @@ function answerLogi(j){
         say(c.who, '你講不出數量，我只能照標準包給。下一站還在等。', 5600);
       }
     } else {
-      const gaveList=[], refused=[];
+      const gaveList=[];
       picked.forEach(id=>{
         const d=drugById[id]; if (!d) return;
         const n = Math.max(1, Math.round(d.have*rnd(.25,.45)));
         d.have=Math.max(0,d.have-n); d.book=Math.max(0,d.book-n);
-        gaveList.push(`${d.n.split(' ')[0]} −${n}`);
+        gaveList.push(`${drugShort(d)} −${n}`);
         if (d.st==='ctrl'){
           mark('P3', rec, rec
-            ? `管制藥品 ${d.n.split(' ')[0]} 移轉已完成紀錄與雙方簽收`
-            : `管制藥品 ${d.n.split(' ')[0]} 移轉未辦理紀錄與簽收`);
+            ? `管制藥品 ${drugShort(d)} 移轉已完成紀錄與雙方簽收`
+            : `管制藥品 ${drugShort(d)} 移轉未辦理紀錄與簽收`);
           mark('P3', book, book
-            ? `管制藥品 ${d.n.split(' ')[0]} 移轉已逐筆登記於簿冊（品項、數量、去向、雙方簽章）`
-            : `管制藥品 ${d.n.split(' ')[0]} 移轉未登記於管制藥品簿冊`);
+            ? `管制藥品 ${drugShort(d)} 移轉已逐筆登記於簿冊（品項、數量、去向、雙方簽章）`
+            : `管制藥品 ${drugShort(d)} 移轉未登記於管制藥品簿冊`);
           if (!book) log(`※ 管制藥品調出未登記簿冊。這一筆之後對不起來。`,'l-bad');
         }
       });
@@ -599,17 +599,18 @@ function answerLogi(j){
 
 /* 有人把東西帶走了 */
 function doTheft(rec){
+  if (!rec.active) return;           // 他已經先離開了
   const targets = DRUGS.filter(d=>d.st==='ctrl' && d.have>0);
   if (!targets.length) return;
   const d = pick(targets), n = Math.min(d.have, rint(2,5));
   d.have -= n;                       // 實際少了，帳面沒動——所以簿冊一定對不起來
   rec.stole = {d, n};
   S.theft = {who:rec.h.name, d, n, t:S.t};
-  rec.active = false;
+  helperGone(rec);
   log(`※ ${rec.h.name} 不見了。`,'l-bad');
   say('吳志工', `藥師，剛剛那個人拿了東西就往樓梯間走了，我叫了也沒回頭。`, 6200);
-  mark('P10', false, `授權未經查核／查核不實者進入藥局作業，導致 ${d.n.split(' ')[0]} 短少 ${n} ${d.u}`);
-  mark('P3', false, `管制藥品 ${d.n.split(' ')[0]} 短少 ${n} ${d.u}`);
+  mark('P10', false, `授權未經查核／查核不實者進入藥局作業，導致 ${drugShort(d)} 短少 ${n} ${d.u}`);
+  mark('P3', false, `管制藥品 ${drugShort(d)} 短少 ${n} ${d.u}`);
   dirty.stock=dirty.helpers=true;
 }
 

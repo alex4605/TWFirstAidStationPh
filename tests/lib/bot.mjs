@@ -1,0 +1,81 @@
+/* 會亂按的玩家：跑完一整班，把看得到的按鈕都按過。
+   它不求答對，只求走過每一條路；答對的機率由 skill 決定。
+   自己有一條亂數，跟遊戲的種子無關，所以同樣的參數永遠跑出同一場。 */
+function prng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 60000, onStep } = {}) {
+  const r = prng(seed), pick = a => a[Math.floor(r() * a.length)];
+  const D = g.dom, seen = new Set();
+  let acts = 0;
+  const live = a => a.filter(e => !e.disabled);
+  const inDetail = s => live(D.get('detail').querySelectorAll(s));
+  const click = (el, box) => { acts++; D.click(el, box); };
+  const check = (el, box) => { el.checked = !el.checked; D.change(el, box); };
+  const refresh = () => g.run('uiClock=-1e9; dirty.detail=dirty.q=true; flushUI()');
+
+  function modal() {
+    const sh = D.get('sheet'), opts = live(sh.querySelectorAll('.opt'));
+    if (sh.querySelector('[data-m]')) {                      // 20:00 交班
+      sh.querySelectorAll('input').forEach(c => { if (r() < .5) { c.checked = true; if (c.onchange) c.onchange(); } });
+      click(pick(opts)); click(D.get('hdone')); return;
+    }
+    if (opts.length) { click(pick(opts)); return; }
+    const btns = live(sh.querySelectorAll('button')).filter(b => !['nextday', 'again', 'readdoc'].includes(b.id));
+    if (btns.length) click(btns[0]); else g.run('closeModal()');
+  }
+
+  function detail() {
+    const kind = g.run('(S.jobs.find(x=>x.n===S.sel)||{}).kind');
+    if (kind) seen.add(kind);
+    if (inDetail('[data-cmd="cntgo"]').length) {             // 數藥台：依 skill 決定數對還是數錯
+      g.run(`{ const j=S.jobs.find(x=>x.n===S.sel), v=vialOf(j), s=v?null:sigOf(j);
+        const n=(v?v.need:s.total)+(${r() < skill}?0:1), bl=!v&&j.drug.pk.type==='blister';
+        if (bl){ j.cnt.strips=Math.floor(n/j.drug.pk.per); j.cnt.loose=n%j.drug.pk.per; } else j.cnt.total=n; }`);
+      click(pick(inDetail('[data-cmd="cntgo"]'))); return;
+    }
+    inDetail('[data-ck]').forEach(c => {                     // 複選題
+      const ok = g.run(`!!S.jobs.find(x=>x.n===S.sel).pts[${+c.dataset.ck}].ok`);
+      if ((r() < skill ? ok : !ok) !== c.checked) check(c, 'detail');
+    });
+    inDetail('[data-lg]').forEach(c => { if (r() < .25) check(c, 'detail'); });
+    inDetail('[data-sc]').forEach(c => { if (r() < .3) check(c, 'detail'); });
+    ['lg-rec', 'lg-book', 'cl-led', 'cl-dual'].forEach(id => {
+      const c = D.get('detail').querySelector('#' + id); if (c && !c.checked && r() < .7) check(c, 'detail'); });
+    if (inDetail('[data-scv]').length) {                     // 搜刮回來的藥
+      g.run(`{ const j=S.jobs.find(x=>x.n===S.sel);
+        j.rows.forEach((x,i)=>{ j.ch[i]=x.ok; j.cnt[i]=String(x.total); }); j.rec=${r() < .7}; dirty.detail=true; }`);
+      refresh();
+    }
+    const cmds = inDetail('button').filter(b => !['ret', 'subs', 'cntno'].includes(b.dataset.cmd) && !b.dataset.j
+      && !['retno', 'subno'].includes(b.id));
+    if (cmds.length) {
+      const b = pick(cmds);
+      if (b.id === 'retgo') D.get('retreason').value =
+        g.run(`(x=>x.flag&&${r() < skill}?x.flag:'dose')(S.jobs.find(x=>x.n===S.sel))`);
+      if (b.id === 'subgo') { D.get('subsel').value =
+        g.run(`(x=>(x.altD||(subList(x)[0]||{}).id||''))(S.jobs.find(x=>x.n===S.sel))`); D.get('sub-vo').checked = r() < .7; }
+      click(b, 'detail');
+    }
+  }
+
+  g.run('S.speed=8');
+  for (let i = 0; i < maxFrames; i++) {
+    g.frame(ms);
+    if (onStep) onStep(g, i);
+    if (g.run('S.over') && g.run('S.night') && D.get('sheet').innerHTML.includes('行動後檢討')) return { frames: i, acts, seen };
+    if (!D.get('modal').hidden) { modal(); continue; }
+    if (g.run('S.over')) continue;
+    if (g.run('!S.running') && r() < .5) g.run('setSpeed(8)');
+    if (g.run('!!S.task') || r() < .8) continue;
+    if (r() < .5) { const p = g.run('pending().map(j=>j.n)');
+      if (p.length) { g.run(`S.sel=${pick([...p])}`); } }
+    if (r() < .04) { const bg = live(D.get('bgbar').querySelectorAll('button')); if (bg.length) { click(pick(bg), 'bgbar'); continue; } }
+    if (r() < .02) g.run(`goTo(pick.call(null,['pharm','fridge']))`.replace('pick.call(null,', '(a=>a[' + Math.floor(r() * 2) + '])('));
+    refresh(); detail();
+  }
+  return { frames: maxFrames, acts, seen, stuck: true };
+}

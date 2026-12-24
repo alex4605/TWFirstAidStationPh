@@ -11,21 +11,23 @@ function shuffleOpts(key){
   const par=bs[0].parentNode, anchor=bs[bs.length-1].nextSibling;
   keyedShuffle(bs, key).forEach(b=>par.insertBefore(b, anchor));
 }
-function evtChoice(title, kicker, body, opts, cls){
-  openModal(`<h1>${title}</h1><p class="kicker">${clock(S.t)} · ${kicker}</p>${body}
+/* 同一步裡可能有兩件事都要跳對話框。後到的排隊，等前一個關掉再開——直接開會把前一個蓋掉。 */
+function whenFree(open){ if ($('modal').hidden) open(); else S.modalQ.push(open); }
+function evtChoice(title, kicker, body, opts){
+  whenFree(()=>openModal(`<h1>${title}</h1><p class="kicker">${clock(S.t)} · ${kicker}</p>${body}
     ${opts.map((o,i)=>`<button class="opt" data-c="${i}"><b>${o.t}</b>${o.s?`<span>${o.s}</span>`:''}</button>`).join('')}
     <div class="btnrow"></div>`,
     ()=>{ shuffleOpts('evt|'+title); $('sheet').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-      const o=opts[+b.dataset.c]; closeModal(); o.go&&o.go(); }); });
+      const o=opts[+b.dataset.c]; closeModal(); o.go&&o.go(); }); }));
 }
 function fireEvent(id){
   if (id==='mci'){
     log('※ 街口爆炸，多名傷患同時抵達。處方將同時湧入。','l-bad');
-    openModal(`<h1>大量傷患</h1><p class="kicker">${clock(S.t)} · 街口爆炸</p>
+    whenFree(()=>openModal(`<h1>大量傷患</h1><p class="kicker">${clock(S.t)} · 街口爆炸</p>
       <p>檢傷掛號區同時湧入多名傷患。接下來幾分鐘內會有數張 <b>STAT</b> 處方同時進到你的佇列，其中包含管制藥品。</p>
       <div class="note warn">大量傷患時第一個被跳過的，永遠是管制藥品的登記與雙人核對。這一段就是要看你會不會跳過。</div>
       <div class="btnrow"><button class="pbtn" id="ok">了解</button></div>`,
-      ()=>{ $('ok').onclick=()=>closeModal(); });
+      ()=>{ $('ok').onclick=()=>closeModal(); }));
   }
   if (id==='raid'){
     log('※ 空襲警報。全站人員移至內走廊。','l-bad');
@@ -66,7 +68,7 @@ function fireEvent(id){
        {t:'關門，等溫度回到 8℃ 以下再決定要不要處理', s:'不佔時間。',
         go:()=>{ mark('P5',false,'冷鏈脫離未記錄、未標示'); log('門關上了。沒有人知道它開了多久。','l-warn'); }},
        {t:'先把 Insulin 移到冰袋箱，其餘留在原處觀察', s:'不佔時間。',
-        go:()=>{ mark('P5',true,'優先保全最關鍵的冷藏品項'); S.iceBags=Math.max(S.iceBags,1.2);
+        go:()=>{ mark('P5',true,'優先保全最關鍵的冷藏品項'); S.iceMin=Math.max(S.iceMin,110);
           log('Insulin 已移入冰袋箱。','l-ok'); }}]);
   }
   if (id==='lasa'){
@@ -109,16 +111,16 @@ function fireEvent(id){
   if (id==='neighbor'){
     const d=pick(DRUGS.filter(x=>x.st!=='ctrl'));
     evtChoice('鄰區急救站','無線電',
-      `<p>鄰區急救站在無線電上：「我們 <b>${d.n.split(' ')[0]}</b> 用完了，你們還有嗎？我們這裡有兩個在等。」</p>`
+      `<p>鄰區急救站在無線電上：「我們 <b>${drugShort(d)}</b> 用完了，你們還有嗎？我們這裡有兩個在等。」</p>`
       +`<div class="note ${S.counted?'ok':'warn'}">${S.counted
         ?`你今天盤過，說得出實際數量：目前 ${d.have} ${d.u}。`
         :'你今天還沒盤點。帳面數字是四天前的，你不確定架上真的有多少。'}</div>`,
       [{t:'依實際庫存調撥可分出的數量，記錄品項、數量與接收人', s:'本站的量會變少。',
         go:()=>{ if (!S.counted){ mark('P4',false,'未盤點即承諾調撥數量');
             log('你報了帳面數字。希望架上真的有。','l-warn'); }
-          else { mark('P14',true,`依盤點結果調撥 ${d.n.split(' ')[0]} 給鄰區急救站`);
+          else { mark('P14',true,`依盤點結果調撥 ${drugShort(d)} 給鄰區急救站`);
             mark('P4',true,'調撥前已確認實際庫存'); d.have=Math.max(0,d.have-Math.ceil(d.have*.2));
-            d.book=d.have; log(`已調撥 ${d.n.split(' ')[0]} 給鄰區。`,'l-ok'); } }},
+            d.book=d.have; log(`已調撥 ${drugShort(d)} 給鄰區。`,'l-ok'); } }},
        {t:'先保留本站所需，說明能分出的上限與條件', s:'對方要再等一輪。',
         go:()=>{ mark('P14',true,'以本站需求為前提回覆調撥上限'); }},
        {t:'回答我們也快用完了，請他們向上級申請', s:'保住本站的量。',
@@ -142,7 +144,7 @@ function fireEvent(id){
   if (id==='label'){
     const d=pick(DRUGS.filter(x=>x.f==='口服'));
     evtChoice('標籤泡爛了','庫備品區',
-      `<p>庫備品區角落有水滲進來。一箱 <b>${d.n.split(' ')[0]}</b> 的外盒標籤糊成一片，品名還看得出來，效期與批號看不出來。</p>`,
+      `<p>庫備品區角落有水滲進來。一箱 <b>${drugShort(d)}</b> 的外盒標籤糊成一片，品名還看得出來，效期與批號看不出來。</p>`,
       [{t:'整批隔離、標示「待確認」，登記並寫進交班紀錄', s:'這一箱暫時不能用。',
         go:()=>{ mark('P4',true,'效期與批號無法辨識之品項整批隔離並登記');
           mark('P8',true,'待確認品項已寫入交班紀錄');
@@ -156,7 +158,7 @@ function fireEvent(id){
   if (id==='shortage'){
     if (!S.counted){ log('管制藥品簿冊與實際數量不符 — 但你今天還沒盤點，沒有基準可比對。','l-warn');
       mark('P3',false,'未盤點，管制藥品短少無法查證'); return; }
-    openModal(`<h1>管制藥品短少</h1><p class="kicker">${clock(S.t)} · 例行清點</p>
+    whenFree(()=>openModal(`<h1>管制藥品短少</h1><p class="kicker">${clock(S.t)} · 例行清點</p>
       <p>你在例行清點時發現：簿冊登記 Morphine 應剩 <b>${drugById.mor.have+1}</b> 支，實際清點 <b>${drugById.mor.have}</b> 支。差一支。</p>
       <div class="note ctrl">管制藥品的短少不是庫存問題，是法規事件。</div>
       <button class="opt" data-c="a"><b>停止領用、重新清點核對簿冊，登記異常並通報</b>
@@ -174,20 +176,21 @@ function fireEvent(id){
         if (c==='b'){ mark('P3',false,'管制藥品短少未即時通報'); log('選擇稍後再說。','l-warn'); }
         if (c==='c'){ mark('P3',false,'以其他批號填補管制藥品短少（嚴重違規）');
           log('※ 以其他批號補帳。這件事會出現在 AAR 上。','l-bad'); }
-        closeModal(); }); });
+        closeModal(); }); }));
   }
 }
 function tickCold(dt){
   const load = S.genOn && S.fuel>0;
   let target = load?4.0:21.0;
   if (!load && S.fridgeBackup) target = 5.5;
-  if (!load && S.iceBags>0){ target = 9.0; S.iceBags = Math.max(0,S.iceBags-dt*0.011); }
+  else if (!load && S.iceMin>0){ target = 6.5; S.iceMin = Math.max(0,S.iceMin-dt); }   // 保冷袋還能撐幾分鐘
   S.fridge += (target-S.fridge)*dt*(load?0.05:0.011);
   if (S.fridge>8){
     S.coldBreach += dt;
-    if (!S.coldWarned){ S.coldWarned=true;
+    // 有電的時候溫度會自己降回來（例如只是門沒關緊，那有它自己的對話框）；這裡問的是停電怎麼辦
+    if (!S.coldWarned && !load){ S.coldWarned=true;
       log('※ 冷藏庫溫度超過 8℃。Insulin 與破傷風類毒素疫苗開始計算脫鏈時間。','l-bad');
-      openColdChoice(); }
+      whenFree(openColdChoice); }
     if (S.coldBreach>70 && !S.coldLost){
       S.coldLost=true;
       const ins=drugById.ins, tt=drugById.tt, oxy=drugById.oxy;
@@ -211,7 +214,7 @@ function openColdChoice(){
     <button class="opt" data-c="ups"><b>接上行動電源（附件五 A5，1–2 kWh）</b>
       <span>冰箱可續命約 4 小時。代價：通訊與監測設備改用備援，站長的對外聯繫降級。</span></button>
     <button class="opt" data-c="ice"><b>製冰與保冷袋人工維持</b>
-      <span>可撐約 90 分鐘${S.iceReady?'（你稍早已預先備妥，可立即投入）':'（現在才做要花你 8 分鐘，藥局暫時無人）'}。</span></button>
+      <span>可撐約 90 分鐘${S.iceReady?'（你稍早已預先備妥，可立即投入）':`（現在才做要花你 ${T.ice} 分鐘，藥局暫時無人）`}。</span></button>
     <button class="opt" data-c="ins"><b>只保 Insulin，其餘放棄</b><span>${drugById.ins.have} 支移入保冷箱。TT 與 Oxytocin 脫鏈報廢。</span></button>
     <button class="opt" data-c="tt"><b>只保破傷風疫苗，其餘放棄</b><span>${drugById.tt.have} ${drugById.tt.u}移入保冷箱。Insulin 與 Oxytocin 脫鏈報廢。</span></button>
     <div class="field"><label>決策理由（會進入紀錄與 AAR）</label>
@@ -219,8 +222,8 @@ function openColdChoice(){
     ()=>{ shuffleOpts('cold'); $('sheet').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
       const c=b.dataset.c, why=esc($('coldwhy').value.trim());
       if (c==='ups'){ S.fridgeBackup=true; log('冰箱改由行動電源供電。通訊與監測改用備援。','l-cold'); }
-      if (c==='ice'){ if (S.iceReady){ S.iceBags+=90; log('投入預先備妥的保冷袋。','l-cold'); }
-        else startWork('臨時製冰與保冷袋', 6, ()=>{ S.iceBags+=90; log('保冷袋投入，冷鏈暫時穩住。','l-cold'); }); }
+      if (c==='ice'){ if (S.iceReady){ S.iceMin+=90; log('投入預先備妥的保冷袋。','l-cold'); }
+        else startWork('臨時製冰與保冷袋', T.ice, ()=>{ S.iceMin+=90; log('保冷袋投入，冷鏈暫時穩住。','l-cold'); }); }
       if (c==='ins'){ S.coldSaved='ins'; log('選擇保 Insulin。','l-cold'); }
       if (c==='tt'){ S.coldSaved='tt'; log('選擇保破傷風疫苗。','l-cold'); }
       S.decisions.push({t:clock(S.t),cold:true,choice:b.querySelector('b').textContent,txt:why});
@@ -240,7 +243,7 @@ function tickThreat(dt){
 function strike(){
   S.strikes++; S.expo=44; shake=1; debris=1;
   log('※ 打擊。配電室受損，發電機停機，藥品架部分倒塌。','l-bad');
-  S.genOn=false;
+  S.genOn=false; S.genHit=true;                 // 配電室受損：今天補了油也開不起來
   ['ceph','acet','ns','ibu'].forEach(id=>{ const d=drugById[id];
     d.have = Math.max(0, Math.floor(d.have*0.72)); });
   mark('P5',false,'打擊導致發電機停機');

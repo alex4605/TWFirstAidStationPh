@@ -217,8 +217,8 @@ function bakeGeo(list, mtx, glow){
     const M4=mtx(m); _bn.getNormalMatrix(M4);
     const mt=m.material;
     if (!C){ _bc.copy(mt.color);
-      if (glow && mt.emissive && mt.emissive.getHex()) _bc.r+=mt.emissive.r*mt.emissiveIntensity*.6,
-        _bc.g+=mt.emissive.g*mt.emissiveIntensity*.6, _bc.b+=mt.emissive.b*mt.emissiveIntensity*.6; }
+      if (glow && mt.emissive && mt.emissive.getHex()){ const e=mt.emissive, k=mt.emissiveIntensity*.6;
+        _bc.r+=e.r*k; _bc.g+=e.g*k; _bc.b+=e.b*k; } }
     for (let i=0;i<P.count;i++){
       const o=(vo+i)*3;
       _bv.fromBufferAttribute(P,i).applyMatrix4(M4); _bv.toArray(pos,o);
@@ -1624,7 +1624,7 @@ function stepStrikeFx(dt,now){
       _m4.compose(_v3.set(...r.p),_q,_s3); M.rubble.setMatrixAt(i,_m4);
     });
     M.rubble.instanceMatrix.needsUpdate=true;
-    if (!moving) M.rubbleS=M.rubbleS.filter(()=>false), M.rubbleDone=true;
+    if (!moving){ M.rubbleS=[]; M.rubbleDone=true; }
   }
   // 摔下來的藥盒
   if (M.shelfFall && !M.shelfDone){
@@ -1761,10 +1761,10 @@ function stepPlayer(dt){
       narrate(lines[Math.min(k,lines.length-1)]);
       i[zid]=k+1;
       // 隨機遭遇：同一個地方每次不一定遇到同一件事
-      if (S.t - (S.lastEnc||-99) > 45 && chance(.45)){
+      if (S.t - (S.lastEnc||-99) > 45 && chance(.45)){   // rng-ok：走進新的區域才抽一次，不是每一幀
         const pool = ENCOUNTERS.filter(e=>e.z===zid && !(S.encSeen||(S.encSeen={}))[e.t]);
         if (pool.length){
-          const e = pick(pool);
+          const e = pick(pool);   // rng-ok：同上
           S.encSeen[e.t]=1; S.lastEnc=S.t;
           setTimeout(()=>{ if (e.who) say(e.who, e.t, 5600); else narrate(e.t, 5200);
             if (e.fx) e.fx(); }, 420);

@@ -74,7 +74,6 @@ const KN={wq:['窗口','wq'],walk:['巡視','walk'],fu:['後續','fu'],rx:['RX',
   ass:['ASS','ass'],cbr:['CBRNE','cbr'],help:['幫手','help'],crowd:['現場','crowd'],idn:['辨識','idn'],scav:['物資','scav']};
 function renderHelpers(){
   const hm=$('hmeta');
-  hm.textContent = S.helpers.length? `${S.helpers.length} 人・已簡介 ${S.briefed}` : '尚無';
   hm.className = S.overAuth?'hot':'';
   const act=S.helpers.filter(r=>r.active).length;
   hm.textContent = S.helpers.length? `在站 ${act} 人・已簡介 ${S.briefed}` : '尚無';
@@ -82,7 +81,7 @@ function renderHelpers(){
     const over=r.scope.filter(s=>r.h.risky.includes(s));
     const busy = !r.active ? `${clock(r.leftAt)} 離開　${r.h.leaveWhy||''}`
       : r.away>0 ? `暫時離開（約 ${Math.ceil(r.away)} 分）`
-      : r.job ? `正在調劑 #${String(r.job.j.n).padStart(2,'0')}（剩 ${Math.max(0,r.job.remain).toFixed(0)} 分）`
+      : r.job ? `正在調劑 #${num(r.job.j)}（剩 ${Math.max(0,r.job.remain).toFixed(0)} 分）`
       : r.edu ? `正在做衛教：${r.edu.j.topic}（剩 ${Math.max(0,r.edu.remain).toFixed(0)} 分）`
       : r.chore ? `${BGJOBS[r.chore.id].n}（剩 ${Math.max(0,r.chore.remain).toFixed(0)} 分）` : null;
     const left = r.active && r.leaveAt<1e8 ? `　·　約待到 ${clock(r.leaveAt)}` : '';
@@ -134,10 +133,10 @@ function renderQueue(){
         j.raised?'<span class="chip ret">幫手攔下</span>':'',
         j.taken&&j.status==='pending'?`<span class="chip">${j.taken.h.name}配製中</span>`:'',
         j.byHelper&&j.status==='done'?`<span class="chip">${j.byHelper}配</span>`:'',
-        j.status==='done'?(j.flag?'<span class="chip err">給藥事件</span>':'<span class="chip done">已調劑</span>'):'',
+        j.status==='done'?(leaked(j)?'<span class="chip err">給藥事件</span>':'<span class="chip done">已調劑</span>'):'',
         j.status==='returned'?'<span class="chip ret">已退回</span>':''].join('');
     } else if (j.kind==='wq'){
-      title=j.q.length>24?j.q.slice(0,24)+'…':j.q; sub=j.src.drug.n.split(' ')[0]; who=j.who;
+      title=j.q.length>24?j.q.slice(0,24)+'…':j.q; sub=drugShort(j.src.drug); who=j.who;
       if (j.status==='done'){ const v=j.opts[j.picked].v;
         chips=`<span class="chip ${v==='good'?'done':v==='mid'?'ret':'err'}">${v==='good'?'回答正確':v==='mid'?'不完整':'說錯了'}</span>`; }
     } else if (j.kind==='walk'){
@@ -145,7 +144,7 @@ function renderQueue(){
       if (j.status!=='pending') chips=`<span class="chip ${j.status==='done'?'done':'err'}">${j.status==='done'?'已完成':'沒做到'}</span>`;
       else chips=`<span class="chip">剩 ${Math.max(0,Math.round(j.due-S.t))} 分</span>`;
     } else if (j.kind==='fu'){
-      title=`#${String(j.src.n).padStart(2,'0')} ${j.src.pat.nm} 的後續`; sub=j.role; who=j.who;
+      title=`#${num(j.src)} ${j.src.pat.nm} 的後續`; sub=j.role; who=j.who;
       if (j.status==='done'){ const v=j.opts[j.picked].v;
         chips=`<span class="chip ${v==='good'?'done':v==='mid'?'ret':'err'}">${v==='good'?'已處理':v==='mid'?'紀錄未跟上':'處理不當'}</span>`; }
     } else if (j.kind==='con'){
@@ -213,7 +212,7 @@ function renderQueue(){
       : j.intro.slice(0,34)+'…';
     return `<button class="job k-${j.kind} ${j.status!=='pending'?'done':''}"
       data-j="${j.n}" aria-selected="${S.sel===j.n}">
-      <span class="j-h"><b>${kd}#${String(j.n).padStart(2,'0')}${j.kind==='rx'?'　'+j.pat.nm:''}</b><span>${who}</span></span>
+      <span class="j-h"><b>${kd}#${num(j)}${j.kind==='rx'?'　'+j.pat.nm:''}</b><span>${who}</span></span>
       <span class="j-t">${title}${chips}</span><span class="j-s">${sub}</span>
       <span class="j-p">${pat}</span>
       ${j.status==='pending'?`<span class="age ${age>25?'late':''}">等待 ${age} 分</span>`:''}
@@ -264,7 +263,7 @@ function renderShelf(){
         <span class="dq"><b>${v}</b>/${d.q}</span></div>`;
     }).join('');
   }
-  if (!shown) html = `<div class="dempty">沒有符合「${shelfUI.q}」的品項。</div>`;
+  if (!shown) html = `<div class="dempty">沒有符合「${esc(shelfUI.q)}」的品項。</div>`;
   put('shelf', html);
   // 換到另一張處方時，把該品項捲到看得見的地方（只做一次，不打斷你自己的捲動）
   if (hi && hi!==shelfUI.lastHi){
@@ -278,6 +277,10 @@ function renderLog(){
   if (put('log', S.log.slice(-80).map(l=>`<div class="${l.c}"><b>${l.t}</b>${l.m}</div>`).join('')))
     el.scrollTop=el.scrollHeight;
 }
+/* 每一種工作由誰畫。新增一種 kind 時，這裡、KN（佇列標籤）與 pushJob 都要加 */
+const DETAIL = {rx:renderRx, con:renderCon, edu:renderEdu, emt:renderEmt, cbr:renderEmt, ass:renderAss, emt2:renderEmt2,
+  logi:renderLogi, lang:renderLang, crowd:renderCrowd, idn:renderIdn, scav:renderScav, help:renderHelp,
+  fu:renderFu, walk:renderWalk, wq:renderWq};
 function renderDetail(){
   if (S.task){
     const pct=Math.max(0,Math.min(100,(1-S.task.remain/S.task.total)*100));
@@ -296,21 +299,7 @@ function renderDetail(){
   }
   const j=S.jobs.find(x=>x.n===S.sel);
   if (!j){ put('detail', idlePane()); return; }
-  if (j.kind==='rx') return renderRx(j);
-  if (j.kind==='con') return renderCon(j);
-  if (j.kind==='edu') return renderEdu(j);
-  if (j.kind==='emt'||j.kind==='cbr') return renderEmt(j);
-  if (j.kind==='ass') return renderAss(j);
-  if (j.kind==='emt2') return renderEmt2(j);
-  if (j.kind==='logi') return renderLogi(j);
-  if (j.kind==='lang') return renderLang(j);
-  if (j.kind==='crowd') return renderCrowd(j);
-  if (j.kind==='idn') return renderIdn(j);
-  if (j.kind==='scav') return renderScav(j);
-  if (j.kind==='help') return renderHelp(j);
-  if (j.kind==='fu') return renderFu(j);
-  if (j.kind==='walk') return renderWalk(j);
-  if (j.kind==='wq') return renderWq(j);
+  const draw=DETAIL[j.kind]; if (draw) draw(j);
 }
 
 /* 諮詢與 EMT-2 求援共用同一種版型：情境 → 單選 → 回饋。
@@ -334,7 +323,7 @@ function renderChoiceJob(j, cfg){
 }
 function renderCon(j){
   renderChoiceJob(j, {
-    title:`諮詢 #${String(j.n).padStart(2,'0')}`,
+    title:`諮詢 #${num(j)}`,
     sub:`${j.who}（${j.role}）· ${clock(j.issued)}${j.status==='done'?'　·　已回覆':'　·　人在領藥窗口等你'}`,
     paper:'諮詢',
     rows:`<div class="prow"><span>來源</span><b>${j.who}</b></div>
@@ -388,7 +377,7 @@ function renderChecklistJob(j, cfg){
 }
 function renderEdu(j){
   renderChecklistJob(j, {
-    title:`用藥指導 #${String(j.n).padStart(2,'0')}`,
+    title:`用藥指導 #${num(j)}`,
     sub:`${j.pat.nm}　${j.pat.age}歲${j.pat.sex}　· ${j.topic}`, paper:'衛教',
     rows:`<div class="prow"><span>對象</span><b>${j.pat.nm}　${j.pat.dx}</b></div>
       <div class="prow"><span>情境</span><b style="color:var(--ink-dim);font-weight:400">${j.ask}</b></div>`,
@@ -588,10 +577,10 @@ function renderRx(j){
     ['對劑量',(j.dose.match(/[\d.]+\s*(mg|IU|g|mL|µg)/i)||['？'])[0]],
     ['對途徑',(j.dose.match(/\b(PO|IV|IM|SC|NG|neb|霧化|外用)\b/i)||['—'])[0]],
     ['對時間',(j.dose.match(/\b(qd|bid|tid|qid|q\d+h|stat|hs|prn)\b/i)||['—'])[0]]];
-  let h=`<div class="pane"><h2>處方 #${String(j.n).padStart(2,'0')}</h2>
+  let h=`<div class="pane"><h2>處方 #${num(j)}</h2>
     <div class="sub">${j.by} 開立於 ${clock(j.issued)}${pend?`　·　已等待 ${age} 分鐘`:`　·　${j.status==='done'?'已調劑':'已退回'}`}</div>
     ${rxPaper(j)}
-    ${pend && samePatientPending(j).length ? `<div class="note">同一位病人還有 ${samePatientPending(j).map(x=>`<button class="sbtn" data-j="${x.n}">#${String(x.n).padStart(2,'0')} ${rxName(x).split(' ')[0]}</button>`).join(' ')} 在等。
+    ${pend && samePatientPending(j).length ? `<div class="note">同一位病人還有 ${samePatientPending(j).map(x=>`<button class="sbtn" data-j="${x.n}">#${num(x)} ${rxName(x).split(' ')[0]}</button>`).join(' ')} 在等。
       一起配、一起交付，第二張起每張省 1 分鐘——也一起看它們有沒有互相打架。</div>` : ''}
     ${S.fatigue>=TIRED ? `<div class="note warn tired"><b>你累了。</b>五對不會自己跳出來——對著處方箋和病人紀錄，自己一格一格核對。${S.fatigue>=EXHAUSTED?'<br>數藥台也不會幫你算了。':''}</div>`
       : `<div class="five">${five.map(f=>`<div><span>${f[0]}</span><b>${f[1]}</b></div>`).join('')}</div>`}
@@ -607,7 +596,7 @@ function renderRx(j){
         (p.events||[]).length?`<div class="kv"><span>事件</span><b class="alert">${p.events.map(e=>e.t+' '+e.txt).join('、')}</b></div>`:''}</div>
     <div class="note ${stock<=0?'warn':''}">
       ${sure?'實際庫存':'<b style="color:var(--warn)">帳面</b>庫存'}　<b>${stock} / 七日儲備 ${j.drug.q} ${j.drug.u}</b>${j.drug.note?'　·　'+j.drug.note:''}
-      ${sure?'':'<br><span style="color:var(--ink-faint)">${dayName(DAY)}了，這個數字還沒有人核對過。架上不一定有這麼多。</span>'}
+      ${sure?'':`<br><span style="color:var(--ink-faint)">${dayName(DAY)}了，這個數字還沒有人核對過。架上不一定有這麼多。</span>`}
       ${j.drug.pk?`<br>包裝：${j.drug.pk.type==='blister'?`排裝，每排 ${j.drug.pk.per} 顆`:'罐裝，散裝計數'}`:''}
       ${given?`<br>此病人今日已給同品項 <b>${given}</b> 次`:''}</div>
     ${j.cold?`<div class="note cold">冷藏品項。冷藏庫目前 <b>${S.fridge.toFixed(1)}℃</b>${S.fridge>8?'　—　已脫離 2–8℃，效價存疑。':'　—　冷鏈正常。'}</div>`:''}
@@ -622,8 +611,8 @@ function renderRx(j){
     ${j.partial?`<div class="note warn"><b>已先給第一劑。</b>其餘暫緩，等確認。</div>`:''}`;
   if (!pend){
     h+=`<div class="note">${j.status==='done'
-      ? (j.flag?`此處方帶著問題流出藥局：<b style="color:var(--bad)">${REASON_N[j.flag]}</b><br>${j.why||''}`
-          :'已完成調劑與給藥指導。')
+      ? (leaked(j)?`此處方帶著問題流出藥局：<b style="color:var(--bad)">${REASON_N[j.flag]}</b><br>${j.why||''}`
+          :j.subTo?`已改用替代品項：<b>${j.subTo}</b>。`:'已完成調劑與給藥指導。')
         + (j.counted?`<br><br>${j.counted.vial?'取量':'數藥'}：給了 <b>${j.counted.total}</b> ${j.counted.unit||'顆'}${
             j.counted.right&&j.counted.packRight
             ?'（正確）':`，<b style="color:var(--bad)">應為 ${j.counted.want} ${j.counted.unit||'顆'}</b>`}`:'')
@@ -716,13 +705,15 @@ function renderRx(j){
   const shortNow = j.short && j.drug.have < j.short;
   if (shortNow) h+=`<div class="note warn"><b>架上只有 ${j.drug.have} ${j.drug.u}，這張需要 ${j.short} ${j.drug.u}。</b>
     整張配不出來。可以先給第一劑、改用替代品項，或以「庫存不足」退回並附上建議。</div>`;
+  // 展開哪一格、寫到一半的字都記在 j 上：面板隨時可能重繪，不能讓寫好的退回理由不見
+  const F=j.form=j.form||{open:'', reason:REASONS[0].id, sub:'', vo:false, retTxt:'', subTxt:''};
   h+=`<div class="acts">
     ${!S.atBench?walkBtn('pharm','走回調劑檯'):''}
     ${j.ctrl?`<label class="chk ${j.ledger?'on':''}"><input type="checkbox" id="cl-led" ${j.ledger?'checked':''}>
       <span><b>逐筆登記於管制藥品簿冊</b><small>${S.sup.book?'品項、數量、病人、時間、簽章'
         :'<b style="color:var(--warn)">簿冊只剩最後幾頁</b>——再寫下去就得寫在便條紙上，那不算登記'}</small></span></label>
       <label class="chk ${j.dual?'on':''}"><input type="checkbox" id="cl-dual" ${j.dual?'checked':''}>
-      <span><b>雙人核對</b><small>${S.t>344&&S.t<400?'此刻護理師均在處置中，找不到第二人。':'請一名護理師到場共同核對。'}</small></span></label>`:''}
+      <span><b>雙人核對</b><small>${mciBusy()?'此刻護理師均在處置中，找不到第二人。':'請一名護理師到場共同核對。'}</small></span></label>`:''}
     <button class="act" data-cmd="disp" ${can&&!shortNow?'':'disabled'}><span class="an">調劑並交付
       <span class="aw">${shortNow?'庫存不足以配完整張':can?(needsCount(j)?(j.drug.f==='口服'?'先數顆數，數好即交付':'先數支數，數好即交付')
   :`${dispTime(j).toFixed(0)} 分鐘${j.pat.child?'・含磨粉分裝':''}`):(stock<=0?'庫存為 0':'必須在藥局內作業')}</span></span><span class="ac">執行</span></button>
@@ -736,20 +727,20 @@ function renderRx(j){
       <span class="aw">折衷做法。用對地方是穩住病人，用錯地方是把問題延後</span></span><span class="ac">折衷</span></button>
     <button class="act" data-cmd="ret"><span class="an">退回並向開立者說明
       <span class="aw">${T.ret} 分鐘・需選擇理由</span></span><span class="ac">退回</span></button></div>
-    <div class="field" id="subbox" hidden><label>改用哪一個品項</label>
+    <div class="field" id="subbox" ${F.open==='sub'?'':'hidden'}><label>改用哪一個品項</label>
       <select id="subsel">${subList(j)
-          .map(x=>`<option value="${x.id}">${x.n}　·　${x.f}　·　餘 ${x.counted?x.have:x.book} ${x.u}</option>`).join('')
+          .map(x=>`<option value="${x.id}" ${F.sub===x.id?'selected':''}>${x.n}　·　${x.f}　·　餘 ${x.counted?x.have:x.book} ${x.u}</option>`).join('')
           || '<option value="">目前沒有可用的替代品項</option>'}</select>
-      <label class="chk" style="margin-top:9px"><input type="checkbox" id="sub-vo">
+      <label class="chk" style="margin-top:9px"><input type="checkbox" id="sub-vo" ${F.vo?'checked':''}>
         <span><b>已取得口頭醫囑並記錄</b><small>品項、劑量、時間、雙方姓名，並請開立者 24 小時內補簽</small></span></label>
       <label style="margin-top:9px">給開立者與護理端的說明</label>
-      <textarea id="subtxt" placeholder="例：原品項缺貨，已與開立者確認改用同類替代並換算劑量，請於病歷補簽。"></textarea>
+      <textarea id="subtxt" placeholder="例：原品項缺貨，已與開立者確認改用同類替代並換算劑量，請於病歷補簽。">${esc(F.subTxt)}</textarea>
       <div class="btnrow" style="margin-top:9px"><button class="pbtn" id="subgo">確認替代</button>
         <button class="gbtn" id="subno">取消</button></div></div>
-    <div class="field" id="retbox" hidden><label>退回理由</label>
-      <select id="retreason">${REASONS.map(x=>`<option value="${x.id}">${x.n}　—　${x.d}</option>`).join('')}</select>
+    <div class="field" id="retbox" ${F.open==='ret'?'':'hidden'}><label>退回理由</label>
+      <select id="retreason">${REASONS.map(x=>`<option value="${x.id}" ${F.reason===x.id?'selected':''}>${x.n}　—　${x.d}</option>`).join('')}</select>
       <label style="margin-top:9px">替代建議</label>
-      <textarea id="rettxt" placeholder="例：建議改用 Acetaminophen 120mg/5mL 兒童藥水，20kg 依 10–15 mg/kg 給 8–12 mL。"></textarea>
+      <textarea id="rettxt" placeholder="例：建議改用 Acetaminophen 120mg/5mL 兒童藥水，20kg 依 10–15 mg/kg 給 8–12 mL。">${esc(F.retTxt)}</textarea>
       <div class="btnrow" style="margin-top:9px"><button class="pbtn" id="retgo">確認退回</button>
         <button class="gbtn" id="retno">取消</button></div></div></div>`;
   if (put('detail',h)){
@@ -759,15 +750,15 @@ function renderRx(j){
     q('ann')&&(q('ann').onclick=()=>doDispense(j,true));
     q('ask')&&(q('ask').onclick=()=>doAsk(j));
     q('part')&&(q('part').onclick=()=>doPartial(j));
-    q('subs')&&(q('subs').onclick=()=>{ $('subbox').hidden=false; $('retbox').hidden=true;
-      if (MOBILE()) reveal('#subbox'); else $('subbox').scrollIntoView({block:'nearest'}); });
-    $('subno')&&($('subno').onclick=()=>{ $('subbox').hidden=true; });
-    $('subgo')&&($('subgo').onclick=()=>doSubstitute(j, $('subsel').value,
-      $('sub-vo').checked, esc($('subtxt').value.trim())));
-    q('ret')&&(q('ret').onclick=()=>{ $('retbox').hidden=false; $('subbox').hidden=true;
-      if (MOBILE()) reveal('#retbox'); else $('retbox').scrollIntoView({block:'nearest'}); });
-    $('retno')&&($('retno').onclick=()=>{ $('retbox').hidden=true; });
-    $('retgo')&&($('retgo').onclick=()=>doReturn(j,$('retreason').value,esc($('rettxt').value.trim())));
+    const show=w=>{ F.open=w; $('subbox').hidden=w!=='sub'; $('retbox').hidden=w!=='ret';
+      if (!w) return; const id=w+'box'; if (MOBILE()) reveal('#'+id); else $(id).scrollIntoView({block:'nearest'}); };
+    q('subs').onclick=()=>show('sub'); $('subno').onclick=()=>show('');
+    q('ret').onclick=()=>show('ret');  $('retno').onclick=()=>show('');
+    const keep=(id,k,ev)=>{ $(id)[ev]=()=>{ F[k]=$(id).type==='checkbox'?$(id).checked:$(id).value; }; };
+    keep('subsel','sub','onchange'); keep('sub-vo','vo','onchange'); keep('subtxt','subTxt','oninput');
+    keep('retreason','reason','onchange'); keep('rettxt','retTxt','oninput');
+    $('subgo').onclick=()=>doSubstitute(j, $('subsel').value, $('sub-vo').checked, esc($('subtxt').value.trim()));
+    $('retgo').onclick=()=>doReturn(j, $('retreason').value, esc($('rettxt').value.trim()));
   }
 }
 function renderEmt(j){
@@ -805,7 +796,7 @@ function idlePane(){
     <div class="note">${p?`佇列有 <b>${p}</b> 項工作。點選左側任一項開始。`:'目前沒有待處理的工作。可以趁現在盤點。'}</div>
     <div class="acts">
       ${Object.keys(BGJOBS).map(k=>{
-        const dn=(k==='count'&&S.counted)||(k==='ice'&&S.iceReady)||(k==='pack'&&S.packReady)||(k==='tidy'&&S.tidy);
+        const dn=bgDone(k);
         return `<button class="act" data-cmd="bgstart" data-bgid="${k}" ${dn?'disabled':''}>
           <span class="an">${dn?'✓ ':''}${BGJOBS[k].n}
           <span class="aw">${BGJOBS[k].min} 分鐘・空檔工作，有事會自動放下</span></span>
