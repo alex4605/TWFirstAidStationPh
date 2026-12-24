@@ -161,8 +161,17 @@ function runNight(mode, wake, nh){
 }
 
 /* ---------- 10. AAR ---------- */
+const grade = r => r>=0.8?0:r>=0.5?1:2;
+/** 有問題的處方裡，你處理對的有幾張：攔下、換對、先給一劑（只限庫存不足），或提出疑慮後對方堅持、你照配並註記 */
+function flaggedTally(){
+  const all = S.jobs.filter(j=>j.kind==='rx' && j.flag && !j.reissued);
+  return {all, ok:all.filter(j=>j.caught || (j.insisted&&j.annotated) || (j.partialOnly&&j.flag==='stock'))};
+}
 function verdict(k){ const e=S.comp[k],t=e.good+e.bad; if(!t)return 3;
-  const r=e.good/t; return r>=0.8?0:r>=0.5?1:2; }
+  const v=grade(e.good/t); if (k!=='P1') return v;
+  /* 一班三十張處方有二十幾張本來就沒問題，光看比例的話，不看就全部照配也會是「達成」。
+     所以 P1 另外看有問題的那幾張處理對了幾成，兩個取比較差的。 */
+  const f=flaggedTally(); return f.all.length ? Math.max(v, grade(f.ok.length/f.all.length)) : v; }
 const VN=['達成','有條件達成','未達成','本場未評估'];
 /* 白班結算：整場只做一次 */
 function settle(){
@@ -180,7 +189,7 @@ function settle(){
 function endGame(){
   S.over=true; S.running=false;
   const rxs = S.jobs.filter(j=>j.kind==='rx');
-  const flagged = rxs.filter(j=>j.flag && !j.reissued);
+  const tally = flaggedTally(), flagged = tally.all;
   const caught = flagged.filter(j=>j.caught);      // 跟「正確攔截」那一欄同一個標準
   const rate = flagged.length?Math.round(caught.length/flagged.length*100):100;
   if (!S.settled){ S.settled=true; settle(); }     // AAR 可以重開，評核不能每開一次就多記一筆
@@ -190,7 +199,7 @@ function endGame(){
     const ev = e.ev.filter(x=>!x.good).slice(-2).concat(e.ev.filter(x=>x.good).slice(-1))
       .map(x=>`${x.t}　${x.txt}`).join('<br>') || '無紀錄';
     return `<div class="cmrow"><span class="cid">${k}</span>
-      <span><b>${COMP[k][0]}</b><span class="cev">${ev}</span></span>
+      <span><b>${COMP[k][0]}</b><span class="cev">${k==='P1'&&flagged.length?`有問題的處方 ${flagged.length} 張，處理對 ${tally.ok.length} 張<br>`:''}${ev}</span></span>
       <span class="verd v${v}">${VN[v]}</span></div>`;
   }).join('');
   const missed = rxs.filter(leaked);

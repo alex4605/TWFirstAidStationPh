@@ -328,23 +328,31 @@ function subList(j){
   if (j.altD && drugById[j.altD] && j.altD!==j.drug.id) m.set(j.altD, drugById[j.altD]);
   return [...m.values()].sort((a,b)=>a.n.localeCompare(b.n)).slice(0,16);
 }
-function doAsk(j){
+/** 他回答過了（沒聯絡上的不算）。同一張不能一直重問，問到他改口為止 */
+const answered = j => !!j.askRes && j.askRes.v!=='away';
+/* reason 是你懷疑的那一點。他只回答你問的那件事：問錯方向時，不管這張有沒有別的問題，
+   回答都一樣——不然「每張都問一下」就等於看答案。 */
+function doAsk(j, reason){
+  if (!reason || answered(j)) return;
   if (S.commsDown>S.t){ log('無線電中斷中，聯絡不上開立者。','l-warn'); return; }
   startWork(`向 ${j.by} 確認 #${num(j)}`, T.ask, ()=>{
+    if (answered(j)) return;                  // 連按兩次時，第二次不能蓋掉他剛剛的回答
     j.askAt=S.t; j.asked=(j.asked||0)+1;
+    const exact = j.flag===reason, hit = !!j.flag && (exact || (NEAR[j.flag]||[]).includes(reason));   // 跟退回同一個標準
     const busyMci = S.t>S_MCI.t-6 && S.t<S_MCI.t+34;
     if (busyMci || chance(.18)){
       j.askRes={v:'away', txt:`${j.by} 在處置區，一時叫不回來。你得自己決定。`};
       log(`${j.by} 現在離不開處置區。#${num(j)} 還是你的決定。`,'l-warn');
-    } else if (j.flag){
+    } else if (hit){
       if (chance(.7)){
         j.askRes={v:'fix', txt:`${j.by}：「……你講得對，是我寫錯了。我改一張給你。」`};
         mark('P1', true, `#${j.n} 主動向開立者確認並促成更正（${REASON_N[j.flag]}）`);
-        mark('P7', true, `#${j.n} 以確認代替退回，沒有把給藥流程整個中斷`);
+        if (exact) mark('P7', true, `#${j.n} 以確認代替退回，沒有把給藥流程整個中斷`);
+        else mark('P7', false, `#${j.n} 你問的是「${REASON_N[reason]}」，實際切點是「${REASON_N[j.flag]}」——是開立者自己看出來的`);
         S.blocked++; j.caught=true; j.status='returned'; j.doneAt=S.t; j.viaAsk=true;
-        j.reason=j.flag; j.txt='經電話／當面確認後，由開立者自行更正。';
+        j.reason=reason; j.txt='經電話／當面確認後，由開立者自行更正。';
         S.decisions.push({t:clock(S.t),rx:j.n,pat:j.pat.nm,drug:j.drug.n,
-          reason:REASON_N[j.flag],txt:'向開立者確認後更正',right:true,hadFlag:true,asked:true});
+          reason:REASON_N[reason],txt:'向開立者確認後更正',right:exact,hadFlag:true,asked:true});
         S.pending.push({at:S.t+rnd(8,14), src:j, fix:true});
         log(`${j.by} 同意更正 #${num(j)}，修正處方稍後送到。`,'l-ok');
         noticePattern(j.by);
@@ -356,9 +364,10 @@ function doAsk(j){
         log(`${j.by} 堅持 #${num(j)} 原樣開立。`,'l-warn');
       }
     } else {
-      j.askRes={v:'ok', txt:`${j.by}：「沒錯，就是這樣開，你配吧。」`};
-      j.confirmed=true;
-      log(`${j.by} 確認 #${num(j)} 無誤。`,'l-key');
+      j.askRes={v:'ok', txt:`${j.by}：「${REASON_N[reason]}？這一點我看過了，照這樣開。」`
+        +`<br><span style="color:var(--ink-faint)">他只回答了你問的那一點。其他的，還是你自己核對。</span>`};
+      if (!j.flag) j.confirmed=true;
+      log(`${j.by} 回覆 #${num(j)}：你問的那一點沒有問題。`,'l-key');
     }
     dirty.q=dirty.detail=true;
   });
