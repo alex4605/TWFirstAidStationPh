@@ -10,10 +10,11 @@ function soloPharmacist(){
 }
 /* 藥助等級的人也能獨立把雜事做完——那本來就是他們熟的事 */
 function choreHelpers(){
-  return S.helpers.filter(x=>x.active && !x.job &&
+  return S.helpers.filter(x=>x.active && !x.away && !x.job && !x.chore && !x.edu &&
     (x.scope.includes('count')||x.scope.includes('pack')));
 }
 function assignChore(rec, id){
+  if (!choreHelpers().includes(rec)) return;       // 按下去的時候，人可能已經走了或正在忙別的
   const b=BGJOBS[id];
   const skilled = rec.h.ok.includes(id==='pack'?'pack':'count');
   rec.chore={id, remain:b.min*(rec.briefed?0.9:1.25), total:b.min, skilled};
@@ -264,12 +265,10 @@ function tickHelperEdu(dt){
       say(name, `${j.pat.nm} 的用藥說明我講完了，也請對方複誦了一次。`, 4600);
       log(`${name} 完成 ${j.pat.nm} 的用藥指導。`,'l-ok');
     } else if (able){
-      S.eduBad++;
       mark('P6', false, `${j.topic}：由 ${name} 完成，但未做作業簡介，重點有漏`);
       say(name, `我跟病人講過了……大概講了怎麼吃。`, 4600);
       log(`${name} 做了衛教，但沒有講到停藥時機與警訊。`,'l-warn');
     } else {
-      S.eduBad++;
       mark('P6', false, `${j.topic}：交給不具給藥指導資格的 ${name}（${rec.h.skill}）`);
       mark('P10', false, `${name} 被授權執行超出其範圍的衛教`);
       say(name, `我照藥袋上寫的念了一遍，對方點頭了。`, 5200);

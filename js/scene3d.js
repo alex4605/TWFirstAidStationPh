@@ -1140,7 +1140,6 @@ function optimizeStatic(){
       walk(c);
     }
   })(scene);
-  let merged=0;
   groups.forEach((list,k)=>{
     if (list.length<2) return;
     const m0=list[0].material, vc=!m0.map && !m0.transparent;
@@ -1155,7 +1154,7 @@ function optimizeStatic(){
     }
     const bg=bakeGeo(list,m=>m.matrixWorld);
     if (!vc) bg.deleteAttribute('color');
-    list.forEach(m=>m.parent.remove(m)); merged+=list.length;
+    list.forEach(m=>m.parent.remove(m));
     const mm=new THREE.Mesh(bg,mat);
     mm.castShadow=list[0].castShadow; mm.receiveShadow=list[0].receiveShadow;
     mm.renderOrder=list[0].renderOrder;
@@ -1170,7 +1169,6 @@ function optimizeStatic(){
     }
   })(scene);
   scene.updateMatrixWorld(true);
-  M.merged=merged;
 }
 /* ---------- 隊員的日常 ----------
    原本每個人每隔幾秒挑一個隨機點直直走過去，會穿過病床與柱子，走到了也沒事做。
@@ -1406,7 +1404,7 @@ function stepStrikeFx(dt,now){
       _m4.compose(_v3.set(...r.p),_q,_s3); M.rubble.setMatrixAt(i,_m4);
     });
     M.rubble.instanceMatrix.needsUpdate=true;
-    if (!moving){ M.rubbleS=[]; M.rubbleDone=true; }
+    if (!moving) M.rubbleS=[];
   }
   // 摔下來的藥盒
   if (M.shelfFall && !M.shelfDone){

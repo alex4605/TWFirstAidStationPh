@@ -318,3 +318,17 @@ test('P1 要看攔下了幾張有問題的處方：全部照配不會因為沒�
   assert.equal(shift(25, 'ret,ret,ret,kept,kept'), 0, '提出疑慮、對方堅持、照配並註記，算處理過');
   assert.equal(shift(10, ''), 0, '沒有遇到有問題的處方，照原本的算法');
 });
+
+test('雜事只能交辦給在場而且手上沒事的幫手；人一走，按鈕就要跟著消失', () => {
+  const g = open();
+  g.run(`var r={h:HELPERS[0],scope:['count'],active:true,briefed:true,err:0,joinedAt:0,leaveAt:1e9,away:0,chats:0}; S.helpers.push(r);
+    dirty.helpers=dirty.bg=true; uiClock=-1e9; flushUI();`);
+  const btn = () => { g.run('uiClock=-1e9; flushUI()'); return /data-chore/.test(g.dom.get('bgbar').innerHTML); };
+  assert.equal(btn(), true, '閒著的人可以交辦');
+  g.run(`assignChore(r,'count')`); assert.equal(btn(), false, '正在做雜事的人不能再交辦第二件');
+  g.run(`assignChore(r,'tidy')`); assert.equal(g.run('r.chore.id'), 'count', '手上那件不會被蓋掉');
+  g.run('r.chore=null; r.away=8; dirty.helpers=true'); assert.equal(btn(), false, '暫時離開的人不能交辦');
+  g.run('r.away=0; dirty.helpers=true'); assert.equal(btn(), true);
+  g.run('helperGone(r)'); assert.equal(btn(), false, '人走了，按鈕要消失');
+  g.run(`assignChore(r,'count')`); assert.equal(g.run('r.chore'), null, '走掉的人不會繼續做事');
+});

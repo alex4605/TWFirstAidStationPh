@@ -73,13 +73,12 @@ function step(dt){
     if (c.follow){ pushJob({...FOLLOWUP[c.follow], t:S.t}); log('先前的諮詢回覆帶回了一張處方。','l-warn'); continue; }
     if (c.steal){ doTheft(c.steal); continue; }
     if (c.draw){ fetchDrawn(); continue; }
-    if (c.fu){ spawnFollowUp(c.fu); continue; }
-    if (c.wq){ spawnWindowQ(c.wq); continue; }      // 給錯的藥，從別人的嘴裡回來
+    if (c.fu){ spawnFollowUp(c.fu); continue; }        // 給錯的藥，從別人的嘴裡回來
+    if (c.wq){ spawnWindowQ(c.wq); continue; }
     if (c.idn){ pushJob({kind:'idn', t:S.t, ...c.idn}); continue; }
     if (c.raidLoss){                      // 警報時沒鎖的那個櫃子
       const t=DRUGS.filter(d=>d.st==='ctrl'&&d.have>0);
       if (t.length){ const d=pick(t), n=Math.min(d.have,rint(1,3)); d.have-=n;
-        S.theft={who:'不明', d, n, t:S.t};
         mark('P3',false,`空襲警報期間管制藥品櫃未上鎖，${drugShort(d)} 短少 ${n} ${d.u}`);
         log(`※ 警報結束後清點：${drugShort(d)} 少了 ${n} ${d.u}。櫃子當時是開的。`,'l-bad');
         dirty.stock=true; }

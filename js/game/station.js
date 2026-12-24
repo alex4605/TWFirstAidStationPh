@@ -264,7 +264,7 @@ function answerCbrne(j,i){
   j.res.push({q:st.q,t:o.t,v:o.v,fb:o.fb});
   if (o.v==='good'){ S.cbrGood++; mark('P11',true,`${j.title}／${st.q}：正確`); }
   else if (o.v==='mid'){ mark('P11',false,`${j.title}／${st.q}：不完整`); }
-  else { S.cbrBad++; mark('P11',false,`${j.title}／${st.q}：錯誤`);
+  else { mark('P11',false,`${j.title}／${st.q}：錯誤`);
     if (j.step===0){ S.contaminated=true;
       log('※ 未除污即進站。急救站已遭污染，所有接觸者需除污。','l-bad'); } }
   j.step++;
@@ -313,12 +313,10 @@ function answerCrowd(j){
   startWork(`處理現場：${j.title}`, T.crowd, ()=>{
     j.status='done'; j.doneAt=S.t; j.score=[good,bad,sed];
     if (passed(j)){
-      S.crowdGood++;
       mark('P15', true, `${j.title}：先處理人再處理事，${good} 項做法皆適當`);
       mark('P6', true, `${j.title}：把該講清楚的資訊講清楚了`);
       log(`${j.title} — 處理完了。窗口前安靜下來。`,'l-ok');
     } else {
-      S.crowdBad++;
       mark('P15', false, `${j.title}：適當 ${good} 項／不適當 ${bad} 項`);
       log(`${j.title} — 沒有處理好。`,'l-warn');
     }
@@ -619,7 +617,6 @@ function doTheft(rec){
   const d = pick(targets), n = Math.min(d.have, rint(2,5));
   d.have -= n;                       // 實際少了，帳面沒動——所以簿冊一定對不起來
   rec.stole = {d, n};
-  S.theft = {who:rec.h.name, d, n, t:S.t};
   helperGone(rec);
   log(`※ ${rec.h.name} 不見了。`,'l-bad');
   say('吳志工', `藥師，剛剛那個人拿了東西就往樓梯間走了，我叫了也沒回頭。`, 6200);
@@ -635,7 +632,7 @@ function answerEmt2(j,i){
   j.status='done'; j.doneAt=S.t; j.picked=i;
   if (o.v==='good'){ S.emtGood++; mark('P9',true,`${j.title}：處置正確`); mark('P6',true,`回應 ${j.who} 的求援`); }
   else if (o.v==='mid'){ mark('P9',false,`${j.title}：處置不完整`); }
-  else { S.emtBad++; mark('P9',false,`${j.title}：處置錯誤`);
+  else { mark('P9',false,`${j.title}：處置錯誤`);
     if (o.pen){ S.scope++; mark(o.pen,false,`${j.title}：超出範圍或程序不符`); } }
   if (o.v==='bad' && /不行|我等下|回去配藥/.test(o.t)) mark('P6',false,`拒絕 ${j.who} 的求援`);
   const mins = rint(3,6);

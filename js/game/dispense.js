@@ -510,8 +510,7 @@ function answerEdu(j){
     if (passed(j)){ S.eduGood++;
       mark('P6',true,`${j.pat.nm}：${j.topic}（${good} 個重點皆正確）`);
       log(`完成用藥指導：${j.pat.nm}　${j.topic}`,'l-ok'); }
-    else { S.eduBad++;
-      mark('P6',false,`${j.pat.nm}：${j.topic}（正確 ${good}／錯誤 ${bad}）`);
+    else { mark('P6',false,`${j.pat.nm}：${j.topic}（正確 ${good}／錯誤 ${bad}）`);
       log(`用藥指導完成，但衛教內容有誤或不完整。`,'l-warn'); }
     dirty.q=dirty.detail=true;
   });
@@ -521,7 +520,7 @@ function answerEmt(j, i){
   j.res.push({q:st.q, t:o.t, v:o.v, fb:o.fb});
   if (o.v==='good'){ S.emtGood++; mark('P9',true,`${j.title}／${st.q}：處置正確`); }
   else if (o.v==='mid'){ mark('P9',false,`${j.title}／${st.q}：處置不理想`); }
-  else { S.emtBad++; mark('P9',false,`${j.title}／${st.q}：處置錯誤`);
+  else { mark('P9',false,`${j.title}／${st.q}：處置錯誤`);
     if (o.pen){ S.scope++; mark(o.pen,false,`${j.title}：${o.pen==='P9'?'超出 EMT-2 執業範圍':'未依規定程序'}`); } }
   j.step++;
   if (j.step>=j.steps.length){

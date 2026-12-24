@@ -34,7 +34,7 @@ function flushUI(){
   if (dirty.top){ renderTop(); dirty.top=false; }
   if (dirty.q&&!held){ renderQueue(); dirty.q=false; }
   if (dirty.stock&&!held){ renderShelf(); dirty.stock=false; }
-  if (dirty.helpers){ renderHelpers(); dirty.helpers=false; }
+  if (dirty.helpers){ renderHelpers(); dirty.helpers=false; dirty.bg=true; }    // 「交給 ○○」的按鈕要跟著人走
   const ae=document.activeElement;
   // 只擋住「正在輸入」的元素；勾選框與單選鈕必須讓它重繪，否則按鈕不會解鎖、後續欄位不會出現。
   const busy=held||(ae&&(ae.tagName==='SELECT'||ae.tagName==='TEXTAREA'

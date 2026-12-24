@@ -58,7 +58,7 @@ function setShelf(closed){
   $('stock-rail').setAttribute('aria-expanded',closed?'false':'true');
 }
 function setTab(t){
-  S.tab=t; document.body.dataset.tab=t;
+  document.body.dataset.tab=t;
   document.querySelectorAll('#tabs button').forEach(b=>
     b.setAttribute('aria-pressed', b.dataset.tab===t?'true':'false'));
   if (renderer) onResize();
