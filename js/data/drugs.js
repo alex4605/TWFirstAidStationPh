@@ -125,19 +125,26 @@ const T = {
   idnIntl:4, idnDom:2,                     // 外來品項辨識的基本時間
   reqList:3,                               // 要求對方補一張書面需求清單
   scav:3, scavRow:1.2,                     // 搜刮回來的藥：清點基本時間＋每一項
+  ice:8,                                   // 冷鏈出事時才臨時製冰
   askPt:1, bed:2, temp:1,                  // 問病人、床邊核對、記錄冷藏溫度
 };
 const FREQ = {qd:1,hs:1,bid:2,tid:3,qid:4,q4h:6,q6h:4,q8h:3,q12h:2,q24h:1,stat:1,prn:0};
+/* 「500 mg」「1 g」→ 毫克。複方（250/125mg）是一顆裡兩種成分的總和，處方寫的 375 mg 就是一顆 */
+function mgOf(s){
+  const m=/([\d.]+)(?:\/([\d.]+))?\s*(mg|µg|g)/.exec(s||''); if (!m) return NaN;
+  return (parseFloat(m[1])+(m[2]?parseFloat(m[2]):0)) * {mg:1, g:1000, 'µg':.001}[m[3]];
+}
+const DEFAULT_DAYS = 3;                          // 處方沒寫天數時，附件六的口服帶藥以 3 天規劃
 function sigOf(j){
   const dose=j.dose||'';
   const fk=(dose.toLowerCase().match(/\b(q\d+h|qd|bid|tid|qid|hs|stat|prn)\b/)||[])[1];
   const perDay=FREQ[fk]!=null?FREQ[fk]:1;
-  const strength=parseFloat((j.drug.n.match(/([\d.]+)\s*(mg|µg|g)/)||[])[1]);
-  const amt=parseFloat((dose.match(/([\d.]+)\s*(mg|µg|g)/)||[])[1]);
-  let per=1;
+  const strength=mgOf(j.drug.n), amt=mgOf(dose);
+  let per = /半顆/.test(dose) ? .5 : 1;
   if (strength&&amt){ const r=amt/strength; if (r>=1&&Math.abs(r-Math.round(r))<0.01) per=Math.round(r); }
-  const days = fk==='stat' ? 0 : (j.days||3);
-  const total = fk==='stat' ? per : (fk==='prn' ? per*3 : per*perDay*days);
+  const wrote = (dose.match(/[×x]\s*(\d+)\s*天/)||[])[1];     // 處方寫了「×5 天份」就照五天
+  const days = fk==='stat' ? 0 : (wrote ? parseInt(wrote,10) : DEFAULT_DAYS);
+  const total = Math.ceil(fk==='stat' ? per : (fk==='prn' ? per*3 : per*perDay*days));
   return {fk:fk||'qd', perDay, per, days, total, stat:fk==='stat'};
 }
 

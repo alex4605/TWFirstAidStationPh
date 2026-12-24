@@ -162,6 +162,7 @@ function dispTime(j){
 /* ---------- 數藥 ----------
    口服固體要真的數。罐裝就是數顆；排裝是「幾排又幾顆」，而每一排有幾顆不一定。 */
 function needsCount(j){
+  if (j.corrected) return false;   // 修正處方只寫「依你的建議修正」，紙上沒有劑量可以算，不能拿來考數量
   if (j.drug.f==='口服' && j.drug.pk) return true;
   return !!vialOf(j);          // 針劑／霧化／輸液：數支數
 }
@@ -291,6 +292,8 @@ function doDispense(j, annotate, units){
     dirty.q=dirty.stock=dirty.detail=true;
   });
 }
+/** 這張處方是不是帶著問題流出去了。換對了品項、或缺貨時先給一劑，都不算 */
+const leaked = j => j.kind==='rx' && !!j.flag && j.status==='done' && !j.subOk && !(j.partialOnly && j.flag==='stock');
 /* 相近的退回理由：切點不同但攔截是對的，不該當成判斷錯誤。 */
 const NEAR = {
   dose:['ped','renal'], ped:['dose','old'], renal:['dose','inter'],
@@ -324,7 +327,7 @@ function doAsk(j){
         j.askRes={v:'fix', txt:`${j.by}：「……你講得對，是我寫錯了。我改一張給你。」`};
         mark('P1', true, `#${j.n} 主動向開立者確認並促成更正（${REASON_N[j.flag]}）`);
         mark('P7', true, `#${j.n} 以確認代替退回，沒有把給藥流程整個中斷`);
-        S.blocked++; j.status='returned'; j.doneAt=S.t; j.viaAsk=true;
+        S.blocked++; j.caught=true; j.status='returned'; j.doneAt=S.t; j.viaAsk=true;
         j.reason=j.flag; j.txt='經電話／當面確認後，由開立者自行更正。';
         S.decisions.push({t:clock(S.t),rx:j.n,pat:j.pat.nm,drug:j.drug.n,
           reason:REASON_N[j.flag],txt:'向開立者確認後更正',right:true,hadFlag:true,asked:true});
@@ -374,7 +377,7 @@ function doSubstitute(j, altId, verbal, txt){
       mark('P8',true,`#${j.n} 口頭醫囑已記錄並請開立者補簽`);
     }
     if (j.flag && right){
-      S.blocked++; mark('P1',true,`#${j.n} 攔截並直接給出可用的替代品項（${REASON_N[j.flag]}）`);
+      S.blocked++; j.caught=true; mark('P1',true,`#${j.n} 攔截並直接給出可用的替代品項（${REASON_N[j.flag]}）`);
       mark('P7',true,`#${j.n} 替代建議正確：${drugShort(alt)}`);
       log(`#${num(j)} 改用 ${drugShort(alt)}，問題解決且沒有中斷給藥。`,'l-ok');
       noticePattern(j.by);
@@ -432,7 +435,7 @@ function doReturn(j, reason, txt){
       log(`退回 #${num(j)} — 庫存不足。${j.by} 會依你的建議調整。`,'l-ok');
       S.pending.push({at:S.t+rnd(10,18), src:j, fix:true});
     } else if (j.flag && j.flag===reason){
-      S.blocked++;
+      S.blocked++; j.caught=true;
       mark('P1',true,`#${j.n} 攔截：${REASON_N[reason]}`);
       if (txt) mark('P7',true,`#${j.n} 退回並附替代建議`); else mark('P7',false,`#${j.n} 退回但未提供替代建議`);
       log(`攔截 #${num(j)} — ${REASON_N[reason]}。已回報 ${j.by}。`,'l-ok');
@@ -440,7 +443,7 @@ function doReturn(j, reason, txt){
       if (j.altD) S.pending.push({at:S.t+rnd(10,18), src:j, fix:true});
     } else if (j.flag && (NEAR[j.flag]||[]).includes(reason)){
       // 攔對了，只是切點不同——這不是判斷錯誤
-      S.blocked++;
+      S.blocked++; j.caught=true;
       mark('P1',true,`#${j.n} 攔截正確（你寫 ${REASON_N[reason]}，實際切點是 ${REASON_N[j.flag]}）`);
       mark('P7',false,`#${j.n} 退回理由的切點與實際不同，開立者可能不知道要改哪裡`);
       log(`攔截 #${num(j)} — ${j.by} 看懂了你的意思，但你寫的理由不是他要改的那一點。`,'l-warn');

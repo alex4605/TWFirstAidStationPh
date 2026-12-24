@@ -59,8 +59,8 @@ function step(dt){
       if (!p.given.some(g=>g.d===spec.dep.given)){
         spec.tries=(spec.tries||0)+1;
         if (spec.tries<8){ const at=S.t+rint(25,45);
-          const k=JOBS.findIndex(x=>x.t>at); JOBS.splice(k<0?JOBS.length:k,0,{...spec,t:at});
-          if (k>=0 && k<=S.nextJob) S.nextJob++; }
+          const k=JOBS.findIndex((x,i)=>i>=S.nextJob && x.t>at);   // 只往後面找位置，才不會插到已經走過的那一段
+          JOBS.splice(k<0?JOBS.length:k,0,{...spec,t:at}); }
         continue;
       }
     }

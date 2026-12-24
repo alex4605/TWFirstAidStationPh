@@ -16,7 +16,7 @@ function keyedRand(key){
    標籤紙用完時每一張都手寫；平常也有三成是手寫的（標籤機卡紙、幫手代貼）。
    手寫的標籤，四張裡大約有一張會寫錯一格。 */
 function labelApplies(j){
-  if (j.kind!=='rx' || !['口服','藥水'].includes(j.drug.f)) return false;
+  if (j.kind!=='rx' || j.corrected || !['口服','藥水'].includes(j.drug.f)) return false;
   return !S.sup.label || keyedRand('lbl'+j.n) < .3 || !!activeWith('pack');
 }
 function makeLabel(j, units){

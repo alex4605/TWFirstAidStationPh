@@ -55,6 +55,7 @@ function applyCarry(){
   // 留下來的幫手：昨天的授權與作業簡介還在；有人今天早上會走
   CARRY.helpers.forEach((x,i)=>{
     const stay = chance(.7) ? 1e9 : rint(90,300);
+    x.h.id='c'+i;                    // 今天新來的人也從 h1 編起，留下來的要換一組編號，交辦才不會交給另一個人
     S.helpers.push({h:x.h, scope:x.scope, active:true, briefed:x.briefed, err:0,
       joinedAt:0, leaveAt:stay, spot:null, away:0, chats:0, carried:true});
     if (stay<1e9) x.h.leaveWhy = pick(['上面的收容所要我回去顧我的家人。','站長把我調去別的站。','我撐了兩天，真的撐不住了。']);

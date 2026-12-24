@@ -117,18 +117,18 @@ function tickPatrol(dt){
   const P = S.patrol;
   if (P){
     P.t+=dt;
+    const g=M.sec && M.sec[P.k];            // 沒有 WebGL 時沒有人像，但巡邏與對話照常
     const tgt=PATROL_PATH[P.i];
     const dx=tgt[0]-P.pos[0], dz=tgt[1]-P.pos[1], d=Math.hypot(dx,dz);
     if (d<.3){
       P.i++;
       if (P.i>=PATROL_PATH.length){       // 走完就離開了
         log(`${P.sp.name} 走出車道口。`,'l-key');
-        M.sec[P.k].visible=false; S.patrol=null; S.patrolIn=rnd(55,130); return; }
+        if (g) g.visible=false; S.patrol=null; S.patrolIn=rnd(55,130); return; }
     } else {
       const sp=1.9*dt; P.pos[0]+=dx/d*Math.min(d,sp); P.pos[1]+=dz/d*Math.min(d,sp);
       P.yaw=Math.atan2(dx,dz);
     }
-    const g=M.sec[P.k];
     if (g){ g.visible=true; g.position.set(P.pos[0],0,P.pos[1]);
       g.rotation.y += (P.yaw-g.rotation.y)*Math.min(1,dt*3);
       if (g.userData.tag) g.userData.tag.quaternion.copy(cam.quaternion); }
@@ -196,6 +196,19 @@ const AWAY_LINES=['我去留觀區看一下就回來。','站長叫我過去搬�
   '樓上在叫人搬水，我去一下。','我去洗個手，剛剛碰到血。'];
 const BACK_LINES=['我回來了。','好了，那邊弄完了。','我回來了，需要我做什麼？',
   '外面又多了幾個人在排。','抱歉久了一點。','那邊比這裡更亂。'];
+/* 離下一次被叫走還有多久（平均約十小時一次）。一次抽好再倒數，不能每一幀擲骰子：
+   那會讓幀率不同的機器把主亂數抽到不同的位置，同一個種子就跑出不同的結果。 */
+const awayGap = () => -Math.log(1-rng())/0.0016;
+/** 人不在了：放下手上的事，被他接走的工作回到佇列 */
+function helperGone(rec){
+  const unfinished = !!(rec.job || rec.chore || rec.edu);
+  rec.active=false; rec.leftAt=S.t;
+  if (rec.job) rec.job.j.taken=null;
+  if (rec.edu) rec.edu.j.taken=null;
+  rec.job=rec.edu=rec.chore=null;
+  dirty.helpers=dirty.q=dirty.detail=true;
+  return unfinished;
+}
 function tickHelperLife(dt){
   for (const rec of S.helpers){
     if (!rec.active) continue;
@@ -207,22 +220,20 @@ function tickHelperLife(dt){
     }
     // 該走了
     if (S.t>=rec.leaveAt){
-      rec.active=false; rec.leftAt=S.t;
-      const unfinished = rec.job || rec.chore || rec.edu;
-      if (rec.job){ rec.job.j.taken=null; rec.job=null; }
-      if (rec.edu){ rec.edu.j.taken=null; rec.edu=null; }
-      rec.chore=null;
+      const unfinished = helperGone(rec);
       say(rec.h.name, rec.h.leaveWhy||'我得走了。', 6000);
       log(`${rec.h.name} 離開了急救站（在站 ${Math.round(S.t-rec.joinedAt)} 分鐘）。`
         + (unfinished?'手上的事沒有做完。':''), unfinished?'l-warn':'l-key');
       if (unfinished) mark('P10', false, `${rec.h.name} 中途離開時手上仍有未完成的作業，交接中斷`);
       else mark('P10', true, `${rec.h.name} 在站期間的作業均已結束後才離開`);
-      dirty.helpers=dirty.q=dirty.detail=true;
       continue;
     }
     // 偶爾被叫走一下
-    if (!rec.job && !rec.chore && !rec.edu && chance(dt*0.0016)){
-      rec.away=rnd(6,16); say(rec.h.name, pick(AWAY_LINES), 3400); dirty.helpers=true;
+    if (rec.job || rec.chore || rec.edu) continue;
+    if (rec.awayIn==null) rec.awayIn=awayGap();
+    rec.awayIn-=dt;
+    if (rec.awayIn<=0){
+      rec.awayIn=awayGap(); rec.away=rnd(6,16); say(rec.h.name, pick(AWAY_LINES), 3400); dirty.helpers=true;
     }
   }
 }

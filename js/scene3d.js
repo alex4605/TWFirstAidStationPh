@@ -217,8 +217,8 @@ function bakeGeo(list, mtx, glow){
     const M4=mtx(m); _bn.getNormalMatrix(M4);
     const mt=m.material;
     if (!C){ _bc.copy(mt.color);
-      if (glow && mt.emissive && mt.emissive.getHex()) _bc.r+=mt.emissive.r*mt.emissiveIntensity*.6,
-        _bc.g+=mt.emissive.g*mt.emissiveIntensity*.6, _bc.b+=mt.emissive.b*mt.emissiveIntensity*.6; }
+      if (glow && mt.emissive && mt.emissive.getHex()){ const e=mt.emissive, k=mt.emissiveIntensity*.6;
+        _bc.r+=e.r*k; _bc.g+=e.g*k; _bc.b+=e.b*k; } }
     for (let i=0;i<P.count;i++){
       const o=(vo+i)*3;
       _bv.fromBufferAttribute(P,i).applyMatrix4(M4); _bv.toArray(pos,o);
@@ -1624,7 +1624,7 @@ function stepStrikeFx(dt,now){
       _m4.compose(_v3.set(...r.p),_q,_s3); M.rubble.setMatrixAt(i,_m4);
     });
     M.rubble.instanceMatrix.needsUpdate=true;
-    if (!moving) M.rubbleS=M.rubbleS.filter(()=>false), M.rubbleDone=true;
+    if (!moving){ M.rubbleS=[]; M.rubbleDone=true; }
   }
   // 摔下來的藥盒
   if (M.shelfFall && !M.shelfDone){

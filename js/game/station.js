@@ -561,7 +561,7 @@ function answerLogi(j){
         say(c.who, '你講不出數量，我只能照標準包給。下一站還在等。', 5600);
       }
     } else {
-      const gaveList=[], refused=[];
+      const gaveList=[];
       picked.forEach(id=>{
         const d=drugById[id]; if (!d) return;
         const n = Math.max(1, Math.round(d.have*rnd(.25,.45)));
@@ -599,13 +599,14 @@ function answerLogi(j){
 
 /* 有人把東西帶走了 */
 function doTheft(rec){
+  if (!rec.active) return;           // 他已經先離開了
   const targets = DRUGS.filter(d=>d.st==='ctrl' && d.have>0);
   if (!targets.length) return;
   const d = pick(targets), n = Math.min(d.have, rint(2,5));
   d.have -= n;                       // 實際少了，帳面沒動——所以簿冊一定對不起來
   rec.stole = {d, n};
   S.theft = {who:rec.h.name, d, n, t:S.t};
-  rec.active = false;
+  helperGone(rec);
   log(`※ ${rec.h.name} 不見了。`,'l-bad');
   say('吳志工', `藥師，剛剛那個人拿了東西就往樓梯間走了，我叫了也沒回頭。`, 6200);
   mark('P10', false, `授權未經查核／查核不實者進入藥局作業，導致 ${drugShort(d)} 短少 ${n} ${d.u}`);
