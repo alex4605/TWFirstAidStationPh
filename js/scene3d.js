@@ -406,13 +406,13 @@ function dressStation(small){
   if (!small){
     add(box(.16,.02,.22,0xe4dcc8,{rough:.6,emissive:0x3a3424,ei:.5}), -.9,.78,-5.1);
     add(box(.3,.03,.22,0x3e4a50,{rough:.5}), .1,.78,-5.3); }
-  // 各區入口的掛牌
-  [['檢傷','單一入口',0,-3.9],['領藥','窗口',WINDOW[0],WINDOW[1]+1.9],
+  // 各區的掛牌：掛在人的後方（離鏡頭較遠那側），才不會擋到窗口來的人和檢傷桌
+  [['檢傷','單一入口',.1,-6.8],['領藥','窗口',WINDOW[0]+.45,WINDOW[1]-1.1],
    ['留觀','10 床',8.5,-3.9],['廢棄物','感染性',-10.5,.9]].forEach(([t,sub,x,z])=>{
     const m=new THREE.Mesh(new THREE.PlaneGeometry(1.15,.42),
       new THREE.MeshBasicMaterial({map:textTex(t+'　'+sub,'#141b1e','#c6b184'),transparent:true}));
     add(m,x,2.35,z);
-    add(cyl(.012,.55,0x4a5458,6,.6,.4), x,2.6,z); });
+    [-.44,.44].forEach(o=>add(cyl(.009,.62,0x4a5458,6,.6,.4), x+o,2.87,z)); });
 }
 /* ---------- 牆面 ----------
    北牆（藥局後面那一面）幾乎每個畫面都看得到，原本是一整片空的深灰。
@@ -1829,7 +1829,7 @@ function render3D(dt){
   if (dust) dust.rotation.y+=dt*0.012;
   stepDebris(dt);
   M.labels.forEach(sp=>{ const d=Math.hypot(sp.position.x-player.pos[0],sp.position.z-player.pos[1]);
-    sp.material.opacity = player.wide?.6:Math.max(0,Math.min(.58,(d-3)/9)); });
+    const z=M.camS.zoom; sp.material.opacity = z*.6+(1-z)*Math.max(0,Math.min(.34,(d-6)/14)); sp.visible=sp.material.opacity>.01; });     // 近景已經有掛牌，大字收淡，才不會疊在白板和佈告上
   M.lifeU.value=now/1000;
   stepStrikeFx(dt,now);
   if (typeof audioTick==='function') audioTick(dt,now);
