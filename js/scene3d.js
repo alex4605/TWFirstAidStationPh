@@ -479,7 +479,7 @@ function dressWalls(small){
     const b=box(.16,.16,.07,0x9aa19e,{rough:.5,metal:.2}); b.position.set(x,2.55,-9.41); fix(b);
     if (!small){ const d=pipe(1.2,.02,0x8a9290,false); d.position.set(x,1.95,-9.42); fix(d);
       const sw=box(.1,.14,.03,0xc9cdc8,{rough:.5}); sw.position.set(x,1.32,-9.42); fix(sw); } });
-  walls.forEach(([x,z,g])=>{ hangOn(x,z,g).castShadow=false; });
+  walls.forEach(([x,z,g])=>{ const m=hangOn(x,z,g); m.castShadow=false; m.userData.nav=0; });     // nav=0：管線貼著牆，牆已經擋路了；合併後的外框會連車道口一起蓋住
   // 牆裙：一公尺高的漆，加一條細線
   const band=(x,z,w,ry)=>{
     const m=new THREE.Mesh(geo(`band${w}`,()=>new THREE.PlaneGeometry(w,1.0)), stdMat(0x24302c,.9));
