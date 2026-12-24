@@ -78,7 +78,7 @@ const RX_FLAGGED = [
     +'G6PD 缺乏者使用可能誘發溶血。這一條在他的病歷第一行。',
   alt:'建議改用非磺胺類的燒燙傷敷料處理，並在藥局病人紀錄第一行標註 G6PD。', altD:'ns'},
 
- {kind:'rx', pid:16, d:'cod', dose:'30 mg PO q6h prn', fx:'說寶寶今天特別愛睡、吸奶沒力', flag:'inter', preferBy:'郭醫師',
+ {kind:'rx', pid:16, d:'cod', dose:'30 mg PO q6h prn ×3 天份', fx:'說寶寶今天特別愛睡、吸奶沒力', flag:'inter', preferBy:'郭醫師',
   why:'傷患16 正在純哺乳。Codeine 在超快代謝者身上會讓乳汁中的嗎啡濃度上升，'
     +'已有嬰兒呼吸抑制的案例，哺乳期不建議使用。而且這是管制藥品。',
   alt:'建議改用 Acetaminophen 或 Ibuprofen，兩者哺乳期相對安全。', altD:'acet', ctrl:true},
@@ -88,7 +88,7 @@ const RX_FLAGGED = [
     +'而她現在沒有辦法抽 INR，也沒有心電圖監測。',
   alt:'建議改用交互作用較小的抗生素，或先與醫師確認是否真的需要抗生素。', altD:'ceph'},
 
- {kind:'rx', pid:18, d:'ibu', dose:'400 mg PO tid', flag:'inter', fx:'解出黑色的便，有點頭暈', preferBy:'NGO 醫師',
+ {kind:'rx', pid:18, d:'ibu', dose:'400 mg PO tid ×3 天份', flag:'inter', fx:'解出黑色的便，有點頭暈', preferBy:'NGO 醫師',
   why:'傷患18 在服用 Warfarin。NSAID 併用會同時增加出血風險與影響腎功能，'
     +'而她 74 歲、這幾天喝水也不夠。',
   alt:'建議改用 Acetaminophen。', altD:'acet'},
@@ -114,7 +114,7 @@ const RX_FLAGGED = [
     +'而她現在已經有定向感障礙。',
   alt:'建議先找出嘔吐的原因；若須止吐，選用錐體外症候群風險較低的品項並縮短療程（本站沒有，需請醫師評估）。'},
 
- {kind:'rx', pid:15, d:'acet', dose:'500 mg PO q6h', flag:'ped', fx:'吐了兩次，說肚子右上方痛', preferBy:'NGO 醫師',
+ {kind:'rx', pid:15, d:'acet', dose:'500 mg PO q6h ×3 天份', flag:'ped', fx:'吐了兩次，說肚子右上方痛', preferBy:'NGO 醫師',
   why:'傷患15 是 7 歲、23 kg。Acetaminophen 建議 10–15 mg/kg/dose（約 230–345 mg），'
     +'500 mg 成人錠既過量也無法準確分割。',
   alt:'建議改用 Acetaminophen 120mg/5mL 兒童藥水，23 kg 約 10–14 mL。', altD:'acetp'},
@@ -127,10 +127,10 @@ const RX_FLAGGED = [
  {kind:'rx', pid:10, d:'tram', dose:'止痛 prn', fx:'護理師照自己的理解每 4 小時給一次，她現在很想睡', flag:'sig', preferBy:'林醫師',
   why:'用法只寫「止痛 prn」：沒有劑量、沒有間隔、沒有天數。這張沒有辦法調劑，也沒有辦法給藥指導。',
   alt:'建議補寫為 Tramadol 50 mg PO q6h prn，並註明最大日劑量。', altD:'tram'},
- {kind:'rx', pid:13, d:'loper', dose:'1# PO tid', fx:'肚子脹得很厲害，一直哭，也不太解便了', flag:'ped', preferBy:'林醫師',
+ {kind:'rx', pid:13, d:'loper', dose:'1# PO tid ×3 天份', fx:'肚子脹得很厲害，一直哭，也不太解便了', flag:'ped', preferBy:'林醫師',
   why:'傷患13 是 5 歲、19 kg 的孩子。兒童急性腹瀉不建議使用止瀉劑，Loperamide 於幼童更有腸阻塞與中樞抑制的風險。',
   alt:'建議改為口服補液鹽（ORS）補水，並衛教脫水徵象。', altD:'ors'},
- {kind:'rx', pid:13, d:'cod', dose:'半顆 PO tid 止咳', fx:'呼吸變慢、很難叫醒', flag:'old', preferBy:'郭醫師',
+ {kind:'rx', pid:13, d:'cod', dose:'半顆 PO tid 止咳 ×3 天份', fx:'呼吸變慢、很難叫醒', flag:'old', preferBy:'郭醫師',
   why:'Codeine 已禁用於 12 歲以下兒童——超快代謝者會發生呼吸抑制，國際上有死亡案例。而且這是管制藥品。',
   alt:'建議停用，改以症狀支持與補水處理。', altD:'ors', ctrl:true},
  {kind:'rx', pid:5,  d:'cipro', dose:'500 mg PO bid ×7 天份', fx:'說頭暈、有點混亂，講話顛三倒四', flag:'renal', preferBy:'郭醫師',
@@ -139,7 +139,7 @@ const RX_FLAGGED = [
  {kind:'rx', pid:3,  d:'pred', dose:'30 mg PO qd ×5 天份', flag:'inter', fx:'血糖機量到 410，一直跑廁所', preferBy:'陳醫師',
   why:'傷患03 是胰島素依賴糖尿病、已斷藥四天。全站 Insulin 只剩 2 支。類固醇會把她的血糖再推上去，而我們沒有胰島素跟得上。',
   alt:'建議避免全身性類固醇；若非用不可，須先確認胰島素供應與血糖監測頻率。', altD:'ins'},
- {kind:'rx', pid:4,  d:'asa', dose:'100 mg PO qd', flag:'ped', fx:'吐了好幾次，精神很差', preferBy:'陳醫師',
+ {kind:'rx', pid:4,  d:'asa', dose:'100 mg PO qd ×3 天份', flag:'ped', fx:'吐了好幾次，精神很差', preferBy:'陳醫師',
   why:'傷患04 是 6 歲兒童。兒童與青少年使用 Aspirin 有雷氏症候群（Reye syndrome）風險，且她並沒有需要抗血小板的適應症。',
   alt:'建議停用；止痛改以 Acetaminophen 依體重計算。', altD:'acetp'},
  {kind:'rx', pid:2,  d:'terb', dose:'Salbutamol 2.5 mg neb q6h', enName:'Salbutamol 2.5 mg/2.5 mL', flag:'stock', preferBy:'NGO 醫師', lockBy:true,
@@ -154,7 +154,7 @@ const RX_FLAGGED = [
   orig:'30 mg qd', origBy:'何醫師',
   why:'轉抄時漏掉了劑量，只寫了頻次。而且傷患09 有鼻胃管，腸溶錠不能磨粉。',
   alt:'建議補寫劑量，並改為 Lansoprazole 40mg/Vial 針劑。', altD:'lansoi'},
- {kind:'rx', pid:11, d:'lora', dose:'2 mg PO hs', fx:'半夜下床跌倒，比白天更混亂', flag:'old', preferBy:'郭醫師',
+ {kind:'rx', pid:11, d:'lora', dose:'2 mg PO hs ×3 天份', fx:'半夜下床跌倒，比白天更混亂', flag:'old', preferBy:'郭醫師',
   why:'傷患11 是 82 歲的失智長者。苯二氮平類用於高齡者會增加譫妄與跌倒風險，屬於老年人潛在不適當用藥。',
   alt:'建議先處理脫水與環境定向，避免常規使用鎮靜劑。', altD:'ors'},
  /* ── 處方箋格式本身帶來的錯誤 ────────────────────────
@@ -187,7 +187,7 @@ const RX_FLAGGED = [
     +'國際上明列「不要使用」的縮寫，而本站兩種都有。',
   alt:'請開立者寫出完整藥名「Morphine sulfate 10 mg IV q4h prn」並註明最大日劑量。'},
 
- {kind:'rx', pid:17, d:'acet', dose:'Paracetamol 1 g PO q4h prn', fx:'噁心，右上腹悶痛', enName:'Paracetamol 500 mg', flag:'dose', preferBy:'NGO 醫師', lockBy:true,
+ {kind:'rx', pid:17, d:'acet', dose:'Paracetamol 1 g PO q4h prn ×3 天份', fx:'噁心，右上腹悶痛', enName:'Paracetamol 500 mg', flag:'dose', preferBy:'NGO 醫師', lockBy:true,
   why:'Paracetamol 就是 Acetaminophen。單次 1 g 沒問題，但 q4h prn 一天最多可以給到 6 次——6 g，'
     +'超過成人每日上限 4 g。用法沒有寫最大日劑量。',
   alt:'建議改為 1 g PO q6h prn，每日最多 4 g（肝病、營養不良或長期飲酒者更低）。'},
