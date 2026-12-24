@@ -110,6 +110,14 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   await page.evaluate(() => { queueTempRound(); S.sel = null; uiClock = -1e9; flushUI(); });
   await page.mouse.up();
   expect(await page.evaluate(() => String(S.sel)) === want, `按住時佇列重畫，點擊仍然選到 #${want}`);
+  // 背靠北牆、鏡頭在牆外：牆淡掉時，掛在上面的風管與水管也要一起淡
+  if (c.gl) {
+    const was = await page.evaluate(() => { const w = [player.pos.slice(), player.yaw]; player.pos = [-9, -8.4]; player.yaw = 0; return w; });
+    const ok = await page.waitForFunction(() => M.walls.n[0].userData.fade < .5 && M.walls.n[0].userData.hang.every(h => h.material.opacity < .5)
+      && M.occ.filter(o => o.userData.walls === M.walls.n).every(o => o.userData.fade < .5), null, { timeout: 8000 }).then(() => true, () => false);
+    expect(ok, '背靠牆時，牆上的風管或水管還橫在畫面中間');
+    await page.evaluate(([p, y]) => { player.pos = p; player.yaw = y; }, was);
+  }
   // 手機橫著拿：每個分頁都要留得出看得到內容的高度，3D 也還在
   if (c.name === '手機') {
     const v = page.viewportSize(); await page.setViewportSize({ width: v.height, height: v.width });
