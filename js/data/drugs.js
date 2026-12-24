@@ -100,10 +100,10 @@ function doStocktake(byWho){
     d.book=d.have; d.counted=true;
   });
   S.counted=true; S.stockOff=off;
-  const low=DRUGS.filter(d=>d.have>0 && d.have/d.q<.25).map(d=>d.n.split(' ')[0]);
-  const out=DRUGS.filter(d=>d.have<=0).map(d=>d.n.split(' ')[0]);
+  const low=DRUGS.filter(d=>d.have>0 && d.have/d.q<.25).map(d=>drugShort(d));
+  const out=DRUGS.filter(d=>d.have<=0).map(d=>drugShort(d));
   log(`盤點完成${byWho?`（${byWho}）`:''}：${off} 項帳面與實際不符。`, off?'l-warn':'l-ok');
-  if (worst) log(`落差最大的是 ${worst.d.n.split(' ')[0]}：帳面比實際${worst.diff>0?'多':'少'} ${Math.abs(worst.diff)} ${worst.d.u}。`,'l-warn');
+  if (worst) log(`落差最大的是 ${drugShort(worst.d)}：帳面比實際${worst.diff>0?'多':'少'} ${Math.abs(worst.diff)} ${worst.d.u}。`,'l-warn');
   if (out.length) log(`已經歸零的品項：${out.join('、')}。`,'l-bad');
   if (low.length) log(`低於兩成五：${low.join('、')}。`,'l-warn');
   narrate('你把數字抄進物資管理紀錄表。第四天了，這是第一份可以拿去報的清單。');

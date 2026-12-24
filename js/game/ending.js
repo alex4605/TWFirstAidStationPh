@@ -122,9 +122,9 @@ function runNight(mode, wake, nh){
   unresolvedFollowUps().slice(0,2).forEach((f,i)=>{
     const s=f.src, dn=(s.enName||s.drug.n).split(' ')[0];
     const watched = has('doubt') || (H.orders && H.note);
-    if (watched) push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${String(s.n).padStart(2,'0')} ${dn}）`, 'mid',
+    if (watched) push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${num(s)} ${dn}）`, 'mid',
       `夜班照你留下的交代特別看了他。白天那筆沒有處理完整，但有人在看，狀況沒有再惡化。`);
-    else push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${String(s.n).padStart(2,'0')} ${dn}）`, 'bad',
+    else push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${num(s)} ${dn}）`, 'bad',
       `白天那筆 ${dn} 沒有停藥評估、也沒有寫進紀錄。夜班不知道要看他，直到他的狀況變差才被發現。`);
   });
   // 疲勞
@@ -176,8 +176,8 @@ function endGame(){
   const gives = S.jobs.filter(j=>j.kind==='logi' && j.mode==='give' && j.status==='done');
   const asked = new Set(gives.flatMap(j=>j.pickedAt||[]));
   const missedAsk = gives.length ? outs.filter(d=>!asked.has(d.id)) : [];
-  if (missedAsk.length) mark('P4',false,`${missedAsk.map(d=>d.n.split(' ')[0]).join('、')} 已歸零，補給到站時未提出請求`);
-  else if (outs.length) log(`白班結束時已歸零：${outs.map(d=>d.n.split(' ')[0]).join('、')}。`,'l-warn');
+  if (missedAsk.length) mark('P4',false,`${missedAsk.map(d=>drugShort(d)).join('、')} 已歸零，補給到站時未提出請求`);
+  else if (outs.length) log(`白班結束時已歸零：${outs.map(d=>drugShort(d)).join('、')}。`,'l-warn');
   if (S.scope) mark('P9',false,`${S.scope} 次選擇超出 EMT-2 執業範圍的處置`);
 
   const rows = Object.keys(COMP).map(k=>{
@@ -189,7 +189,7 @@ function endGame(){
       <span class="verd v${v}">${VN[v]}</span></div>`;
   }).join('');
   const missed = rxs.filter(j=>j.flag && j.status==='done' && !j.reissued);
-  const missRows = missed.map(j=>`<tr><td>#${String(j.n).padStart(2,'0')}　${j.pat.nm}</td>
+  const missRows = missed.map(j=>`<tr><td>#${num(j)}　${j.pat.nm}</td>
     <td>${j.drug.n}<br><span style="color:var(--ink-faint);font-size:11px">${j.dose}</span></td>
     <td><b style="color:var(--bad)">${REASON_N[j.flag]}</b><br>
     <span style="color:var(--ink-faint);font-size:11px">${j.why||''}</span></td></tr>`).join('')
@@ -306,7 +306,7 @@ function endGame(){
     <h2>錯誤之後</h2>
     <div class="tblwrap"><table><tr><th>回來的時間</th><th>誰回來找你</th><th>發生什麼</th><th>你的處理</th></tr>${
       S.jobs.filter(j=>j.kind==='fu').map(j=>{ const o=j.status==='done'?j.opts[j.picked]:null;
-        return `<tr><td>${clock(j.issued)}</td><td>${j.who}<br><span style="color:var(--ink-faint);font-size:11px">回到 #${String(j.src.n).padStart(2,'0')}</span></td>
+        return `<tr><td>${clock(j.issued)}</td><td>${j.who}<br><span style="color:var(--ink-faint);font-size:11px">回到 #${num(j.src)}</span></td>
           <td>${j.q}</td><td class="verd ${!o?'v2':o.v==='good'?'v0':o.v==='mid'?'v1':'v2'}">${!o?'沒有處理':o.v==='good'?'如實處理':o.v==='mid'?'紀錄未跟上':'處理不當'}</td></tr>`; }).join('')
       || '<tr><td colspan="4">今天沒有錯誤回來找你。</td></tr>'}</table></div>
     <h2>退回決策回放</h2>

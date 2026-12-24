@@ -34,7 +34,7 @@ function spawnFollowUp(fu){
   const when = clock(j.doneAt!=null ? j.doneAt : S.t);
   let q, opts;
   if (type==='stock'){
-    q=`有一位傷患需要 ${dn}，但架上已經沒有了。稍早那張 #${String(j.n).padStart(2,'0')}（${p.nm}）是照開立的量整張給出去的。`;
+    q=`有一位傷患需要 ${dn}，但架上已經沒有了。稍早那張 #${num(j)}（${p.nm}）是照開立的量整張給出去的。`;
     opts=[
       {t:`先找本站可用的替代品項並請醫師評估，把缺口與原因寫進庫存紀錄，回報站長申請調撥`, v:'good',
        fb:'正確。缺藥已經發生，現在能做的是找替代、讓醫師決定，並把這個缺口變成調撥的依據。下一次同樣的處方來時，你會先想到庫存。'},
@@ -45,7 +45,7 @@ function spawnFollowUp(fu){
       {t:`把今天其他病人還沒領走的份量先挪過來給他，之後補給到了再補回去`, v:'bad',
        fb:'挪走別人的份量，等於把這個缺口轉到另一個人身上，而且沒有任何人決定過這件事。'}];
   } else if (type==='ctrl'){
-    q=`我在清點管制藥品。#${String(j.n).padStart(2,'0')} 那一筆 ${dn}（${p.nm}，${when}）的處方與登記對不起來——缺的是程序上的那一塊。這一筆你怎麼說？`;
+    q=`我在清點管制藥品。#${num(j)} 那一筆 ${dn}（${p.nm}，${when}）的處方與登記對不起來——缺的是程序上的那一塊。這一筆你怎麼說？`;
     opts=[
       {t:`如實說明經過，請開立者補正本處方與簽章，在簿冊登記異常並通報站長`, v:'good',
        fb:'正確。管制藥品的程序缺口補不回「當時有做」，但可以如實補齊、如實登記。這一筆會留在紀錄上——留下的是誠實的那個版本。'},
@@ -78,28 +78,28 @@ function spawnFollowUp(fu){
 
 function answerFollowUp(j, i){
   const o=j.opts[i];
-  startWork(`處理 #${String(j.src.n).padStart(2,'0')} 的後續`, T.con, ()=>{
+  startWork(`處理 #${num(j.src)} 的後續`, T.con, ()=>{
     j.status='done'; j.doneAt=S.t; j.picked=i;
     const k = j.fuType==='stock' ? 'P4' : j.fuType==='ctrl' ? 'P3' : 'P7';
     const nm=j.src.pat.nm;
     if (o.v==='good'){ mark(k,true,`#${j.src.n} 出事之後：${j.fuType==='clin'?'停藥、請醫師評估、如實記錄並告知':'如實處理並留下紀錄'}`);
-      log(`#${String(j.src.n).padStart(2,'0')} 的後續：${nm} 已處理，經過寫進紀錄。`,'l-ok'); }
+      log(`#${num(j.src)} 的後續：${nm} 已處理，經過寫進紀錄。`,'l-ok'); }
     else if (o.v==='mid'){ mark(k,false,`#${j.src.n} 出事之後：處置對了，但紀錄沒有跟上`);
-      log(`#${String(j.src.n).padStart(2,'0')} 的後續：處置了，紀錄還沒寫。`,'l-warn'); }
+      log(`#${num(j.src)} 的後續：處置了，紀錄還沒寫。`,'l-warn'); }
     else { mark(k,false,`#${j.src.n} 出事之後：${j.fuType==='clin'?'沒有停藥評估或隱匿了藥的關聯':'紀錄不實或把缺口轉嫁出去'}`);
       if (j.fuType==='clin') j.src.pat.harm++;
-      log(`※ #${String(j.src.n).padStart(2,'0')} 的後續沒有處理好。`,'l-bad'); }
+      log(`※ #${num(j.src)} 的後續沒有處理好。`,'l-bad'); }
     dirty.q=dirty.detail=true;
   });
 }
 function renderFu(j){
   renderChoiceJob(j, {
-    title:`後續 #${String(j.n).padStart(2,'0')}　<span style="font-size:11px;color:var(--ink-faint)">回到 #${String(j.src.n).padStart(2,'0')}</span>`,
+    title:`後續 #${num(j)}　<span style="font-size:11px;color:var(--ink-faint)">回到 #${num(j.src)}</span>`,
     sub:`${j.who}（${j.role}）· ${clock(j.issued)}${j.status==='done'?'　·　已處理':'　·　人在領藥窗口'}`,
     paper:'後續',
     rows:`<div class="prow"><span>來源</span><b>${j.who}</b></div>
       <div class="prow"><span>狀況</span><b class="big" style="font-size:12.5px;line-height:1.5">${j.q}</b></div>
-      <div class="prow"><span>當時</span><b style="color:var(--ink-dim)">#${String(j.src.n).padStart(2,'0')}　${j.src.pat.nm}　${(j.src.enName||j.src.drug.n)}　${j.src.dose}</b></div>`,
+      <div class="prow"><span>當時</span><b style="color:var(--ink-dim)">#${num(j.src)}　${j.src.pat.nm}　${(j.src.enName||j.src.drug.n)}　${j.src.dose}</b></div>`,
     doneLabel:'你的處理', foot:`處理需要 ${T.con} 分鐘。`,
     submit:answerFollowUp});
 }

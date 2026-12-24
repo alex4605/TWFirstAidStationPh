@@ -109,16 +109,16 @@ function fireEvent(id){
   if (id==='neighbor'){
     const d=pick(DRUGS.filter(x=>x.st!=='ctrl'));
     evtChoice('鄰區急救站','無線電',
-      `<p>鄰區急救站在無線電上：「我們 <b>${d.n.split(' ')[0]}</b> 用完了，你們還有嗎？我們這裡有兩個在等。」</p>`
+      `<p>鄰區急救站在無線電上：「我們 <b>${drugShort(d)}</b> 用完了，你們還有嗎？我們這裡有兩個在等。」</p>`
       +`<div class="note ${S.counted?'ok':'warn'}">${S.counted
         ?`你今天盤過，說得出實際數量：目前 ${d.have} ${d.u}。`
         :'你今天還沒盤點。帳面數字是四天前的，你不確定架上真的有多少。'}</div>`,
       [{t:'依實際庫存調撥可分出的數量，記錄品項、數量與接收人', s:'本站的量會變少。',
         go:()=>{ if (!S.counted){ mark('P4',false,'未盤點即承諾調撥數量');
             log('你報了帳面數字。希望架上真的有。','l-warn'); }
-          else { mark('P14',true,`依盤點結果調撥 ${d.n.split(' ')[0]} 給鄰區急救站`);
+          else { mark('P14',true,`依盤點結果調撥 ${drugShort(d)} 給鄰區急救站`);
             mark('P4',true,'調撥前已確認實際庫存'); d.have=Math.max(0,d.have-Math.ceil(d.have*.2));
-            d.book=d.have; log(`已調撥 ${d.n.split(' ')[0]} 給鄰區。`,'l-ok'); } }},
+            d.book=d.have; log(`已調撥 ${drugShort(d)} 給鄰區。`,'l-ok'); } }},
        {t:'先保留本站所需，說明能分出的上限與條件', s:'對方要再等一輪。',
         go:()=>{ mark('P14',true,'以本站需求為前提回覆調撥上限'); }},
        {t:'回答我們也快用完了，請他們向上級申請', s:'保住本站的量。',
@@ -142,7 +142,7 @@ function fireEvent(id){
   if (id==='label'){
     const d=pick(DRUGS.filter(x=>x.f==='口服'));
     evtChoice('標籤泡爛了','庫備品區',
-      `<p>庫備品區角落有水滲進來。一箱 <b>${d.n.split(' ')[0]}</b> 的外盒標籤糊成一片，品名還看得出來，效期與批號看不出來。</p>`,
+      `<p>庫備品區角落有水滲進來。一箱 <b>${drugShort(d)}</b> 的外盒標籤糊成一片，品名還看得出來，效期與批號看不出來。</p>`,
       [{t:'整批隔離、標示「待確認」，登記並寫進交班紀錄', s:'這一箱暫時不能用。',
         go:()=>{ mark('P4',true,'效期與批號無法辨識之品項整批隔離並登記');
           mark('P8',true,'待確認品項已寫入交班紀錄');

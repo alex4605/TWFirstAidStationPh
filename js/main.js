@@ -153,8 +153,7 @@ function bind(){
     const ch=e.target.closest('[data-chore]');
     if (ch){
       const rec=S.helpers.find(r=>r.h.id===ch.dataset.chore); if(!rec) return;
-      const avail=Object.keys(BGJOBS).filter(k=>
-        !((k==='count'&&S.counted)||(k==='ice'&&S.iceReady)||(k==='pack'&&S.packReady)||(k==='tidy'&&S.tidy)));
+      const avail=Object.keys(BGJOBS).filter(k=>!bgDone(k));
       openModal(`<h1>交辦給 ${rec.h.name}</h1>
         <p class="kicker">${rec.h.skill}　·　授權範圍：${rec.scope.map(x=>SCOPES[x].n).join('、')||'無'}
           ${rec.briefed?'　·　已完成作業簡介':'　·　<b>未做作業簡介</b>'}</p>

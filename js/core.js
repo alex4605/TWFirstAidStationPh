@@ -40,6 +40,10 @@ const fxRnd = (a,b)=>a+Math.random()*(b-a);
 /** 玩家手打的文字要先跳脫才能放進 innerHTML（例如「<5 mg」） */
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,
   c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/** 工作單編號的兩位數寫法（#07） */
+const num = j => String(j.n).padStart(2,'0');
+/** 藥名的第一個字：「Morphine 10mg/1ml/A」→「Morphine」 */
+const drugShort = d => d.n.split(' ')[0];
 const rnd   = (a,b)=>a+rng()*(b-a);
 const rint  = (a,b)=>Math.floor(rnd(a,b+1));
 const pick  = arr=>arr[Math.floor(rng()*arr.length)];

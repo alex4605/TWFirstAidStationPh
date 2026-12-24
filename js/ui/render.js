@@ -74,7 +74,6 @@ const KN={wq:['窗口','wq'],walk:['巡視','walk'],fu:['後續','fu'],rx:['RX',
   ass:['ASS','ass'],cbr:['CBRNE','cbr'],help:['幫手','help'],crowd:['現場','crowd'],idn:['辨識','idn'],scav:['物資','scav']};
 function renderHelpers(){
   const hm=$('hmeta');
-  hm.textContent = S.helpers.length? `${S.helpers.length} 人・已簡介 ${S.briefed}` : '尚無';
   hm.className = S.overAuth?'hot':'';
   const act=S.helpers.filter(r=>r.active).length;
   hm.textContent = S.helpers.length? `在站 ${act} 人・已簡介 ${S.briefed}` : '尚無';
@@ -82,7 +81,7 @@ function renderHelpers(){
     const over=r.scope.filter(s=>r.h.risky.includes(s));
     const busy = !r.active ? `${clock(r.leftAt)} 離開　${r.h.leaveWhy||''}`
       : r.away>0 ? `暫時離開（約 ${Math.ceil(r.away)} 分）`
-      : r.job ? `正在調劑 #${String(r.job.j.n).padStart(2,'0')}（剩 ${Math.max(0,r.job.remain).toFixed(0)} 分）`
+      : r.job ? `正在調劑 #${num(r.job.j)}（剩 ${Math.max(0,r.job.remain).toFixed(0)} 分）`
       : r.edu ? `正在做衛教：${r.edu.j.topic}（剩 ${Math.max(0,r.edu.remain).toFixed(0)} 分）`
       : r.chore ? `${BGJOBS[r.chore.id].n}（剩 ${Math.max(0,r.chore.remain).toFixed(0)} 分）` : null;
     const left = r.active && r.leaveAt<1e8 ? `　·　約待到 ${clock(r.leaveAt)}` : '';
@@ -137,7 +136,7 @@ function renderQueue(){
         j.status==='done'?(j.flag?'<span class="chip err">給藥事件</span>':'<span class="chip done">已調劑</span>'):'',
         j.status==='returned'?'<span class="chip ret">已退回</span>':''].join('');
     } else if (j.kind==='wq'){
-      title=j.q.length>24?j.q.slice(0,24)+'…':j.q; sub=j.src.drug.n.split(' ')[0]; who=j.who;
+      title=j.q.length>24?j.q.slice(0,24)+'…':j.q; sub=drugShort(j.src.drug); who=j.who;
       if (j.status==='done'){ const v=j.opts[j.picked].v;
         chips=`<span class="chip ${v==='good'?'done':v==='mid'?'ret':'err'}">${v==='good'?'回答正確':v==='mid'?'不完整':'說錯了'}</span>`; }
     } else if (j.kind==='walk'){
@@ -145,7 +144,7 @@ function renderQueue(){
       if (j.status!=='pending') chips=`<span class="chip ${j.status==='done'?'done':'err'}">${j.status==='done'?'已完成':'沒做到'}</span>`;
       else chips=`<span class="chip">剩 ${Math.max(0,Math.round(j.due-S.t))} 分</span>`;
     } else if (j.kind==='fu'){
-      title=`#${String(j.src.n).padStart(2,'0')} ${j.src.pat.nm} 的後續`; sub=j.role; who=j.who;
+      title=`#${num(j.src)} ${j.src.pat.nm} 的後續`; sub=j.role; who=j.who;
       if (j.status==='done'){ const v=j.opts[j.picked].v;
         chips=`<span class="chip ${v==='good'?'done':v==='mid'?'ret':'err'}">${v==='good'?'已處理':v==='mid'?'紀錄未跟上':'處理不當'}</span>`; }
     } else if (j.kind==='con'){
@@ -213,7 +212,7 @@ function renderQueue(){
       : j.intro.slice(0,34)+'…';
     return `<button class="job k-${j.kind} ${j.status!=='pending'?'done':''}"
       data-j="${j.n}" aria-selected="${S.sel===j.n}">
-      <span class="j-h"><b>${kd}#${String(j.n).padStart(2,'0')}${j.kind==='rx'?'　'+j.pat.nm:''}</b><span>${who}</span></span>
+      <span class="j-h"><b>${kd}#${num(j)}${j.kind==='rx'?'　'+j.pat.nm:''}</b><span>${who}</span></span>
       <span class="j-t">${title}${chips}</span><span class="j-s">${sub}</span>
       <span class="j-p">${pat}</span>
       ${j.status==='pending'?`<span class="age ${age>25?'late':''}">等待 ${age} 分</span>`:''}
@@ -278,6 +277,10 @@ function renderLog(){
   if (put('log', S.log.slice(-80).map(l=>`<div class="${l.c}"><b>${l.t}</b>${l.m}</div>`).join('')))
     el.scrollTop=el.scrollHeight;
 }
+/* 每一種工作由誰畫。新增一種 kind 時，這裡、KN（佇列標籤）與 pushJob 都要加 */
+const DETAIL = {rx:renderRx, con:renderCon, edu:renderEdu, emt:renderEmt, cbr:renderEmt, ass:renderAss, emt2:renderEmt2,
+  logi:renderLogi, lang:renderLang, crowd:renderCrowd, idn:renderIdn, scav:renderScav, help:renderHelp,
+  fu:renderFu, walk:renderWalk, wq:renderWq};
 function renderDetail(){
   if (S.task){
     const pct=Math.max(0,Math.min(100,(1-S.task.remain/S.task.total)*100));
@@ -296,21 +299,7 @@ function renderDetail(){
   }
   const j=S.jobs.find(x=>x.n===S.sel);
   if (!j){ put('detail', idlePane()); return; }
-  if (j.kind==='rx') return renderRx(j);
-  if (j.kind==='con') return renderCon(j);
-  if (j.kind==='edu') return renderEdu(j);
-  if (j.kind==='emt'||j.kind==='cbr') return renderEmt(j);
-  if (j.kind==='ass') return renderAss(j);
-  if (j.kind==='emt2') return renderEmt2(j);
-  if (j.kind==='logi') return renderLogi(j);
-  if (j.kind==='lang') return renderLang(j);
-  if (j.kind==='crowd') return renderCrowd(j);
-  if (j.kind==='idn') return renderIdn(j);
-  if (j.kind==='scav') return renderScav(j);
-  if (j.kind==='help') return renderHelp(j);
-  if (j.kind==='fu') return renderFu(j);
-  if (j.kind==='walk') return renderWalk(j);
-  if (j.kind==='wq') return renderWq(j);
+  const draw=DETAIL[j.kind]; if (draw) draw(j);
 }
 
 /* 諮詢與 EMT-2 求援共用同一種版型：情境 → 單選 → 回饋。
@@ -334,7 +323,7 @@ function renderChoiceJob(j, cfg){
 }
 function renderCon(j){
   renderChoiceJob(j, {
-    title:`諮詢 #${String(j.n).padStart(2,'0')}`,
+    title:`諮詢 #${num(j)}`,
     sub:`${j.who}（${j.role}）· ${clock(j.issued)}${j.status==='done'?'　·　已回覆':'　·　人在領藥窗口等你'}`,
     paper:'諮詢',
     rows:`<div class="prow"><span>來源</span><b>${j.who}</b></div>
@@ -388,7 +377,7 @@ function renderChecklistJob(j, cfg){
 }
 function renderEdu(j){
   renderChecklistJob(j, {
-    title:`用藥指導 #${String(j.n).padStart(2,'0')}`,
+    title:`用藥指導 #${num(j)}`,
     sub:`${j.pat.nm}　${j.pat.age}歲${j.pat.sex}　· ${j.topic}`, paper:'衛教',
     rows:`<div class="prow"><span>對象</span><b>${j.pat.nm}　${j.pat.dx}</b></div>
       <div class="prow"><span>情境</span><b style="color:var(--ink-dim);font-weight:400">${j.ask}</b></div>`,
@@ -588,10 +577,10 @@ function renderRx(j){
     ['對劑量',(j.dose.match(/[\d.]+\s*(mg|IU|g|mL|µg)/i)||['？'])[0]],
     ['對途徑',(j.dose.match(/\b(PO|IV|IM|SC|NG|neb|霧化|外用)\b/i)||['—'])[0]],
     ['對時間',(j.dose.match(/\b(qd|bid|tid|qid|q\d+h|stat|hs|prn)\b/i)||['—'])[0]]];
-  let h=`<div class="pane"><h2>處方 #${String(j.n).padStart(2,'0')}</h2>
+  let h=`<div class="pane"><h2>處方 #${num(j)}</h2>
     <div class="sub">${j.by} 開立於 ${clock(j.issued)}${pend?`　·　已等待 ${age} 分鐘`:`　·　${j.status==='done'?'已調劑':'已退回'}`}</div>
     ${rxPaper(j)}
-    ${pend && samePatientPending(j).length ? `<div class="note">同一位病人還有 ${samePatientPending(j).map(x=>`<button class="sbtn" data-j="${x.n}">#${String(x.n).padStart(2,'0')} ${rxName(x).split(' ')[0]}</button>`).join(' ')} 在等。
+    ${pend && samePatientPending(j).length ? `<div class="note">同一位病人還有 ${samePatientPending(j).map(x=>`<button class="sbtn" data-j="${x.n}">#${num(x)} ${rxName(x).split(' ')[0]}</button>`).join(' ')} 在等。
       一起配、一起交付，第二張起每張省 1 分鐘——也一起看它們有沒有互相打架。</div>` : ''}
     ${S.fatigue>=TIRED ? `<div class="note warn tired"><b>你累了。</b>五對不會自己跳出來——對著處方箋和病人紀錄，自己一格一格核對。${S.fatigue>=EXHAUSTED?'<br>數藥台也不會幫你算了。':''}</div>`
       : `<div class="five">${five.map(f=>`<div><span>${f[0]}</span><b>${f[1]}</b></div>`).join('')}</div>`}
@@ -805,7 +794,7 @@ function idlePane(){
     <div class="note">${p?`佇列有 <b>${p}</b> 項工作。點選左側任一項開始。`:'目前沒有待處理的工作。可以趁現在盤點。'}</div>
     <div class="acts">
       ${Object.keys(BGJOBS).map(k=>{
-        const dn=(k==='count'&&S.counted)||(k==='ice'&&S.iceReady)||(k==='pack'&&S.packReady)||(k==='tidy'&&S.tidy);
+        const dn=bgDone(k);
         return `<button class="act" data-cmd="bgstart" data-bgid="${k}" ${dn?'disabled':''}>
           <span class="an">${dn?'✓ ':''}${BGJOBS[k].n}
           <span class="aw">${BGJOBS[k].min} 分鐘・空檔工作，有事會自動放下</span></span>

@@ -303,7 +303,7 @@ function tickHelperWork(dt){
   if (j.drug.have<=0) return;
   j.taken=h; h.idle=0;
   h.job={j, remain:dispTime(j)*(h.briefed?1.0:1.25), total:dispTime(j)};
-  say(h.h.name, `#${String(j.n).padStart(2,'0')} ${j.pat.nm} 這張我來配，你先忙。`, 4200);
+  say(h.h.name, `#${num(j)} ${j.pat.nm} 這張我來配，你先忙。`, 4200);
   dirty.q=dirty.helpers=true;
 }
 function finishHelperRx(h,j){
@@ -323,7 +323,7 @@ function finishHelperRx(h,j){
     j.drug.have=Math.max(0,j.drug.have-1);
     j.status='done'; j.doneAt=S.t; j.byHelper=name; S.dispensed++; harm(j,'helperRx');
     j.pat.given.push({d:j.drug.id,t:S.t});
-    say(name, `#${String(j.n).padStart(2,'0')} 配好了，我請人拿走了。`, 4200);
+    say(name, `#${num(j)} 配好了，我請人拿走了。`, 4200);
     log(`※ 給藥事件：#${j.n} ${j.pat.nm} ${j.drug.n} — ${REASON_N[j.flag]}（${name} 獨立作業，未經作業簡介）`,'l-bad');
     mark('P1', false, `#${j.n} 由 ${name} 獨立配發，問題未被攔截`);
     mark('P10', false, `${name} 未接受作業簡介即獨立作業，${REASON_N[j.flag]} 未被發現`);
@@ -340,7 +340,7 @@ function finishHelperRx(h,j){
     log(`※ ${name} 取到同名不同劑量的品項（未經作業簡介）。`,'l-bad');
     mark('P10', false, `${name} 因不熟現行品項而取錯（未做作業簡介）`);
   } else {
-    say(name, `#${String(j.n).padStart(2,'0')} 好了。${h.briefed?'我照你說的位置拿的。':''}`, 3800);
+    say(name, `#${num(j)} 好了。${h.briefed?'我照你說的位置拿的。':''}`, 3800);
     mark('P1', true, `#${j.n} 由 ${name} 獨立完成調劑`);
     mark('P10', true, `${name} 在授權範圍內獨立完成一張處方`);
   }
