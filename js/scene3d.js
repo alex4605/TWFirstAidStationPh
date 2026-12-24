@@ -378,11 +378,8 @@ function dressStation(small){
   [[-1.15,.05],[-.62,-.04]].forEach(([x,tilt])=>{                                   // 帆布擔架立著靠牆：兩根桿子、一片布、橫桿
     const g=holder(x,-9.16); g.rotation.set(-.17,0,tilt);
     [-.24,.24].forEach(o=>g.put(rod(.018,2.05,0x8a9296,{rough:.4,metal:.5}),o,1.0,0)); g.put(box(.46,1.72,.02,0x36443b,{rough:.95}),0,1.0,.005); [.12,1.88].forEach(y=>g.put(box(.50,.03,.03,0x6f7a76,{rough:.5,metal:.4}),0,y,-.02)); });
-  // 感染性廢棄物桶與針具收集盒
-  [[-12.0,2.4,0xc8a52a],[-11.0,2.4,0xc8a52a],[-12.0,4.0,0xc8a52a]].forEach(([x,z,c])=>{
-    add(cyl(.28,.72,c,12,.7), x,.36,z);
-    add(cyl(.29,.06,0x2b3236,12,.6), x,.74,z); });
-  add(box(.34,.3,.26,0xd14b3c,{rough:.6}), -11.0,.92,2.4);
+  // 感染性廢棄物桶（黃桶、黑蓋、生物危害標誌）與上面那個針具收集桶
+  [[-12.0,2.4,.2],[-11.0,2.4,-.15],[-12.0,4.0,.35]].forEach(([x,z,ry])=>wasteDrum(x,z,ry));
   // 氧氣鋼瓶架
   add(box(1.3,.1,.5,0x39423f,{rough:.7,metal:.3}), 4.0,.06,-8.4);
   // 酒精與洗手架（領藥窗口旁）
@@ -546,11 +543,13 @@ function dressMedical(small){
   const procLamp=(x,z,ry)=>{
     const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry||0;
     const b=cyl(.22,.05,0x3a4246,10,.6,.4); b.position.y=.03; g.add(b);
-    const p=cyl(.022,1.7,0x8a9290,6,.4,.6); p.position.y=.87; g.add(p);
-    const arm=cyl(.018,.6,0x8a9290,6,.4,.6); arm.rotation.z=Math.PI/2.6; arm.position.set(.26,1.78,0); g.add(arm);
-    const h=new THREE.Mesh(geo('plh',()=>new THREE.CylinderGeometry(.08,.16,.12,12)),stdMat(0xd8dcd8,.4,0,0xfff2d8,.9));
-    h.position.set(.52,1.86,0); g.add(h);
-    add(g); return h;
+    const p=cyl(.022,1.7,0x8a9290,8,.4,.6); p.position.y=.87; g.add(p);
+    const V=(x,y)=>new THREE.Vector2(x,y), P=(x,y)=>new THREE.Vector3(x,y,0);
+    g.add(new THREE.Mesh(geo('plarm',()=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3([P(0,1.70),P(.02,1.92),P(.17,2.05),P(.38,2.06),P(.50,1.99),P(.53,1.93)]),18,.015,6)),stdMat(0x8a9290,.4,.6)));   // 蛇管
+    const h=new THREE.Group(); h.position.set(.55,1.86,0); h.rotation.z=.16; g.add(h);
+    h.add(new THREE.Mesh(geo('plshade',()=>new THREE.LatheGeometry([V(.150,-.052),V(.158,-.052),V(.152,-.020),V(.120,.030),V(.070,.062),V(.034,.074),V(.030,.110),V(0,.112)],18)),stdMat(0xaab2ae,.45,.1)));   // 琺瑯燈罩：外面是暗的，亮的是裡面
+    const bulb=new THREE.Mesh(geo('plbulb',()=>new THREE.SphereGeometry(.146,16,6,0,Math.PI*2,0,Math.PI/2).scale(1,.34,1).rotateX(Math.PI)),stdMat(0xfff2d8,.4,0,0xfff2d8,1.25)); bulb.position.y=-.046; h.add(bulb);
+    add(g);
   };
   /* 換藥車：兩層，上面是紗布卷、膠帶、生理食鹽水瓶、彎盆 */
   const dressCart=(x,z,ry)=>{

@@ -195,6 +195,28 @@ function cabinetFaces(){
   c.put(box(.022,.18,.03,0xa3a8a4,{rough:.3,metal:.6}),.045,.86,.328); c.put(box(1.04,.05,.64,0x2f262a,{rough:.6,metal:.2}),0,1.725,0);
 }
 
+/* ---------- 感染性廢棄物桶 ----------
+   黃桶、兩道箍、黑蓋與束環，正面貼生物危害標誌。標誌是幾何不是貼圖，才能跟其他陳設合併在一起。 */
+const lathe=(key,pts,seg)=>geo(key,()=>new THREE.LatheGeometry(pts.map(q=>new THREE.Vector2(...q)),seg||16));
+function bioMark(g,y,z,r){                                     // 三個開口朝外的環，加上中間一個小環
+  const ink=0x16191a, ring=(q,t,arc)=>new THREE.Mesh(geo(`bio${q}|${t}|${arc}`,()=>new THREE.TorusGeometry(q,t,4,16,arc).scale(1,1,.35)),stdMat(ink,.8));
+  g.put(box(r*3.5,r*3.5,.006,0xe2b93a,{rough:.7}),0,y,z);
+  for (let i=0;i<3;i++){ const a=Math.PI/2+i*Math.PI*2/3; g.put(ring(r*.56,r*.15,4.7),Math.cos(a)*r*.70,y-r*.10+Math.sin(a)*r*.70,z+.005,[0,0,a+(Math.PI*2-4.7)/2]); }
+  g.put(ring(r*.40,r*.09,Math.PI*2),0,y-r*.10,z+.005);
+}
+function wasteDrum(x,z,ry){
+  const g=holder(x,z,ry), P=lathe('drum',[[0,.01],[.262,.01],[.272,.03],[.272,.22],[.286,.235],[.286,.255],[.272,.27],[.272,.46],[.286,.475],[.286,.495],[.272,.51],[.272,.70],[.26,.71]],18);
+  g.put(softMesh(P,0xb8952a,.6),0,0,0);
+  g.put(softMesh(lathe('drumlid',[[.291,.685],[.297,.70],[.297,.725],[.286,.74],[.20,.752],[.19,.744],[0,.744]],18),0x2b3236,.55),0,0,0);
+  g.put(box(.05,.05,.03,0x8a9290,{rough:.4,metal:.5}),.29,.712,.05);                                     // 束環的扣
+  bioMark(g,.365,.284,.062);
+  if (x>-11.5){                                                                                         // 針具收集桶：紅桶、白蓋、投入口、提把
+    g.put(softMesh(lathe('pail',[[0,0],[.105,0],[.115,.02],[.140,.27],[.146,.275],[.146,.29]],16),0xb23a30,.5),0,.748,0);
+    g.put(softMesh(lathe('paillid',[[.152,.282],[.152,.305],[.140,.318],[.060,.330],[.055,.322],[0,.322]],16),0xd9dcd6,.5),0,.748,0);
+    g.put(box(.10,.012,.045,0x1b1f21),0,1.079,0); g.put(box(.12,.09,.006,0xe8e6dc,{rough:.7}),0,.90,.130,[.09,0,0]);
+    g.put(new THREE.Mesh(geo('pailbar',()=>new THREE.TorusGeometry(.150,.006,5,14,Math.PI)),stdMat(0xc9ccc6,.4,.3)),0,1.02,0,[.9,0,0]); }
+}
+
 /* ---------- 發電機與油桶 ---------- */
 function buildGenerator(x,z){
   const g=holder(x,z), fr={rough:.5,metal:.4};
