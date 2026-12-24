@@ -121,7 +121,8 @@ function sculptPerson(col, kit, det){
     if (!lo){
       [-1,1].forEach(s=>{                                       // 翻領與下面兩個口袋
         B.loft([[1.17,.006,.006,s*.018,.119],[1.26,.024,.007,s*.052,.123],[1.36,.030,.008,s*.070,.121],[1.44,.026,.009,s*.070,.0995],[1.485,.014,.010,s*.066,.073]], N(6,6,8), shadeHex(col,1.05), {bone:BONE.chest,tilt:s*.21,part:own});
-        B.block(.085,.105,.018, s*.105,.80,.1195, shadeHex(col,.90), {bone:sway,part:own,ry:s*.47}); });
+        const pk=(y0,y1,k,pad)=>B.patch(HEM, 2.3, [y0,(y0+y1)/2,y1].map(y=>s>0?[y,.30,.88]:[y,-.88,-.30]), 4, shadeHex(col,k), {bone:sway,part:own,pad});   // 貼著布的弧度：平板的邊會一段埋進去、一段露出來
+        pk(.745,.842,.90,.006); pk(.838,.856,.78,.008); });
       /* 背後：藥師整場都背對鏡頭。後領、背中線、腰後半截腰帶與兩顆扣子、下襬開衩 */
       const back=(R,rows,cols,k,bone,pad)=>B.patch(R, R===HEM?2.3:2.35, rows.map(([y,w])=>[y,Math.PI-w,Math.PI+w]), cols, shadeHex(col,k), {bone,part:own,pad});
       back(TORSO, [[1.418,.95],[1.445,1.25],[1.475,1.45],[1.505,1.55]], N(6,6,8), .93, BONE.chest, .010);
@@ -320,6 +321,11 @@ function strideAt(ph){
   const u=(((ph+Math.PI/2)/(Math.PI*2))%1+1)%1, f=u<.5?1-4*u:-Math.cos((u-.5)*Math.PI*2);
   return Math.asin(f*.383/.92);
 }
+/* 站著沒事做的手。每種姿勢回傳一隻手的 [上臂 x, 上臂 z, 前臂 x, 前臂 z]；k 是左 1 右 -1，z 正的是往身體中間收 */
+const STAND=[null,
+  k=>k>0?[-.30,.02,-1.42,1.12]:[-.44,.04,-1.36,1.18],      // 抱胸：一上一下疊著
+  ()=>[.12,-.20,-.42,.60],                                  // 手插在白袍口袋
+  k=>k>0?[.14,-.56,-.06,1.32]:null];                        // 單手叉腰，另一隻垂著
 function animate(g, dt, o){
   const L=g.userData.limbs; if (!L || !dt) return;
   o=o||{}; L.t+=dt;
@@ -327,6 +333,8 @@ function animate(g, dt, o){
   L.amt+=(Math.min(1,v/1.4)-L.amt)*Math.min(1,dt*8); if (L.amt<.004) L.amt=0;
   L.w=(L.w||0)+((o.work&&L.amt<.2?1:0)-(L.w||0))*Math.min(1,dt*5);
   L.c=(L.c||0)+((o.carry?1:0)-(L.c||0))*Math.min(1,dt*7);
+  if (o.stand && !L.i) L.st=o.stand;                             // 換姿勢要先把手放下來
+  L.i=(L.i||0)+((o.stand&&o.stand===L.st&&L.amt<.1&&!o.work&&!o.carry?1:0)-(L.i||0))*Math.min(1,dt*3.2); if (L.i<.01) L.i=0;
   L.look+=(Math.max(-1.05,Math.min(1.05,o.look||0))-L.look)*Math.min(1,dt*4.5);
   L.ph+=dt*Math.min(v,5)*4.1/Math.max(L.amt,.3);                 // 走得慢是步伐變小，不是腳變慢
   const A=L.amt, W=L.w, C=L.c, s=Math.sin(L.ph), c=Math.cos(L.ph), t=L.t, br=Math.sin(t*1.45), sw=Math.sin(t*.41)*(1-A), sl=o.slump||0;
@@ -340,7 +348,10 @@ function animate(g, dt, o){
   const arm=(a,e,k,ph)=>{
     const wx=-.62+Math.sin(t*4.6+ph)*.09, we=-1.00+Math.sin(t*5.3+ph*1.7)*.16;
     const x=(-.04-k*s*.42*A)*(1-W)+wx*W, ex=(REST_E-(.28+k*s*.22)*A)*(1-W)+we*W, z=-k*(REST_Z+.02*br*.3)*(1-W)+k*.10*W;
-    a.rotation.x=x*(1-C)-.42*C; e.rotation.x=ex*(1-C)-1.10*C; a.rotation.z=z*(1-C)-k*.03*C; e.rotation.y=k*.34*W*(1-C); };
+    a.rotation.x=x*(1-C)-.42*C; e.rotation.x=ex*(1-C)-1.10*C; a.rotation.z=z*(1-C)-k*.03*C; e.rotation.y=k*.34*W*(1-C);
+    const q=L.i&&STAND[L.st](k), I=q?L.i*L.i*(3-2*L.i):0;
+    if (q){ a.rotation.x+=(q[0]-a.rotation.x)*I; a.rotation.z+=(k*q[1]-a.rotation.z)*I; e.rotation.x+=(q[2]+br*.012-e.rotation.x)*I; }
+    e.rotation.z=q?k*q[3]*I:0; };
   arm(L.a1,L.e1,1,0); arm(L.a2,L.e2,-1,1.9);
   L.head.rotation.set(-.03*A+W*.34+sl*.22-br*.006, L.look-L.chest.rotation.y-L.hip.rotation.y, -sw*.02);
 }

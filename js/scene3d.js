@@ -1262,6 +1262,7 @@ function stepNpc(n,dt){
   if (n.going){
     if (!navWalk(n.g,n.poi,n.carry?1.15:1.45,dt)) return;
     n.going=false;                                   // 到了
+    n.stand=[0,1,n.role==='doc'||n.role==='lab'?2:1,3][Math.floor(Math.random()*4)];                      // 沒事做的時候手放哪裡；沒穿白袍的沒有大口袋
     n.stay = n.poi[3]===1 ? fxRnd(10,24) : fxRnd(8,16);
     if (n.poi[4]==='pick') n.carry=true;
     if (n.poi[4]==='drop') n.carry=false;
@@ -1779,7 +1780,8 @@ function stepGestures(con,dt){
   M.npcs.forEach(n=>{
     const still=!n.going;
     if (n.g.userData.carryBox) n.g.userData.carryBox.visible=!!n.carry;
-    animate(n.g,dt,{work:still && !!(n.poi && n.poi[3]===1) && !n.carry, carry:n.carry, look:still?lookMe(n.g,3.2):0}); });
+    // stand：停電時手上有手電筒，不換站姿
+    animate(n.g,dt,{work:still && !!(n.poi && n.poi[3]===1) && !n.carry, carry:n.carry, look:still?lookMe(n.g,3.2):0, stand:still&&M.power.mode==='main'?n.stand:0}); });
   M.helperNpcs.forEach((g,i)=>{ const r=S.helpers[i]; if (!g.visible||!r) return;
     const on=!!(r.job||r.chore) && !g.userData.walk.pts.length;
     animate(g,dt,{work:on, look:on?0:lookMe(g,2.6)}); });

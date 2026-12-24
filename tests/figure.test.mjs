@@ -61,3 +61,15 @@ test('走路時著地的那隻腳要定在地上，不能像溜冰一樣滑', ()
       return sum/n; };`);
   for (const v of [.8, 1.1, 1.4, 2, 3.2]) { const s = g.run(`slip(${v})`); assert.ok(s < .2, `每秒 ${v} 公尺時，腳滑了路程的 ${Math.round(s * 100)}%`); }
 });
+
+test('站著沒事做的姿勢：手不會穿進身體裡，走起來就放下', () => {
+  const g = open();
+  g.run(`const p=person(0x8899aa,false,{exact:true,coat:true}), L=p.userData.limbs, hand=e=>{ p.updateMatrixWorld(true); return new THREE.Vector3(0,-.32,0).applyMatrix4(L[e].matrixWorld); };
+    const hold=(st,n)=>{ for(let i=0;i<n;i++) animate(p,.05,{stand:st}); };`);
+  g.run('hold(1,90)');
+  for (const e of ['e1', 'e2']) { const [x, y, z] = g.run(`hand('${e}').toArray()`); assert.ok(z > .11 && z < .3 && y > 1 && y < 1.35, `抱胸：${e} 在 ${[x, y, z].map(v => v.toFixed(2))}`); }
+  assert.ok(g.run(`hand('e1').x`) > g.run(`hand('e2').x`), '兩隻手要交叉');
+  g.run('hold(2,140)'); for (const [e, s] of [['e1', -1], ['e2', 1]]) { const [x, y] = g.run(`hand('${e}').toArray()`); near(x * s, .11, .05, '口袋左右'); near(y, .80, .09, '口袋高度'); }
+  g.run('for(let i=0;i<40;i++){ p.position.z+=1.45*.05; animate(p,.05,{stand:0}); }');
+  assert.ok(Math.abs(g.run('L.e1.rotation.z')) < .02, '走路時手要放下來');
+});
