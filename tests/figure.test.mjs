@@ -51,3 +51,13 @@ test('窗口前的人換衣服顏色，不會影響別人', () => {
   g.run(`const a=person(0xffffff,false,{own:true}), b=person(0xffffff,false,{own:true}); a.userData.body.material.color.setHex(0xff0000)`);
   assert.equal(g.run('b.userData.body.material.color.getHex()'), 0xffffff);
 });
+
+test('走路時著地的那隻腳要定在地上，不能像溜冰一樣滑', () => {
+  const g = open();
+  g.run(`const p=person(0x8899aa,false,{exact:true}), L=p.userData.limbs, dt=1/60, foot=k=>{ p.updateMatrixWorld(true); return new THREE.Vector3(0,-.44,.03).applyMatrix4(L[k].matrixWorld).z; };
+    const slip=v=>{ let sum=0, n=0, a=foot('k1'), b=foot('k2');
+      for(let i=0;i<420;i++){ p.position.z+=v*dt; animate(p,dt); const c=foot('k1'), d=foot('k2');
+        if(i>120){ sum+=Math.cos(L.ph)>0?Math.abs(c-a):Math.abs(d-b); n+=v*dt; } a=c; b=d; }
+      return sum/n; };`);
+  for (const v of [.8, 1.1, 1.4, 2, 3.2]) { const s = g.run(`slip(${v})`); assert.ok(s < .2, `每秒 ${v} 公尺時，腳滑了路程的 ${Math.round(s * 100)}%`); }
+});

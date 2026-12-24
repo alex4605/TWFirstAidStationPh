@@ -306,6 +306,12 @@ function person(col, lying, kit){
    走路的擺動看這一幀實際移動了多少，不用另外記誰在走。
    站著的人會呼吸、換重心；o.look 是想看的方向（相對於身體，弧度），脖子慢慢轉過去。
    o.work 是手上在做事（調劑、包紮），o.carry 是抱著箱子，o.slump 是累了駝下來多少。 */
+/** 走一圈裡大腿往前的角度：前半圈腳在地上（腳的位置隨時間等速往後），後半圈盪回前面。
+    步幅 .383 公尺＝半圈 π 除以每公尺 4.1 弧度再除以 2；.92 是腿長 */
+function strideAt(ph){
+  const u=(((ph+Math.PI/2)/(Math.PI*2))%1+1)%1, f=u<.5?1-4*u:-Math.cos((u-.5)*Math.PI*2);
+  return Math.asin(f*.383/.92);
+}
 function animate(g, dt, o){
   const L=g.userData.limbs; if (!L || !dt) return;
   o=o||{}; L.t+=dt;
@@ -314,12 +320,12 @@ function animate(g, dt, o){
   L.w=(L.w||0)+((o.work&&L.amt<.2?1:0)-(L.w||0))*Math.min(1,dt*5);
   L.c=(L.c||0)+((o.carry?1:0)-(L.c||0))*Math.min(1,dt*7);
   L.look+=(Math.max(-1.05,Math.min(1.05,o.look||0))-L.look)*Math.min(1,dt*4.5);
-  L.ph+=dt*Math.min(v,5)*4.1;
+  L.ph+=dt*Math.min(v,5)*4.1/Math.max(L.amt,.3);                 // 走得慢是步伐變小，不是腳變慢
   const A=L.amt, W=L.w, C=L.c, s=Math.sin(L.ph), c=Math.cos(L.ph), t=L.t, br=Math.sin(t*1.45), sw=Math.sin(t*.41)*(1-A), sl=o.slump||0;
-  // 腿：往前盪的那一隻膝蓋彎起來
-  L.l1.rotation.x= s*.46*A; L.l2.rotation.x=-s*.46*A;
+  // 腿：著地的那一隻等速往後，跟身體前進的速度剛好抵銷，腳才會定在地上；往前盪的那一隻膝蓋彎起來
+  L.l1.rotation.x=-strideAt(L.ph)*A; L.l2.rotation.x=-strideAt(L.ph+Math.PI)*A;
   L.k1.rotation.x=.04+(.12+.78*Math.max(0,-c))*A; L.k2.rotation.x=.04+(.12+.78*Math.max(0,c))*A;
-  L.hip.position.y=RIG[0][2]-.026*A*s*s-.004*(1-A); L.hip.position.x=sw*.012; L.hip.rotation.z=-sw*.018; L.l1.rotation.z=L.l2.rotation.z=sw*.018;
+  L.hip.position.y=RIG[0][2]-.045*A*s*s-.004*(1-A); L.hip.position.x=sw*.012; L.hip.rotation.z=-sw*.018; L.l1.rotation.z=L.l2.rotation.z=sw*.018;
   L.hip.rotation.y=-s*.10*A;
   L.chest.rotation.set(.05*A+br*.010+W*.15+sl*.16+C*-.05, s*.17*A+W*Math.sin(t*1.9)*.03, sw*.012);
   // 手臂：走路對側擺動 → 做事時在檯面上動 → 抱東西時托住，三種姿勢依比例混合
