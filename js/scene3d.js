@@ -880,7 +880,7 @@ function init3D(){
   roam.forEach(([r,name,p],i)=>{
     const g=person(r==='lab'?0xe4e0ea:ROLECOL[r], false, {...ROLEKIT[r],skin:SKIN[i%4],hair:HAIR[(i*2)%5],...LOOK[name]}); g.position.set(p[0],0,p[1]); scene.add(g);
     // 一開始就站在自己該在的某個位置上（不是隨便一點：那樣第一趟可能直接穿過柱子）
-    const L0=POI[r]||POI.nurse, st=L0.find((_,k)=>!spotTaken(L0[(i+k)%L0.length])&&L0[(i+k)%L0.length])||L0[0];
+    const L0=POI[r]||POI.nurse, st=L0.map((_,k)=>L0[(i+k)%L0.length]).find(q=>!spotTaken(q))||L0[0];
     g.position.set(st[0],0,st[1]); g.rotation.y=st[2];
     M.npcs.push({g,name,role:r,poi:st,going:false,stay:fxRnd(2,14),cool:fxRnd(0,40),carry:st[4]==='pick'});
   });
@@ -1180,6 +1180,29 @@ const POI={
 };
 /** 還沒有人站在那裡的位置（兩個人不會疊在同一個地方） */
 const spotTaken=(p,me)=>M.npcs.some(o=>o!==me && Math.hypot(o.poi[0]-p[0],o.poi[1]-p[1])<.5);
+/** 讓路：隊員與幫手不會穿過別人。navWalk 走的那條路線不變，只把身體往旁邊挪一步——
+   迎面而來的兩個人各讓右邊；旁邊是牆或床就換邊，兩邊都沒空間才擠過去。
+   用法：step() 前後包起來，路線永遠從沒挪過的位置算 */
+const GAP=.5, BODIES=[];
+function listBodies(){
+  BODIES.length=0; BODIES.push(M.player); if (M.consult.visible) BODIES.push(M.consult);
+  for (const n of M.npcs) BODIES.push(n.g);
+  for (const L of [M.helperNpcs,M.pk,M.sec]) for (const g of L||[]) if (g.visible) BODIES.push(g);
+}
+function giveWay(g,dt,step){
+  const p=g.position, o=g.userData.off||(g.userData.off=[0,0]); p.x-=o[0]; p.z-=o[1];
+  const x0=p.x, z0=p.z; step();
+  const going=p.x!==x0||p.z!==z0, sn=Math.sin(g.rotation.y), cs=Math.cos(g.rotation.y), reach=going?1.1:GAP;     // 前方 (sn,cs)，右手邊 (-cs,sn)
+  const open=v=>!navBlocked(p.x-cs*v,p.z+sn*v); let want=0;
+  for (const q of BODIES){
+    if (q===g) continue;
+    const dx=q.position.x-p.x, dz=q.position.z-p.z, on=dx*sn+dz*cs, side=dz*sn-dx*cs;
+    if (Math.abs(side)>=GAP || on>reach || on<-GAP) continue;
+    let v=side>.06?side-GAP:side+GAP; if (!open(v)) v=v>0?side-GAP:side+GAP; if (!open(v)) continue;
+    v*=going?Math.min(1,(reach+.1-Math.abs(on))/.5):1; if (Math.abs(v)>Math.abs(want)) want=v; }
+  const ex=-cs*want-o[0], ez=sn*want-o[1], d=Math.hypot(ex,ez), k=d?Math.min(1,1.6*dt/d):0;
+  o[0]+=ex*k; o[1]+=ez*k; p.x+=o[0]; p.z+=o[1];
+}
 function stepNpc(n,dt){
   if (n.pauseT>0){ n.pauseT-=dt; return; }          // 剛斷電：站在原地
   if (n.going){
@@ -1197,7 +1220,7 @@ function stepNpc(n,dt){
   const list=POI[n.role]||POI.nurse;
   let opts=list.filter(p=>p!==n.poi);
   if (n.role==='vol') opts = list.filter(p=>p[4]===(n.carry?'drop':'pick'));
-  opts=opts.filter(p=>!spotTaken(p,n));
+  opts=opts.filter(p=>!spotTaken(p,n) && Math.hypot(player.pos[0]-p[0],player.pos[1]-p[1])>.7);
   if (!opts.length){ n.stay=4; return; }             // 都有人了，再等一下
   n.poi=opts[Math.floor(Math.random()*opts.length)]; n.going=true;
 }
@@ -1222,7 +1245,7 @@ function powerLights(now, wob){
   };
   if (S.genOn && P.mode!=='main') setMode('main');
   if (!S.genOn && P.mode==='main'){ setMode('cut');
-    M.npcs.forEach(n=>{ n.pauseT=fxRnd(1.4,2.6); });    // 斷電那一下：每個人都停住了 }
+    M.npcs.forEach(n=>{ n.pauseT=fxRnd(1.4,2.6); });    // 斷電那一下：每個人都停住了
   }
   if (P.mode==='cut' && now-P.t>1600) setMode('emg');
   if (P.mode==='main'){ M.lights.forEach(l=>l.intensity=l.userData.base*wob); E.beamMat.opacity=0; return; }
@@ -1595,7 +1618,7 @@ function render3D(dt){
   M.player.position.set(px,0,pz);
   if (at) turnTo(M.player,at[2],dt*10); else M.player.rotation.y=player.yaw;
   // 隊員：各自有該去的地方、到了有事做
-  M.npcs.forEach(n=>stepNpc(n,dt));
+  listBodies(); M.npcs.forEach(n=>giveWay(n.g,dt,()=>stepNpc(n,dt)));
   // 諮詢者／前來幫忙的民眾站在領藥窗口
   // 一次走完佇列：數出待處理件數，順便找出第一個站在窗口的人（每幀都跑，不另外配置陣列）
   let con=null, nPending=0;
@@ -1653,7 +1676,7 @@ function render3D(dt){
     const at=helperSpot(r), w=g.userData.spot||(g.userData.spot=[0,0]);
     let k=0; for (let o=0;o<i;o++){ const q=S.helpers[o]; if (q && q.active && !(q.away>0) && helperSpot(q)===at) k++; }
     w[0]=at[0]-k*.72; w[1]=at[1];
-    if (navWalk(g,w,(r.job||r.chore||r.edu)?2.0:1.3,dt)) turnTo(g,r.scope.includes('window')?Math.PI/2:Math.PI,dt*2);   // 有事做的人走得快
+    giveWay(g,dt,()=>{ if (navWalk(g,w,(r.job||r.chore||r.edu)?2.0:1.3,dt)) turnTo(g,r.scope.includes('window')?Math.PI/2:Math.PI,dt*2); });   // 有事做的人走得快
     g.position.y = Math.sin(now/700+i)*0.012
       + ((r.job||r.chore) ? Math.abs(Math.sin(now/300+i))*0.02 : 0);
     if (g.userData.tag) g.userData.tag.quaternion.copy(cam.quaternion);

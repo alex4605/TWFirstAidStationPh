@@ -46,6 +46,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     for (const [role, L] of Object.entries(POI)) L.forEach((a, i) => { bad(`${role} 第 ${i} 個位置`, a); L.forEach((b, k) => { if (i !== k) walk(`${role} ${i}→${k}`, a, b); }); });
     for (const [k, v] of Object.entries(SPOTS)) bad(`幫手的 ${k}`, v);
     [PATROL_IN, ...PATROL_PATH].forEach((a, i, L) => { bad(`巡邏第 ${i} 點`, a); if (i) walk(`巡邏 ${i - 1}→${i}`, L[i - 1], a); });
+    M.npcs.forEach((n, i) => M.npcs.slice(i + 1).forEach(o => { if (Math.hypot(n.poi[0] - o.poi[0], n.poi[1] - o.poi[1]) < .5) out.push(`${n.name}和${o.name}疊在同一個位置`); }));
     ZONES.forEach(z => { if (z.id === 'pharm') return; bad(`走到${z.name}`, spotOf(z.id)); walk(`走到${z.name}`, SPOT.pharm, spotOf(z.id)); });
     return out;
   })).forEach(m => errs.push('走路：' + m));

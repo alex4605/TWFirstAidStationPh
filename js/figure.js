@@ -32,18 +32,18 @@ function sculptor(){
     c.setHex(color); const b=typeof bone==='function'?bone(y,x,z):[bone,bone,0];
     V.push([v.x,v.y,v.z,c.r,c.g,c.b,b[0],b[1],b[2],part]); return V.length-1; };
   const S3={V,I,
-    /** rings：[y, 半寬, 半深, x 偏移, z 偏移]。o：bone、part、m（位置）、e（方正程度，2 是橢圓）、flat（壓平在這個高度以上） */
+    /** rings：[y, 半寬, 半深, x 偏移, z 偏移]。o：bone、part、m（位置）、e（方正程度，2 是橢圓）、tilt（外側往後斜，貼著身體的弧度）、cap（封口的顏色） */
     loft(rings, seg, color, o){
       o=o||{}; if (rings[0][0]>rings[rings.length-1][0]) rings=rings.slice().reverse();
       const p=2/(o.e||2), part=o.part||0, T=I[part], n=rings.length, base=[];
       const sg=(x)=>Math.sign(x)*Math.pow(Math.abs(x),p);
       rings.forEach((r,i)=>{ base.push(V.length);
-        for (let s=0;s<seg;s++){ const t=s/seg*Math.PI*2, x=(r[3]||0)+r[1]*sg(Math.sin(t)), z=(r[4]||0)+r[2]*sg(Math.cos(t));
+        for (let s=0;s<seg;s++){ const t=s/seg*Math.PI*2, x=(r[3]||0)+r[1]*sg(Math.sin(t)), z=(r[4]||0)+r[2]*sg(Math.cos(t))-(o.tilt||0)*(x-(r[3]||0));
           put(x, r[0], z, typeof color==='function'?color(t>Math.PI?t-Math.PI*2:t, r[0], i):color, o.bone||0, part, o.m); } });
       for (let i=0;i<n-1;i++) for (let s=0;s<seg;s++){
         const a=base[i]+s, b=base[i]+(s+1)%seg, d=base[i+1]+s, e=base[i+1]+(s+1)%seg; T.push(a,b,d, b,e,d); }
       const cap=(r,i,up)=>{ if (r[1]<.004) return;
-        const k=put(r[3]||0, r[0]+(up?1:-1)*Math.min(r[1],r[2])*(o.dome||0), r[4]||0, typeof color==='function'?color(0,r[0],i):color, o.bone||0, part, o.m);
+        const k=put(r[3]||0, r[0]+(up?1:-1)*Math.min(r[1],r[2])*(o.dome||0), r[4]||0, o.cap!=null?o.cap:typeof color==='function'?color(0,r[0],i):color, o.bone||0, part, o.m);
         for (let s=0;s<seg;s++){ const a=base[i]+s, b=base[i]+(s+1)%seg; if (up) T.push(a,b,k); else T.push(b,a,k); } };
       if (o.open!==1 && o.open!==3) cap(rings[0],0,false); if (o.open!==2 && o.open!==3) cap(rings[n-1],n-1,true);
       return S3; },
@@ -66,9 +66,9 @@ function sculptor(){
       const cur=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))), g=new THREE.TubeGeometry(cur,pts.length*3,r,4,false);
       const b0=V.length, P=g.attributes.position; for (let i=0;i<P.count;i++) put(P.getX(i),P.getY(i),P.getZ(i),color,bone,0);
       for (let i=0;i<g.index.count;i++) I[0].push(g.index.getX(i)+b0); g.dispose(); return S3; },
-    /** 方塊：稜角要利落的小東西（口袋、識別證、背包扣） */
+    /** 方塊：稜角要利落的小東西（口袋、識別證、背包扣）。o.ry：順著身體的弧度轉，平板的邊才不會懸空 */
     block(w,h,d,x,y,z,color,o){
-      o=o||{}; const g=new THREE.BoxGeometry(w,h,d), b0=V.length, P=g.attributes.position, m=o.m;
+      o=o||{}; const g=new THREE.BoxGeometry(w,h,d), b0=V.length, P=g.attributes.position, m=o.m; if (o.ry) g.rotateY(o.ry);
       for (let i=0;i<P.count;i++) put(P.getX(i)+x,P.getY(i)+y,P.getZ(i)+z,color,o.bone||0,o.part||0,m);
       for (let i=0;i<g.index.count;i++) I[o.part||0].push(g.index.getX(i)+b0); g.dispose(); return S3; },
   };
@@ -89,22 +89,22 @@ function sculptPerson(col, kit, det){
   const vneck=(t,y)=>{ const w=(y-(kit.coat?1.16:1.36))/(kit.coat?.34:.14)*(kit.coat?.62:.55);
     if (y>1.10 && Math.abs(t)<w) return kit.coat?inner:skin; return y<.846?seam:col; };
   B.loft([[.835,.171,.124],[.85,.175,.127],[.90,.177,.127],[.97,.170,.121],[1.05,.153,.108],[1.12,.147,.104],[1.20,.156,.112],[1.29,.170,.121,0,.004],
-    [1.36,.182,.121,0,.002],[1.41,.186,.112],[1.445,.168,.098],[1.475,.126,.084],[1.50,.080,.070],[1.515,.064,.062]], N(8,12,18), vneck, {bone:waist,part:own,e:2.35});
+    [1.36,.182,.121,0,.002],[1.41,.186,.112],[1.445,.168,.098],[1.475,.126,.084],[1.50,.080,.070],[1.515,.064,.062]], N(8,12,18), vneck, {bone:waist,part:own,e:2.35,cap:col});
   // 脖子
   B.loft([[1.47,.060,.060],[1.52,.052,.054],[1.58,.051,.055,0,.004],[1.62,.054,.060,0,.006]], N(6,8,10), kit.ppe?col:skin, {bone:neckB,part:kit.ppe?own:0,open:3});
   /* 白袍下襬：跟著大腿擺，走路時腿才不會從布裡穿出來 */
   if (kit.coat){
-    const sway=(y,x)=>{ const w=Math.max(0,Math.min(.62,(1.0-y)*1.35))*Math.min(1,Math.abs(x)/.07); return [BONE.hip,x<0?BONE.l1:BONE.l2,w]; };
-    B.loft([[.56,.196,.158],[.60,.197,.158],[.74,.188,.148],[.88,.178,.132],[1.0,.170,.124],[1.08,.154,.112]], N(8,12,18),
+    const sway=(y,x)=>{ if (y>1) return waist(y); const w=Math.max(0,Math.min(.62,(1.0-y)*1.35))*Math.min(1,Math.abs(x)/.07); return [BONE.hip,x<0?BONE.l1:BONE.l2,w]; };
+    B.loft([[.56,.196,.158],[.60,.197,.158],[.74,.188,.148],[.88,.178,.132],[1.0,.172,.126],[1.08,.158,.115]], N(8,12,18),
       (t,y)=>Math.abs(t)<.10?shadeHex(col,.62):y<.58?seam:col, {bone:sway,part:own,e:2.3});
     if (!lo){
       [-1,1].forEach(s=>{                                       // 翻領與下面兩個口袋
-        B.loft([[1.17,.006,.006,s*.018,.119],[1.26,.024,.007,s*.052,.124],[1.36,.030,.008,s*.070,.116],[1.44,.026,.010,s*.070,.092],[1.485,.014,.012,s*.066,.066]], 6, shadeHex(col,1.05), {bone:BONE.chest,part:own});
-        B.block(.085,.105,.012, s*.105,.80,.134, shadeHex(col,.90), {bone:sway,part:own}); });
-      B.block(.060,.012,.012, .078,1.295,.122, seam, {bone:BONE.chest,part:own});
-      B.block(.008,.05,.010, .066,1.305,.128, 0x2f5f9a, {bone:BONE.chest}); B.block(.008,.045,.010, .084,1.303,.127, 0xa03a34, {bone:BONE.chest}); }
+        B.loft([[1.17,.006,.006,s*.018,.119],[1.26,.024,.007,s*.052,.123],[1.36,.030,.008,s*.070,.121],[1.44,.026,.009,s*.070,.0995],[1.485,.014,.010,s*.066,.073]], N(6,6,8), shadeHex(col,1.05), {bone:BONE.chest,tilt:s*.21,part:own});
+        B.block(.085,.105,.018, s*.105,.80,.1195, shadeHex(col,.90), {bone:sway,part:own,ry:s*.47}); });
+      B.block(.060,.012,.012, .080,1.295,.1145, seam, {bone:BONE.chest,part:own,ry:.25});
+      B.block(.008,.05,.010, .068,1.305,.1235, 0x2f5f9a, {bone:BONE.chest}); B.block(.008,.045,.010, .086,1.303,.1190, 0xa03a34, {bone:BONE.chest}); }
   } else if (!lo && !kit.vest && !kit.ppe){
-    B.block(.062,.066,.008, .082,1.285,.122, shadeHex(col,.88), {bone:BONE.chest,part:own});       // 胸前口袋
+    B.block(.062,.066,.010, .082,1.285,.1125, shadeHex(col,.88), {bone:BONE.chest,part:own,ry:.25});       // 胸前口袋
   }
   /* 手臂：一整條，手肘用骨頭彎。刷手服是短袖，露出前臂 */
   const bare=kit.longSleeve===false;
@@ -198,10 +198,10 @@ function sculptPerson(col, kit, det){
       [-1,1].forEach(s=>B.cord([[s*.095,1.06,-.13],[s*.128,1.12,.085],[s*.108,1.32,.140],[s*.094,1.455,.060],[s*.090,1.42,-.12]],.013,shadeHex(kit.pack,.75),BONE.chest)); }
   }
   if (kit.steth && !lo){                                                                            // 聽診器掛在脖子上
-    B.cord([[-.062,1.20,.142],[-.070,1.32,.142],[-.076,1.42,.110],[-.066,1.50,.030],[0,1.505,-.070],[.066,1.50,.030],[.076,1.42,.110],[.066,1.30,.142],[.060,1.14,.136]],.0065,0x23282b,BONE.chest);
+    B.cord([[-.062,1.20,.142],[-.070,1.32,.142],[-.076,1.42,.110],[-.069,1.505,.026],[0,1.527,-.076],[.069,1.505,.026],[.076,1.42,.110],[.066,1.30,.142],[.060,1.14,.136]],.0065,0x23282b,BONE.chest);
     B.loft([[1.105,.010,.006,.060,.140],[1.118,.020,.010,.060,.142],[1.130,.010,.006,.060,.140]],8,0xaeb6b8,{bone:BONE.chest}); }
   if (kit.lanyard!=null && !lo){                                                                    // 識別證
-    B.cord([[-.004,1.17,.134],[-.050,1.34,.134],[-.074,1.46,.080],[-.060,1.505,.0],[0,1.51,-.068],[.060,1.505,.0],[.074,1.46,.080],[.050,1.34,.134],[.004,1.17,.134]],.0042,kit.lanyard,BONE.chest);
+    B.cord([[-.004,1.17,.134],[-.050,1.34,.134],[-.074,1.46,.080],[-.066,1.512,.0],[0,1.528,-.073],[.066,1.512,.0],[.074,1.46,.080],[.050,1.34,.134],[.004,1.17,.134]],.0042,kit.lanyard,BONE.chest);
     B.block(.056,.076,.006, 0,1.125,.130, 0xf2f3ee, {bone:BONE.chest}); B.block(.056,.018,.008, 0,1.155,.130, kit.lanyard, {bone:BONE.chest});
     B.block(.020,.024,.008, -.012,1.122,.130, 0x9a8a78, {bone:BONE.chest}); }
   return B;
