@@ -6,7 +6,7 @@
 const softGeo=(w,h,d,e,seg,rows)=>geo(`soft${w}|${h}|${d}|${e}|${seg}|${rows}`,()=>{
   e=e||4; seg=seg||12; rows=rows||5;
   const P=[], I=[], p=2/e, f=x=>Math.sign(x)*Math.pow(Math.abs(x),p);
-  for (let j=0;j<=rows;j++){ const a=(j/rows-.5)*Math.PI, y=f(Math.sin(a))*h/2, s=j===0||j===rows?.02:Math.pow(Math.cos(a),p);
+  for (let j=0;j<=rows;j++){ const a=(j/rows-.5)*Math.PI, y=f(Math.sin(a))*h/2, s=j===0||j===rows?0:Math.pow(Math.cos(a),p);
     for (let i=0;i<seg;i++){ const t=(i+.5)/seg*Math.PI*2; P.push(f(Math.sin(t))*w/2*s, y, f(Math.cos(t))*d/2*s); } }
   for (let j=0;j<rows;j++) for (let i=0;i<seg;i++){ const a=j*seg+i, b=j*seg+(i+1)%seg, c=a+seg, q=b+seg; I.push(a,b,c, b,q,c); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I);
@@ -22,6 +22,18 @@ const blanketGeo=(w,l,h,k)=>geo(`blk${w}|${l}|${h}|${k}`,()=>{
   for (let j=0;j<nz;j++) for (let i=0;i<nx;i++){ const a=j*(nx+1)+i, b=a+1, c=a+nx+1, d=c+1; I.push(a,c,b, b,c,d); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I);
   g.computeVertexNormals(); return g; });
+/** 讓毯子順著底下那個人的形狀蓋上去：每個頂點至少比附近的身體高一點，膝蓋、手、腳尖才不會刺出來。
+    兩個都要先擺好位置、掛在同一個群組或場景裡 */
+function drape(cloth, body){
+  cloth.geometry=cloth.geometry.clone(); cloth.updateWorldMatrix(true,false); body.updateWorldMatrix(true,true);
+  const inv=new THREE.Matrix4().copy(cloth.matrixWorld).invert(), m=new THREE.Matrix4(), v=new THREE.Vector3(), P=cloth.geometry.attributes.position, pts=[];
+  body.traverse(o=>{ if (!o.isMesh || o.geometry===GC.blob) return; const q=o.geometry.attributes.position; m.multiplyMatrices(inv,o.matrixWorld);
+    for (let i=0;i<q.count;i++){ v.fromBufferAttribute(q,i).applyMatrix4(m); pts.push(v.x,v.y,v.z); } });
+  for (let i=0;i<P.count;i++){ const x=P.getX(i), z=P.getZ(i); let y=P.getY(i);
+    for (let k=0;k<pts.length;k+=3){ const dx=pts[k]-x, dz=pts[k+2]-z; if (dx*dx+dz*dz<.0110 && pts[k+1]+.014>y) y=pts[k+1]+.014; }
+    P.setY(i,y); }
+  cloth.geometry.computeVertexNormals(); return cloth;
+}
 const softMesh=(g,color,rough,metal)=>{ const m=new THREE.Mesh(g,stdMat(color,rough==null?.9:rough,metal||0)); m.castShadow=m.receiveShadow=true; return m; };
 const rod=(r,h,color,o)=>{ o=o||{}; const m=new THREE.Mesh(geo(`rod${r}|${o.top==null?r:o.top}|${h}|${o.seg||8}|${o.open?1:0}`,
   ()=>new THREE.CylinderGeometry(o.top==null?r:o.top,r,h,o.seg||8,1,!!o.open)), o.mat||stdMat(color,o.rough==null?.6:o.rough,o.metal||0)); m.castShadow=m.receiveShadow=true; return m; };
@@ -174,12 +186,13 @@ function wardBed(x,z,i,patient){
     g.put(box(.76,h-.40,.02,0x97a29c,{rough:.7}),0,(h+.34)/2,e); });
   g.put(softMesh(softGeo(.80,.13,1.90,7,14,5),0x8d9994),0,.385,0);
   g.put(softMesh(softGeo(.48,.11,.30,3,12,5),0xb9bfb8),0,.49,-.76);
-  if (patient){ const b=softMesh(blanketGeo(.92,1.22,.31,i%3),[0x5f6b66,0x6b6458,0x58626b][i%3],.95); b.userData.life=1; g.put(b,0,.44,.38); }
+  if (patient){ const b=softMesh(blanketGeo(.92,1.22,.31,i%3),[0x5f6b66,0x6b6458,0x58626b][i%3],.95); b.userData.life=1; g.put(b,0,.44,.38); g.cover=b; }
   else g.put(softMesh(softGeo(.56,.12,.36,3.4,12,4),0x6f7a78),0,.50,.68);                      // 空床：毯子摺好放在床尾
   // 點滴架：五爪底座、掛勾、軟袋
   const px=.62, pz=-.70; g.put(rod(.012,1.62,0x9aa6a6,{metal:.6,rough:.3}),px,.83,pz); [0,1,2].forEach(k=>g.put(box(.30,.02,.022,0x59656a,m),px,.03,pz,[0,k*Math.PI/3,0]));
   g.put(box(.20,.014,.014,0x9aa6a6,m),px,1.63,pz);
   if (patient) g.put(softMesh(softGeo(.13,.21,.05,3.2,10,5),0xa9cfca,.35),px,1.50,pz+.01);
+  return g.cover;                                     // 有病人的床：被子，等病人躺好再順著身體蓋上去
 }
 
 /* ---------- 冷藏庫與管制藥品櫃的門面 ---------- */

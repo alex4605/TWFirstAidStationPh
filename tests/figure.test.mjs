@@ -89,3 +89,14 @@ test('頭皮不會從頭髮、帽子裡刺出來（精簡版的面數少，最�
     const [bad] = poke(`lo:${lo},cap:0x0000ff,style:'${st}',hair:0xff0000,skin:0x00ff00`, true); assert.equal(bad, 0, `lo:${lo} ${st} 有 ${bad} 處頭髮穿出帽子`);
   }
 });
+
+test('毯子蓋得住底下的人：膝蓋、手、腳尖不會從布裡刺出來', () => {
+  const g = open();
+  const n = g.run(`(()=>{ const R=new THREE.Raycaster(), o=new THREE.Vector3(), d=new THREE.Vector3(0,-1,0), DS=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}); let bad=0, n=0;
+    for (const [child,w,L,h] of [[0,.80,1.5,.33],[.6,.55,1,.22]]) for (let k=0;k<4;k++){
+      const p=person(0x5d6a72,true,{child,lo:true}), b=new THREE.Mesh(blanketGeo(w,L,h,k),DS); p.position.y=.04; b.position.set(0,.03,L*.12); drape(b,p); b.updateMatrixWorld(true);
+      const ms=[]; p.traverse(m=>{ if(m.isMesh){ m.material=DS; ms.push(m); } });
+      for(let x=-w/2+.03;x<w/2-.03;x+=.04) for(let z=L*-.38+.12;z<L*.62-.04;z+=.04){ R.set(o.set(x,3,z),d); const a=R.intersectObjects(ms)[0], c=R.intersectObject(b)[0]; if(!a) continue; n++; if(!c||a.point.y>c.point.y) bad++; } }
+    return [bad,n]; })()`);
+  assert.ok(n[1] > 500, '量得到身體'); assert.equal(n[0], 0, `${n[0]}／${n[1]} 處刺出來`);
+});

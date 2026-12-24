@@ -545,7 +545,7 @@ function dressMedical(small){
     if (pat){
       const pp=person(pat,true,{skin:SKIN[Math.floor(Math.random()*4)],trouser:0x39423f,lo:true});
       pp.position.set(0,.62,0); pp.rotation.y=Math.PI/2; g.add(pp);
-      const sh=softMesh(blanketGeo(.74,1.10,.30,2),0x9ba8a4,.95); sh.position.set(.42,.622,0); sh.rotation.y=Math.PI/2; sh.userData.life=1; g.add(sh);     // 被單蓋腿
+      const sh=softMesh(blanketGeo(.74,1.10,.30,2),0x9ba8a4,.95); sh.position.set(.42,.622,0); sh.rotation.y=Math.PI/2; sh.userData.life=1; g.add(sh); drape(sh,pp);     // 被單蓋腿
     }
     add(g); aoDecal(x,z,2.4,1.2,ry);
     return g;
@@ -641,7 +641,7 @@ function dressCrowd(small){
     pp.position.set(x,.04,z); pp.rotation.y=Math.PI/2; add(pp);
     const L=child?1.0:1.5;
     const bl=softMesh(blanketGeo(child?.55:.80,L,child?.22:.33,ci%4),BLK[ci%BLK.length],.97);
-    bl.position.set(x+L*.12,.03,z); bl.rotation.y=Math.PI/2+fxRnd(-.06,.06); bl.userData.life=1; add(bl);
+    bl.position.set(x+L*.12,.03,z); bl.rotation.y=Math.PI/2+fxRnd(-.06,.06); bl.userData.life=1; add(bl); drape(bl,pp);
     // 枕頭：捲起來的外套
     const pl=softMesh(softGeo(.30,.12,.36,3,10,4),0x5a574e); pl.position.set(x-(child?.62:.98),.08,z); add(pl);
   };
@@ -814,10 +814,10 @@ function buildWard(){
   // 留觀 10 床＋病人
   for (let i=0;i<10;i++){
     const bx=6.3+(i%5)*1.6, bz=-2.4+Math.floor(i/5)*4.6;
-    wardBed(bx,bz,i,i<7);
+    const cover=wardBed(bx,bz,i,i<7);
     aoDecal(bx,bz,1.35,2.6);
     if (i<7){ const pp=person([0xb0453c,0xc09a3e,0x4a8a62][i%3],true,{skin:SKIN[i%SKIN.length],trouser:0x39423f,lo:true});
-      pp.position.set(bx,.42,bz); scene.add(pp); }
+      pp.position.set(bx,.42,bz); scene.add(pp); drape(cover,pp); }
     if (i<7){                                   // 點滴管：從袋子垂下來，繞一個弧，接到病人手上
       tube([bx+.62,1.40,bz-.69],[bx+.56,.92,bz-.60],.006,0xcfe3e0);
       tube([bx+.56,.92,bz-.60],[bx+.26,.58,bz-.16],.006,0xcfe3e0); }
