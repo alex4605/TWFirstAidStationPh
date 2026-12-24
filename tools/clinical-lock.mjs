@@ -10,11 +10,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { loadGame, ROOT } from '../tests/lib/game.mjs';
+import { SCENES, SCENES_UNTIL } from './clinical-scenes.mjs';
 
 const LOCK = path.join(ROOT, 'docs/clinical-lock.json');
 const g = loadGame({ until: 'js/data/window-q.js' });
 /* 函式也算內容（少數題目的後果寫成函式）；開場隨機抽出來的庫存數字不算 */
-const late = loadGame({ until: 'js/scenario.js' });   // 排班那一支會把 JOBS 搬走重排，所以另外開一份
+const late = loadGame({ until: SCENES_UNTIL });   // 排班那一支會把 JOBS 搬走重排，所以另外開一份
+late.run(SCENES);
 const get = (expr, from = g) => JSON.parse(from.run(`JSON.stringify(${expr}, (k,v)=>typeof v==='function'?String(v):v)`));
 const RX = '(r=>{ const d=drugById[r.d], j={...r,drug:d}, v=d&&vialOf(j); return {...r, 換算數量: v?v.need+v.unit : d&&d.f==="口服"?sigOf(j).total+"顆":null}; })';
 
@@ -35,6 +37,8 @@ const BANKS = {
   用藥頻率: ['[FREQ]', () => '每日次數'],
   慢性病藥袋: [`RX_BAGS.flatMap(({items,...b})=>items.map(it=>({...b,...it}))).map${RX}`, r => `傷患${r.pid} ${r.d} ${r.dose}`, late],
   夜班交接: ['[EVENING_CART]', q => q.title, late],
+  碘片諮詢: ['JOBS.filter(j=>j.kind==="con"&&/碘/.test(j.q)).map(({who,role,q,ctx,opts})=>({who,role,q,ctx,opts}))', q => q.q, late],
+  突發事件: ['SCENES.events', q => q.title, late], 用藥出事之後: ['SCENES.after', q => q.id, late],
 };
 
 const now = {};
