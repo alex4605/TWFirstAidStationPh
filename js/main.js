@@ -232,7 +232,8 @@ function start(){
   morningAfter();
   Object.keys(SUP_SHORT).forEach(k=>{ if (!S.sup[k]) log('※ '+SUP_SHORT[k],'l-warn'); });
   renderTop(); renderQueue(); renderHelpers(); renderShelf(); renderDetail(); renderLog();
-  requestAnimationFrame(loop);
   openBrief();
+  // 第一格 3D 要編譯所有材質，慢的機器要好幾秒：先讓開場的文字畫出來，再開始算
+  requestAnimationFrame(()=>setTimeout(()=>requestAnimationFrame(loop),30));
 }
 start();

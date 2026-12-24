@@ -1,6 +1,6 @@
 /* 真的瀏覽器跑一輪：file:// 直接開、桌機與手機、有 3D 與沒有 3D。
    需要 Playwright（沒裝就跳過，不算失敗；CI 會裝）。
-   用法：npm run e2e            加 --shots <資料夾> 會存下截圖 */
+   用法：npm run e2e            加 --shots <資料夾> 會存下截圖；加 --only 桌機 只跑一種環境 */
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -12,15 +12,17 @@ catch {
   if (process.env.CI) { console.error('CI 裡找不到 playwright'); process.exit(1); }
   console.log('略過：沒有安裝 playwright（npm i --no-save playwright && npx playwright install chromium）'); process.exit(0);
 }
-const k = process.argv.indexOf('--shots'), shots = k > 0 ? process.argv[k + 1] : null;
+const arg = n => { const k = process.argv.indexOf(n); return k > 0 ? process.argv[k + 1] : null; };
+const shots = arg('--shots'), only = arg('--only');
 const URL_ = pathToFileURL(path.join(ROOT, 'index.html')).href + '#seed=SMOKE1';
 const CASES = [
   { name: '桌機', opt: { viewport: { width: 1440, height: 900 } }, gl: true },
   { name: '手機', opt: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, gl: true },
   { name: '無 WebGL', opt: { viewport: { width: 1280, height: 800 } }, gl: false },
 ];
+if (only && !CASES.some(c => c.name === only)) { console.log(`沒有「${only}」這種環境：${CASES.map(c => c.name).join('、')}`); process.exit(1); }
 let bad = 0;
-for (const c of CASES) {
+for (const c of CASES.filter(c => !only || c.name === only)) {
   const browser = await chromium.launch({ args: c.gl ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-gpu', '--disable-3d-apis'] });
   const page = await (await browser.newContext(c.opt)).newPage();
   const errs = [];
@@ -47,6 +49,20 @@ for (const c of CASES) {
     ZONES.forEach(z => { if (z.id === 'pharm') return; bad(`走到${z.name}`, spotOf(z.id)); walk(`走到${z.name}`, SPOT.pharm, spotOf(z.id)); });
     return out;
   })).forEach(m => errs.push('走路：' + m));
+  // 完全透明的東西如果還寫入深度，會在後面的招牌上打出洞來
+  if (c.gl) (await page.evaluate(() => { const out = [];
+    scene.traverse(o => { if (o.visible && o.material && o.material.transparent && o.material.opacity === 0 && o.material.depthWrite) out.push(`${o.type} #${o.material.color.getHexString()}`); });
+    return out; })).forEach(m => errs.push('看不見卻會擋住後面的東西：' + m));
+  // 字條點一下就換下一句
+  await page.evaluate(() => { speech.q.length = 0; speech.cur = { who: '測試', text: '第一句', ms: 6e4 }; speech.until = performance.now() + 6e4; renderSpeech(); });
+  await page.locator('#speech').click({ timeout: 15000 }).catch(() => errs.push('字條點不到'));
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => !speech.cur || speech.cur.text !== '第一句'), '點了字條應該換下一句');
+  // 旁白與對話不能蓋住方向鍵
+  if (c.name === '手機') { await page.evaluate(() => { speech.cur = { who: '測試', text: '一句夠長的話，用來確認字條換行之後仍然不會蓋到畫面右下角的方向鍵，也不會超出畫面。', ms: 9e3 }; speech.until = performance.now() + 9e3; renderSpeech(); });
+    const hit = await page.evaluate(() => { const a = document.getElementById('speech').getBoundingClientRect(), b = document.getElementById('dpad').getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect();
+      return !a.width ? '字條沒有出現' : a.right > b.left && a.bottom > b.top ? '字條蓋住方向鍵' : a.top < st.top ? '字條超出畫面' : ''; });
+    expect(!hit, hit || '字條的位置'); }
   await page.evaluate(() => { S.autopause = false; setSpeed(8); });
   const t0 = await page.evaluate(() => S.t);
   await page.waitForTimeout(1500);

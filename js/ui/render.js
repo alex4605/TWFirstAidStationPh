@@ -18,18 +18,19 @@ function reveal(sel){
     if (tr.top < dr.top+8 || tr.bottom > dr.bottom-8) d.scrollTop += tr.top - dr.top - 10;
   });
 }
-let uiClock=0, holdAt=0;
+let uiClock=0, holdAt=0, holdN=0;            // holdN：按下之後過了幾格畫面
 /* 按下的瞬間先別重繪，免得 DOM 在手指離開前就被換掉。
    但這個「按住」是有時限的：手機上 pointerup／pointercancel 有時根本不會送到
    （webview 手勢接走了），只用事件收尾會把整個介面永久凍住——看起來就是按了沒反應。 */
-addEventListener('pointerdown',()=>{holdAt=performance.now();},true);
+addEventListener('pointerdown',()=>{holdAt=performance.now(); holdN=0;},true);
 ['pointerup','pointercancel','touchend','touchcancel','mouseup']
   .forEach(ev=>addEventListener(ev,()=>{holdAt=0;},true));
 // 整個視窗失焦才算放開。不能用捕獲：按下的瞬間上一顆按鈕會失焦，那個 blur 會讓「按住」馬上失效
 addEventListener('blur',()=>{holdAt=0;});
-const uiHeld=()=>holdAt>0 && performance.now()-holdAt<420;
+// 420 毫秒；但畫面卡住的時候手指也來不及放開，沒過幾格就不算過期（最長 1.5 秒）
+const uiHeld=()=>{ if (!holdAt) return false; const t=performance.now()-holdAt; return t<420 || (holdN<6 && t<1500); };
 function flushUI(){
-  const now=performance.now(); if (now-uiClock<210) return; uiClock=now;
+  holdN++; const now=performance.now(); if (now-uiClock<210) return; uiClock=now;
   const held=uiHeld();                             // 手指還按著：有按鈕的面板先不換，放開之後再補畫
   if (dirty.top){ renderTop(); dirty.top=false; }
   if (dirty.q&&!held){ renderQueue(); dirty.q=false; }

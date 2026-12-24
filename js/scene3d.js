@@ -24,7 +24,7 @@ function basicMat(c,op,o){
   const k=`b${c}|${op}|${o.add?1:0}|${o.dw===false?0:1}|${o.ds?1:0}`;
   return MC[k]||(MC[k]=new THREE.MeshBasicMaterial({color:c,transparent:op<1,opacity:op,
     depthWrite:o.dw!==false, side:o.ds?THREE.DoubleSide:THREE.FrontSide,
-    blending:o.add?THREE.AdditiveBlending:THREE.NormalBlending}));
+    blending:o.add?THREE.AdditiveBlending:THREE.NormalBlending, fog:!o.add}));      // 加亮的東西不吃霧：霧的顏色會被加上去，浮成一片白
 }
 /* 畫在 canvas 上的字：開場時網頁字型多半還沒下載完，先畫的會是系統字型。
    每一張都記下怎麼畫，字型到了再重畫一次。貼圖開 mipmap，拉遠時字不會閃爍。 */
@@ -51,7 +51,7 @@ function labelSprite(text, sub, w){
     g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,256,46);
     if (sub){ g.fillStyle='#6c7a76'; g.font='400 25px "JetBrains Mono",monospace'; g.fillText(sub,256,90); }
   });
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,opacity:.6}));
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,opacity:.6}));
   sp.scale.set(w||4,(w||4)/4,1); return sp;
 }
 const TT={};
@@ -186,14 +186,17 @@ function aoDecal(x,z,w,d,ry,kind){
 /* 假光暈：發光的東西旁邊一張加法混合的貼片。沒有後製 bloom 的條件下，
    這是讓「那是一盞燈」看起來像燈最便宜的方法。 */
 let GLOWT=null;
-function glowSprite(col,size,op){
+function glowTex(){
   if (!GLOWT){ const c=document.createElement('canvas'); c.width=c.height=64;
     const g=c.getContext('2d'), gr=g.createRadialGradient(32,32,0,32,32,32);
     gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.18,'rgba(255,255,255,.55)');
     gr.addColorStop(.5,'rgba(255,255,255,.12)'); gr.addColorStop(1,'rgba(255,255,255,0)');
     g.fillStyle=gr; g.fillRect(0,0,64,64); GLOWT=new THREE.CanvasTexture(c); }
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOWT,color:col,transparent:true,opacity:op,
-    blending:THREE.AdditiveBlending,depthWrite:false}));
+  return GLOWT;
+}
+function glowSprite(col,size,op){
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:col,transparent:true,opacity:op,
+    blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
   sp.scale.set(size,size,1); sp.userData.op=op; scene.add(sp); return sp;
 }
 /** 把平面的 UV 依實際尺寸放大，所有地面共用一張貼圖時紋理密度一致 */
@@ -203,14 +206,15 @@ function worldUV(g,w,h,scale){
 }
 /** 把一組網格烘成一份幾何：頂點套上 mtx(m)，顏色寫進頂點色。
     顏色取材質原色；glow 時加上自發光的一部分（人身上的臂章、識別條沒有自己的材質了，
-    不加會暗掉）。已有頂點色的照抄。 */
+    不加會暗掉）。已有頂點色的照抄。
+    surf 時改成把粗糙度、金屬度、自發光也寫進頂點（surf、self），不寫貼圖座標——配 bakedShader 用。 */
 const _bv=new THREE.Vector3(), _bn=new THREE.Matrix3(), _bc=new THREE.Color();
-function bakeGeo(list, mtx, glow){
+function bakeGeo(list, mtx, glow, surf){
   let nv=0, ni=0, hasUV=true;
   list.forEach(m=>{ const g=m.geometry, n=g.attributes.position.count;
     nv+=n; ni+=g.index?g.index.count:n; if (!g.attributes.uv) hasUV=false; });
   const pos=new Float32Array(nv*3), nor=new Float32Array(nv*3), col=new Float32Array(nv*3);
-  const uv=hasUV?new Float32Array(nv*2):null, idx=new (nv>65535?Uint32Array:Uint16Array)(ni);
+  const uv=hasUV&&!surf?new Float32Array(nv*2):null, sf=surf?new Float32Array(nv*2):null, se=surf?new Float32Array(nv*3):null, idx=new (nv>65535?Uint32Array:Uint16Array)(ni);
   const hasLife=list.some(m=>m.userData.lifeV), life=hasLife?new Float32Array(nv*4):null;
   let vo=0, io=0;
   list.forEach(m=>{
@@ -228,6 +232,7 @@ function bakeGeo(list, mtx, glow){
       if (C){ col[o]=C.getX(i); col[o+1]=C.getY(i); col[o+2]=C.getZ(i); }
       else { col[o]=_bc.r; col[o+1]=_bc.g; col[o+2]=_bc.b; }
       if (uv){ uv[(vo+i)*2]=U.getX(i); uv[(vo+i)*2+1]=U.getY(i); }
+      if (sf){ const e=mt.emissive, k=mt.emissiveIntensity; sf[(vo+i)*2]=mt.roughness; sf[(vo+i)*2+1]=mt.metalness; se[o]=e.r*k; se[o+1]=e.g*k; se[o+2]=e.b*k; }
       if (life && m.userData.lifeV) life.set(m.userData.lifeV,(vo+i)*4);
     }
     if (g.index) for (let i=0;i<g.index.count;i++) idx[io++]=g.index.getX(i)+vo;
@@ -239,6 +244,7 @@ function bakeGeo(list, mtx, glow){
   bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));
   bg.setAttribute('color',new THREE.BufferAttribute(col,3));
   if (uv) bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  if (sf){ bg.setAttribute('surf',new THREE.BufferAttribute(sf,2)); bg.setAttribute('self',new THREE.BufferAttribute(se,3)); }
   if (life) bg.setAttribute('life',new THREE.BufferAttribute(life,4));
   bg.setIndex(new THREE.BufferAttribute(idx,1));
   bg.computeBoundingSphere();
@@ -292,8 +298,7 @@ function dressStation(small){
    [11.4,-1.5,'B2-09'],[11.4,3.5,'B2-10']];
   (small?PN.filter((_,i)=>i%3===0):PN).forEach(([x,z,t])=>{
     const m=new THREE.Mesh(new THREE.PlaneGeometry(.52,.19),
-      new THREE.MeshBasicMaterial({map:textTex(t,'#161d20','#8b9a93'),transparent:true,
-        side:THREE.DoubleSide}));
+      new THREE.MeshBasicMaterial({map:textTex(t,'#161d20','#8b9a93'),transparent:true}));
     add(m, x,1.62,z+.42); hangOn(x,z,m);
   });
   // 牆上的「B2」
@@ -683,6 +688,7 @@ function init3D(){
   if (THREE.ACESFilmicToneMapping!==undefined){
     renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12; }
   scene=new THREE.Scene();
+  skipDarkLights();
   scene.background=new THREE.Color(0x06080a);
   scene.fog=new THREE.FogExp2(0x06080a,0.030);
   cam=new THREE.PerspectiveCamera(46,1,0.1,200);
@@ -877,22 +883,7 @@ function init3D(){
     g.position.set(st[0],0,st[1]); g.rotation.y=st[2];
     M.npcs.push({g,name,role:r,poi:st,going:false,stay:fxRnd(2,14),cool:fxRnd(0,40),carry:st[4]==='pick'});
   });
-  /* 停電後的手電筒：一道往前下方打的光束、地上一圈光、手上一點亮。
-     不是真的燈（那會讓燈數改變、所有材質重新編譯），是加法混合的半透明網格，平常藏起來。 */
-  M.torchMat={
-    beam:new THREE.MeshBasicMaterial({color:0xfff1d6,transparent:true,opacity:.15,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}),
-    pool:new THREE.MeshBasicMaterial({color:0xfff1d6,transparent:true,opacity:.32,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}),
-  };
-  const torch=g=>{
-    const t=new THREE.Group(); t.position.set(.18,1.0,.25);
-    const beam=new THREE.Mesh(geo('torchB',()=>new THREE.ConeGeometry(.5,2.6,14,1,true).translate(0,-1.3,0)),M.torchMat.beam);
-    beam.rotation.x=-1.13; t.add(beam);
-    const pool=new THREE.Mesh(geo('torchP',()=>new THREE.CircleGeometry(.62,20).rotateX(-Math.PI/2)),M.torchMat.pool);
-    pool.position.set(-.18,-.96,2.15); pool.scale.set(1,1,1.6); pool.renderOrder=2; t.add(pool);
-    const body=box(.05,.05,.16,0x2a2e30,{rough:.5,metal:.4}); body.position.set(0,0,0); t.add(body);
-    const lens=glowSprite(0xfff1d6,.45,.95); lens.position.set(0,0,.1); t.add(lens);     // 燈頭那一點亮
-    t.visible=false; g.add(t); g.userData.torch=t; return t; };
-  M.npcs.forEach(n=>torch(n.g));
+  M.npcs.forEach(n=>addTorch(n.g));
   // 志工搬的那一箱物資：兩手抱在胸前，平常藏起來
   M.npcs.filter(n=>n.role==='vol').forEach(n=>{
     const bx=box(.42,.3,.32,0x8a7a5e,{rough:.9}); bx.position.set(0,1.04,.38); bx.visible=false;
@@ -944,7 +935,7 @@ function init3D(){
     cone.position.set(BENCH[0],2.0,BENCH[1]+.2); scene.add(cone); M.cone=cone;
     const pool=new THREE.Mesh(new THREE.CircleGeometry(1.7,26),
       new THREE.MeshBasicMaterial({color:0xffd9a0, transparent:true, opacity:.075,
-        blending:THREE.AdditiveBlending, depthWrite:false}));
+        blending:THREE.AdditiveBlending, depthWrite:false, fog:false}));
     pool.rotation.x=-Math.PI/2; pool.position.set(BENCH[0],0.03,BENCH[1]+.2); scene.add(pool);
   }
   /* 現場的東西：地下室不是空的。有人搬進來的、還沒拆的、臨時湊出來的。 */
@@ -1042,7 +1033,7 @@ function init3D(){
       ma[i*3]=Math.cos(t)*r; ma[i*3+1]=y; ma[i*3+2]=Math.sin(t)*r; }
     mg.setAttribute('position',new THREE.BufferAttribute(ma,3));
     M.motes=new THREE.Points(mg,new THREE.PointsMaterial({color:0xffd9a0,size:.045,map:softDot,transparent:true,
-      opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));
+      opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
     M.motes.position.set(BENCH[0],0,BENCH[1]+.2); scene.add(M.motes);
   }
   // 光暈：工作燈、窗口的燈、冷藏庫面板、管制櫃的鎖、發電機燈號
@@ -1062,24 +1053,22 @@ function init3D(){
   const bg=new THREE.BufferGeometry(); const B=170, ba=new Float32Array(B*3);
   for (let i=0;i<B;i++){ba[i*3]=fxRnd(-13,-7); ba[i*3+1]=fxRnd(0,3); ba[i*3+2]=fxRnd(-5,1);}
   bg.setAttribute('position',new THREE.BufferAttribute(ba,3));
-  debrisPts=new THREE.Points(bg,new THREE.PointsMaterial({color:0xb0a08a,size:.09,transparent:true,opacity:0}));
+  debrisPts=new THREE.Points(bg,new THREE.PointsMaterial({color:0xb0a08a,size:.09,transparent:true,opacity:0,depthWrite:false}));   // 平常看不見，寫了深度會在招牌上打洞
   scene.add(debrisPts);
   // 玩家（藥師，白袍）
   M.player=person(0xe6e1d4,false,{coat:true,exact:true,hair:0x1c1714,style:'short',lanyard:0xb87a2e,trouser:0x2f3a40});
   const ring=new THREE.Mesh(new THREE.RingGeometry(.5,.6,26),
-    new THREE.MeshBasicMaterial({color:0xd99a3c,side:THREE.DoubleSide,transparent:true,opacity:.6}));
+    new THREE.MeshBasicMaterial({color:0xd99a3c,transparent:true,opacity:.6}));
   ring.rotation.x=-Math.PI/2; ring.position.y=.05; M.player.add(ring);
   scene.add(M.player);
-  { const t=new THREE.Group(); t.position.set(.18,1.0,.25);              // 藥師自己的手電筒（離開檯燈範圍才拿出來）
-    const beam=new THREE.Mesh(geo('torchB',()=>new THREE.ConeGeometry(.5,2.6,14,1,true).translate(0,-1.3,0)),M.torchMat.beam);
-    beam.rotation.x=-1.13; t.add(beam);
-    const pool=new THREE.Mesh(geo('torchP',()=>new THREE.CircleGeometry(.62,20).rotateX(-Math.PI/2)),M.torchMat.pool);
-    pool.position.set(-.18,-.96,2.15); pool.scale.set(1,1,1.6); pool.renderOrder=2; t.add(pool);
-    t.visible=false; M.player.add(t); M.player.userData.torch=t; }
+  addTorch(M.player);                                    // 離開檯燈範圍才拿出來
   // 碎屑每次打擊都從原本的高度落下
   M.debrisY=Float32Array.from({length:B},(_,i)=>ba[i*3+1]);
   initStrikeFx(small);
   buildNav(scene,new Set([M.player,M.consult,...M.sec,...M.npcs.map(n=>n.g)]));
+  // 背包、紙箱每次擺的角度不同，偶爾會壓到隊員的站位：挪到旁邊最近的空位
+  Object.values(POI).forEach(L=>L.forEach(a=>{ if (!navBlocked(a[0],a[1])) return;
+    const i=navFree(a[0],a[1]); if (i>=0) [a[0],a[1]]=navAt(i); }));
   optimizeStatic();
   ppInit(); PP.on=PP.ok;
   redrawTextOnFonts();
@@ -1090,6 +1079,16 @@ function init3D(){
   window.addEventListener('orientationchange',()=>setTimeout(relayout,180));
   [120,400,1200].forEach(ms=>setTimeout(relayout,ms));   // 宿主容器晚一點才定尺寸也接得住
   if (window.ResizeObserver) new ResizeObserver(relayout).observe(document.documentElement);
+}
+/* 場景裡有十幾盞燈，每個像素原本每一盞都要整套算完，包括照不到的——最後才乘上 0。
+   在這裡改寫 three.js 的著色器片段（不動 vendor）：燈的範圍以外、背對燈的面，
+   連陰影貼圖都不查就跳過。算出來的顏色完全一樣，手機省最多。 */
+function skipDarkLights(){
+  const C=THREE.ShaderChunk, k='lights_fragment_begin'; if (!C || !C[k] || C[k].includes('/*skip*/')) return;
+  C[k]='/*skip*/'+C[k]
+    .replace(/get(Point|Spot|Directional)DirectLightIrradiance\([^;]*;/g,
+      '$&\n directLight.visible = directLight.visible && dot( geometry.normal, directLight.direction ) > 0.0;')
+    .replace(/RE_Direct\( directLight,[^;]*;/g,'if ( directLight.visible ) { $& }');
 }
 /* ---------- 靜態合併 ----------
    場景搭好之後，不會動、不會換色、不會藏起來的網格，依材質（與是否投影）
@@ -1108,15 +1107,13 @@ function optimizeStatic(){
   M.npcs.forEach(n=>K(n.g));
   [M.player,M.consult,M.clock.g,dust,M.motes,...M.sec,...M.npcs.map(n=>n.g)].forEach(o=>dyn.add(o));
   scene.updateMatrixWorld(true);
-  /* 分組：沒有貼圖的實心材質不看顏色、只看質感（粗糙度與金屬度取到 0.05），
-     顏色烘進頂點色，十幾種深灰色的箱子、桌腳、椅子就能併成同一個網格。
+  /* 分組：沒有貼圖的實心材質不管顏色、粗糙度、金屬度、自發光，全部烘進頂點，
+     整個地下室的箱子、桌腳、管線、椅子就只剩幾個網格（投影的、不投影的、會呼吸的）。
      有貼圖或半透明的，照材質本身分組。 */
-  const q=x=>Math.round(x*20)/20;
+  const plain=m=>!m.map && !m.transparent && !m.emissiveMap;
   const sig=c=>{
     const m=c.material, sh='|'+(+c.castShadow)+(+c.receiveShadow)+'|'+c.renderOrder+'|'+m.side;
-    if (!m.map && !m.transparent && (m.isMeshStandardMaterial||m.isMeshBasicMaterial))
-      return (m.isMeshBasicMaterial?'B':`S${q(m.roughness)}|${q(m.metalness)}|${m.isBaked?0:m.emissive.getHex()}|${m.isBaked?0:m.emissiveIntensity}`)+sh;
-    return m.uuid+sh;
+    return (!plain(m)?m.uuid : m.isMeshStandardMaterial?'S'+(c.userData.lifeV?1:0) : m.isMeshBasicMaterial?'B' : m.uuid)+sh;
   };
   /* 呼吸與晃動：每一個標了 life 的人或毯子，量出它在世界座標的高度範圍，配一個隨機相位，
      寫進每個頂點（phase, mode, 底部高度, 高度）。合併之後由頂點著色器依時間位移。 */
@@ -1142,17 +1139,11 @@ function optimizeStatic(){
   })(scene);
   groups.forEach((list,k)=>{
     if (list.length<2) return;
-    const m0=list[0].material, vc=!m0.map && !m0.transparent;
+    const m0=list[0].material, std=k[0]==='S', vc=std||k[0]==='B';
     let mat=m0;
-    if (vc){
-      mat = m0.isMeshBasicMaterial ? new THREE.MeshBasicMaterial({vertexColors:true, side:m0.side})
-        : new THREE.MeshStandardMaterial({vertexColors:true, side:m0.side,
-            roughness:q(m0.roughness), metalness:q(m0.metalness),
-            emissive:m0.isBaked?0:m0.emissive, emissiveIntensity:m0.isBaked?1:m0.emissiveIntensity});
-      mat.isBaked=true;
-      if (list.some(m=>m.userData.lifeV) && mat.isMeshStandardMaterial) lifeShader(mat);
-    }
-    const bg=bakeGeo(list,m=>m.matrixWorld);
+    if (std) mat=bakedShader(new THREE.MeshStandardMaterial({vertexColors:true, side:m0.side}), !!list[0].userData.lifeV);
+    else if (vc) mat=new THREE.MeshBasicMaterial({vertexColors:true, side:m0.side});
+    const bg=bakeGeo(list,m=>m.matrixWorld,false,std);
     if (!vc) bg.deleteAttribute('color');
     list.forEach(m=>m.parent.remove(m));
     const mm=new THREE.Mesh(bg,mat);
@@ -1173,7 +1164,7 @@ function optimizeStatic(){
 /* ---------- 隊員的日常 ----------
    原本每個人每隔幾秒挑一個隨機點直直走過去，會穿過病床與柱子，走到了也沒事做。
    現在每個職類有自己會去的地方（POI：[x, z, 到了面向哪, 1＝動手做事／0＝站著講話, 特殊]），
-   走法是先沿著走道、再轉進去（L 形），走道選在柱列與床列之間的空檔。
+   怎麼走交給 js/nav.js：繞過桌子、病床與柱子。
    ・護理師：留觀床邊、診療床邊
    ・醫師：診療床、留觀床、檢傷桌
    ・志工：在庫備品區的架子拿物資，抱著箱子送到公共空間或檢傷（'pick'／'drop'）
@@ -1246,24 +1237,47 @@ function powerLights(now, wob){
   M.lights.forEach((l,i)=>l.intensity = E.lamps[i] ? .62*on*sag : 0);
   E.beamMat.opacity=.11*on*sag;
 }
+/* 停電後的手電筒：一道往前下方打的光束、地上一圈光、手上一點亮。
+   不是真的燈（那會讓燈數改變、所有材質重新編譯），是加法混合的半透明網格，平常藏起來。 */
+function addTorch(g){
+  const m=M.torchMat||(M.torchMat={beam:beamMat(0xfff1d6,.24),
+    pool:new THREE.MeshBasicMaterial({color:0xfff1d6,map:glowTex(),transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false})});
+  const t=new THREE.Group(); t.position.set(.18,1.0,.25);
+  const beam=new THREE.Mesh(geo('torchB',()=>new THREE.ConeGeometry(.5,2.6,14,1,true).translate(0,-1.3,0)),m.beam);
+  beam.rotation.x=-1.13; t.add(beam);
+  const pool=new THREE.Mesh(geo('torchP',()=>new THREE.PlaneGeometry(2.2,3.4).rotateX(-Math.PI/2)),m.pool);
+  pool.position.set(-.18,-.96,2.15); pool.renderOrder=2; t.add(pool);
+  t.add(box(.05,.05,.16,0x2a2e30,{rough:.5,metal:.4}));
+  const lens=glowSprite(0xfff1d6,.45,.95); lens.position.set(0,0,.1); t.add(lens);     // 燈頭那一點亮
+  t.visible=false; g.add(t); g.userData.torch=t;
+}
 /* 不會走動的人的生命感：合併後的頂點色材質多一段頂點著色器。
    mode 1（躺著、毯子）：越上面的頂點隨呼吸起伏越多，約 1.2 公分，一分鐘十幾次；
    mode 2（坐著、站著）：上半身隨高度平方輕輕晃，頭頂約 2 公分，每個人節奏不同。
    不拆網格、不加 draw call；陰影貼圖沒有跟著動，差 1–2 公分看不出來。 */
 M.lifeU={value:0};
-function lifeShader(mat){
-  mat.onBeforeCompile=sh=>{
-    sh.uniforms.uLife=M.lifeU;
-    sh.vertexShader='attribute vec4 life;\nuniform float uLife;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+const LIFE_VS=`
       if (life.y>0.5){
         float h=clamp((transformed.y-life.z)/life.w,0.,1.);
         if (life.y<1.5) transformed.y+=sin(uLife*1.25+life.x)*.012*h;
         else { float h2=h*h;
           transformed.x+=sin(uLife*.55+life.x)*.022*h2;
           transformed.z+=cos(uLife*.43+life.x*1.7)*.016*h2; }
-      }`);
+      }`;
+/** 合併後的材質：質感與自發光從頂點來，不從材質來；life 時再加上呼吸與晃動 */
+function bakedShader(mat, life){
+  mat.onBeforeCompile=sh=>{
+    const v='varying vec2 vSurf;\nvarying vec3 vSelf;\n';
+    if (life) sh.uniforms.uLife=M.lifeU;
+    sh.vertexShader='attribute vec2 surf;\nattribute vec3 self;\n'+v+(life?'attribute vec4 life;\nuniform float uLife;\n':'')
+      +sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n      vSurf=surf; vSelf=self;'+(life?LIFE_VS:''));
+    sh.fragmentShader=v+sh.fragmentShader
+      .replace('#include <roughnessmap_fragment>','float roughnessFactor=vSurf.x;')
+      .replace('#include <metalnessmap_fragment>','float metalnessFactor=vSurf.y;')
+      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vSelf;');
   };
-  mat.customProgramCacheKey=()=>'life';
+  mat.customProgramCacheKey=()=>life?'baked-life':'baked';
+  return mat;
 }
 /* 擋住鏡頭的柱子與牆變淡：從鏡頭往玩家的胸口與頭打射線，
    再往玩家左右各一公尺半打兩條——擋住身邊視野的柱子也一樣礙事。 */
@@ -1421,9 +1435,12 @@ function stepStrikeFx(dt,now){
   if (M.flash>0){ M.flashEl.style.opacity=(M.flash*M.flash).toFixed(3); M.flash=Math.max(0,M.flash-dt*2.2); }
   else if (M.flashEl.style.opacity!=='0') M.flashEl.style.opacity='0';
   // 空氣裡的粉塵：霧變濃、偏褐，慢慢散
-  if (M.haze>0){ M.haze=Math.max(0,M.haze-dt/32); }
-  scene.fog.density=.030+M.haze*.05;
-  scene.fog.color.setRGB(.024+M.haze*.11,.031+M.haze*.09,.039+M.haze*.06);
+  if (M.haze>0) M.haze=Math.max(0,M.haze-dt/32);
+  if (M.haze===M.hazeSet) return;
+  const h=M.hazeSet=M.haze, f=scene.fog.color.setRGB(.024+h*.10,.031+h*.078,.039+h*.050);
+  scene.fog.density=.030+h*.026;
+  // 看不到東西的地方跟霧同一個顏色，牆頂才不會出現一條硬邊（背景與遮板會再轉一次 sRGB，所以先轉回來）
+  scene.background.copy(f); if (M.lid) M.lid.copy(f).convertSRGBToLinear();
 }
 function onResize(){
   const st=$('stage'); const w=st.clientWidth||640,h=st.clientHeight||420;
@@ -1751,7 +1768,7 @@ function render3D(dt){
     for (let i=0;i<p.count;i++){ p.setY(i, Math.max(0,p.getY(i)-dt*1.6)); }
     p.needsUpdate=true;
   }
-  M.lastDebris=debris;
+  M.lastDebris=debris; debrisPts.visible=debris>0;
   M.labels.forEach(sp=>{ const d=Math.hypot(sp.position.x-player.pos[0],sp.position.z-player.pos[1]);
     sp.material.opacity = player.wide?.6:Math.max(0,Math.min(.58,(d-3)/9)); });
   M.lifeU.value=now/1000;

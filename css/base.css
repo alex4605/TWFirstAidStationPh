@@ -350,7 +350,7 @@ textarea{resize:vertical;min-height:52px;font-family:var(--mono);font-size:12.5p
 #hud-fridge b{font-size:17px;color:var(--cold);display:block;font-weight:700}
 #hud-fridge b.hot{color:var(--warn)} #hud-fridge b.crit{color:var(--bad-tx)}
 /* 領藥窗口的對話 */
-#speech{position:absolute;left:14px;right:14px;bottom:52px;z-index:5;pointer-events:none;
+#speech{position:absolute;left:14px;right:14px;bottom:52px;z-index:5;cursor:pointer;
   display:flex;align-items:flex-start;gap:10px;padding:9px 13px;
   background:linear-gradient(90deg,rgba(16,21,23,.95),rgba(16,21,23,.82));
   border-left:3px solid var(--line-hi);max-width:640px;

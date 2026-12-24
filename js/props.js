@@ -160,7 +160,7 @@ function hangOn(x,z,obj){
   const post=M.occ.reduce((a,b)=>{ const d=o=>Math.hypot(o.position.x-x,o.position.z-z); return d(b)<d(a)?b:a; });
   scene.updateMatrixWorld(true); let m=obj;
   if (!obj.isMesh){ const list=[]; obj.traverse(o=>{ if (o.isMesh) list.push(o); });
-    m=new THREE.Mesh(bakeGeo(list,o=>o.matrixWorld),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6})); m.castShadow=true; scene.add(m); obj.parent.remove(obj); }
+    m=new THREE.Mesh(bakeGeo(list,o=>o.matrixWorld,false,true),bakedShader(new THREE.MeshStandardMaterial({vertexColors:true}))); m.castShadow=true; scene.add(m); obj.parent.remove(obj); }
   (post.userData.hang=post.userData.hang||[]).push(m);
 }
 
@@ -246,7 +246,7 @@ function buildEntrance(small){
   con(-3.6,1.3,-13,.4,2.6,6.2); con(10.6,1.3,-13,.4,2.6,6.2); con(-2.05,1.3,-16.1,3.3,2.6,.4); con(9.15,1.3,-16.1,3.1,2.6,.4);
   con(3.6,.80,-19.3,8.2,.2,6.8,.262); [-.5,7.7].forEach(px=>con(px,1.5,-19.3,.3,3.0,6.6));
   [-1,0,1].forEach(i=>{ const o=box(8.0,.02,.12,0x3b454a,{rough:1}); o.position.set(3.6,.93-i*.44,-19.3+i*1.7); o.rotation.x=.262; scene.add(o); });      // 防滑條
-  { const lid=new THREE.Mesh(new THREE.PlaneGeometry(70,9),new THREE.MeshBasicMaterial({fog:false,toneMapped:false,transparent:true})); lid.material.color.setRGB(.0018,.0024,.0030);   // 頭上是樓板，跟背景同色：從室內高處的鏡頭看不到外面；單面，站在車道上往裡看不會被擋住
+  { const lid=new THREE.Mesh(new THREE.PlaneGeometry(70,9),new THREE.MeshBasicMaterial({fog:false,toneMapped:false,transparent:true})); M.lid=lid.material.color.setRGB(.0018,.0024,.0030);   // 頭上是樓板，跟背景同色：從室內高處的鏡頭看不到外面；單面，站在車道上往裡看不會被擋住
     lid.position.set(0,7.1,-15.9); scene.add(lid); }
   // 天光：坡道頂端的一片天、順著坡道與引道灑下來、從門口照進檢傷區
   const T=spillTex(), mk=op=>new THREE.MeshBasicMaterial({map:T,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
@@ -267,12 +267,13 @@ function buildEntrance(small){
 /** 天光的顏色跟著遊戲裡的時間走。變了才寫進材質 */
 function stepDaylight(){
   const D=M.day; if (!D) return;
-  const h=8+S.t/60, k=Math.round(h*30); if (k===D.k) return; D.k=k;
+  const h=8+S.t/60, haze=M.haze||0, k=Math.round(h*30)+Math.round(haze*50)*1e4; if (k===D.k) return; D.k=k;
+  const dim=1-haze*.8;                          // 打擊之後煙塵很濃，外面的光透不太進來
   const stops=[[8,.62,.72,.80,.75],[11,.80,.86,.88,1],[15.5,.82,.82,.76,.95],[17.3,.92,.50,.20,.80],[18.4,.42,.24,.30,.45],[19.3,.10,.14,.22,.18],[24,.08,.11,.18,.14]];
   let i=0; while (i<stops.length-2 && stops[i+1][0]<h) i++;
   const a=stops[i], b=stops[i+1], f=Math.max(0,Math.min(1,(h-a[0])/(b[0]-a[0]))), v=j=>a[j]+(b[j]-a[j])*f;
-  { const q=.52*v(4); D.sky.color.setRGB(v(1)*q,v(2)*q,v(3)*q); }
-  D.out.color.setRGB(v(1),v(2),v(3)); D.inn.color.copy(D.out.color); D.out.opacity=.42*v(4); D.inn.opacity=.30*v(4);
+  { const q=.52*v(4)*dim; D.sky.color.setRGB(v(1)*q,v(2)*q,v(3)*q); }
+  D.out.color.setRGB(v(1),v(2),v(3)); D.inn.color.copy(D.out.color); D.out.opacity=.42*v(4)*dim; D.inn.opacity=.30*v(4)*dim;
 }
 function buildAmbulance(x,z,ry){
   const g=holder(x,z,ry), W=0xc3c9c6, m={rough:.35,metal:.2};

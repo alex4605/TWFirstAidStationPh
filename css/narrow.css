@@ -106,7 +106,7 @@ html.narrow #hud-fridge{padding:4px 7px;left:8px;top:8px;font-size:10.5px;line-h
 html.narrow #hud-fridge b{font-size:13px}
 html.narrow #hud-place{right:8px;top:8px;font-size:10.5px;line-height:1.5;
   max-width:44vw;text-align:right}
-html.narrow #speech{left:8px;right:8px;bottom:8px;padding:8px 10px}
+html.narrow #speech{left:8px;right:142px;bottom:8px;padding:8px 10px}      /* 右邊留給方向鍵 */
 html.narrow .sp-tx{font-size:13px}
 html.narrow .pane{padding:11px 12px}
 html.narrow .sheet{max-height:92vh;padding:20px 17px}

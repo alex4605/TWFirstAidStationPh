@@ -332,3 +332,10 @@ test('雜事只能交辦給在場而且手上沒事的幫手；人一走，按�
   g.run('helperGone(r)'); assert.equal(btn(), false, '人走了，按鈕要消失');
   g.run(`assignChore(r,'count')`); assert.equal(g.run('r.chore'), null, '走掉的人不會繼續做事');
 });
+
+test('機器很慢、一格要幾百毫秒時，按住的那一下照樣受保護；放開的訊號沒送到也不會永久凍住', () => {
+  const g = open(); g.run('var T0=5e4; performance.now=()=>T0; holdAt=T0; holdN=0;');
+  const after = (ms, frames) => g.run(`T0=5e4+${ms}; holdN=${frames}; uiHeld()`);
+  assert.equal(after(300, 18), true); assert.equal(after(600, 36), false, '正常幀率下 420 毫秒就放行');
+  assert.equal(after(900, 3), true, '只過了三格畫面：手指多半還按著'); assert.equal(after(1600, 3), false, '再慢也有上限');
+});
