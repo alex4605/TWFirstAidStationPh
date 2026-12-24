@@ -313,7 +313,7 @@ textarea{resize:vertical;min-height:52px;font-family:var(--mono);font-size:12.5p
 .kv b.alert{color:var(--bad-tx)}
 .tagbox{font-family:var(--mono);font-size:10.5px;font-weight:700;padding:1px 6px;color:#0b0f11}
 .tagbox.t1{background:var(--t1);color:#fff} .tagbox.t2{background:var(--t2)}
-.tagbox.t3{background:var(--t3);color:#fff} .tagbox.t4{background:var(--t4);color:#c9d2d2}
+.tagbox.t3{background:var(--t3)} .tagbox.t4{background:var(--t4);color:#c9d2d2}
 .step{display:flex;gap:8px;align-items:baseline;font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);margin-bottom:6px}
 .step i{display:block;width:22px;height:3px;background:var(--line-hi)}
 .step i.on{background:var(--k-emt)}
@@ -333,7 +333,8 @@ textarea{resize:vertical;min-height:52px;font-family:var(--mono);font-size:12.5p
 #bgbar.held .bgp i{background:var(--warn)}
 .bgb{display:flex;gap:5px;flex-wrap:wrap;flex:none}
 #log{height:104px;border-top:1px solid var(--line);background:#0e1214;overflow-y:auto;
-  padding:6px 14px;font-family:var(--mono);font-size:11.5px;line-height:1.75;color:var(--ink-dim)}
+  padding:6px 14px;font-family:var(--mono);font-size:11.5px;line-height:1.75;color:var(--ink-dim);
+  -webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}   /* 捲到一半的那一行淡出，不要攔腰切斷 */
 #log b{color:var(--ink-faint);font-weight:400;margin-right:8px}
 #log .l-warn{color:var(--warn)} #log .l-bad{color:var(--bad-tx)} #log .l-ok{color:var(--ok)}
 #log .l-key{color:var(--amber-hi)} #log .l-cold{color:var(--cold)} #log .l-con{color:#9fbce4}

@@ -965,7 +965,7 @@ function init3D(){
     const deck=box(1.1,.06,.62,0x59636a); deck.position.y=.72; cart.add(deck);
     const deck2=box(1.06,.05,.58,0x4a5359); deck2.position.y=.36; cart.add(deck2);
     [[-.48,-.24],[.48,-.24],[-.48,.24],[.48,.24]].forEach(([x,z])=>{
-      const p=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.72,6),
+      const p=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.72,12),
         new THREE.MeshStandardMaterial({color:0x394247,metalness:.4,roughness:.6}));
       p.position.set(x,.36,z); cart.add(p); });
     [[-.3,.9,0x8a9aa0],[.28,.62,0xb0a184]].forEach(([x,h,c])=>{
@@ -1002,7 +1002,7 @@ function init3D(){
   M.emg.stripMat=new THREE.MeshBasicMaterial({color:0x2c4436,transparent:true,opacity:.95});
   const beamG=new THREE.ConeGeometry(.85,2.3,18,1,true).translate(0,-1.15,0);
   [[-10.5,-9.45,0],[-5.6,-9.45,0],[-1.3,-9.45,0],[11,-9.45,0],[1.5,6.45,Math.PI],[9,6.45,Math.PI],
-   [-13.25,-1.5,Math.PI/2],[13.25,0,-Math.PI/2]].forEach(([x,z,ry])=>{
+   [-13.25,-.4,Math.PI/2],[13.25,0,-Math.PI/2]].forEach(([x,z,ry])=>{
     const L=new THREE.Group(); L.position.set(x,0,z); L.rotation.y=ry;
     const body=box(.4,.2,.11,0xc9cdc8,{rough:.5}); body.position.set(0,2.56,.06); L.add(body);
     const led=box(.04,.03,.02,0x3fd46a,{rough:.4,emissive:0x3fd46a,ei:1.2}); led.position.set(.13,2.6,.12); L.add(led);
