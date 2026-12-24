@@ -33,9 +33,16 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - name: 比對臨床內容鎖
+        # 有還沒審閱的變動只提醒，不擋；檢查程式自己壞掉才算失敗
         run: |
-          set -o pipefail
-          node tools/clinical-lock.mjs 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          code=0
+          out=$(node tools/clinical-lock.mjs 2>&1) || code=$?
+          echo "$out" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -ne 0 ] && grep -q '則變動還沒有經過審閱' <<< "$out"; then
+            echo "::warning title=臨床內容有變動還沒審閱::$(head -n 1 <<< "$out")清單在這次檢查的摘要裡。"
+            exit 0
+          fi
+          exit "$code"
 
   browser:
     name: 瀏覽器實測

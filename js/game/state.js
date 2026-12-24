@@ -34,7 +34,7 @@ const S = {
   crowdGood:0, crowdBad:0,
   helpers:[], overAuth:0, briefed:0, pickups:[],
   handover:{pack:false,orders:false,ctrl:false,note:''}, night:null,
-  commsDown:0, byBad:{}, noticed:{}, asked:0, subs:0, partials:0, evts:[],
+  commsDown:0, byBad:{}, noticed:{}, asked:0,
   sup:{sharp:true,label:true,oral:true,book:true}, supWarn:{},
   patrol:null, patrolIn:null, patrolSeen:[],
   modalQ:[], log:[], comp:{}, decisions:[], pending:[],

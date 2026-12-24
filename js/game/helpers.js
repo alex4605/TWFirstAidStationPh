@@ -308,10 +308,10 @@ function tickHelperWork(dt){
   h.idle=(h.idle||0)+dt;
   if (h.idle<4) return;
   // 他自己從佇列裡挑一張：不碰管制藥品、不碰 STAT（那些要你自己決定）
-  const cand = pending().filter(j=>j.kind==='rx' && !j.ctrl && !j.stat && !j.taken);
+  // 他攔下來還給你的，等你決定，不再拿；上次去拿發現不夠的，補到貨之前也不再拿
+  const cand = pending().filter(j=>j.kind==='rx' && !j.ctrl && !j.stat && !j.taken && !j.raised && !(j.short && j.drug.have<j.short));
   if (!cand.length) return;
   const j=cand[0];
-  if (j.drug.have<=0) return;
   j.taken=h; h.idle=0;
   h.job={j, remain:dispTime(j)*(h.briefed?1.0:1.25), total:dispTime(j)};
   say(h.h.name, `#${num(j)} ${j.pat.nm} 這張我來配，你先忙。`, 4200);
@@ -320,7 +320,13 @@ function tickHelperWork(dt){
 function finishHelperRx(h,j){
   j.taken=null;
   if (j.status!=='pending'){ dirty.q=true; return; }   // 你自己已經處理掉了
-  const name=h.h.name;
+  const name=h.h.name, n=unitsOf(j);
+  // 看得出問題的人會先停下來問你；其他情形都要去架上拿，不夠就配不成
+  if (!(j.flag && h.briefed) && j.drug.have<n){
+    foundShort(j, n);
+    say(name, `#${num(j)} 的 ${drugShort(j.drug)} 架上不夠配一整張，這張還你決定。`, 5200);
+    dirty.q=true; return;
+  }
   if (j.flag){
     if (h.briefed){
       // 有做作業簡介 → 他會停下來問你，而不是配出去
@@ -331,7 +337,7 @@ function finishHelperRx(h,j){
       dirty.q=dirty.detail=true; return;
     }
     // 沒做作業簡介 → 他照單配出去
-    j.drug.have=Math.max(0,j.drug.have-1);
+    takeStock(j.drug, n);
     j.status='done'; j.doneAt=S.t; j.byHelper=name; S.dispensed++; harm(j,'helperRx');
     j.pat.given.push({d:j.drug.id,t:S.t});
     say(name, `#${num(j)} 配好了，我請人拿走了。`, 4200);
@@ -342,7 +348,7 @@ function finishHelperRx(h,j){
   }
   // 乾淨的處方
   const slip = !h.briefed && chance(0.22);
-  j.drug.have=Math.max(0,j.drug.have-1);
+  takeStock(j.drug, n);
   j.status='done'; j.doneAt=S.t; j.byHelper=name; S.dispensed++;
   j.pat.given.push({d:j.drug.id,t:S.t});
   if (slip){

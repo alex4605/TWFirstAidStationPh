@@ -233,7 +233,7 @@ function answerAssist(j){
   const mins = (j.id==='a3'?T.assLong:T.ass) * (helper?0.65:1);
   startWork(`${j.title}${helper?`（${helper.h.name}協助）`:''}`, mins, ()=>{
     j.status='done'; j.doneAt=S.t; j.score=[good,bad];
-    if (good>=j.need && bad===0){ S.assGood++;
+    if (passed(j)){ S.assGood++;
       mark('P12',true,`${j.title}：${good} 項做法皆正確`);
       if (j.id==='a3'){ S.drawnReady=true; log('急救注射藥已預先抽妥並完成標示。','l-ok'); }
       log(`完成支援作業：${j.title}`,'l-ok');
@@ -243,6 +243,20 @@ function answerAssist(j){
     if (helper) mark('P10',true,`授權 ${helper.h.name} 協助 ${j.title}`);
     dirty.q=dirty.detail=true;
   });
+}
+/* 大量傷患開始後，護理師來拿急救注射藥。站長先前請你備的那一盤，現在見真章：
+   備好了，人家拿了就走；沒備或備錯，就得在最忙的時候放下手邊的事現場抽。站長沒開口的那一場，沒有這件事。 */
+function fetchDrawn(){
+  const a=S.jobs.find(j=>j.kind==='ass' && j.id==='a3'); if (!a) return;
+  if (S.drawnReady){
+    say('李護理師', '預抽的那一盤我拿走了。標示都在，不用再問你。', 4600);
+    log('護理師把預抽好的急救注射藥拿走，你不用放下手邊的處方。','l-ok'); return;
+  }
+  const why = a.status==='done' ? '先前備的那一盤不能用' : '先前沒有備好';
+  say('李護理師', '藥師，急救注射藥呢？外面在等。', 4600);
+  mark('P12', false, `大量傷患時才現場抽急救注射藥（${why}）`);
+  log(`急救注射藥${why}，只能放下手邊的事現場抽。`,'l-warn');
+  startWork('現場抽急救注射藥', T.ass, ()=>log('急救注射藥抽好、標示完，護理師拿走了。','l-ok'));
 }
 /* CBRNE */
 function answerCbrne(j,i){
@@ -262,7 +276,7 @@ function answerCbrne(j,i){
     if (!S.contaminated) drugById.atr.have = Math.max(0, drugById.atr.have-18);
     dirty.stock=true;
     startWork('脫除防護裝備與清潔消毒', T.doff, ()=>{
-      player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; log('已完成脫除與清潔消毒，回到藥局。','l-ok'); });
+      toBench(); log('已完成脫除與清潔消毒，回到藥局。','l-ok'); });
   }
   dirty.q=dirty.detail=true;
   reveal('.step');
@@ -274,7 +288,7 @@ function answerLang(j){
   const bias=j.picked.filter(i=>!j.pts[i].ok && /身分|敵方|用詞不一樣|底細|哪裡生活/.test(j.pts[i].t)).length;
   startWork(`用藥史確認與給藥指導（${j.flagTxt}）`, T.lang, ()=>{
     j.status='done'; j.doneAt=S.t; j.score=[good,bad,bias];
-    if (good>=j.need && bad===0){
+    if (passed(j)){
       mark('P13', true, `${j.nm}：於語言障礙（${j.flagTxt}）下完成過敏史確認與書面指示`);
       mark('P6', true, `${j.nm}：完成給藥指導`);
       log(`完成 ${j.nm} 的用藥史確認與給藥指導。`,'l-ok');
@@ -298,7 +312,7 @@ function answerCrowd(j){
   const sed=j.picked.filter(i=>!j.pts[i].ok && /鎮定劑|一顆給他|拿一顆/.test(j.pts[i].t)).length;
   startWork(`處理現場：${j.title}`, T.crowd, ()=>{
     j.status='done'; j.doneAt=S.t; j.score=[good,bad,sed];
-    if (good>=j.need && bad===0){
+    if (passed(j)){
       S.crowdGood++;
       mark('P15', true, `${j.title}：先處理人再處理事，${good} 項做法皆適當`);
       mark('P6', true, `${j.title}：把該講清楚的資訊講清楚了`);
@@ -431,7 +445,7 @@ function renderScav(j){
       ${j.recAt?'<br>來源已登記，志工已簽名。':'<br><b style="color:var(--warn)">沒有登記來源。</b>之後有人問這批藥從哪裡來、誰拿的，沒有答案。'}</div>`;
     j.rows.forEach((r,i)=>{ const v=R.rows[i];
       h+=`<div class="scav ${v.v}">${rowHead(r,i)}
-        <div class="scav-r"><span class="chip ${v.v==='good'?'done':v.v==='mid'?'ret':'err'}">你：${v.label}</span>
+        <div class="scav-r"><span class="chip ${byV(v.v,'done','ret','err')}">你：${v.label}</span>
           ${v.v!=='good'?`<span class="chip">應該：${v.should}</span>`:''}</div>
         ${v.note?`<div class="scav-w">${v.note}</div>`:''}</div>`; });
     put('detail',h+'</div>'); return;
@@ -629,7 +643,7 @@ function answerEmt2(j,i){
   startWork(`${j.title}（在${zoneById[j.zone].name}）`, mins, ()=>{
     S.fatigue=Math.min(100,S.fatigue+5);
     log(`${j.title} 完成，返回藥局。佇列 ${pending().length} 項。`, o.v==='good'?'l-ok':'l-warn');
-    player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI;
+    toBench();
   });
   dirty.q=dirty.detail=true;
 }

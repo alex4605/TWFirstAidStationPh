@@ -72,6 +72,7 @@ function step(dt){
     S.pending.splice(i,1);
     if (c.follow){ pushJob({...FOLLOWUP[c.follow], t:S.t}); log('先前的諮詢回覆帶回了一張處方。','l-warn'); continue; }
     if (c.steal){ doTheft(c.steal); continue; }
+    if (c.draw){ fetchDrawn(); continue; }
     if (c.fu){ spawnFollowUp(c.fu); continue; }
     if (c.wq){ spawnWindowQ(c.wq); continue; }      // 給錯的藥，從別人的嘴裡回來
     if (c.idn){ pushJob({kind:'idn', t:S.t, ...c.idn}); continue; }

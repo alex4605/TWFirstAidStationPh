@@ -52,7 +52,7 @@ function renderTabs(){
   const p=pending().length;
   const w=$('tb-work'); if (w) w.textContent=p||'';
   const st=$('tb-stock');
-  if (st){ const out=DRUGS.filter(d=>(d.counted?d.have:d.book)<=0).length;
+  if (st){ const out=DRUGS.filter(d=>seenQty(d)<=0).length;
     st.textContent=out?out:''; st.style.color=out?'var(--bad)':''; }
   document.body.classList.toggle('busy', !!S.task);
 }
@@ -83,7 +83,7 @@ function bind(){
   $('btn-bench').onclick=()=>{ player.wide=false;
     if (!S.task && !atPlace('pharm')){ goTo('pharm'); return; }   // 走回去要時間
     if (S.task && !atPlace('pharm')) return;
-    player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI;
+    toBench();
     log('回到調劑檯。'); };
   // 藥品架側欄
   $('stock-rail').onclick=()=>{ shelfUI.collapsed=!shelfUI.collapsed;
@@ -100,7 +100,7 @@ function bind(){
   // 右欄的勾選框統一由這一個委派處理。面板重繪不會影響它，
   // 也就不會再發生「重繪把剛勾好的狀態吃掉」這種事。
   $('detail').addEventListener('change', e=>{
-    const t=e.target, j=S.jobs.find(x=>x.n===S.sel); if (!j) return;
+    const t=e.target, j=selJob(); if (!j) return;
     const mark=(el,on)=>{ const l=el.closest('.chk')||el.closest('.scopeitem'); if(l) l.classList.toggle('on',on); };
     if (t.dataset.lg!=null){
       const id=t.dataset.lg, k=j.picked.indexOf(id);

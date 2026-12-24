@@ -45,6 +45,14 @@ for (const c of CASES) {
   await snap('2-值班');
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(wide <= 1, `版面沒有橫向溢出（多了 ${wide}px）`);
+  // 真的按下去、還沒放開時佇列剛好要重畫：那一下點擊不能不見
+  await page.evaluate(() => { setTab('work'); setSpeed(0); queueTempRound(); S.sel = null; dirty.q = true; uiClock = -1e9; flushUI(); });
+  const job = page.locator('#joblist .job').first(), want = await job.getAttribute('data-j');
+  await page.locator('#btn-auto').focus();
+  await job.hover(); await page.mouse.down();
+  await page.evaluate(() => { queueTempRound(); S.sel = null; uiClock = -1e9; flushUI(); });
+  await page.mouse.up();
+  expect(await page.evaluate(() => String(S.sel)) === want, `按住時佇列重畫，點擊仍然選到 #${want}`);
   // 直接用固定步長把剩下的時間走完：不等真實時間
   const end = await page.evaluate(() => {
     for (let i = 0; i < 40000 && !S.over; i++) { if (!document.getElementById('modal').hidden) { S.modalQ.length = 0; closeModal(); } S.running = true; S.t += .05; step(.05); }
