@@ -131,6 +131,7 @@ function bind(){
       j.dual=t.checked; mark(t,t.checked); return;
     }
   });
+  ['click','input','change','compositionend'].forEach(ev=>$('detail').addEventListener(ev,noteEdit));   // 要在上面那個 change 之後
   $('qfilter').addEventListener('click',e=>{
     const f=e.target.closest('[data-qf]'); if(!f) return;
     if (f.dataset.qf==='__pend') qFilter.pendOnly=!qFilter.pendOnly;
@@ -181,6 +182,7 @@ function bind(){
   const kd=(e,v)=>{ const k=(e.key||'').toLowerCase();
     // 放開按鍵一律要收到，否則人會一直走；按下則要先確認不是在打字、不是瀏覽器快捷鍵
     if (!v){ if (MOVE_KEYS.includes(k)) player.keys[k]=false; return; }
+    if (undoKey(e,typing(e.target))){ e.preventDefault(); return; }
     if (e.ctrlKey||e.metaKey||e.altKey||e.isComposing||typing(e.target)) return;
     const modalOpen=!$('modal').hidden;
     if (MOVE_KEYS.includes(k)){ if (!modalOpen){ player.keys[k]=true; e.preventDefault(); } return; }

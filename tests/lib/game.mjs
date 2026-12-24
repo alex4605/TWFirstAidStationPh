@@ -26,7 +26,7 @@ export function loadGame({ seed = 'TEST01', day, until, storage = {}, noThree = 
   dom.mount(read('index.html').split('<body>')[1]);
   html.length = 0;
   let now = 0, raf = null, mr = 1;
-  const timers = [];
+  const timers = [], win = {};         // win：掛在 window 上的事件（鍵盤、按住）
   const store = new Map(Object.entries(storage));
   const noop = () => {};
   const sandbox = {
@@ -41,7 +41,7 @@ export function loadGame({ seed = 'TEST01', day, until, storage = {}, noThree = 
     performance: { now: () => now },
     requestAnimationFrame: cb => { raf = cb; return 1; }, cancelAnimationFrame: noop,
     setTimeout: (cb, ms = 0) => { timers.push({ at: now + ms, cb }); return timers.length; }, clearTimeout: noop,
-    addEventListener: noop, removeEventListener: noop,
+    addEventListener: (t, f) => (win[t] = win[t] || []).push(f), removeEventListener: noop,
     matchMedia: () => ({ matches: false, addEventListener: noop }),
     innerWidth: 1600, innerHeight: 900, devicePixelRatio: 1, screen: { width: 1600, height: 900 },
   };
@@ -66,5 +66,12 @@ export function loadGame({ seed = 'TEST01', day, until, storage = {}, noThree = 
     for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= now) timers.splice(i, 1)[0].cb();
     const cb = raf; raf = null; if (cb) cb(now);
   };
-  return { run, frame, html, store, dom };
+  /** 觸發 window 上的事件，例如 fire('pointerdown')；回傳事件物件，可以看有沒有被 preventDefault */
+  const fire = (type, props = {}) => {
+    const ev = { type, target: dom.document.body, defaultPrevented: false, preventDefault() { ev.defaultPrevented = true; }, ...props };
+    (win[type] || []).forEach(f => f(ev));
+    return ev;
+  };
+  const key = (k, mods = {}) => fire('keydown', { key: k, ...mods });
+  return { run, frame, fire, key, html, store, dom };
 }

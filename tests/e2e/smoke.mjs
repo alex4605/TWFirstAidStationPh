@@ -43,6 +43,19 @@ for (const c of CASES) {
   await page.evaluate(() => { const p = pending()[0]; if (p) S.sel = p.n; dirty.detail = dirty.q = true; });
   await page.waitForTimeout(400);
   await snap('2-值班');
+  // 真的鍵盤：打字、面板重畫、再按 Ctrl+Z
+  await page.evaluate(() => { S.task = null; S.taskStack = []; setSpeed(0); setTab('act');
+    const j = pushJob({ kind: 'rx', pid: 2, d: 'pred', dose: '30 mg PO qd ×5 天份', by: '張醫師', flag: null }); S.sel = j.n; dirty.detail = true; });
+  await page.locator('[data-cmd="ret"]').click();
+  await page.locator('#rettxt').pressSequentially('abc');
+  await page.evaluate(() => { document.activeElement.blur(); S.t += 5; dirty.detail = true; });
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Control+z');
+  expect(await page.locator('#rettxt').inputValue() === '', 'Ctrl+Z 復原面板上打的字');
+  await page.keyboard.press('Control+y');
+  expect(await page.locator('#rettxt').inputValue() === 'abc', 'Ctrl+Y 重做');
+  await snap('2b-復原');
+  await page.evaluate(() => { S.sel = null; setTab('work'); setSpeed(8); });
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(wide <= 1, `版面沒有橫向溢出（多了 ${wide}px）`);
   // 直接用固定步長把剩下的時間走完：不等真實時間

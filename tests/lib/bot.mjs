@@ -76,6 +76,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     if (r() < .04) { const bg = live(D.get('bgbar').querySelectorAll('button')); if (bg.length) { click(pick(bg), 'bgbar'); continue; } }
     if (r() < .02) g.run(`goTo(pick.call(null,['pharm','fridge']))`.replace('pick.call(null,', '(a=>a[' + Math.floor(r() * 2) + '])('));
     refresh(); detail();
+    if (r() < .15) { g.key('z', { ctrlKey: true }); if (r() < .5) g.key('y', { ctrlKey: true }); }   // 手滑按到復原／重做
   }
   return { frames: maxFrames, acts, seen, stuck: true };
 }

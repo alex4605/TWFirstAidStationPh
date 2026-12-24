@@ -108,17 +108,24 @@ export function makeDom(onHtml) {
 
   /** 點一下：元素自己的 onclick，再依序交給上層的委派處理 */
   function click(el, containerId) {
-    const ev = { target: el, preventDefault() {}, stopPropagation() {} };
+    const ev = { type: 'click', target: el, preventDefault() {}, stopPropagation() {} };
     if (el.onclick) el.onclick(ev);
     const box = containerId && byId.get(containerId);
     ((box && box.listeners.click) || []).forEach(f => f(ev));
     (document.listeners.click || []).forEach(f => f(ev));
   }
   function change(el, containerId) {
-    const ev = { target: el };
+    const ev = { type: 'change', target: el };
     if (el.onchange) el.onchange(ev);
     const box = byId.get(containerId);
     ((box && box.listeners.change) || []).forEach(f => f(ev));
   }
-  return { document, get: id => byId.get(id), mount, click, change };
+  /** 在輸入框裡打字：值先變，再觸發 input（元素自己的 oninput，然後是上層的委派） */
+  function input(el, containerId, value, inputType = 'insertText') {
+    el.value = value;
+    const ev = { type: 'input', target: el, inputType };
+    if (el.oninput) el.oninput(ev);
+    ((byId.get(containerId) || {}).listeners?.input || []).forEach(f => f(ev));
+  }
+  return { document, get: id => byId.get(id), mount, click, change, input };
 }

@@ -28,18 +28,19 @@ addEventListener('pointerdown',()=>{holdAt=performance.now();},true);
 const uiHeld=()=>holdAt>0 && performance.now()-holdAt<420;
 function flushUI(){
   const now=performance.now(); if (now-uiClock<210) return; uiClock=now;
+  const held=uiHeld();                          // 有按鈕的面板，手指還按著就先不換
   if (dirty.top){ renderTop(); dirty.top=false; }
-  if (dirty.q){ renderQueue(); dirty.q=false; }
-  if (dirty.stock){ renderShelf(); dirty.stock=false; }
+  if (dirty.q&&!held){ renderQueue(); dirty.q=false; }
+  if (dirty.stock&&!held){ renderShelf(); dirty.stock=false; }
   if (dirty.helpers){ renderHelpers(); dirty.helpers=false; }
   const ae=document.activeElement;
   // 只擋住「正在輸入」的元素；勾選框與單選鈕必須讓它重繪，否則按鈕不會解鎖、後續欄位不會出現。
-  const busy=uiHeld()||(ae&&(ae.tagName==='SELECT'||ae.tagName==='TEXTAREA'
+  const busy=held||(ae&&(ae.tagName==='SELECT'||ae.tagName==='TEXTAREA'
     ||(ae.tagName==='INPUT'&&ae.type!=='checkbox'&&ae.type!=='radio'))&&$('detail').contains(ae));
   if (dirty.detail&&!busy){ renderDetail(); dirty.detail=false; }
   if (dirty.log){ renderLog(); dirty.log=false; }
   if (dirty.speech){ renderSpeech(); dirty.speech=false; }
-  if (dirty.bg||S.bg){ renderBg(); dirty.bg=false; }
+  if ((dirty.bg||S.bg)&&!held){ renderBg(); dirty.bg=false; }
   renderTabs();
 }
 function renderSpeech(){
@@ -121,7 +122,7 @@ function renderQueue(){
   const p=pending().length;
   const q=$('qmeta'); q.textContent=`${p} 項待處理`; q.className=p>=4?'hot':'';
   put('joblist', list.map(j=>{
-    const age=Math.round(S.t-j.issued), k=KN[j.kind];
+    const k=KN[j.kind];
     const kd=`<span class="kind ${k[1]}">${k[0]}</span>`;
     let title='', sub='', who='', chips='';
     if (j.kind==='rx'){
@@ -142,7 +143,7 @@ function renderQueue(){
     } else if (j.kind==='walk'){
       title=j.title; sub=placeName(j.zone); who=j.sub==='bed'?j.who:'';
       if (j.status!=='pending') chips=`<span class="chip ${j.status==='done'?'done':'err'}">${j.status==='done'?'已完成':'沒做到'}</span>`;
-      else chips=`<span class="chip">剩 ${Math.max(0,Math.round(j.due-S.t))} 分</span>`;
+      else chips=`<span class="chip" data-left="${j.n}"></span>`;
     } else if (j.kind==='fu'){
       title=`#${num(j.src)} ${j.src.pat.nm} 的後續`; sub=j.role; who=j.who;
       if (j.status==='done'){ const v=j.opts[j.picked].v;
@@ -215,10 +216,17 @@ function renderQueue(){
       <span class="j-h"><b>${kd}#${num(j)}${j.kind==='rx'?'　'+j.pat.nm:''}</b><span>${who}</span></span>
       <span class="j-t">${title}${chips}</span><span class="j-s">${sub}</span>
       <span class="j-p">${pat}</span>
-      ${j.status==='pending'?`<span class="age ${age>25?'late':''}">等待 ${age} 分</span>`:''}
+      ${j.status==='pending'?`<span class="age" data-age="${j.n}"></span>`:''}
     </button>`;
   }).join('') || `<div style="padding:14px;color:var(--ink-faint)">${
     qFilter.kind==='all'&&!qFilter.pendOnly?'尚無工作項目。':'這個篩選下沒有項目。'}</div>`);
+  // 每分鐘都在跳的數字另外填，不寫進上面那一大段：不然每跳一次，整個清單就砍掉重建，正要點的那顆按鈕也跟著不見
+  const L=$('joblist'), tick=(el,t)=>{ if (el.textContent!==t) el.textContent=t; };
+  L.querySelectorAll('[data-age]').forEach(el=>{
+    const age=Math.round(S.t-list.find(j=>j.n===+el.dataset.age).issued);
+    tick(el,`等待 ${age} 分`); el.classList.toggle('late',age>25); });
+  L.querySelectorAll('[data-left]').forEach(el=>
+    tick(el,`剩 ${Math.max(0,Math.round(list.find(j=>j.n===+el.dataset.left).due-S.t))} 分`));
 }
 const shelfUI = {open:{}, q:'', lowOnly:false, collapsed:false};
 Object.keys(CATS).forEach(k=>shelfUI.open[k]=true);
@@ -300,6 +308,7 @@ function renderDetail(){
   const j=S.jobs.find(x=>x.n===S.sel);
   if (!j){ put('detail', idlePane()); return; }
   const draw=DETAIL[j.kind]; if (draw) draw(j);
+  editsOf(j);                                   // 還沒動手填之前的樣子，先記下來給 Ctrl+Z 用
 }
 
 /* 諮詢與 EMT-2 求援共用同一種版型：情境 → 單選 → 回饋。
@@ -403,6 +412,7 @@ function tryTranslator(j){
   const tr = S.helpers.find(x=>x.active && !x.away && x.h.lang && want.includes(x.h.lang));
   if (!tr) return;
   j.helperTr = tr.h.name; j.trLang = tr.h.lang;
+  j.edits = null;                               // 題目多了一項、順序往後挪：之前的勾選紀錄對不上了
   j.pts = [{t:`請站內的 ${tr.h.name}（會講${tr.h.lang}）協助通譯，並請通譯者與病人各複誦一次`,ok:true}]
     .concat(j.pts);
   log(`${tr.h.name} 會講${tr.h.lang}——${tr.h.ta}可以幫這一位。`,'l-key');
@@ -483,16 +493,14 @@ function renderLogi(j){
           S.sup.book?'':'　<b style="color:var(--warn)">（簿冊只剩最後幾頁）</b>'}</small></span></label>`:''}`:''}
     <div class="field"><label>${give?'你的請求理由與數量依據':'同意或拒絕的理由'}</label>
       <textarea id="lg-why" placeholder="${give?'例：Insulin 全站剩 2 支，站內有 2 名胰島素依賴者與 1 名高血鉀，請求補 10 支。'
-        :'例：TXA 可調出三分之一；Morphine 為本站最主要的強效止痛，且今日已有 1 名重傷，無法調出。'}">${j.why||''}</textarea></div>
+        :'例：TXA 可調出三分之一；Morphine 為本站最主要的強效止痛，且今日已有 1 名重傷，無法調出。'}">${esc(j.whyTxt)}</textarea></div>
     <div class="btnrow"><button class="pbtn" data-cmd="lggo">${give?'提出請求':'回覆對方'}</button></div></div>`;
   if (put('detail',h)){
-    // j 是單一真相來源：勾選狀態由 onchange 維護，送出時不要再從 DOM 回讀覆蓋
-    $('detail').querySelector('[data-cmd="lggo"]').onclick=()=>{
-      const w=$('lg-why'); if (w) j.why=esc((w.value||'').trim());
-      answerLogi(j); };
+    // j 是單一真相來源：勾選與打的字隨時寫回 j，送出時不要再從 DOM 回讀覆蓋
+    $('lg-why').oninput=()=>{ j.whyTxt=$('lg-why').value; };
+    $('detail').querySelector('[data-cmd="lggo"]').onclick=()=>{ j.why=esc(j.whyTxt.trim()); answerLogi(j); };
     const lb=$('detail').querySelector('[data-cmd="lglist"]');
     if (lb) lb.onclick=()=>{
-      const w=$('lg-why'); if (w) j.why=esc((w.value||'').trim());
       startWork(`要求 ${j.c.f} 補一張書面需求清單`, T.reqList, ()=>{
         j.askedList=true;
         mark('P14', true, `${j.c.f} 徵調：要求對方提出書面需求清單後才進行調撥`);

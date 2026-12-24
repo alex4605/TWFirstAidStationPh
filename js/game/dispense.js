@@ -27,7 +27,7 @@ function pushJob(spec){
     j.picked = [];
     log(`${j.who} 來請你幫忙：${j.title}`, 'l-con');
   } else if (j.kind==='logi'){
-    j.picked=[]; j.why=''; j.rec=false; j.book=false;
+    j.picked=[]; j.why=''; j.whyTxt=''; j.rec=false; j.book=false;   // whyTxt：正在打的原文；why：送出時跳脫過的
     // 來調的人不一定帶了書面需求清單。沒有清單就調出去，帳與責任都會落在你這一端
     if (j.mode==='take'){ j.hasList=chance(.45); j.askedList=false;
       j.listItems=sample(ASK_ITEMS.filter(x=>!x.sup), rint(2,4)).map(x=>x.n); }

@@ -141,3 +141,122 @@ test('搜尋框打的字不會變成 HTML', () => {
   const g = open(); g.run(`shelfUI.q='<img src=x>'; renderShelf()`);
   assert.doesNotMatch(g.dom.get('shelf').innerHTML, /<img/);
 });
+
+/* ---------- 復原（Ctrl+Z）與重畫 ---------- */
+const CTRL = { ctrlKey: true };
+/** 開一張工作、選起來、畫出來 */
+const sel = (g, code) => g.run(`{ const j=${code}; S.sel=j.n; renderDetail(); }`);
+const cur = (g, expr) => g.run(`(j=>${expr})(S.jobs.find(x=>x.n===S.sel))`);
+const inDetail = (g, s) => g.dom.get('detail').querySelector(s);
+const redraw = g => g.run('S.t+=5; delete cache.detail; renderDetail()');
+
+test('Ctrl+Z：退回理由打錯了，面板重畫過也能復原與重做', () => {
+  const g = open(), D = g.dom; sel(g, 'rx({})');
+  D.click(inDetail(g, '[data-cmd="ret"]'), 'detail');
+  D.input(D.get('rettxt'), 'detail', '建議改用');
+  redraw(g); g.frame(2000);
+  D.input(D.get('rettxt'), 'detail', '建議改用錯的');
+  redraw(g);
+  assert.equal(g.key('z', CTRL).defaultPrevented, true);
+  assert.equal(cur(g, 'j.form.retTxt'), '建議改用');
+  assert.match(D.get('detail').innerHTML, />建議改用<\/textarea>/);
+  assert.equal(D.get('retbox').hidden, false, '復原之後，那一格還要看得到');
+  g.key('z', CTRL); assert.equal(cur(g, 'j.form.retTxt'), '');
+  g.key('y', CTRL); g.key('Z', { ...CTRL, shiftKey: true });
+  assert.equal(cur(g, 'j.form.retTxt'), '建議改用錯的');
+});
+
+test('Ctrl+Z：連續打的字算一步；中間停過、或改成刪字，就分開算', () => {
+  const g = open(), D = g.dom; sel(g, 'rx({})');
+  const type = (v, t) => { g.frame(100); D.input(D.get('rettxt'), 'detail', v, t); };
+  type('甲'); type('甲乙'); type('甲乙丙'); type('甲乙', 'deleteContentBackward');
+  g.key('z', CTRL); assert.equal(cur(g, 'j.form.retTxt'), '甲乙丙');
+  g.key('z', CTRL); assert.equal(cur(g, 'j.form.retTxt'), '');
+});
+
+test('Ctrl+Z：數藥台按錯 ± 可以一下一下退回來', () => {
+  const g = open(), D = g.dom; sel(g, "rx({d:'acet',dose:'500 mg PO q6h ×2 天份'})");
+  D.click(inDetail(g, '[data-cmd="disp"]'), 'detail'); g.run('renderDetail()');
+  const plus = v => { D.click(inDetail(g, `[data-v="${v}"]`), 'detail'); g.frame(300); };
+  plus(10); plus(1); assert.equal(cur(g, 'j.cnt.total'), 11);
+  g.key('z', CTRL); assert.equal(cur(g, 'j.cnt.total'), 10);
+  assert.equal(inDetail(g, '[data-set="total"]').value, '10');
+  g.key('z', CTRL); g.key('z', CTRL); assert.equal(cur(g, 'j.cnt.total'), 0);
+});
+
+test('Ctrl+Z：每一種可以勾的面板都復原得了', () => {
+  const g = open(), D = g.dom;
+  for (const [code, box, val, before] of [
+    ["pushJob({...JOBS.find(j=>j.kind==='edu')})", '[data-ck="0"]', 'j.picked.length', 0],
+    ["pushJob({...JOBS.find(j=>j.kind==='logi')})", '[data-lg="ins"]', 'j.picked.length', 0],
+    ["pushJob({kind:'help',h:HELPERS[0]}); j.stage='scope'", '[data-sc="count"]', 'j.scope.length', 0],
+    ["rx({d:'mor',dose:'5 mg IV stat'})", '#cl-led', 'j.ledger', false]]) {
+    sel(g, code); const c = inDetail(g, box);
+    c.checked = true; D.change(c, 'detail'); assert.notEqual(cur(g, val), before, box);
+    g.key('z', CTRL); assert.equal(cur(g, val), before, box);
+    assert.equal(inDetail(g, box).checked, false, box);
+    g.key('y', CTRL); assert.notEqual(cur(g, val), before, box);
+  }
+});
+
+test('Ctrl+Z：送出去的決定、作業中、別的步驟，都退不回去', () => {
+  const g = open(), D = g.dom; sel(g, "rx({d:'acet',dose:'500 mg PO q6h ×2 天份'})");
+  const c = () => g.run('JSON.stringify([S.jobs.at(-1).cnt,S.jobs.at(-1).status,S.jobs.at(-1).counted])');
+  D.click(inDetail(g, '[data-cmd="disp"]'), 'detail'); g.run('renderDetail()');
+  D.click(inDetail(g, '[data-v="10"]'), 'detail'); g.run('renderDetail()');
+  g.run('labelApplies=()=>true'); D.click(inDetail(g, '[data-cmd="cntgo"]'), 'detail'); g.run('renderDetail()');
+  let was = c(); g.key('z', CTRL); assert.equal(c(), was, '標籤核對時，數好的數量不能被改掉');
+  g.run('S.task={n:"x",remain:5,total:5}'); g.key('z', CTRL); assert.equal(c(), was);
+  g.run('S.task=null; S.jobs.at(-1).status="done"; renderDetail()'); was = c(); g.key('z', CTRL); assert.equal(c(), was);
+});
+
+test('Ctrl+Z：打字組字中、對話框開著、游標在搜尋框時，交還給瀏覽器', () => {
+  const g = open(), D = g.dom; sel(g, 'rx({})');
+  D.input(D.get('rettxt'), 'detail', '甲');
+  assert.equal(g.key('z', { ...CTRL, isComposing: true }).defaultPrevented, false);
+  assert.equal(g.key('z', { ...CTRL, target: D.get('stock-find') }).defaultPrevented, false);
+  g.run(`$('modal').hidden=false`); assert.equal(g.key('z', CTRL).defaultPrevented, false);
+  assert.equal(cur(g, 'j.form.retTxt'), '甲');
+});
+
+test('Ctrl+Z：會講那種語言的幫手中途出現、題目多一項之後，舊的勾選紀錄不能套用到別項', () => {
+  const g = open(), D = g.dom;
+  sel(g, "pushJob({kind:'lang',nm:'甲',who:'乙',flagTxt:'日語',tr:['日語'],age:30,sex:'男',wt:60,dx:'',intro:'',need:1,pts:[{t:'一',ok:true},{t:'二'}]})");
+  const c = inDetail(g, '[data-ck="0"]'); c.checked = true; D.change(c, 'detail'); g.key('z', CTRL);
+  g.run("S.helpers.push({h:{...HELPERS[0],lang:'日語'},scope:[],active:true,away:0}); renderDetail()");
+  assert.equal(cur(g, 'j.pts.length'), 3);
+  g.key('y', CTRL); assert.equal(cur(g, 'j.picked.length'), 0);
+});
+
+test('物流的理由寫到一半，勾選品項不會讓它不見', () => {
+  const g = open(), D = g.dom; sel(g, "pushJob({...JOBS.find(j=>j.kind==='logi')})");
+  D.input(D.get('lg-why'), 'detail', '只剩 <2 支');
+  const c = inDetail(g, '[data-lg="ins"]'); c.checked = true; D.change(c, 'detail'); g.run('renderDetail()');
+  assert.match(D.get('detail').innerHTML, />只剩 &lt;2 支<\/textarea>/);
+  D.click(inDetail(g, '[data-cmd="lggo"]'), 'detail'); assert.equal(cur(g, 'j.whyAt'), '只剩 &lt;2 支');
+});
+
+test('數藥台：框裡打了 1 再按 −，畫面上的數字要跟實際記錄一樣', () => {
+  const g = open(), D = g.dom; sel(g, "rx({d:'acet',dose:'500 mg PO q6h ×2 天份'})");
+  D.click(inDetail(g, '[data-cmd="disp"]'), 'detail'); g.run('renderDetail()');
+  D.input(inDetail(g, '[data-set="total"]'), 'detail', '1');
+  D.click(inDetail(g, '[data-v="-1"]'), 'detail'); g.run('dirty.detail=true; uiClock=-1e9; flushUI()');
+  assert.equal(cur(g, 'j.cnt.total'), 0);
+  assert.equal(inDetail(g, '[data-set="total"]').value, '0');
+});
+
+test('等待時間跳一分鐘，不會把整個佇列砍掉重建（點下去會沒反應）', () => {
+  const g = open(); g.run('rx({}); renderQueue()'); g.html.length = 0;
+  g.run('S.t+=30; renderQueue()');
+  assert.equal(g.html.filter(([id]) => id === 'joblist').length, 0);
+  const age = g.dom.get('joblist').querySelector('.age');
+  assert.equal(age.textContent, '等待 30 分'); assert.ok(age.classList.contains('late'));
+});
+
+test('手指還按著的時候，佇列與空檔工作列都先不重畫', () => {
+  const g = open(); g.frame(300); g.html.length = 0;
+  g.fire('pointerdown'); g.run(`rx({}); startBg('count')`); g.frame(250);
+  assert.deepEqual(g.html.filter(([id]) => id === 'joblist' || id === 'bgbar').map(([id]) => id), []);
+  g.fire('pointerup'); g.frame(250);
+  assert.ok(g.html.some(([id]) => id === 'joblist') && g.html.some(([id]) => id === 'bgbar'));
+});
