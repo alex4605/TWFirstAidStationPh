@@ -141,7 +141,7 @@ function renderQueue(){
     } else if (j.kind==='wq'){
       title=j.q.length>24?j.q.slice(0,24)+'…':j.q; sub=drugShort(j.src.drug); who=j.who;
       if (j.status==='done'){ const v=j.opts[j.picked].v;
-        chips=`<span class="chip ${v==='good'?'done':v==='mid'?'ret':'err'}">${v==='good'?'回答正確':v==='mid'?'不完整':'說錯了'}</span>`; }
+        chips=`<span class="chip ${byV(v,'done','ret','err')}">${byV(v,'回答正確','不完整','說錯了')}</span>`; }
     } else if (j.kind==='walk'){
       title=j.title; sub=placeName(j.zone); who=j.sub==='bed'?j.who:'';
       if (j.status!=='pending') chips=`<span class="chip ${j.status==='done'?'done':'err'}">${j.status==='done'?'已完成':'沒做到'}</span>`;
@@ -149,19 +149,19 @@ function renderQueue(){
     } else if (j.kind==='fu'){
       title=`#${num(j.src)} ${j.src.pat.nm} 的後續`; sub=j.role; who=j.who;
       if (j.status==='done'){ const v=j.opts[j.picked].v;
-        chips=`<span class="chip ${v==='good'?'done':v==='mid'?'ret':'err'}">${v==='good'?'已處理':v==='mid'?'紀錄未跟上':'處理不當'}</span>`; }
+        chips=`<span class="chip ${byV(v,'done','ret','err')}">${byV(v,'已處理','紀錄未跟上','處理不當')}</span>`; }
     } else if (j.kind==='con'){
       title=j.q.length>26?j.q.slice(0,26)+'…':j.q; sub=j.role; who=j.who;
       if (j.status==='done'){ const v=j.opts[j.picked].v;
-        chips=`<span class="chip ${v==='good'?'done':v==='mid'?'ret':'err'}">${v==='good'?'回覆正確':v==='mid'?'不完整':'回覆錯誤'}</span>`; }
+        chips=`<span class="chip ${byV(v,'done','ret','err')}">${byV(v,'回覆正確','不完整','回覆錯誤')}</span>`; }
     } else if (j.kind==='edu'){
       title=j.topic; sub='用藥諮詢與指導'; who=j.pat.nm;
       chips=[j.taken&&j.status==='pending'?`<span class="chip">${j.taken.h.name}衛教中</span>`:'',
         j.byHelper&&j.status==='done'?`<span class="chip">${j.byHelper}</span>`:'',
-        j.status==='done'?`<span class="chip ${j.score[1]===0&&j.score[0]>=j.need?'done':'err'}">正確 ${j.score[0]}／錯誤 ${j.score[1]}</span>`:''].join('');
+        j.status==='done'?`<span class="chip ${passed(j)?'done':'err'}">正確 ${j.score[0]}／錯誤 ${j.score[1]}</span>`:''].join('');
     } else if (j.kind==='ass'){
       title=j.title; sub='支援性作業（非本職，但你幫得上忙）'; who=j.who;
-      if (j.status==='done') chips=`<span class="chip ${j.score[1]===0&&j.score[0]>=j.need?'done':'err'}">正確 ${j.score[0]}／錯誤 ${j.score[1]}</span>`;
+      if (j.status==='done') chips=`<span class="chip ${passed(j)?'done':'err'}">正確 ${j.score[0]}／錯誤 ${j.score[1]}</span>`;
     } else if (j.kind==='logi'){
       title=j.c.f; sub=j.mode==='give'?'物流到訪　·　來補給':'物流到訪　·　來徵調'; who=j.c.who;
       if (j.status==='done') chips=`<span class="chip ${j.recAt?'done':'ret'}">${
@@ -176,17 +176,17 @@ function renderQueue(){
     } else if (j.kind==='crowd'){
       title=j.title; sub='領藥窗口　·　現場狀況'; who=j.who;
       chips=[j.helperTook&&j.status==='pending'?`<span class="chip">${j.helperTook}已到場</span>`:'',
-        j.status==='done'?`<span class="chip ${j.score[2]?'err':(j.score[1]===0&&j.score[0]>=j.need?'done':'ret')}">${
-          j.score[2]?'以藥處理情緒':(j.score[1]===0&&j.score[0]>=j.need?'處理適當':'不完整')}</span>`:''].join('');
+        j.status==='done'?`<span class="chip ${j.score[2]?'err':(passed(j)?'done':'ret')}">${
+          j.score[2]?'以藥處理情緒':(passed(j)?'處理適當':'不完整')}</span>`:''].join('');
     } else if (j.kind==='lang'){
       title=j.nm||'語言不通的病人'; sub=`領藥窗口　·　${j.flagTxt}`; who=j.who;
       if (j.status==='done') chips=`<span class="chip ${j.score&&j.score[2]?'err':
-        (j.score&&j.score[1]===0&&j.score[0]>=j.need?'done':'ret')}">${j.score&&j.score[2]?'涉及身分推測':
-        (j.score&&j.score[1]===0&&j.score[0]>=j.need?'完整':'不完整')}</span>`;
+        (j.score&&passed(j)?'done':'ret')}">${j.score&&j.score[2]?'涉及身分推測':
+        (j.score&&passed(j)?'完整':'不完整')}</span>`;
     } else if (j.kind==='emt2'){
       title=j.title; sub='EMT-2 支援　·　'+zoneById[j.zone].name; who=j.who;
       if (j.status==='done'){ const v=j.opts[j.picked].v;
-        chips=`<span class="chip ${v==='good'?'done':v==='mid'?'ret':'err'}">${v==='good'?'處置正確':v==='mid'?'不完整':'處置錯誤'}</span>`; }
+        chips=`<span class="chip ${byV(v,'done','ret','err')}">${byV(v,'處置正確','不完整','處置錯誤')}</span>`; }
     } else if (j.kind==='help'){
       title=`${j.h.name}（${j.h.tag}）`; sub='有人走過來說想幫忙'; who='避難民眾';
       if (j.status==='done') chips=j.declined?'<span class="chip ret">已婉拒</span>'
@@ -241,9 +241,8 @@ function tickQueueTimes(){
 const shelfUI = {open:{}, q:'', lowOnly:false, collapsed:false};
 Object.keys(CATS).forEach(k=>shelfUI.open[k]=true);
 function renderShelf(){
-  const qtyOf = d => d.counted ? d.have : d.book;      // 沒盤點就只能看帳面
-  const low = DRUGS.filter(d=>qtyOf(d)>0 && qtyOf(d)/d.q<.3).length;
-  const out = DRUGS.filter(d=>qtyOf(d)<=0).length;
+  const low = DRUGS.filter(d=>seenQty(d)>0 && seenQty(d)/d.q<.3).length;
+  const out = DRUGS.filter(d=>seenQty(d)<=0).length;
   const sm=$('stockmeta');
   sm.textContent = out?`${out} 項歸零・${low} 項偏低`:(low?`${low} 項低於三成`:'7 日儲備');
   sm.className = out?'hot':'';
@@ -251,7 +250,7 @@ function renderShelf(){
   badge.textContent = out?`${out}空`:(low?`${low}低`:DRUGS.length);
   badge.className = 'rn'+((out||low)?' hot':'');
   // 選到的處方品項會被highlight，並自動展開所在分類
-  const selJ = S.jobs.find(x=>x.n===S.sel);
+  const selJ = selJob();
   const hi = selJ && selJ.kind==='rx' ? selJ.drug.id : null;
   if (hi && shelfUI.q==='') shelfUI.open[drugById[hi].cat] = true;
   const q = shelfUI.q.trim().toLowerCase();
@@ -262,8 +261,8 @@ function renderShelf(){
     const list = DRUGS.filter(d=>d.cat===ck && keep(d));
     if (!list.length) continue;
     shown += list.length;
-    const gl = list.filter(d=>qtyOf(d)>0 && qtyOf(d)/d.q<.3).length;
-    const go = list.filter(d=>qtyOf(d)<=0).length;
+    const gl = list.filter(d=>seenQty(d)>0 && seenQty(d)/d.q<.3).length;
+    const go = list.filter(d=>seenQty(d)<=0).length;
     const openG = q ? true : shelfUI.open[ck];
     html += `<button class="dgrp" data-grp="${ck}" aria-expanded="${openG}">
       <i style="background:${CATS[ck].c}"></i><span class="gn">${CATS[ck].n}</span>
@@ -271,7 +270,7 @@ function renderShelf(){
       <span class="gx">${openG?'▾':'▸'}</span></button>`;
     if (!openG) continue;
     html += list.map(d=>{
-      const v=qtyOf(d), r=v/d.q, cls=v<=0?'out':(r<.3?'low':'');
+      const v=seenQty(d), r=v/d.q, cls=v<=0?'out':(r<.3?'low':'');
       const tags=[d.st==='cold'?'冷藏':'', d.st==='ctrl'?'管制':'',
         d.pk?(d.pk.type==='blister'?`排裝 ${d.pk.per}／排`:'罐裝'):''].filter(Boolean).join('・');
       return `<div class="drow ${cls} ${d.counted?'':'unc'} ${d.id===hi?'hi':''}"
@@ -315,7 +314,7 @@ function renderDetail(){
     }
     return;
   }
-  const j=S.jobs.find(x=>x.n===S.sel);
+  const j=selJob();
   if (!j){ put('detail', idlePane()); return; }
   const draw=DETAIL[j.kind]; if (draw) draw(j);
 }
@@ -328,7 +327,7 @@ function renderChoiceJob(j, cfg){
     <div class="paper" data-t="${cfg.paper}">${cfg.rows}</div>${cfg.pre||''}`;
   if (done){
     const o=j.opts[j.picked];
-    h+=`<div class="note ${o.v==='good'?'ok':o.v==='mid'?'warn':''}"
+    h+=`<div class="note ${byV(o.v,'ok','warn','')}"
       style="${o.v==='bad'?'border-left-color:var(--bad)':''}">
       <b>${cfg.doneLabel}</b><br>${o.t}<br><br>${o.fb}</div></div>`;
     put('detail',h); return;
@@ -373,7 +372,7 @@ function renderChecklistJob(j, cfg){
     ${cfg.pre||''}`;
   if (done){
     const bad=j.score[1], extra=cfg.doneExtra?cfg.doneExtra(j):'';
-    h+=`<div class="note ${bad===0&&j.score[0]>=j.need?'ok':'warn'}"
+    h+=`<div class="note ${passed(j)?'ok':'warn'}"
       style="${(j.score[2]||0)?'border-left-color:var(--bad)':''}">
       ${cfg.doneLabel||'正確做法'} <b>${j.score[0]}</b>　${cfg.badLabel||'錯誤做法'} <b>${bad}</b>${
         (j.score[2]||0)?`　·　<b style="color:var(--bad)">其中 ${j.score[2]} 項涉及身分推測</b>`:''}<br>
@@ -473,7 +472,7 @@ function renderLogi(j){
       const items=ASK_ITEMS.filter(it=>it.g===g && (give || !it.sup));
       if (!items.length) return '';
       return `<div class="askg">${g}</div><div class="acts">${items.map(it=>{
-        const d=drugById[it.id], v=d?(d.counted?d.have:d.book):null;
+        const d=drugById[it.id], v=d?seenQty(d):null;
         const sk=SUP_KEY[it.id], short=sk&&!S.sup[sk];
         const on=j.picked.includes(it.id);
         const full=!on && give && j.picked.length>=ASK_MAX;
@@ -589,7 +588,7 @@ function stepper(key, val, wide, slim){
 }
 function renderRx(j){
   const p=j.pat, age=Math.round(S.t-j.issued);
-  const stock=j.drug.counted?j.drug.have:j.drug.book, sure=j.drug.counted;
+  const stock=seenQty(j.drug), sure=j.drug.counted;
   const given=p.given.filter(g=>g.d===j.drug.id).length, pend=j.status==='pending';
   const five=[['對病人',p.nm],['對藥品',rxName(j).split(' ')[0]],
     ['對劑量',(j.dose.match(/[\d.]+\s*(mg|IU|g|mL|µg)/i)||['？'])[0]],
@@ -747,7 +746,7 @@ function renderRx(j){
       <span class="aw">${T.ret} 分鐘・需選擇理由</span></span><span class="ac">退回</span></button></div>
     <div class="field" id="subbox" ${F.open==='sub'?'':'hidden'}><label>改用哪一個品項</label>
       <select id="subsel">${subList(j)
-          .map(x=>`<option value="${x.id}" ${F.sub===x.id?'selected':''}>${x.n}　·　${x.f}　·　餘 ${x.counted?x.have:x.book} ${x.u}</option>`).join('')
+          .map(x=>`<option value="${x.id}" ${F.sub===x.id?'selected':''}>${x.n}　·　${x.f}　·　餘 ${seenQty(x)} ${x.u}</option>`).join('')
           || '<option value="">目前沒有可用的替代品項</option>'}</select>
       <label class="chk" style="margin-top:9px"><input type="checkbox" id="sub-vo" ${F.vo?'checked':''}>
         <span><b>已取得口頭醫囑並記錄</b><small>品項、劑量、時間、雙方姓名，並請開立者 24 小時內補簽</small></span></label>
@@ -779,6 +778,10 @@ function renderRx(j){
     $('retgo').onclick=()=>doReturn(j, $('retreason').value, esc($('rettxt').value.trim()));
   }
 }
+/** 逐步處置（EMT-2、CBRNE）每一步選了什麼、為什麼；AAR 也用同一份 */
+const resNotes = res => res.map(r=>`<div class="note ${byV(r.v,'ok','warn','')}"
+      style="${r.v==='bad'?'border-left-color:var(--bad)':''}"><b>${r.q}</b><br>
+      ${byV(r.v,'✓','△','✗')} ${r.t}<br><br>${r.fb}</div>`).join('');
 function renderEmt(j){
   const done=j.status==='done';
   const isCbr = j.kind==='cbr';
@@ -788,9 +791,7 @@ function renderEmt(j){
     <div class="step">${j.steps.map((_,i)=>`<i class="${i<j.step?'on':''}"></i>`).join('')}
       <span>步驟 ${Math.min(j.step+1,j.steps.length)} ／ ${j.steps.length}</span></div>`;
   if (done){
-    h+=j.res.map(r=>`<div class="note ${r.v==='good'?'ok':r.v==='mid'?'warn':''}"
-      style="${r.v==='bad'?'border-left-color:var(--bad)':''}"><b>${r.q}</b><br>
-      ${r.v==='good'?'✓':r.v==='mid'?'△':'✗'} ${r.t}<br><br>${r.fb}</div>`).join('')+'</div>';
+    h+=resNotes(j.res)+'</div>';
     put('detail',h); return;
   }
   const st=j.steps[j.step];

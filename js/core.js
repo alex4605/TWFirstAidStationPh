@@ -46,6 +46,12 @@ const esc = s => String(s==null?'':s).replace(/[&<>"']/g,
 const num = j => String(j.n).padStart(2,'0');
 /** 藥名的第一個字：「Morphine 10mg/1ml/A」→「Morphine」 */
 const drugShort = d => d.n.split(' ')[0];
+/** 玩家看得到的存量：這一批盤點過才知道實際數字，否則只有帳面 */
+const seenQty = d => d.counted ? d.have : d.book;
+/** 三級判定（good／mid／bad）各對應一個值：顏色、文字、符號都用這個 */
+const byV = (v,good,mid,bad) => v==='good' ? good : v==='mid' ? mid : bad;
+/** 複選題（衛教、支援作業、窗口狀況、語言）算不算做對：一項都沒選錯，而且選足了 */
+const passed = j => j.score[1]===0 && j.score[0]>=j.need;
 const rnd   = (a,b)=>a+rng()*(b-a);
 const rint  = (a,b)=>Math.floor(rnd(a,b+1));
 const pick  = arr=>arr[Math.floor(rng()*arr.length)];

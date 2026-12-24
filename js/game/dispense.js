@@ -3,6 +3,10 @@
 
 /* ---------- 6. 工作項目流程 ---------- */
 function pending(){ return S.jobs.filter(j=>j.status==='pending'); }
+/** 右欄正在看的那一件工作 */
+function selJob(){ return S.jobs.find(j=>j.n===S.sel); }
+/** 人回到調劑檯前面，面向藥架 */
+function toBench(){ player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; }
 function pushJob(spec){
   const j = {...spec, n:S.nextN++, issued:S.t, status:'pending'};
   // 打亂選項順序（每張工作單一份，不改到題庫本身）
@@ -307,7 +311,7 @@ const NEAR = {
    混在一起依品名排序——所以看清單看不出哪一個是「答案」。
    不用亂數：同一個種子、同一張處方，清單永遠一樣。 */
 function subList(j){
-  const has=x=>(x.counted?x.have:x.book)>0 && x.id!==j.drug.id;
+  const has=x=>seenQty(x)>0 && x.id!==j.drug.id;
   const m=new Map();
   DRUGS.filter(x=>x.cat===j.drug.cat && has(x)).forEach(x=>m.set(x.id,x));
   DRUGS.filter(x=>x.f===j.drug.f && x.cat!==j.drug.cat && has(x)).slice(0,6).forEach(x=>m.set(x.id,x));
@@ -363,7 +367,7 @@ function noticePattern(who){
 function doSubstitute(j, altId, verbal, txt){
   const alt = drugById[altId];
   if (!alt){ log('沒有可用的同類替代品項。','l-warn'); return; }
-  const stock = j.drug.counted?j.drug.have:j.drug.book;
+  const stock = seenQty(j.drug);
   const right = j.altD===altId;
   startWork(`替代品項與換算：#${num(j)} → ${drugShort(alt)}`, T.sub, ()=>{
     j.status='done'; j.doneAt=S.t; j.subTo=alt.n; j.subOk=right;
@@ -399,7 +403,7 @@ function doSubstitute(j, altId, verbal, txt){
 /* 先給第一劑，其餘暫緩。數量不夠時這是穩住病人的做法；
    問題不在數量的時候，先給一劑一樣會傷到人。 */
 function doPartial(j){
-  const stock = j.drug.counted?j.drug.have:j.drug.book;
+  const stock = seenQty(j.drug);
   startWork(`先給第一劑：#${num(j)}`, T.partial, ()=>{
     j.partial=true; j.status='done'; j.doneAt=S.t; j.partialOnly=true;
     j.drug.have=Math.max(0,j.drug.have-1); j.drug.book=Math.max(0,j.drug.book-1);
@@ -484,7 +488,7 @@ function answerEdu(j){
   startWork(`用藥諮詢與指導：${j.topic}`, T.edu, ()=>{
     j.status='done'; j.doneAt=S.t; j.score=[good,bad];
     j.pat.educated.push(j.topic);
-    if (good>=j.need && bad===0){ S.eduGood++;
+    if (passed(j)){ S.eduGood++;
       mark('P6',true,`${j.pat.nm}：${j.topic}（${good} 個重點皆正確）`);
       log(`完成用藥指導：${j.pat.nm}　${j.topic}`,'l-ok'); }
     else { S.eduBad++;
@@ -506,7 +510,7 @@ function answerEmt(j, i){
     const g = j.res.filter(r=>r.v==='good').length;
     log(`${j.title} 處置結束（${g}／${j.steps.length} 步驟正確）。返回藥局。`, g===j.steps.length?'l-ok':'l-warn');
     S.fatigue = Math.min(100,S.fatigue+14);
-    startWork('返回藥局', T.back, ()=>{ player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; });
+    startWork('返回藥局', T.back, toBench);
   }
   dirty.q=dirty.detail=true;
   reveal('.step');

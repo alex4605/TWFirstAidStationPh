@@ -252,7 +252,6 @@ function bakeGeo(list, mtx, glow){
    其餘部位烘成一個頂點色網格。窗口前會換顏色的人傳 kit.own，衣服材質另外拿一份。 */
 let PMAT=null;
 const personMat=()=>PMAT||(PMAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7}));
-const PG = GC;
 const pgeo = geo;
 const SKIN=[0xd8c6ab,0xcdb694,0xe0cdb4,0xc2a888];
 const HAIR=[0x161311,0x201a16,0x2c231c,0x3b2f26,0x121010,0x6f6a64];
