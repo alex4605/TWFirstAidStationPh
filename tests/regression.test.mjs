@@ -469,3 +469,13 @@ test('每一種工作在三張表裡都有：佇列標籤 KN、佇列那一列 R
   const g = open(), keys = n => g.run(`Object.keys(${n}).sort().join()`);
   assert.equal(keys('ROW'), keys('KN')); assert.equal(keys('DETAIL'), keys('KN'));
 });
+
+test('窗口現場狀況：只有引號裡的話才算是當事人說的，旁白不會變成他的台詞', () => {
+  const g = open();
+  const say = intro => { g.run(`S.log.length=0; speech.q.length=0; pushJob({kind:'crowd',title:'測試',who:'家屬',intro:${JSON.stringify(intro)},pts:[],need:1})`);
+    return [g.run(`S.log.map(l=>l.m).join('|')`), g.run(`speech.q.map(x=>(x.who||'旁白')+'/'+x.text).join('|')`)]; };
+  let [log, sp] = say('「我爸吃了藥，晚上就開始喘。是不是你們給錯了？」<br>他把藥袋推過來。');
+  assert.match(log, /家屬：「我爸吃了藥，晚上就開始喘。」/); assert.doesNotMatch(log, /「「/);
+  [log, sp] = say('一個男人對你喊：「為什麼他先領？我等到現在！」'); assert.match(sp, /家屬\/為什麼他先領？/);
+  [log, sp] = say('她站在窗口前面。<b>手裡是一個藥袋。</b>'); assert.match(sp, /旁白\/她站在窗口前面。/); assert.doesNotMatch(log, /家屬：/);
+});

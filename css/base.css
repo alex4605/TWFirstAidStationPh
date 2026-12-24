@@ -209,7 +209,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .drow .dn{font-family:var(--mono);font-size:10.5px;line-height:1.35;overflow-wrap:anywhere}   /* 品名與含量要完整：寧可多佔一行，不要切掉 */
 .drow .dn small{display:block;font-family:var(--sans);font-size:10.5px;color:var(--ink-faint);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.drow .dq{text-align:right;font-family:var(--mono);font-size:10.5px;font-variant-numeric:tabular-nums;color:var(--ink-faint)}
+.drow .dq{text-align:right;white-space:nowrap;font-family:var(--mono);font-size:10.5px;font-variant-numeric:tabular-nums;color:var(--ink-faint)}
 .drow .dq b{color:var(--ink);font-weight:700;font-size:11.5px}
 .drow.low .dq b{color:var(--warn)} .drow.out .dq b{color:var(--bad-tx)}
 .drow.out .dn{color:var(--ink-faint);text-decoration:line-through;text-decoration-color:#4a3230}

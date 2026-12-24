@@ -47,7 +47,8 @@ function pushJob(spec){
   } else if (j.kind==='crowd'){
     j.picked=[]; j.pts=j.pts.slice();
     log(`※ 領藥窗口：${j.title}`, 'l-bad');
-    say(j.who, j.intro.replace(/<[^>]+>/g,' ').split('。')[0]+'。', 6400);
+    const tx=j.intro.replace(/<[^>]+>/g,' '), first=t=>/^[^。？！]*[。？！]?/.exec(t)[0], q=/「([^「」]+)/.exec(tx);
+    if (q) say(j.who, first(q[1]), 6400); else narrate(first(tx), 6400);      // 引號裡的才是當事人說的話
   } else if (j.kind==='lang'){
     j.picked=[];
     j.pts=j.pts.slice();
