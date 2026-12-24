@@ -144,6 +144,8 @@ const SCENARIO = (()=>{
   place(sample(conPool, rint(4,6)), 55, endT-30, 40);
   place(sample(eduPool, rint(2,4)), 40, endT-40, 45);
   place(sample(assPool, rint(2,3)), 80, endT-60, 50, {kind:'ass'});
+  // 「大量傷患前：預先抽藥備妥」：有抽到這一件，就排在街口爆炸前 38 分鐘（跟原本寫好的那一場一樣），不然做了也用不到
+  { const pre=out.find(j=>j.kind==='ass' && j.id==='a3'); if (pre) pre.t=mciT-38; }
 
   // EMT-2：大場景這一場只會遇到一個，其餘是護理師隨口的求援
   const big = sample(emtAll, chance(.75)?1:0);   // 大場景不是每一場都有

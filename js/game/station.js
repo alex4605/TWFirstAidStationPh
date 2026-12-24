@@ -244,6 +244,20 @@ function answerAssist(j){
     dirty.q=dirty.detail=true;
   });
 }
+/* 大量傷患開始後，護理師來拿急救注射藥。站長先前請你備的那一盤，現在見真章：
+   備好了，人家拿了就走；沒備或備錯，就得在最忙的時候放下手邊的事現場抽。站長沒開口的那一場，沒有這件事。 */
+function fetchDrawn(){
+  const a=S.jobs.find(j=>j.kind==='ass' && j.id==='a3'); if (!a) return;
+  if (S.drawnReady){
+    say('李護理師', '預抽的那一盤我拿走了。標示都在，不用再問你。', 4600);
+    log('護理師把預抽好的急救注射藥拿走，你不用放下手邊的處方。','l-ok'); return;
+  }
+  const why = a.status==='done' ? '先前備的那一盤不能用' : '先前沒有備好';
+  say('李護理師', '藥師，急救注射藥呢？外面在等。', 4600);
+  mark('P12', false, `大量傷患時才現場抽急救注射藥（${why}）`);
+  log(`急救注射藥${why}，只能放下手邊的事現場抽。`,'l-warn');
+  startWork('現場抽急救注射藥', T.ass, ()=>log('急救注射藥抽好、標示完，護理師拿走了。','l-ok'));
+}
 /* CBRNE */
 function answerCbrne(j,i){
   const st=j.steps[j.step], o=st.opts[i];

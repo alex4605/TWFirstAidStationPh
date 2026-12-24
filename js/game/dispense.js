@@ -170,6 +170,27 @@ function needsCount(j){
   if (j.drug.f==='口服' && j.drug.pk) return true;
   return !!vialOf(j);          // 針劑／霧化／輸液：數支數
 }
+/** 這一張要配幾顆／幾支：跟數藥台考的是同一個算法。不用數的（藥水、外用、修正處方）就是 1 */
+function unitsOf(j){
+  if (!needsCount(j)) return 1;
+  const v=vialOf(j); return v ? v.need : sigOf(j).total;
+}
+/** 從架上拿走 n 個，帳面同時記下。誰配的都一樣 */
+function takeStock(d, n){ d.have=Math.max(0,d.have-n); d.book=Math.max(0,d.book-n); }
+/** 架上不夠配這一張：帳面改成實際數字，要多少記在工作單上。誰去拿的都一樣 */
+function foundShort(j, n){
+  const d=j.drug, nm=drugShort(d);
+  if (!d.counted){
+    // 帳面有、架上沒有——這就是不盤點的代價（同一張只記一次）
+    log(`架上找不到那麼多 ${nm}。帳面是 ${d.book}，實際只有 ${d.have}。`,'l-bad');
+    d.book = d.have; d.counted = true;
+    if (!j.short) mark('P4', false, `#${j.n} 調劑時才發現 ${nm} 帳面與實際不符`);
+  } else {
+    // 早就知道架上有多少：這不是帳的問題，是真的不夠
+    log(`架上只有 ${d.have} ${d.u} ${nm}，這張需要 ${n} ${d.u}。`,'l-warn');
+  }
+  j.short = n; dirty.stock=dirty.detail=true;
+}
 function submitCount(j, total, strips, loose){
   const sig=sigOf(j), d=j.drug;
   const right = total===sig.total;
@@ -216,19 +237,9 @@ function doDispense(j, annotate, units){
     reveal('.counttop'); return; }
   const n = units || 1;
   if (j.drug.have < n){
-    const nm=drugShort(j.drug), wasBlind=!j.drug.counted;
-    if (wasBlind){
-      // 帳面有、架上沒有——這就是不盤點的代價（同一張只記一次）
-      log(`架上找不到那麼多 ${nm}。帳面是 ${j.drug.book}，實際只有 ${j.drug.have}。`,'l-bad');
-      say('你', `${nm} 不夠。帳面跟實際對不起來。`, 4200);
-      j.drug.book = j.drug.have; j.drug.counted = true;
-      if (!j.short) mark('P4', false, `#${j.n} 調劑時才發現 ${nm} 帳面與實際不符`);
-    } else {
-      // 你早就知道架上有多少：這不是帳的問題，是真的不夠
-      log(`架上只有 ${j.drug.have} ${j.drug.u} ${nm}，這張需要 ${n} ${j.drug.u}。`,'l-warn');
-    }
-    j.short = n;
-    j.counting=false; j.counted=null; j.cnt=null; dirty.stock=dirty.detail=true; return;
+    if (!j.drug.counted) say('你', `${drugShort(j.drug)} 不夠。帳面跟實際對不起來。`, 4200);
+    foundShort(j, n);
+    j.counting=false; j.counted=null; j.cnt=null; return;
   }
   // 交付前的標籤核對（手寫或代貼的標籤）
   if (!j.labelDone && labelApplies(j)){ j.labeling={annotate, units}; j.label=makeLabel(j, units);
@@ -237,8 +248,7 @@ function doDispense(j, annotate, units){
     mark('P3',false,`#${j.n} ${j.drug.n} 未完成逐筆登記即取出`);
     log(`※ 管制藥品 ${j.drug.n} 未登記即取出。`,'l-bad'); }
   startWork(`調劑：${j.drug.n}`, dispTime(j)+(annotate?2:0), ()=>{
-    j.drug.have = Math.max(0,j.drug.have-n);
-    j.drug.book = Math.max(0,j.drug.book-n);
+    takeStock(j.drug, n);
     j.status='done'; j.doneAt=S.t; j.annotated=!!annotate; S.dispensed++;
     j.pat.given.push({d:j.drug.id,t:S.t});
     if (j.flag && j.insisted && annotate){

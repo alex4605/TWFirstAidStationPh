@@ -255,7 +255,7 @@ function renderShelf(){
   if (hi && shelfUI.q==='') shelfUI.open[drugById[hi].cat] = true;
   const q = shelfUI.q.trim().toLowerCase();
   const match = d => !q || (d.n+' '+CATS[d.cat].n+' '+d.f+' '+(d.note||'')).toLowerCase().includes(q);
-  const keep = d => match(d) && (!shelfUI.lowOnly || d.have/d.q<.3);
+  const keep = d => match(d) && (!shelfUI.lowOnly || seenQty(d)/d.q<.3);
   let html='', shown=0;
   for (const ck of Object.keys(CATS)){
     const list = DRUGS.filter(d=>d.cat===ck && keep(d));

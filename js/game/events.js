@@ -23,6 +23,7 @@ function evtChoice(title, kicker, body, opts){
 function fireEvent(id){
   if (id==='mci'){
     log('※ 街口爆炸，多名傷患同時抵達。處方將同時湧入。','l-bad');
+    S.pending.push({at:S.t+10, draw:true});            // 過一會兒護理師會來拿急救注射藥
     whenFree(()=>openModal(`<h1>大量傷患</h1><p class="kicker">${clock(S.t)} · 街口爆炸</p>
       <p>檢傷掛號區同時湧入多名傷患。接下來幾分鐘內會有數張 <b>STAT</b> 處方同時進到你的佇列，其中包含管制藥品。</p>
       <div class="note warn">大量傷患時第一個被跳過的，永遠是管制藥品的登記與雙人核對。這一段就是要看你會不會跳過。</div>

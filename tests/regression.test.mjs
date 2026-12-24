@@ -166,3 +166,76 @@ test('按下去還沒放開之前，不換掉佇列與空檔工作列上的按�
   g.run(`holdAt=0; ${flush}`);                               // 放開之後補畫
   assert.deepEqual(builds(), n.map(x => x + 1));
 });
+
+/* 讓一位可以獨立調劑的幫手，把佇列裡的處方配到沒得配為止 */
+const solo = (g, briefed = true) => g.run(`{ const h={...HELPERS[0],verify:'good',ok:['dispense'],risky:[]};
+  S.helpers.push({h,scope:['dispense'],active:true,briefed:${briefed},err:0,joinedAt:0,leaveAt:1e9,away:0,chats:0,idle:99});
+  for (let i=0;i<400;i++) tickHelperWork(.5); }`);
+const stock = (g, id) => [...g.run(`[drugById.${id}.have, drugById.${id}.book]`)];
+
+test('幫手獨立配藥：照處方的數量扣，架上與帳面都扣', () => {
+  const cases = [['pred', '30 mg PO qd ×5 天份', 30], ['txa', '1 g IV over 10 min', 2], ['acetp', '10 mL PO q6h', 1]];
+  for (const [d, dose, n] of cases) {
+    const g = open();
+    g.run(`Object.assign(drugById.${d},{have:90,book:95,counted:false}); rx({d:'${d}',dose:'${dose}'})`);
+    solo(g);
+    assert.equal(g.run('S.jobs.at(-1).status'), 'done', d);
+    assert.deepEqual(stock(g, d), [90 - n, 95 - n], d);
+  }
+});
+
+test('幫手沒看出問題照單配出去的那一張，一樣照數量扣', () => {
+  const g = open();
+  g.run(`Object.assign(drugById.pred,{have:90,book:95}); rx({flag:'inter',why:'測試'})`);
+  solo(g, false);
+  assert.equal(g.run('S.jobs[0].status'), 'done');
+  assert.deepEqual(stock(g, 'pred'), [60, 65]);
+});
+
+test('架上不夠配一整張：幫手把處方還給你，帳面改成實際數字，接著配下一張', () => {
+  for (const have of [12, 0]) {
+    const g = open();
+    g.run(`Object.assign(drugById.pred,{have:${have},book:40,counted:false}); Object.assign(drugById.acet,{have:90,book:90});
+      rx({}); rx({d:'acet',dose:'500 mg PO q6h'})`);
+    solo(g);
+    assert.deepEqual([...g.run('S.jobs.map(j=>j.status)')], ['pending', 'done']);
+    assert.deepEqual([...g.run('[S.jobs[0].short, S.jobs[0].taken, drugById.pred.counted]')], [30, null, true]);
+    assert.deepEqual(stock(g, 'pred'), [have, have]);
+    assert.equal(g.run(`S.comp.P4.ev.filter(e=>/帳面與實際不符/.test(e.txt)).length`), 1);
+  }
+});
+
+test('「只看低於三成」沒盤點過的品項只能照帳面篩，不能洩漏實際存量', () => {
+  const g = open(), shown = () => ['pred', 'acet'].map(id => g.dom.get('shelf').innerHTML.includes(g.run(`drugById.${id}.n`)));
+  g.run(`Object.assign(drugById.pred,{have:1,book:drugById.pred.q,counted:false});
+    Object.assign(drugById.acet,{have:drugById.acet.q,book:1,counted:false}); shelfUI.lowOnly=true; renderShelf()`);
+  assert.deepEqual(shown(), [false, true]);
+  g.run('drugById.pred.counted=drugById.acet.counted=true; renderShelf()');
+  assert.deepEqual(shown(), [true, false]);
+});
+
+test('「大量傷患前：預先抽藥」一定排在大量傷患之前，而且來得及做完', () => {
+  let seen = 0;
+  for (let i = 0; i < 60; i++) {
+    const g = loadGame({ seed: 'DRAW' + i, until: 'js/scenario.js' });
+    const lead = g.run(`(a=>a&&S_MCI.t-a.t)(JOBS.find(j=>j.kind==='ass'&&j.id==='a3'))`);
+    if (lead == null) continue;
+    seen++; assert.ok(lead >= 30, `DRAW${i} 只提前 ${lead} 分鐘`);
+  }
+  assert.ok(seen > 10);
+});
+
+test('急救藥有沒有先抽好，大量傷患時差別要看得到', () => {
+  const run = prep => { const g = open();
+    g.run(`JOBS.length=0; tickPatrol=tickChatter=()=>{}; ${prep}; fireEvent('mci'); closeModal(); S.t+=15; step(.01);`); return g; };
+  const ask = `const a=pushJob({...ASSISTS.find(x=>x.id==='a3'),kind:'ass'}) || S.jobs.at(-1)`;
+  const answer = ok => `${ask}; a.picked=a.pts.map((p,i)=>i).filter(i=>${ok}); answerAssist(a); finish()`;
+  const task = g => g.run('S.task&&S.task.n'), bad = g => g.run(`S.comp.P12.ev.filter(e=>!e.good&&/大量傷患/.test(e.txt)&&/現場/.test(e.txt)).length`);
+  const ready = run(answer('a.pts[i].ok'));
+  assert.equal(task(ready), null); assert.equal(bad(ready), 0);
+  assert.ok(ready.run(`S.log.some(l=>/預抽/.test(l.m)&&/拿走/.test(l.m))`));
+  for (const prep of [ask, answer('true')]) {                 // 沒做／做錯
+    const g = run(prep); assert.match(task(g), /現場抽/); assert.equal(bad(g), 1);
+  }
+  assert.equal(task(run('')), null, '站長沒開口的那一場，不能罰');
+});
