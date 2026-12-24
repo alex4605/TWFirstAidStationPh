@@ -98,6 +98,7 @@ const BGJOBS = {
 /** 這一項雜事今天做完了沒有 */
 const bgDone = k => !!{count:S.counted, ice:S.iceReady, pack:S.packReady, tidy:S.tidy}[k];
 function startBg(id){
+  if (S.over) return;
   const b=BGJOBS[id];
   if (S.bg && S.bg.id===id) return;
   let mult=1;
@@ -141,6 +142,7 @@ function renderBg(){
 }
 
 function startWork(name, min, then){
+  if (S.over) return;
   if (min<=0){ if (then) then(); dirty.detail=true; return; }   // 不佔時間的工作直接完成
   // 手上的事被突發事件打斷：先做插進來的，做完再回到原本那一件（不然原本那件的收尾——例如「回到藥局」——會消失）
   if (S.task){ (S.taskStack=S.taskStack||[]).push(S.task); log(`暫停「${S.task.n}」，先處理「${name}」。`); }

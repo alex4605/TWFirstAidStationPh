@@ -435,3 +435,23 @@ test('對話框剛跳出來的瞬間不收點擊：連點的第二下、或正�
   g.run('tap(-300)'); assert.equal(g.run('HIT.join()'), '甲', '手指按下的時候對話框根本還沒出現（慢的機器）');
   g.run('tap(700)'); assert.equal(g.run('HIT.join()'), '甲,乙', '看到之後按下去就要算');
 });
+
+test('下班之後不能再配藥：看完 AAR 回到畫面，工作不會繼續做，也改不了檢討報告上的數字', () => {
+  const g = open();
+  g.run(`var j=rx({}); S.sel=j.n; startWork('測試工作',5,()=>{}); runNight('watch',[],null); S.modalQ.length=0; closeModal(false); endGame(); $('closeaar').onclick()`);
+  assert.equal(g.run('S.task'), null, '面板不能停在「作業中」，那顆「繼續」按了也不會動');
+  g.run(`var n=S.dispensed, m=JSON.stringify(S.comp); uiClock=-1e9; dirty.detail=true; flushUI()`);
+  g.run(`doDispense(j,false,1); j.counted=30; doDispense(j,false,1); startBg(Object.keys(BGJOBS)[0])`);
+  assert.equal(g.run('S.dispensed'), g.run('n')); assert.equal(g.run('S.task'), null); assert.equal(g.run('!!S.bg'), false);
+  assert.equal(g.run('j.status'), 'pending'); assert.equal(g.run('JSON.stringify(S.comp)'), g.run('m'), '能力評核不能再變');
+  assert.match(g.dom.get('detail').innerHTML, /這一班已經結束/);
+});
+
+test('還沒到 20:00 就按「結束白班」要先問一次：誤點不能毀掉整班', () => {
+  const g = open();
+  g.run(`S.t=100; S.autopause=false; setSpeed(1); $('btn-aar').onclick()`);
+  assert.equal(g.run('S.over'), false, '一按就結束了');
+  g.run(`$('sheet').querySelector('[data-esc]').onclick()`);
+  assert.equal(g.run('S.over'), false); assert.equal(g.run('S.running'), true, '算了就回去繼續值班'); assert.equal(g.run(`$('modal').hidden`), true);
+  g.run(`$('btn-aar').onclick(); $('endnow').onclick()`); assert.equal(g.run('S.over'), true); assert.match(g.dom.get('sheet').innerHTML, /你今晚怎麼過/);
+});

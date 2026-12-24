@@ -12,8 +12,18 @@ const WAKE = [
 ];
 /** 夜間三種過法在紀錄與 AAR 裡的寫法 */
 const NIGHT_N = {awake:'整夜自己守著',split:'分段睡 4 小時並設定叫醒條件',delegate:'完整交代後睡滿'};
+/** 20:00。手上的事放下來；之後不能再配藥（startWork、startBg 看 S.over），檢討報告上的數字才不會再變 */
+function clockOut(){ S.over=true; S.running=false; S.task=null; S.taskStack=[]; S.bg=null; dirty.detail=dirty.bg=true; }
+/** 還沒到 20:00 就按「結束白班」：按下去就回不來了，先問一次 */
+function askEndEarly(){
+  const q=pending().length;
+  openModal(`<h1>現在就結束白班？</h1><p class="kicker">現在 ${clock(S.t)}　·　白班到 20:00</p>
+    <div class="note warn">結束之後不能再回來。${q?`佇列裡的 <b>${q} 項</b>會算成沒有處理，`:''}之後的處方與事件也都不會發生。</div>
+    <div class="btnrow"><button class="pbtn" id="keepon" data-esc>繼續值班</button><button class="gbtn" id="endnow">結束白班，進入交班</button></div>`,
+    ()=>{ $('keepon').onclick=()=>closeModal(); $('endnow').onclick=()=>{ closeModal(false); openHandover(); }; });
+}
 function openHandover(){
-  S.running=false; S.over=true; S.modalQ.length=0;
+  clockOut(); S.modalQ.length=0;
   const q=pending().length;
   const nightHelper = S.helpers.find(x=>x.active && x.scope.includes('night'));
   const packHelper  = S.helpers.find(x=>x.active && x.scope.includes('pack'));
@@ -191,7 +201,7 @@ const aarTable=(heads,rows)=>rows?`<div class="tblwrap"><table><tr>${heads.split
 /** AAR 最上面的數字格：[標題, 數字]。一格一個，手機上自動折成幾排 */
 const statTiles=L=>`<dl class="stat">${L.map(([n,v])=>`<div><dt>${n}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 function endGame(){
-  S.over=true; S.running=false;
+  clockOut(); $('btn-aar').textContent='檢討報告';
   const rxs = S.jobs.filter(j=>j.kind==='rx');
   const tally = flaggedTally(), flagged = tally.all;
   const caught = flagged.filter(j=>j.caught);      // 跟「正確攔截」那一欄同一個標準

@@ -97,7 +97,7 @@ function bind(){
     narrate(`種子 ${SEED}。這一場的人與事，換一個種子就不一樣了。`);
   };
   $('btn-doc').onclick=openDoc;
-  $('btn-aar').onclick=()=>{ if(!S.over) openHandover(); else endGame(); };
+  $('btn-aar').onclick=()=>{ if(S.over) endGame(); else askEndEarly(); };
   $('btn-auto').onclick=()=>{ S.autopause=!S.autopause;
     $('btn-auto').setAttribute('aria-pressed',S.autopause?'true':'false');
     log(S.autopause?'新事件自動暫停：開':'新事件自動暫停：關'); };
@@ -210,6 +210,8 @@ function bind(){
     if (k===' ' && e.target.tagName!=='BUTTON'){ setSpeed(S.running?0:(S.speed||1)); e.preventDefault(); } };
   window.addEventListener('keydown',e=>kd(e,true));
   window.addEventListener('keyup',e=>kd(e,false));
+  // 班上到一半沒有存檔：不小心重新整理或關掉分頁時，讓瀏覽器先問一次
+  window.addEventListener('beforeunload',e=>{ if (S.t>1 && !S.over){ e.preventDefault(); e.returnValue=''; } });
   // 視窗失焦時收不到 keyup：把按住的方向鍵全部放開
   window.addEventListener('blur',()=>{ for (const k in player.keys) player.keys[k]=false; });
   // 對話框點一下就換下一句（給讀得快的人；讀得慢的人就讓它自己走）

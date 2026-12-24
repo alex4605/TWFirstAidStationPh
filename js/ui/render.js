@@ -323,6 +323,8 @@ function dropStale(e){
 }
 function renderDetail(){ drawDetail(); panelOf=panelKey(); }
 function drawDetail(){
+  if (S.over){ put('detail',`<div class="pane"><h2>這一班已經結束</h2><div class="sub">20:00　·　${dayName(DAY)}白班</div>
+    <div class="note">今天的處方、諮詢與處置都整理在檢討報告裡。按上方的「檢討報告」可以再打開來看，或從那裡接續下一天。</div></div>`); return; }
   if (S.task){
     const pct=Math.max(0,Math.min(100,(1-S.task.remain/S.task.total)*100));
     if (put('detail',`<div class="pane"><h2>作業中</h2><div class="sub">${S.task.n}</div>
