@@ -187,7 +187,7 @@ const RX_FLAGGED = [
     +'國際上明列「不要使用」的縮寫，而本站兩種都有。',
   alt:'請開立者寫出完整藥名「Morphine sulfate 10 mg IV q4h prn」並註明最大日劑量。'},
 
- {kind:'rx', pid:17, d:'acet', dose:'Paracetamol 1 g PO q4h prn', fx:'噁心，右上腹悶痛', enName:'Paracetamol 500 mg', flag:'dose', preferBy:'NGO 醫師', lockBy:true,
+ {kind:'rx', pid:17, d:'acet', dose:'Paracetamol 1 g PO q4h prn ×3 天份', fx:'噁心，右上腹悶痛', enName:'Paracetamol 500 mg', flag:'dose', preferBy:'NGO 醫師', lockBy:true,
   why:'Paracetamol 就是 Acetaminophen。單次 1 g 沒問題，但 q4h prn 一天最多可以給到 6 次——6 g，'
     +'超過成人每日上限 4 g。用法沒有寫最大日劑量。',
   alt:'建議改為 1 g PO q6h prn，每日最多 4 g（肝病、營養不良或長期飲酒者更低）。'},
