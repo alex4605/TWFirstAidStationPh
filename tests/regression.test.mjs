@@ -205,6 +205,16 @@ test('架上不夠配一整張：幫手把處方還給你，帳面改成實際�
   }
 });
 
+test('幫手攔下還給你的處方不會再去拿：只攔一次、只記一次，接著配下一張', () => {
+  const g = open();
+  g.run(`Object.assign(drugById.acet,{have:90,book:90}); rx({flag:'inter',why:'測試'}); rx({d:'acet',dose:'500 mg PO q6h'})`);
+  solo(g);
+  assert.deepEqual([...g.run('S.jobs.map(j=>j.status)')], ['pending', 'done']);
+  assert.deepEqual([...g.run('[S.jobs[0].raised, S.jobs[0].taken]')], [true, null]);
+  assert.equal(g.run(`S.comp.P10.ev.filter(e=>/攔下/.test(e.txt)).length`), 1);
+  assert.equal(g.run('S.comp.P7.good'), 1);
+});
+
 test('「只看低於三成」沒盤點過的品項只能照帳面篩，不能洩漏實際存量', () => {
   const g = open(), shown = () => ['pred', 'acet'].map(id => g.dom.get('shelf').innerHTML.includes(g.run(`drugById.${id}.n`)));
   g.run(`Object.assign(drugById.pred,{have:1,book:drugById.pred.q,counted:false});

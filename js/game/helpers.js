@@ -308,8 +308,8 @@ function tickHelperWork(dt){
   h.idle=(h.idle||0)+dt;
   if (h.idle<4) return;
   // 他自己從佇列裡挑一張：不碰管制藥品、不碰 STAT（那些要你自己決定）
-  // 上次去拿發現不夠的那張，補到貨之前不再拿
-  const cand = pending().filter(j=>j.kind==='rx' && !j.ctrl && !j.stat && !j.taken && !(j.short && j.drug.have<j.short));
+  // 他攔下來還給你的，等你決定，不再拿；上次去拿發現不夠的，補到貨之前也不再拿
+  const cand = pending().filter(j=>j.kind==='rx' && !j.ctrl && !j.stat && !j.taken && !j.raised && !(j.short && j.drug.have<j.short));
   if (!cand.length) return;
   const j=cand[0];
   j.taken=h; h.idle=0;
