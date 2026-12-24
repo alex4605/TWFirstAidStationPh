@@ -233,6 +233,39 @@ const GATE={x:1.3, w:3.2, h:2.5, z:-9.7};
 /** 漸層貼片：黑底加法混合，v=1 那一端最亮。sides 讓左右兩側也收掉 */
 const spillTex=()=>canvasTex(64,64,c=>{ const g=c.createLinearGradient(0,0,0,64); g.addColorStop(0,'#fff'); g.addColorStop(.45,'#6a6a6a'); g.addColorStop(1,'#000'); c.fillStyle=g; c.fillRect(0,0,64,64);
   const s=c.createLinearGradient(0,0,64,0); s.addColorStop(0,'rgba(0,0,0,1)'); s.addColorStop(.22,'rgba(0,0,0,0)'); s.addColorStop(.78,'rgba(0,0,0,0)'); s.addColorStop(1,'rgba(0,0,0,1)'); c.fillStyle=s; c.fillRect(0,0,64,64); });
+/** 樓上：這裡是地下二樓，牆頂以上看得到 B1 停車場的剖面——樓板、柱子、蒙塵的車、塌了一角的樓板漏下來的光。
+    一張貼圖繞四面牆，只畫朝裡的那一面；越往上越淡，融進背景。 */
+function buildUpper(small){
+  const W=2048, H=256, k=small?.5:1, c=document.createElement('canvas'), x=c.getContext('2d'); c.width=W*k; c.height=H*k; x.scale(k,k);
+  const M1=W/27, up=m=>H-m*M1, box2=(px,y,w,h,f)=>{ x.fillStyle=f; x.fillRect(px*M1,up(y+h),w*M1,h*M1); };       // 單位是公尺，y 從樓板底往上
+  const rr=mulberry(27), wall=x.createLinearGradient(0,H,0,0); [[0,'#1b2529'],[.45,'#141d21'],[1,'#0b1114']].forEach(([t,f])=>wall.addColorStop(t,f));
+  x.fillStyle=wall; x.fillRect(0,0,W,H); box2(0,1.35,27,.10,'#22362f'); box2(0,.42,27,.93,'#18231f');
+  for (let i=0;i<220;i++){ x.fillStyle=`rgba(${rr()<.5?'0,0,0':'120,140,146'},${.02+rr()*.05})`; x.fillRect(rr()*W,rr()*H,6+rr()*60,1+rr()*5); }      // 水漬與刮痕
+  const car=(cx,cover)=>{ const X=v=>(cx+v)*M1, Y=v=>up(.42+v); x.beginPath();                                                                        // 側面輪廓：車頭、擋風玻璃、車頂、車尾
+    x.moveTo(X(-2.15),Y(.32)); x.lineTo(X(-2.2),Y(.72)); x.quadraticCurveTo(X(-1.7),Y(.92),X(-1.15),Y(.95)); x.quadraticCurveTo(X(-.7),Y(1.42),X(-.2),Y(1.46));
+    x.quadraticCurveTo(X(.75),Y(1.48),X(1.25),Y(1.02)); x.lineTo(X(2.1),Y(.92)); x.lineTo(X(2.15),Y(.32)); x.closePath(); x.fillStyle=cover?'#3a4144':'#263238'; x.fill();
+    x.strokeStyle='rgba(170,195,200,.22)'; x.lineWidth=1.6; x.stroke();
+    if (cover){ x.strokeStyle='rgba(0,0,0,.35)'; for (let i=-4;i<5;i++){ x.beginPath(); x.moveTo(X(i*.42),Y(1.2-Math.abs(i)*.09)); x.lineTo(X(i*.47),Y(.3)); x.stroke(); } return; }
+    x.fillStyle='#0c1316'; x.beginPath(); x.moveTo(X(-1.0),Y(.97)); x.lineTo(X(-.62),Y(1.33)); x.lineTo(X(.1),Y(1.37)); x.lineTo(X(.1),Y(.97)); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(X(.2),Y(.97)); x.lineTo(X(.2),Y(1.37)); x.lineTo(X(.62),Y(1.33)); x.lineTo(X(1.08),Y(.99)); x.closePath(); x.fill();
+    [-1.35,1.3].forEach(q=>{ x.fillStyle='#070b0d'; x.beginPath(); x.arc(X(q),Y(.32),.34*M1,0,7); x.fill(); x.fillStyle='#39464b'; x.beginPath(); x.arc(X(q),Y(.32),.15*M1,0,7); x.fill(); }); };
+  car(3.0,false); car(8.6,true); car(20.2,false); car(25.0,true);
+  // 塌下來的一角：斜掉的樓板、碎塊、露出來的鋼筋，後面漏進冷光
+  { const g=x.createLinearGradient(14.6*M1,0,12.6*M1,H); g.addColorStop(0,'rgba(150,185,205,.42)'); g.addColorStop(1,'rgba(150,185,205,0)'); x.fillStyle=g;
+    x.beginPath(); x.moveTo(14.0*M1,0); x.lineTo(15.7*M1,0); x.lineTo(14.9*M1,H); x.lineTo(11.4*M1,H); x.closePath(); x.fill();
+    x.fillStyle='#2b363b'; x.beginPath(); x.moveTo(15.4*M1,0); x.lineTo(16.2*M1,0); x.lineTo(14.0*M1,up(.42)); x.lineTo(13.2*M1,up(.5)); x.closePath(); x.fill();
+    x.strokeStyle='#4a3a30'; x.lineWidth=1.5; for (let i=0;i<6;i++){ const a=13.3+i*.42; x.beginPath(); x.moveTo(a*M1,up(.6+i*.42)); x.quadraticCurveTo((a-.3)*M1,up(.9+i*.45),(a-.42)*M1,up(.7+i*.5+rr()*.3)); x.stroke(); }
+    for (let i=0;i<46;i++){ const a=11.9+rr()*3.6, q=.10+rr()*.30, y=.42+Math.max(0,.75-Math.abs(a-13.6)*.55)*rr(); x.fillStyle=['#2f3b40','#222c30','#3a474c'][i%3]; x.beginPath(); x.moveTo(a*M1,up(y)); x.lineTo((a+q)*M1,up(y+q*.2)); x.lineTo((a+q*.8)*M1,up(y+q*.8)); x.lineTo((a+q*.2)*M1,up(y+q*.7)); x.closePath(); x.fill(); } }
+  for (let i=0;i<5;i++){ const px=.2+i*5.4; box2(px,.42,.62,3,'#202b30'); box2(px,.42,.10,3,'#2c393e'); for (let q=0;q<5;q++) box2(px,.42+q*.2,.62,.1,q%2?'#191d1c':'#6b5c1f'); }
+  box2(0,0,27,.42,'#2a353a'); box2(0,.37,27,.05,'#3d4b51');                                   // 樓板斷面
+  for (let i=0;i<120;i++) box2(rr()*27,rr()*.34,.03+rr()*.09,.02+rr()*.05,rr()<.5?'#212a2e':'#36444a');
+  x.globalCompositeOperation='destination-in'; { const g=x.createLinearGradient(0,H,0,0); [[0,1],[.30,.95],[.62,.45],[1,0]].forEach(([t,a])=>g.addColorStop(t,`rgba(0,0,0,${a})`)); x.fillStyle=g; x.fillRect(0,0,W,H); }
+  const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.wrapS=THREE.RepeatWrapping; t.anisotropy=4;
+  M.upper=new THREE.MeshBasicMaterial({map:t,color:0x8d959a,transparent:true,depthWrite:false,fog:false,toneMapped:false});
+  const hh=H/M1, put=(len,px,pz,ry,u0)=>{ const g=new THREE.PlaneGeometry(len,hh), uv=g.attributes.uv; for (let i=0;i<uv.count;i++) uv.setX(i,u0+uv.getX(i)*len/27);
+    const o=new THREE.Mesh(g,M.upper); o.position.set(px,3.4+hh/2,pz); o.rotation.y=ry; o.renderOrder=-5; scene.add(o); };
+  put(27.5,0,GATE.z-.24,0,0); put(27.5,0,6.94,Math.PI,.35); put(17.5,-13.74,-1.5,Math.PI/2,.62); put(17.5,13.74,-1.5,-Math.PI/2,.12);
+}
 function buildEntrance(small){
   const {x,w,h,z}=GATE, L=x-w/2, R=x+w/2, m={rough:.55,metal:.4};
   // 門框、軌道、收起來的捲門
@@ -247,7 +280,9 @@ function buildEntrance(small){
   con(3.6,.80,-19.3,8.2,.2,6.8,.262); [-.5,7.7].forEach(px=>con(px,1.5,-19.3,.3,3.0,6.6));
   [-1,0,1].forEach(i=>{ const o=box(8.0,.02,.12,0x3b454a,{rough:1}); o.position.set(3.6,.93-i*.44,-19.3+i*1.7); o.rotation.x=.262; scene.add(o); });      // 防滑條
   { const lid=new THREE.Mesh(new THREE.PlaneGeometry(70,9),new THREE.MeshBasicMaterial({fog:false,toneMapped:false,transparent:true})); M.lid=lid.material.color.setRGB(.0018,.0024,.0030);   // 頭上是樓板，跟背景同色：從室內高處的鏡頭看不到外面；單面，站在車道上往裡看不會被擋住
-    lid.position.set(0,7.1,-15.9); scene.add(lid); }
+    lid.position.set(0,7.1,-15.9); lid.renderOrder=-6; scene.add(lid);
+    const back=lid.clone(); back.position.set(0,7.9,GATE.z-.27); scene.add(back); }                                                      // 樓上那一層是半透明的，後面不能透出門外的地
+  buildUpper(small);
   // 天光：坡道頂端的一片天、順著坡道與引道灑下來、從門口照進檢傷區
   const T=spillTex(), mk=op=>new THREE.MeshBasicMaterial({map:T,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
   M.day={sky:new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,fog:false}), out:mk(.5), inn:mk(.4), k:-1};

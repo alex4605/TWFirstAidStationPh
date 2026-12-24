@@ -329,14 +329,10 @@ function dressStation(small){
   { const ex=new THREE.Mesh(new THREE.PlaneGeometry(.8,.3),
       new THREE.MeshBasicMaterial({map:textTex('← 出口','#0f1518','#7fbf8f'),transparent:true}));
     add(ex, 8.6,2.3,-9.43); }
+  // 灑水頭：一顆一顆接在北牆那條紅色主管下面
   if (!small){
-    const sg=new THREE.CylinderGeometry(.035,.035,.12,6);
-    const im=new THREE.InstancedMesh(sg,
-      new THREE.MeshStandardMaterial({color:0x6a7470,roughness:.6,metalness:.4}), 10);
-    const m4=new THREE.Matrix4();
-    for (let i=0;i<10;i++){ m4.makeTranslation(-11+i*2.5,2.9,fxRnd(-6,4)); im.setMatrixAt(i,m4); }
-    im.instanceMatrix.needsUpdate=true; scene.add(im);
-  }
+    const head=geo('sprinkler',()=>new THREE.LatheGeometry([[.016,.03],[.016,-.01],[.028,-.02],[.012,-.035],[.012,-.07],[.044,-.075],[.044,-.083],[.001,-.083]].map(p=>new THREE.Vector2(...p)).reverse(),8));
+    for (let i=0;i<10;i++) add(new THREE.Mesh(head,stdMat(0x9a8a5c,.45)), -11+i*2.5,2.975,-9.33); }
   // 沒開走的那台車：庫備品區旁邊的角落
   {
     buildCar(-11.4,5.0,.18);
@@ -696,9 +692,9 @@ function init3D(){
 
   // 地面：所有地坪共用一張水泥紋理，UV 依實際尺寸放大，紋理密度一致
   const conc=concreteTex(), crough=roughTex();
-  const floor=new THREE.Mesh(worldUV(new THREE.PlaneGeometry(64,54),64,54,4),
+  const floor=new THREE.Mesh(worldUV(new THREE.PlaneGeometry(28,32),28,32,4),
     new THREE.MeshStandardMaterial({color:0x0e1214,roughness:1,metalness:.08,map:conc,roughnessMap:crough}));
-  floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+  floor.rotation.x=-Math.PI/2; floor.position.z=-8; floor.receiveShadow=true; scene.add(floor);      // 只鋪到牆外的引道：再遠是土，露出來反而看得到邊
 
   const outl={pharm:[],other:[]};
   ZONES.forEach(z=>{
@@ -1136,6 +1132,7 @@ function optimizeStatic(){
       walk(c);
     }
   })(scene);
+  const depthFirst=new THREE.MeshBasicMaterial({colorWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
   groups.forEach(({t,list})=>{
     if (list.length<2) return;
     const m0=list[0].material, std=t==='std', vc=t!=='own';
@@ -1149,6 +1146,10 @@ function optimizeStatic(){
     mm.castShadow=list[0].castShadow; mm.receiveShadow=list[0].receiveShadow;
     mm.renderOrder=list[0].renderOrder;
     scene.add(mm);
+    /* 併成大塊之後，櫃子後面、桌子底下那些看不到的像素也會照樣算完十幾盞燈才被蓋掉。
+       先只把深度畫一次（不上色、往後退一點點避免打架），被擋住的像素就直接跳過：每格約省兩成。 */
+    if (vc && !list[0].userData.lifeV && m0.side===THREE.FrontSide){
+      const z=new THREE.Mesh(bg,depthFirst); z.renderOrder=-100; scene.add(z); }
   });
   // 凍結不動的物件；會動的那幾棵樹（玩家、隊員、窗口前的人、維安、粉塵）照舊
   (function freeze(o){
@@ -1302,14 +1303,17 @@ function bakedShader(mat, life){
   return mat;
 }
 /* 擋住鏡頭的柱子與牆變淡：從鏡頭往玩家的胸口與頭打射線，
-   再往玩家左右各一公尺半打兩條——擋住身邊視野的柱子也一樣礙事。 */
+   往左右各一公尺半打兩條——擋住身邊視野的柱子也一樣礙事；
+   最後往腳下與腳前的地面打三條：背靠著牆時鏡頭在牆外，頭看得到，下半個畫面卻全是牆。
+   [左右, 高度, 往鏡頭這邊退幾公尺] */
+const SIGHT=[[0,.9,0],[0,1.7,0],[-1,1.2,0],[1,1.2,0],[0,.1,0],[0,.1,1.3],[0,.1,2.6]];
 const _ray=new THREE.Raycaster(), _rv=new THREE.Vector3(), _rt=new THREE.Vector3();
 function fadeOccluders(dt){
   if (!M.occ) return;
   const hit=new Set();
   const cs=Math.cos(player.yaw), sn=Math.sin(player.yaw), side=player.wide?3:1.5;
-  for (const [ox,y] of [[0,.9],[0,1.7],[-side,1.2],[side,1.2]]){
-    _rt.set(player.pos[0]+cs*ox,y,player.pos[1]-sn*ox);
+  for (const [lr,y,b] of SIGHT){ const ox=lr*side;
+    _rt.set(player.pos[0]+cs*ox-sn*b,y,player.pos[1]-sn*ox-cs*b);
     _rv.subVectors(_rt,cam.position); const d=_rv.length(); _rv.divideScalar(d);
     _ray.set(cam.position,_rv); _ray.far=d-.35;
     _ray.intersectObjects(M.occ,false).forEach(h=>hit.add(h.object));
@@ -1462,7 +1466,7 @@ function stepStrikeFx(dt,now){
   const h=M.hazeSet=M.haze, f=scene.fog.color.setRGB(.024+h*.10,.031+h*.078,.039+h*.050);
   scene.fog.density=.030+h*.026;
   // 看不到東西的地方跟霧同一個顏色，牆頂才不會出現一條硬邊（背景與遮板會再轉一次 sRGB，所以先轉回來）
-  scene.background.copy(f); if (M.lid) M.lid.copy(f).convertSRGBToLinear();
+  scene.background.copy(f); if (M.lid) M.lid.copy(f).convertSRGBToLinear(); if (M.upper) M.upper.opacity=1-h*.75;
 }
 function onResize(){
   const st=$('stage'); const w=st.clientWidth||640,h=st.clientHeight||420;
