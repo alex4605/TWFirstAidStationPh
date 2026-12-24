@@ -14,7 +14,8 @@ import { loadGame, ROOT } from '../tests/lib/game.mjs';
 const LOCK = path.join(ROOT, 'docs/clinical-lock.json');
 const g = loadGame({ until: 'js/data/window-q.js' });
 /* 函式也算內容（少數題目的後果寫成函式）；開場隨機抽出來的庫存數字不算 */
-const get = expr => JSON.parse(g.run(`JSON.stringify(${expr}, (k,v)=>typeof v==='function'?String(v):v)`));
+const late = loadGame({ until: 'js/scenario.js' });   // 排班那一支會把 JOBS 搬走重排，所以另外開一份
+const get = (expr, from = g) => JSON.parse(from.run(`JSON.stringify(${expr}, (k,v)=>typeof v==='function'?String(v):v)`));
 const RX = '(r=>{ const d=drugById[r.d], j={...r,drug:d}, v=d&&vialOf(j); return {...r, 換算數量: v?v.need+v.unit : d&&d.f==="口服"?sigOf(j).total+"顆":null}; })';
 
 const BANKS = {
@@ -32,10 +33,12 @@ const BANKS = {
   搜刮藥品: ['[...SCAV_IN,...SCAV_SEP,...SCAV_NO]', q => q.name || JSON.stringify(q)],
   幫手原型: ['ARCHETYPES', q => q.skill || q.id], 授權範圍: ['Object.entries(SCOPES).map(([id,x])=>({id,x}))', q => q.id],
   用藥頻率: ['[FREQ]', () => '每日次數'],
+  慢性病藥袋: [`RX_BAGS.flatMap(({items,...b})=>items.map(it=>({...b,...it}))).map${RX}`, r => `傷患${r.pid} ${r.d} ${r.dose}`, late],
+  夜班交接: ['[EVENING_CART]', q => q.title, late],
 };
 
 const now = {};
-for (const [bank, [expr, label]] of Object.entries(BANKS)) for (const x of get(expr)) {
+for (const [bank, [expr, label, from]] of Object.entries(BANKS)) for (const x of get(expr, from)) {
   const base = `${bank}｜${String(label(x) ?? '').replace(/<[^>]+>/g, '').slice(0, 36)}`;
   let k = base; for (let i = 2; k in now; i++) k = `${base}（${i}）`;
   now[k] = createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 12);
