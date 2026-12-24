@@ -672,6 +672,7 @@ function dressCrowd(small){
   leaner(-1.75,2.4,Math.PI/2); bottle(-1.4,2.9);
   if (!small){ leaner(4.6,2.2,-Math.PI/2,true); bag(4.55,1.5,0x5a4038); }
 }
+const WORK_LIGHT=2.0;          // 調劑檯那盞燈的亮度。再亮，檯面跟白袍就會整片死白
 function init3D(){
   const canvas=$('scene');
   const small=MOBILE();
@@ -744,7 +745,7 @@ function init3D(){
   aoDecal(BENCH[0],BENCH[1],5.4,2.4);
   aoDecal(BENCH[0]-.2,BENCH[1]-1.95,5.6,1.2);           // 藥品架靠牆那一排
   const top=new THREE.Mesh(new THREE.BoxGeometry(4.5,.07,1.6),
-    new THREE.MeshStandardMaterial({color:0x5f5745,roughness:.5,emissive:0x1c160b,emissiveIntensity:.55}));
+    new THREE.MeshStandardMaterial({color:0x685f4b,roughness:.82,emissive:0x1c160b,emissiveIntensity:.55}));
   top.position.set(BENCH[0],.93,BENCH[1]); top.castShadow=true; scene.add(top); M.bench=top;
   // 處方籃：高度隨佇列
   for (let i=0;i<10;i++){
@@ -921,7 +922,7 @@ function init3D(){
   key.shadow.camera.left=-18; key.shadow.camera.right=18;
   key.shadow.camera.top=16; key.shadow.camera.bottom=-16; key.shadow.camera.far=44;
   scene.add(key);
-  M.work=new THREE.SpotLight(0xffd9a0,2.6,13,Math.PI/4.4,.55,1.6);
+  M.work=new THREE.SpotLight(0xffd9a0,WORK_LIGHT,13,Math.PI/4.4,.55,1.6);
   M.work.position.set(BENCH[0],3.15,BENCH[1]+.2);
   M.work.target.position.set(BENCH[0],.9,BENCH[1]);
   M.work.castShadow=true; M.work.shadow.mapSize.set(small?256:1024,small?256:1024); M.work.shadow.radius=3; M.work.shadow.bias=-0.001;
@@ -1110,11 +1111,9 @@ function optimizeStatic(){
   /* 分組：沒有貼圖的實心材質不管顏色、粗糙度、金屬度、自發光，全部烘進頂點，
      整個地下室的箱子、桌腳、管線、椅子就只剩幾個網格（投影的、不投影的、會呼吸的）。
      有貼圖或半透明的，照材質本身分組。 */
-  const plain=m=>!m.map && !m.transparent && !m.emissiveMap;
-  const sig=c=>{
-    const m=c.material, sh='|'+(+c.castShadow)+(+c.receiveShadow)+'|'+c.renderOrder+'|'+m.side;
-    return (!plain(m)?m.uuid : m.isMeshStandardMaterial?'S'+(c.userData.lifeV?1:0) : m.isMeshBasicMaterial?'B' : m.uuid)+sh;
-  };
+  const kind=m=>m.map||m.transparent||m.emissiveMap ? 'own' : m.isMeshStandardMaterial ? 'std' : m.isMeshBasicMaterial ? 'basic' : 'own';
+  const sig=(c,t)=>{ const m=c.material;
+    return [t, t==='own'?m.uuid:+!!c.userData.lifeV, +c.castShadow, +c.receiveShadow, c.renderOrder, m.side].join('|'); };
   /* 呼吸與晃動：每一個標了 life 的人或毯子，量出它在世界座標的高度範圍，配一個隨機相位，
      寫進每個頂點（phase, mode, 底部高度, 高度）。合併之後由頂點著色器依時間位移。 */
   const _bb=new THREE.Box3();
@@ -1130,16 +1129,16 @@ function optimizeStatic(){
       if (keep.has(c)) continue;
       if (c.isMesh && !c.isInstancedMesh && c.visible && !c.children.length &&
           !Array.isArray(c.material) && c.geometry && c.geometry.attributes.position){
-        const k=sig(c);
-        if (!groups.has(k)) groups.set(k,[]);
-        groups.get(k).push(c);
+        const t=kind(c.material), k=sig(c,t);
+        if (!groups.has(k)) groups.set(k,{t,list:[]});
+        groups.get(k).list.push(c);
       }
       walk(c);
     }
   })(scene);
-  groups.forEach((list,k)=>{
+  groups.forEach(({t,list})=>{
     if (list.length<2) return;
-    const m0=list[0].material, std=k[0]==='S', vc=std||k[0]==='B';
+    const m0=list[0].material, std=t==='std', vc=t!=='own';
     let mat=m0;
     if (std) mat=bakedShader(new THREE.MeshStandardMaterial({vertexColors:true, side:m0.side}), !!list[0].userData.lifeV);
     else if (vc) mat=new THREE.MeshBasicMaterial({vertexColors:true, side:m0.side});
@@ -1473,13 +1472,13 @@ function ppInit(){
     PP.scene=new THREE.Scene(); PP.scene.add(PP.quad);
     const vs='varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
     const mk=(u,fs)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader:fs,depthTest:false,depthWrite:false,toneMapped:false});
-    PP.bright=mk({tDiffuse:{value:null},texel:{value:new THREE.Vector2()},thr:{value:.66}},`
+    PP.bright=mk({tDiffuse:{value:null},texel:{value:new THREE.Vector2()},thr:{value:.82}},`
       uniform sampler2D tDiffuse; uniform vec2 texel; uniform float thr; varying vec2 vUv;
       void main(){
         vec3 c=( texture2D(tDiffuse,vUv+texel*vec2(-1.,-1.)).rgb + texture2D(tDiffuse,vUv+texel*vec2(1.,-1.)).rgb
                + texture2D(tDiffuse,vUv+texel*vec2(-1.,1.)).rgb + texture2D(tDiffuse,vUv+texel*vec2(1.,1.)).rgb )*.25;
         float l=max(c.r,max(c.g,c.b));
-        gl_FragColor=vec4(c*smoothstep(thr,thr+.28,l),1.);
+        gl_FragColor=vec4(c*smoothstep(thr,thr+.18,l),1.);
       }`);
     PP.blur=mk({tDiffuse:{value:null},dir:{value:new THREE.Vector2()}},`
       uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv;
@@ -1729,9 +1728,9 @@ function render3D(dt){
   M.fglow.intensity = hot? .55+Math.sin(now/220)*.35 : .7;
   M.genLed.material.color.setHex(S.genOn?0x4f9268:0x5a3030);
   M.genLed.material.emissive.setHex(S.genOn?0x4f9268:0x3a1a1a);
-  M.work.intensity=M.power.mode==='cut'?0:(S.genOn?2.6:1.15)+(S.genOn?Math.sin(now/900)*.06:0);   // 檯燈也是電池的：斷電那一下先黑，再自己亮回來
+  M.work.intensity=M.power.mode==='cut'?0:(S.genOn?WORK_LIGHT:1.0)+(S.genOn?Math.sin(now/900)*.06:0);   // 檯燈也是電池的：斷電那一下先黑，再自己亮回來
   M.bench.material.emissiveIntensity=S.genOn?.55:.18;
-  M.cone.material.opacity=.10*Math.min(1,M.work.intensity/2.6);
+  M.cone.material.opacity=.10*Math.min(1,M.work.intensity/WORK_LIGHT);
   if (M.pool) M.pool.material.opacity=S.genOn?.075+Math.sin(now/900)*.006:.022;
   if (M.winLight) M.winLight.intensity=S.genOn?(S.pickups.some(k=>k.phase==='wait')?1.35:.85):.2;
   // 燈：油快沒了全站不穩；廢棄物區那支燈管自己會閃
@@ -1747,7 +1746,7 @@ function render3D(dt){
   // 光暈跟著燈的狀態走
   if (M.glows){
     const G=M.glows, on=S.genOn?1:.25;
-    G.work.material.opacity=G.work.userData.op*on*(M.work.intensity/2.6);
+    G.work.material.opacity=G.work.userData.op*on*(M.work.intensity/WORK_LIGHT);
     G.win.material.opacity=G.win.userData.op*(M.winLight.intensity/.85);
     G.fr.material.color.setHex(hot?0xd9873a:0x4fa8b8);
     G.fr.material.opacity=G.fr.userData.op*(M.fglow.intensity/.7);

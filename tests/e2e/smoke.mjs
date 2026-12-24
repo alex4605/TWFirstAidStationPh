@@ -49,6 +49,10 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     ZONES.forEach(z => { if (z.id === 'pharm') return; bad(`走到${z.name}`, spotOf(z.id)); walk(`走到${z.name}`, SPOT.pharm, spotOf(z.id)); });
     return out;
   })).forEach(m => errs.push('走路：' + m));
+  // 合併網格時，半透明的（光束、玻璃、招牌）不可以被併成實心的：靠固定的幾份材質確認它們還在場景裡用著
+  if (c.gl) (await page.evaluate(() => { const used = new Set(); scene.traverse(o => { if (o.material) used.add(o.material); });
+    return Object.entries({ 燈管光束: M.haloMat, 工作燈光錐: M.cone.material, 緊急燈光束: M.emg.beamMat, 燈管: M.tube, 天光: M.day.sky, 照進來的光: M.day.inn })
+      .filter(([, m]) => !used.has(m) || !m.transparent).map(([n]) => n); })).forEach(m => errs.push('合併之後材質不見了：' + m));
   // 完全透明的東西如果還寫入深度，會在後面的招牌上打出洞來
   if (c.gl) (await page.evaluate(() => { const out = [];
     scene.traverse(o => { if (o.visible && o.material && o.material.transparent && o.material.opacity === 0 && o.material.depthWrite) out.push(`${o.type} #${o.material.color.getHexString()}`); });
