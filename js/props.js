@@ -161,7 +161,7 @@ function hangOn(x,z,obj){
   scene.updateMatrixWorld(true); let m=obj;
   if (!obj.isMesh){ const list=[]; obj.traverse(o=>{ if (o.isMesh) list.push(o); });
     m=new THREE.Mesh(bakeGeo(list,o=>o.matrixWorld,false,true),bakedShader(new THREE.MeshStandardMaterial({vertexColors:true}))); m.castShadow=true; scene.add(m); obj.parent.remove(obj); }
-  (post.userData.hang=post.userData.hang||[]).push(m);
+  (post.userData.hang=post.userData.hang||[]).push(m); return m;
 }
 
 /* ---------- 病床 ---------- */

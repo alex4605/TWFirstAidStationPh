@@ -313,14 +313,14 @@ function dressStation(small){
   add(box(.62,.8,.24,0x39423f,{rough:.8,metal:.25}), -13.1,1.5,2.6);
   // 天花板通風管與灑水頭
   // 通風管沿著牆邊走，不要橫切活動空間
-  // 通風管在鏡頭高度附近，擋到視線時跟牆、柱子一樣變淡（各自一份材質）
-  const duct=(r,len)=>{ const d=new THREE.Mesh(geo(`C${r}|${len}|9`,()=>new THREE.CylinderGeometry(r,r,len,9)),
+  // 通風管在鏡頭高度附近，擋到視線、或它靠著的那面牆淡掉時一起變淡（各自一份材質）
+  const duct=(r,len,side)=>{ const d=new THREE.Mesh(geo(`C${r}|${len}|9`,()=>new THREE.CylinderGeometry(r,r,len,9)),
     new THREE.MeshStandardMaterial({color:0x2b3336,roughness:.75,metalness:.3}));
-    d.userData.fade=1; M.occ.push(d); return d; };
-  [[0,-9.1],[0,6.2]].forEach(([x,z])=>{
-    const d=duct(.19,25); d.rotation.z=Math.PI/2; add(d, x,3.2,z); });
-  [[-12.9,-1.5],[12.9,-1.5]].forEach(([x,z])=>{
-    const d=duct(.17,15); d.rotation.x=Math.PI/2; add(d, x,3.2,z); });
+    d.userData.fade=1; d.userData.walls=M.walls[side]; M.occ.push(d); return d; };
+  [[0,-9.1,'n'],[0,6.2,'s']].forEach(([x,z,side])=>{
+    const d=duct(.19,25,side); d.rotation.z=Math.PI/2; add(d, x,3.2,z); });
+  [[-12.9,-1.5,'w'],[12.9,-1.5,'e']].forEach(([x,z,side])=>{
+    const d=duct(.17,15,side); d.rotation.x=Math.PI/2; add(d, x,3.2,z); });
   // 地上的舊油漬
   if (!small) [[-11.0,4.4,1.5],[8.6,3.2,1.1],[-1.2,5.0,.9],[10.4,-6.0,1.3]].forEach(([x,z,r])=>{
     const o=new THREE.Mesh(geo('oil'+r,()=>new THREE.CircleGeometry(r,14)), basicMat(0x080b0c,.45,{dw:false}));
@@ -460,23 +460,26 @@ function dressWalls(small){
   const pipe=(len,r,c,horizontal)=>{ const m=new THREE.Mesh(
     geo(`pipe${len}|${r}`,()=>new THREE.CylinderGeometry(r,r,len,10)), stdMat(c,.55,.35));
     if (horizontal) m.rotation.z=Math.PI/2; m.castShadow=false; m.receiveShadow=true; return m; };
-  const runs=[                          // [x, y, z, 長, 半徑, 顏色]
-    [0,3.05,-9.33,26.4,.075,0x7a2e28],  // 消防灑水主管
-    [0,2.82,-9.36,26.4,.05,0x4f5a5c],   // 給水管
-    [0,2.95,6.33,26.4,.075,0x7a2e28],
-  ];
-  runs.forEach(([x,y,z,l,r,c])=>{ const m=pipe(l,r,c,true); m.position.set(x,y,z); add(m); });
+  // 管線跟著所屬的那面牆：鏡頭在牆外、牆淡掉時，管子不能還橫在畫面中間。北牆被車道口分成左右兩段
+  const walls=[M.walls.n[0],M.walls.n[1],M.walls.s[0]].map(w=>[w.position.x,w.position.z,holder(0,0)]);
+  const fix=m=>{ walls[m.position.z>0?2:m.position.x<GATE.x?0:1][2].add(m); return m; };
+  const run=(x0,x1,y,z,r,c)=>{ const m=pipe(x1-x0,r,c,true); m.position.set((x0+x1)/2,y,z); fix(m); };
+  [[-13.2,GATE.x],[GATE.x,13.2]].forEach(([p,q])=>{
+    run(p,q,3.05,-9.33,.075,0x7a2e28);  // 消防灑水主管
+    run(p,q,2.82,-9.36,.05,0x4f5a5c);   // 給水管
+    run(p,q,2.55,-9.42,.022,0x8a9290); });        // 電線管
+  run(-13.2,13.2,2.95,6.33,.075,0x7a2e28);
   // 管子的吊架
-  for (let x=-12;x<=12;x+=3){ const h=box(.04,.3,.1,0x3a4246,{rough:.6,metal:.4}); h.position.set(x,3.2,-9.36); add(h); }
+  for (let x=-12;x<=12;x+=3){ const h=box(.04,.3,.1,0x3a4246,{rough:.6,metal:.4}); h.position.set(x,3.2,-9.36); fix(h); }
   // 垂直管：從主管下到消防栓箱、到洗手台的方向
   [[-12.4,-9.33,0x7a2e28,.06],[3.2,-9.36,0x4f5a5c,.045],[10.2,-9.36,0x4f5a5c,.045]].forEach(([x,z,c,r])=>{
-    const m=pipe(2.2,r,c,false); m.position.set(x,1.95,z); add(m); });
-  // 電線管與接線盒（北牆、西牆）
-  { const m=pipe(26.4,.022,0x8a9290,true); m.position.set(0,2.55,-9.42); add(m); }
+    const m=pipe(2.2,r,c,false); m.position.set(x,1.95,z); fix(m); });
+  // 接線盒與開關
   [-10.8,-6.6,-2.2,3.6,7.4,11.6].forEach(x=>{
-    const b=box(.16,.16,.07,0x9aa19e,{rough:.5,metal:.2}); b.position.set(x,2.55,-9.41); add(b);
-    if (!small){ const d=pipe(1.2,.02,0x8a9290,false); d.position.set(x,1.95,-9.42); add(d);
-      const sw=box(.1,.14,.03,0xc9cdc8,{rough:.5}); sw.position.set(x,1.32,-9.42); add(sw); } });
+    const b=box(.16,.16,.07,0x9aa19e,{rough:.5,metal:.2}); b.position.set(x,2.55,-9.41); fix(b);
+    if (!small){ const d=pipe(1.2,.02,0x8a9290,false); d.position.set(x,1.95,-9.42); fix(d);
+      const sw=box(.1,.14,.03,0xc9cdc8,{rough:.5}); sw.position.set(x,1.32,-9.42); fix(sw); } });
+  walls.forEach(([x,z,g])=>{ hangOn(x,z,g).castShadow=false; });
   // 牆裙：一公尺高的漆，加一條細線
   const band=(x,z,w,ry)=>{
     const m=new THREE.Mesh(geo(`band${w}`,()=>new THREE.PlaneGeometry(w,1.0)), stdMat(0x24302c,.9));
@@ -724,9 +727,9 @@ function init3D(){
     m.geometry=boxWorldUV(m.geometry.clone(),w,h,d,4); m.material.map=conc;
     m.position.set(x,h/2,z); scene.add(m); return m; };
   { const a=GATE.x-GATE.w/2, b=GATE.x+GATE.w/2;                                    // 北牆：中間留車道口
-    wall((a-13.5)/2,GATE.z,a+13.5,.5,3.4); wall((b+13.5)/2,GATE.z,13.5-b,.5,3.4); wall(GATE.x,GATE.z,GATE.w,.5,3.4-GATE.h).position.y=(3.4+GATE.h)/2; }
-  wall(0,6.7,27,.5,3.4);
-  wall(-13.5,-1.5,.5,17,3.4); wall(13.5,-1.5,.5,17,3.4);
+    const over=wall(GATE.x,GATE.z,GATE.w,.5,3.4-GATE.h); over.position.y=(3.4+GATE.h)/2;
+    M.walls={n:[wall((a-13.5)/2,GATE.z,a+13.5,.5,3.4),wall((b+13.5)/2,GATE.z,13.5-b,.5,3.4),over], s:[wall(0,6.7,27,.5,3.4)],
+      w:[wall(-13.5,-1.5,.5,17,3.4)], e:[wall(13.5,-1.5,.5,17,3.4)]}; }
   // 十根柱子：鏡頭在人後面，柱子常常剛好擋在中間——每根各自能變淡
   [[-9.5,-1.5],[-9.5,3.5],[-4.5,-1.5],[-4.5,3.5],[1,-1.5],[1,3.5],[7,-1.5],[7,3.5],[11.4,-1.5],[11.4,3.5]]
     .forEach(([x,z])=>{ const m=occ(box(.8,3.4,.8,0xffffff,{rough:.92,own:true}));
@@ -1323,7 +1326,7 @@ function fadeOccluders(dt){
   }
   const k=Math.min(1,dt*9);
   M.occ.forEach(m=>{
-    const want=hit.has(m)?.16:1, u=m.userData;
+    const u=m.userData, want=hit.has(m)||(u.walls&&u.walls.some(w=>hit.has(w)))?.16:1;
     if (Math.abs(u.fade-want)<.002) return;
     u.fade+= (want-u.fade)*k; if (Math.abs(u.fade-want)<.01) u.fade=want;
     const t=u.fade<.995;
