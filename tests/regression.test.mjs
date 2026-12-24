@@ -425,3 +425,13 @@ test('剛換到另一張工作、面板還沒重畫時，舊面板上的勾選�
   g.dom.change(c, 'detail'); assert.equal(g.run('a.picked.length'), 0);
   assert.ok(g.dom.get('detail').innerHTML.includes(g.run('b.drug.n')), '面板要馬上換成現在選的那一張');
 });
+
+test('對話框剛跳出來的瞬間不收點擊：連點的第二下、或正要點別的東西，不能替你選了還沒看到的選項', () => {
+  const g = open();
+  g.run(`S.t=60; var HIT=[]; for (const t of ['甲','乙']) evtChoice(t,'','',[{t:'一',go(){HIT.push(t)}}]);
+    var tap=ms=>{ const e={isTrusted:true,timeStamp:modalAt+ms,halt:false,preventDefault(){},stopImmediatePropagation(){this.halt=true}}; $('modal').listeners['click·先'].forEach(f=>f(e)); if(!e.halt) $('sheet').querySelectorAll('.opt')[0].onclick(); }`);
+  g.run('tap(900)'); assert.equal(g.run('HIT.join()'), '甲');
+  g.run('tap(120)'); assert.equal(g.run('HIT.join()'), '甲', '第二個才剛跳出來');
+  g.run('tap(-300)'); assert.equal(g.run('HIT.join()'), '甲', '手指按下的時候對話框根本還沒出現（慢的機器）');
+  g.run('tap(700)'); assert.equal(g.run('HIT.join()'), '甲,乙', '看到之後按下去就要算');
+});

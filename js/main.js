@@ -3,7 +3,7 @@
 
 /* ---------- 14. 對話框與繫結 ---------- */
 function openModal(html,mount){
-  $('sheet').innerHTML=html; $('modal').hidden=false;
+  $('sheet').innerHTML=html; $('modal').hidden=false; modalAt=performance.now();
   S.wasRunning=S.running; S.running=false; syncSpeed();
   if (mount) mount();
   // 背後的畫面在對話框開著時不能被 Tab 走到；關掉之後焦點回到原本的地方
@@ -12,7 +12,10 @@ function openModal(html,mount){
   if (h) sh.setAttribute('aria-label',h.textContent);
   sh.scrollTop=0; sh.focus({preventScroll:true});
 }
-let modalFrom=null;
+let modalFrom=null, modalAt=-1e9;
+/** 對話框會自己跳出來，也會一個接一個。剛出現的 0.4 秒內不收點擊：那一下是要點別的東西，或是連點的第二下。
+    看的是手指按下的時間，不是程式處理到的時間，慢的機器才不會漏掉 */
+function tooSoon(e){ if (S.t>0 && e.isTrusted && e.timeStamp-modalAt<400){ e.preventDefault(); e.stopImmediatePropagation(); } }
 function closeModal(resume){
   $('modal').hidden=true; $('app').inert=false;
   if (modalFrom && modalFrom.isConnected) modalFrom.focus({preventScroll:true});
@@ -114,6 +117,7 @@ function bind(){
     shelfUI.open[g.dataset.grp]=!shelfUI.open[g.dataset.grp]; dirty.stock=true; uiClock=0; flushUI(); });
   // 右欄的勾選框統一由這一個委派處理。面板重繪不會影響它，
   // 也就不會再發生「重繪把剛勾好的狀態吃掉」這種事。
+  $('modal').addEventListener('click',tooSoon,true);
   ['click','change'].forEach(t=>$('detail').addEventListener(t,dropStale,true));   // 過期的面板：先擋下來
   $('detail').addEventListener('change', e=>{
     const t=e.target, j=selJob(); if (!j) return;
