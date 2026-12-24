@@ -194,6 +194,14 @@ function glowTex(){
     g.fillStyle=gr; g.fillRect(0,0,64,64); GLOWT=new THREE.CanvasTexture(c); }
   return GLOWT;
 }
+/** 燈打在地上的那一圈：中間平、邊緣慢慢沒掉。用實心圓片的話，地上會有一道硬邊 */
+let POOLT=null;
+function poolTex(){
+  if (!POOLT) POOLT=canvasTex(128,128,g=>{ const gr=g.createRadialGradient(64,64,0,64,64,64);
+    [[0,1],[.35,.86],[.6,.48],[.8,.16],[1,0]].forEach(([k,a])=>gr.addColorStop(k,`rgba(255,255,255,${a})`));
+    g.fillStyle=gr; g.fillRect(0,0,128,128); });
+  return POOLT;
+}
 function glowSprite(col,size,op){
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:col,transparent:true,opacity:op,
     blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
@@ -770,8 +778,8 @@ function init3D(){
     new THREE.MeshStandardMaterial({color:0xb8586b,emissive:0xb8586b,emissiveIntensity:1.3}));
   lock.position.set(BENCH[0]+2.6,1.05,BENCH[1]-1.58); scene.add(lock); M.lock=lock;
   // 調劑檯下的光暈：讓那盞燈真的在地上留下一圈
-  const pool=new THREE.Mesh(new THREE.CircleGeometry(3.4,40),
-    new THREE.MeshBasicMaterial({color:0xffcf8a,transparent:true,opacity:.075,depthWrite:false}));
+  const pool=new THREE.Mesh(new THREE.PlaneGeometry(9,9),
+    new THREE.MeshBasicMaterial({map:poolTex(),color:0xffcf8a,transparent:true,opacity:.11,depthWrite:false}));
   pool.rotation.x=-Math.PI/2; pool.position.set(BENCH[0],.02,BENCH[1]+.4); scene.add(pool); M.pool=pool;
   // 領藥窗口
   // 窗檯壓低到 1 公尺，來領藥的人才會露在檯面上方
@@ -936,8 +944,8 @@ function init3D(){
   {
     const cone=new THREE.Mesh(new THREE.CylinderGeometry(.34,1.50,2.05,24,1,true), beamMat(0xffce8a,.10));
     cone.position.set(BENCH[0],2.0,BENCH[1]+.2); scene.add(cone); M.cone=cone;
-    const pool=new THREE.Mesh(new THREE.CircleGeometry(1.7,26),
-      new THREE.MeshBasicMaterial({color:0xffd9a0, transparent:true, opacity:.075,
+    const pool=new THREE.Mesh(new THREE.PlaneGeometry(4.6,4.6),
+      new THREE.MeshBasicMaterial({map:poolTex(), color:0xffd9a0, transparent:true, opacity:.11,
         blending:THREE.AdditiveBlending, depthWrite:false, fog:false}));
     pool.rotation.x=-Math.PI/2; pool.position.set(BENCH[0],0.03,BENCH[1]+.2); scene.add(pool);
   }
@@ -945,9 +953,9 @@ function init3D(){
   {
     const P=[];
     const stool=(x,z,c)=>{ const g=new THREE.Group();
-      const top=new THREE.Mesh(new THREE.CylinderGeometry(.21,.21,.06,10),
+      const top=new THREE.Mesh(new THREE.CylinderGeometry(.21,.21,.06,24),
         new THREE.MeshStandardMaterial({color:c,roughness:.8})); top.position.y=.45; g.add(top);
-      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.45,7),
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.45,12),
         new THREE.MeshStandardMaterial({color:0x3a4448,roughness:.7,metalness:.3}));
       leg.position.y=.22; g.add(leg); g.position.set(x,0,z); g.castShadow=true; return g; };
     P.push(stool(BENCH[0]-1.0, BENCH[1]+2.0, 0x6b5a3e));

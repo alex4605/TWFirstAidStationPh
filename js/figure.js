@@ -102,7 +102,7 @@ function sculptPerson(col, kit, det){
   const neckB=blend(BONE.head,BONE.chest,1.525,.035);
   /* 軀幹：胯→腰→胸→肩→頸根。白袍的前襟露出裡面的襯衫、刷手服是 V 領、一般衣服是圓領 */
   const bare=kit.longSleeve===false;
-  B.loft(TORSO, N(8,12,18), (t,y)=>y<.846?seam:col, {bone:waist,part:own,e:2.35,cap:col});
+  B.loft(kit.coat?TORSO.slice(4):TORSO, N(8,12,18), (t,y)=>y<.846?seam:col, {bone:waist,part:own,e:2.35,cap:col});
   if (kit.coat || bare){
     const y0=kit.coat?1.16:1.36, w=y=>(y-y0)/(1.50-y0)*(kit.coat?.62:.58)+.012;
     const ys=(kit.coat?[y0,1.22,1.29,1.36,1.41,1.445,1.475,1.50]:[y0,1.41,1.445,1.475,1.50]).filter((y,i,l)=>!lo||i%2===0||i===l.length-1);
@@ -115,12 +115,20 @@ function sculptPerson(col, kit, det){
   /* 白袍下襬：跟著大腿擺，走路時腿才不會從布裡穿出來 */
   if (kit.coat){
     const sway=(y,x)=>{ if (y>1) return waist(y); const w=Math.max(0,Math.min(.62,(1.0-y)*1.35))*Math.min(1,Math.abs(x)/.07); return [BONE.hip,x<0?BONE.l1:BONE.l2,w]; };
-    B.loft([[.56,.196,.158],[.60,.197,.158],[.74,.188,.148],[.88,.178,.132],[1.0,.172,.126],[1.08,.158,.115]], N(8,12,18),
-      (t,y)=>Math.abs(t)<.10?shadeHex(col,.62):y<.58?seam:col, {bone:sway,part:own,e:2.3});
+    const HEM=[[.56,.196,.158],[.60,.197,.158],[.74,.188,.148],[.88,.178,.132],[1.0,.172,.126],[1.08,.156,.112],[1.13,.147,.104]];   // 腰以上收進上身，才不會像另外圍一條裙子
+    B.loft(HEM, N(8,12,18),
+      (t,y)=>Math.abs(t)<.10?shadeHex(col,.62):y<.58?shadeHex(col,.90):col, {bone:sway,part:own,e:2.3});
     if (!lo){
       [-1,1].forEach(s=>{                                       // 翻領與下面兩個口袋
         B.loft([[1.17,.006,.006,s*.018,.119],[1.26,.024,.007,s*.052,.123],[1.36,.030,.008,s*.070,.121],[1.44,.026,.009,s*.070,.0995],[1.485,.014,.010,s*.066,.073]], N(6,6,8), shadeHex(col,1.05), {bone:BONE.chest,tilt:s*.21,part:own});
         B.block(.085,.105,.018, s*.105,.80,.1195, shadeHex(col,.90), {bone:sway,part:own,ry:s*.47}); });
+      /* 背後：藥師整場都背對鏡頭。後領、背中線、腰後半截腰帶與兩顆扣子、下襬開衩 */
+      const back=(R,rows,cols,k,bone,pad)=>B.patch(R, R===HEM?2.3:2.35, rows.map(([y,w])=>[y,Math.PI-w,Math.PI+w]), cols, shadeHex(col,k), {bone,part:own,pad});
+      back(TORSO, [[1.418,.95],[1.445,1.25],[1.475,1.45],[1.505,1.55]], N(6,6,8), .93, BONE.chest, .010);
+      back(TORSO, [[1.13,.022],[1.22,.020],[1.32,.018],[1.42,.018]], 1, .80, waist, .004);
+      back(HEM, [[.562,.034],[.66,.030],[.76,.022],[.86,.006]], 1, .52, sway, .004);
+      back(HEM, [[1.040,.80],[1.046,.86],[1.088,.86],[1.094,.80]], N(6,6,8), .87, waist, .008);
+      [-1,1].forEach(s=>{ const q=ringAt(HEM,2.3,.010)(Math.PI+s*.62,1.067); B.block(.017,.017,.008, q[0],1.067,q[1], shadeHex(col,.60), {bone:waist,part:own,ry:-s*.34}); });
       B.block(.060,.012,.012, .080,1.295,.1145, seam, {bone:BONE.chest,part:own,ry:.25});
       B.block(.008,.05,.010, .068,1.305,.1235, 0x2f5f9a, {bone:BONE.chest}); B.block(.008,.045,.010, .086,1.303,.1190, 0xa03a34, {bone:BONE.chest}); }
   } else if (!lo && !kit.vest && !kit.ppe){
