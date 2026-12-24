@@ -104,6 +104,7 @@ js/
     docs.js           開場簡報與設計文件
     rx-paper.js       六種處方箋格式
     render.js         各面板的繪製
+  figure.js           人物模型（骨架、五官、裝備）與走路、做事的動作
   scene3d.js          three.js 三維場景
   audio.js            聲音（WebAudio 即時合成，沒有音檔）
   main.js             對話框、版面判斷、事件繫結、啟動

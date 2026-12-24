@@ -1,0 +1,53 @@
+/* 人物模型：不需要顯示卡，直接檢查雕出來的頂點與骨頭 */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadGame } from './lib/game.mjs';
+
+const open = () => { const g = loadGame({ seed: 'FIGURE' });
+  g.run(`BLOB=new THREE.MeshBasicMaterial();   // 腳下的軟影子要畫在 canvas 上，這裡沒有，給它一份現成的
+    const box3=o=>{ o.updateMatrixWorld(true); const b=new THREE.Box3(), v=new THREE.Vector3();
+    o.traverse(m=>{ if(!m.isMesh||m.geometry===GC.blob) return; const P=m.geometry.attributes.position;
+      for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i); if(m.isSkinnedMesh) m.boneTransform(i,v); v.applyMatrix4(m.matrixWorld); b.expandByPoint(v); } });
+    return [b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z]; };
+    const KITS={plain:{},doc:{coat:true,steth:true,mask:0x9fc4d6,glasses:true,badge:0x8fd6c9},nurse:{bonnet:0x7fb8c4,longSleeve:false,mask:0x9fc4d6},
+      vol:{vest:0x6f8a5f,band:0xd9c05e,cap:0x4a5a3e},army:{vest:0x3a4238,helmet:0x4d5648,pack:0x3b4238,boot:true},ppe:{ppe:true},id:{lanyard:0x3f7f5a,style:'bun'},own:{own:true,style:'tail'}};`);
+  return g; };
+const near = (a, b, d, msg) => assert.ok(Math.abs(a - b) <= d, `${msg}：${a.toFixed(3)} 應該接近 ${b}`);
+
+test('每一種裝備都雕得出來：頂點有限、骨頭編號有效、權重加總是 1', () => {
+  const g = open();
+  for (const k of Object.keys(g.run('KITS'))) for (const lo of [false, true]) {
+    const bad = g.run(`(()=>{ const p=person(0x8899aa,false,{...KITS['${k}'],exact:true,lo:${lo}}), o=[]; let n=0;
+      p.traverse(m=>{ if(!m.isMesh) return; const A=m.geometry.attributes; n+=A.position.count;
+        ['position','normal','color'].forEach(a=>{ if(A[a]&&A[a].array.some(x=>!Number.isFinite(x))) o.push(a); });
+        const ix=m.geometry.index.array; if (ix.some(i=>i>=A.position.count)) o.push('index');
+        if (A.skinIndex){ if (A.skinIndex.array.some(i=>i>=RIG.length)) o.push('bone'); const w=A.skinWeight; for(let i=0;i<w.count;i++) if (Math.abs(w.getX(i)+w.getY(i)-1)>1e-5||w.getX(i)<0||w.getY(i)<0) o.push('weight'); } });
+      return o.join() || (n<200?'太少頂點 '+n:''); })()`);
+    assert.equal(bad, '', `${k}${lo ? '（遠處版）' : ''}`);
+  }
+});
+
+test('站、坐、靠牆、躺：都貼著該貼的地方，不會浮起來也不會陷下去', () => {
+  const g = open(), b = k => [...g.run(`box3(person(0x8899aa,${k.includes('lying')},{exact:true,style:'short',${k.replace('lying', '')}}))`)];
+  for (const lo of ['', 'lo:true']) { const s = b(lo); near(s[1], 0, .02, '站著的鞋底'); near(s[4], 1.88, .06, '身高'); assert.ok(s[3] - s[0] < .62, '肩膀不能比門寬'); }
+  near(b('sit:true,lo:true')[1], 0, .05, '坐著的鞋底');
+  for (let i = 0; i < 6; i++) near(b('floor:true,lo:true')[1], 0, .06, '坐在地上的人');
+  const l = b('lying lo:true'); assert.ok(l[1] > -.04 && l[4] < .36, `躺著的厚度 ${l[1]}～${l[4]}`);
+  near(b('child:.6,lo:true')[4], 1.18, .06, '小孩的身高');
+});
+
+test('走路、做事、抱東西：關節不會壞掉，腳不會踩進地板', () => {
+  const g = open();
+  g.run(`const p=person(0x8899aa,false,{exact:true}); let low=9, nan=false;
+    const go=(n,v,o)=>{ for(let i=0;i<n;i++){ p.position.z+=v*.05; animate(p,.05,o); if(i%4===0) low=Math.min(low,box3(p)[1]);
+      for(const k of Object.keys(BONE)) if(![p.userData.limbs[k].rotation.x,p.userData.limbs[k].rotation.y,p.userData.limbs[k].rotation.z].every(Number.isFinite)) nan=true; } };
+    go(60,1.45,{}); go(30,0,{work:true,slump:1}); go(30,1.1,{carry:true}); go(30,0,{look:9});`);
+  assert.equal(g.run('nan'), false); assert.ok(g.run('low') > -.06, `最低點 ${g.run('low')}`);
+  assert.ok(g.run('p.userData.limbs.head.rotation.y') < 1.3, '脖子不會轉過頭');
+});
+
+test('窗口前的人換衣服顏色，不會影響別人', () => {
+  const g = open();
+  g.run(`const a=person(0xffffff,false,{own:true}), b=person(0xffffff,false,{own:true}); a.userData.body.material.color.setHex(0xff0000)`);
+  assert.equal(g.run('b.userData.body.material.color.getHex()'), 0xffffff);
+});

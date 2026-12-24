@@ -243,161 +243,6 @@ function bakeGeo(list, mtx, glow){
   bg.computeBoundingSphere();
   return bg;
 }
-/* ---------- 人 ----------
-   身形：胸、腰、臀有起伏的軀幹（前後比左右薄，像真人而不是圓柱），
-   肩膀、上臂袖子、前臂、手、褲管、鞋；頭上有頭髮（看得出臉朝哪邊）、鼻子。
-   每個人的體型、髮色、長短髮略有不同。裝備：背心、頭盔、帽子、背包、臂章、白袍下襬。
-   正面是 +z（走路時 rotation.y = atan2(dx,dz) 讓 +z 朝前進方向）。
-   擺動的四肢是以髖、肩為軸的群組（userData.limbs，由 gait() 驅動）；
-   其餘部位烘成一個頂點色網格。窗口前會換顏色的人傳 kit.own，衣服材質另外拿一份。 */
-let PMAT=null;
-const personMat=()=>PMAT||(PMAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7}));
-const pgeo = geo;
-const SKIN=[0xd8c6ab,0xcdb694,0xe0cdb4,0xc2a888];
-const HAIR=[0x161311,0x201a16,0x2c231c,0x3b2f26,0x121010,0x6f6a64];
-/** 軀幹：一條側面輪廓轉一圈（臀→腰→胸→肩），再把前後壓扁 */
-const torsoGeo=lo=>pgeo('torso2'+(lo?'L':''),()=>new THREE.LatheGeometry([
-  [.001,-.34],[.215,-.34],[.245,-.26],[.235,-.12],[.212,-.02],[.228,.10],[.252,.20],[.25,.28],[.20,.34],[.10,.37],[.001,.37]
-].map(([r,y])=>new THREE.Vector2(r,y)),lo?9:14).scale(1,1,.70));
-/** 把一個群組裡（除了 skip 之外）的網格烘成一個，留在原位 */
-function bakeChildren(grp, skip){
-  const list=grp.children.filter(o=>o.isMesh && !skip.has(o));
-  if (list.length<2 && !(list.length && list[0].material!==personMat())) return;
-  list.forEach(o=>o.updateMatrix());
-  const m=new THREE.Mesh(bakeGeo(list,o=>o.matrix,true), personMat());
-  m.castShadow=true; list.forEach(o=>grp.remove(o)); grp.add(m);
-}
-function person(col, lying, kit){
-  kit = kit||{};
-  const g=new THREE.Group(), inner=new THREE.Group(); g.add(inner);
-  const trouser = kit.trouser!=null ? kit.trouser : 0x2b3236;
-  const skin = kit.skin!=null ? kit.skin : SKIN[0];
-  const hair = kit.hair!=null ? kit.hair : HAIR[Math.floor(Math.random()*HAIR.length)];
-  const longHair = kit.long!=null ? kit.long : Math.random()<.35;
-  const mBody = kit.own ? new THREE.MeshStandardMaterial({color:col,roughness:.62}) : stdMat(col,.62);
-  const mLeg=stdMat(trouser,.78), mSkin=stdMat(skin,.72), mShoe=stdMat(0x18191a,.55), mHair=stdMat(hair,.9);
-  // 全套防護（kit.ppe）：連身防護衣連頭套，藍色丁腈手套，看不到皮膚與頭髮
-  const mHand = kit.ppe ? stdMat(0x4f7fae,.45) : mSkin;
-  const put=(par,geo,m,x,y,z,rx,rz)=>{ const o=new THREE.Mesh(geo,m);
-    o.position.set(x,y,z); if(rx) o.rotation.x=rx; if(rz) o.rotation.z=rz; o.castShadow=true; par.add(o); return o; };
-  /* 不會動的人（床上的病人、候診椅上的、靠牆睡的）用低面數版本：
-     他們佔了一半以上的人數，但永遠不會走到鏡頭前面。 */
-  const lo=!!kit.lo, K=k=>k+(lo?'L':'');
-  const G={
-    thigh: pgeo(K('thigh2'),()=>new THREE.CylinderGeometry(.088,.066,.84,lo?6:8).translate(0,-.42,0)),
-    shoe:  pgeo('shoe',()=>new THREE.BoxGeometry(.12,.08,.25)),
-    sleeve:pgeo(K('sleeve'),()=>new THREE.CylinderGeometry(.068,.058,.32,lo?6:8).translate(0,-.16,0)),
-    fore:  pgeo(K('fore'),()=>new THREE.CylinderGeometry(.052,.044,.28,lo?5:7).translate(0,-.14,0)),
-    hand:  pgeo(K('hand'),()=>new THREE.SphereGeometry(.05,lo?4:6,lo?3:4).scale(.9,1.2,.75)),
-    yoke:  pgeo(K('yoke'),()=>new THREE.SphereGeometry(.28,lo?9:14,lo?5:8).scale(1,.32,.64)),
-    neck:  pgeo(K('neck2'),()=>new THREE.CylinderGeometry(.056,.062,.11,lo?5:7)),
-    head:  pgeo(K('head2'),()=>new THREE.SphereGeometry(.132,lo?8:12,lo?6:9).scale(1,1.14,1.04)),
-    hairc: pgeo(K('hairc'),()=>new THREE.SphereGeometry(.142,lo?8:12,lo?4:6,0,Math.PI*2,0,Math.PI*.56).scale(1,1.12,1.06)),
-    hairl: pgeo('hairl',()=>new THREE.BoxGeometry(.24,.24,.08)),
-    nose:  pgeo('nose',()=>new THREE.BoxGeometry(.035,.05,.045)),
-    seatT: pgeo(K('seatT'),()=>new THREE.CylinderGeometry(.09,.08,.44,lo?6:8)),
-    seatS: pgeo(K('seatS'),()=>new THREE.CylinderGeometry(.072,.062,.44,lo?6:8)),
-    coat:  pgeo('coat',()=>new THREE.CylinderGeometry(.252,.29,.36,14,1,true).scale(1,1,.74)),
-  };
-  // 坐椅子：上半身降到椅面（.47）；坐地上（kit.floor）：降到地面，腿往前伸直
-  const flr=!!kit.floor, sit=!!kit.sit||flr, dy = flr ? -.80 : sit ? -.37 : 0;
-  /* 一隻手臂：袖子＋前臂＋手，轉軸在肩 */
-  const arm=(x,rx,rz)=>{ const a=new THREE.Group(); a.position.set(x,1.43+dy,0); a.rotation.set(rx,0,rz);
-    put(a,G.sleeve,mBody,0,0,0); put(a,G.fore,kit.longSleeve===false?mSkin:mBody,0,-.31,0);
-    put(a,G.hand,mHand,0,-.62,0); inner.add(a); return a; };
-  let l1,l2,a1,a2;
-  if (flr){
-    /* 坐在地上、背靠牆：兩腿往前伸直，鞋尖朝上；手擱在大腿上 */
-    [-.1,.1].forEach(x=>{
-      put(inner,G.seatT,mLeg,x,.085,.22,Math.PI/2);
-      put(inner,G.seatS,mLeg,x,.075,.64,Math.PI/2);
-      put(inner,G.shoe,mShoe,x,.12,.88,-Math.PI/2);
-    });
-    a1=arm(-.26,-.55,.1); a2=arm(.26,-.55,-.1);
-  } else if (sit){
-    /* 坐著：大腿往前、小腿往下、鞋子踩地；手放在膝上 */
-    [-.1,.1].forEach(x=>{
-      put(inner,G.seatT,mLeg,x,.47,.2,Math.PI/2);
-      put(inner,G.seatS,mLeg,x,.25,.42);
-      put(inner,G.shoe,mShoe,x,.04,.47);
-    });
-    a1=arm(-.26,-.75,.06); a2=arm(.26,-.75,-.06);
-  } else {
-    const leg=x=>{ const l=new THREE.Group(); l.position.set(x,.88,0);
-      put(l,G.thigh,mLeg,0,0,0); if (!lying) put(l,G.shoe,mShoe,0,-.84,.05); inner.add(l); return l; };
-    l1=leg(-.105); l2=leg(.105);
-    a1=arm(-.285,-.06,.09); a2=arm(.285,-.06,-.09);
-    if (kit.coat) put(inner,G.coat,mBody,0,.76,0);          // 白袍下襬
-  }
-  const torso=put(inner,torsoGeo(lo),mBody,0,1.17+dy,0);
-  put(inner,G.yoke,mBody,0,1.44+dy,0);
-  put(inner,G.neck,kit.ppe?mBody:mSkin,0,1.55+dy,0);
-  const hy=1.70+dy;
-  put(inner,G.head,mSkin,0,hy,0);
-  put(inner,G.nose,mSkin,0,hy-.015,.135);
-  if (kit.ppe){                                  // 頭套＋護目面罩＋口罩
-    put(inner,pgeo('hood',()=>new THREE.SphereGeometry(.152,12,9).scale(1,1.14,1.06)),mBody,0,hy+.01,-.012);
-    put(inner,pgeo('visor',()=>new THREE.BoxGeometry(.21,.09,.05)),stdMat(0x7fb4c8,.15,.1,0x1d3a44,.6),0,hy+.03,.13);
-    put(inner,pgeo('mask',()=>new THREE.BoxGeometry(.17,.08,.05)),stdMat(0xd2dde2,.7),0,hy-.065,.128);
-  } else if (kit.helmet==null){
-    put(inner,G.hairc,mHair,0,hy+.018,-.012,-.42);
-    if (longHair) put(inner,G.hairl,mHair,0,hy-.1,-.1);
-  }
-  if (kit.vest!=null){                         // 戰術／反光背心
-    put(inner,pgeo('vest2',()=>new THREE.BoxGeometry(.5,.44,.4)), stdMat(kit.vest,.72), 0,1.2+dy,0);
-    if (kit.band!=null)                        // 背心上的識別條
-      put(inner,pgeo('band2',()=>new THREE.BoxGeometry(.52,.075,.42)), stdMat(kit.band,.5,0,kit.band,.45), 0,1.30+dy,0);
-  }
-  if (kit.helmet!=null){                       // 頭盔（半球＋帽簷）
-    put(inner,pgeo('hel',()=>new THREE.SphereGeometry(.17,12,8,0,Math.PI*2,0,Math.PI*0.56)),
-      stdMat(kit.helmet,.62,.08), 0,hy+.01,0);
-    put(inner,pgeo('brim',()=>new THREE.CylinderGeometry(.18,.18,.028,12)), stdMat(kit.helmet,.62,.08), 0,hy-.05,0);
-  } else if (kit.cap!=null){                    // 鴨舌帽：帽簷朝前
-    put(inner,pgeo('capc',()=>new THREE.CylinderGeometry(.148,.143,.09,12)), stdMat(kit.cap,.72), 0,hy+.115,0);
-    put(inner,pgeo('capb',()=>new THREE.BoxGeometry(.24,.02,.15)), stdMat(kit.cap,.72), 0,hy+.08,.16);
-  }
-  if (kit.pack)                                 // 背包在背上
-    put(inner,pgeo('pack',()=>new THREE.BoxGeometry(.34,.4,.2)), stdMat(kit.pack,.8), 0,1.2+dy,-.27);
-  if (kit.badge!=null)                          // 左臂臂章
-    put(a1,pgeo('badge2',()=>new THREE.BoxGeometry(.03,.09,.09)), stdMat(kit.badge,.5,0,kit.badge,.5), -.07,-.12,0);
-  g.userData.body=torso;                       // 需要換色的時候換這一塊
-  if (!sit && !lying) g.userData.limbs={l1,l2,a1,a2,ph:Math.random()*6,amt:0,ar:-.06};
-  /* 烘焙：不擺動、不換色的部位併成一個網格；四肢各自烘成一個。
-     一個站著的人＝身體 1＋四肢 4，坐著的＝1 或 3。 */
-  const skip=new Set(kit.own ? inner.children.concat(...[a1,a2].map(a=>a.children)).filter(o=>o.material===mBody) : []);
-  bakeChildren(inner,skip);
-  [l1,l2,a1,a2].forEach(l=>{ if (l) bakeChildren(l,skip); });
-  // 體型：寬窄、高矮略有不同
-  // 不會走動的人（kit.lo）：躺著的會呼吸（1），坐著站著的上身會輕輕晃（2）——由合併後的頂點著色器驅動
-  if (kit.lo) g.userData.life = lying ? 1 : 2;
-  if (kit.child) inner.scale.setScalar(kit.child);          // 小孩：整個人等比例縮小
-  else if (!kit.exact){ const bw=fxRnd(.93,1.08); inner.scale.set(bw,fxRnd(.95,1.04),bw); }
-  const sc=inner.scale.y;
-  if (lying){                                   // 仰躺：頭朝 -z，臉朝上
-    inner.rotation.x=-Math.PI/2; inner.position.set(0,.15*sc,.9*sc);
-  } else {                                      // 腳下的軟影子
-    const b=new THREE.Mesh(pgeo('blob',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)), blobMat());
-    b.scale.set((sit?.95:.8)*sc,1,(flr?1.5:sit?1.05:.8)*sc); b.position.set(0,.034,(flr?.4:sit?.12:0)*sc); b.renderOrder=1;
-    g.add(b);
-  }
-  return g;
-}
-/** 走路的擺動：看這一幀實際移動了多少，就擺多少。不用另外記誰在走。 */
-function gait(g, dt){
-  const L=g.userData.limbs; if (!L || !dt) return;
-  const p=g.position, lp=L.lp||(L.lp=[p.x,p.z]);
-  const v=Math.hypot(p.x-lp[0], p.z-lp[1])/dt; lp[0]=p.x; lp[1]=p.z;
-  const want=Math.min(1,v/1.4);
-  L.amt += (want-L.amt)*Math.min(1,dt*8);
-  if (L.amt<.01 && !L.moved) return;
-  L.moved = L.amt>=.01;
-  L.ph += dt*Math.min(v,5)*4.2;
-  const s=Math.sin(L.ph)*.5*L.amt;
-  L.l1.rotation.x=s; L.l2.rotation.x=-s;
-  L.a1.rotation.x=L.ar-s*.75; L.a2.rotation.x=L.ar+s*.75;
-  const k=Math.min(1,dt*4);                     // 抱過東西、做過事之後，手臂慢慢回到自然下垂
-  L.a1.rotation.z+=(.09-L.a1.rotation.z)*k; L.a2.rotation.z+=(-.09-L.a2.rotation.z)*k;
-}
 /* ---------- 場景陳設 ----------
    這裡本來是社區大樓的地下二樓停車場。停車格線、柱號、消防栓、通風管、
    排水溝、還有一台沒開走的車——那些都還在。
@@ -1024,6 +869,14 @@ function init3D(){
       new THREE.MeshStandardMaterial({color:0x2f6b4f,roughness:.5,metalness:.35}));
     c.position.set(x,.45,z); c.castShadow=true; scene.add(c);
   });
+  /* 折疊椅：跟著坐的人轉，靠背一定在背後 */
+  const chair=(x,z,ry)=>{ const c=new THREE.Group(), m={rough:.7,metal:.3};
+    const st=box(.46,.04,.42,0x34404a,{rough:.8}); st.position.set(0,.425,.02); c.add(st);
+    const bk=box(.44,.24,.03,0x34404a,{rough:.8}); bk.position.set(0,.80,-.215); bk.rotation.x=-.10; c.add(bk);
+    [-.21,.21].forEach(ox=>{
+      const up=box(.026,.90,.026,0x59646a,m); up.position.set(ox,.45,-.19); up.rotation.x=-.10; c.add(up);
+      const fl=box(.026,.46,.026,0x59646a,m); fl.position.set(ox,.215,.17); fl.rotation.x=-.16; c.add(fl); });
+    c.position.set(x,0,z); c.rotation.y=ry; scene.add(c); };
   // 公共空間的候診家屬
   [[-.6,1.6],[.3,2.2],[1.4,1.2],[2.2,2.6],[-1.2,3.4],[-.2,4.6],[2.6,4.2],[1.0,3.4]].forEach(([x,z],i)=>{
     const CIV=[0x6d7a74,0x7d6f62,0x5f6d78,0x7a6b74,0x6b7566,0x84796a,0x5d6a6a,0x726a5e];
@@ -1033,42 +886,37 @@ function init3D(){
        cap: i===2?0x4a4238 : null, pack: i===5?0x4b4238 : null, sit, lo:true});
     g.position.set(x,0,z); g.rotation.y = sit ? (Math.PI*1.1+fxRnd(-.35,.35)) : fxRnd(0,6.2);
     scene.add(g);
-    if (sit){                               // 折疊椅：椅面加靠背
-      const ch=box(.52,.05,.5,0x2a3236,{rough:.8}); ch.position.set(x,.42,z); scene.add(ch);
-      const bk=box(.52,.44,.05,0x2a3236,{rough:.8}); bk.position.set(x,.64,z-.24); scene.add(bk);
-      if (!small) [[-.22,-.2],[.22,-.2],[-.22,.2],[.22,.2]].forEach(([ox,oz])=>{
-        const lg=box(.035,.42,.035,0x39423f,{rough:.7,metal:.3});
-        lg.position.set(x+ox,.21,z+oz); scene.add(lg); });
-    }
+    if (sit) chair(x,z,g.rotation.y);
   });
 
   // 行政區：站長坐在折疊桌前
   {
-    const g=person(0xbdb6a4,false,{trouser:0x3a4247,skin:SKIN[1],sit:true,badge:0xc9a24e,lo:true});
+    const g=person(0xbdb6a4,false,{trouser:0x3a4247,skin:SKIN[1],style:'thin',hair:0x6f6a64,sit:true,badge:0xc9a24e,lo:true});
     g.position.set(-10.5,0,-6.6); g.rotation.y=Math.PI*0.95; scene.add(g);
-    const ch=box(.52,.05,.5,0x2a3236); ch.position.set(-10.5,.42,-6.6); scene.add(ch);
-    const bk=box(.52,.44,.05,0x2a3236); bk.position.set(-10.5,.64,-6.36); scene.add(bk);
+    chair(-10.5,-6.6,Math.PI*0.95);
   }
   // 檢傷掛號桌後面坐著一位護理師
   {
-    const g=person(ROLECOL.nurse,false,{trouser:0x39505a,cap:0xdfe6e2,skin:SKIN[2],sit:true,lo:true});
-    g.position.set(-.4,0,-4.5); g.rotation.y=0; scene.add(g);
-    const ch=box(.52,.05,.5,0x2a3236); ch.position.set(-.4,.42,-4.5); scene.add(ch);
-    const bk=box(.52,.44,.05,0x2a3236); bk.position.set(-.4,.64,-4.26); scene.add(bk);
+    const g=person(ROLECOL.nurse,false,{trouser:0x4f7f8c,bonnet:0x7fb8c4,longSleeve:false,mask:0x9fc4d6,skin:SKIN[2],sit:true,lo:true});
+    g.position.set(-.4,0,-4.62); g.rotation.y=Math.PI; scene.add(g);
+    chair(-.4,-4.62,Math.PI);
   }
   // 走動的隊員
   const roam=[['doc','張醫師',[-5,-2]],['doc','何醫師',[8,1]],['doc','林醫師',[-6,4]],
     ['nurse','李護理師',[7,-3]],['nurse','蘇護理師',[-4,3]],['nurse','周護理師',[10,3]],
     ['vol','吳志工',[0,-7.5]],['psy','葉心理師',[2,4.5]],['lab','汪醫檢師',[-11,-6]],
     ['rad','孫放射師',[11,-2]]];
-  const ROLEKIT={doc:{trouser:0x3a4247,badge:0x8fd6c9,skin:SKIN[0],coat:true},
-    nurse:{trouser:0x39505a,cap:0xdfe6e2,skin:SKIN[2]},
-    psy:{trouser:0x3a4440,badge:0x93d9ae,skin:SKIN[3]},
-    lab:{trouser:0x3c3a48,badge:0xc3a2dd,skin:SKIN[1]},
-    rad:{trouser:0x39404c,badge:0x9fb0dd,skin:SKIN[2]},
-    vol:{trouser:0x3a4038,vest:0x6f8a5f,band:0xd9c05e,skin:SKIN[1]}};
+  const ROLEKIT={doc:{trouser:0x3a4247,badge:0x8fd6c9,coat:true,steth:true,mask:0x9fc4d6},
+    nurse:{trouser:0x4f7f8c,bonnet:0x7fb8c4,longSleeve:false,mask:0x9fc4d6},
+    psy:{trouser:0x3a4440,badge:0x93d9ae,lanyard:0x3f7f5a,glasses:true},
+    lab:{trouser:0x3c3a48,badge:0xc3a2dd,coat:true,shirt:0x8a6fa8,mask:0xe6ebe8,glasses:true},
+    rad:{trouser:0x51608a,badge:0x9fb0dd,longSleeve:false,vest:0x3a4a72,lanyard:0x31406a},
+    vol:{trouser:0x3a4038,vest:0x6f8a5f,band:0xd9c05e,cap:0x4a5a3e}};
+  /* 同一種職類的幾個人要認得出來：膚色、髮型、眼鏡各自固定 */
+  const LOOK={'張醫師':{style:'short',glasses:true},'何醫師':{style:'bun',mask:null},'林醫師':{style:'thin',hair:0x6f6a64},
+    '吳志工':{style:'short'},'葉心理師':{style:'bob'},'汪醫檢師':{style:'tail'},'孫放射師':{style:'short'}};
   roam.forEach(([r,name,p],i)=>{
-    const g=person(ROLECOL[r], false, ROLEKIT[r]||{}); g.position.set(p[0],0,p[1]); scene.add(g);
+    const g=person(r==='lab'?0xe4e0ea:ROLECOL[r], false, {...ROLEKIT[r],skin:SKIN[i%4],hair:HAIR[(i*2)%5],...LOOK[name]}); g.position.set(p[0],0,p[1]); scene.add(g);
     // 一開始就站在自己該在的某個位置上（不是隨便一點：那樣第一趟可能直接穿過柱子）
     const L0=POI[r]||POI.nurse, st=L0[i%L0.length], q=[st[0],st[1]];
     g.position.set(q[0],0,q[1]); g.rotation.y=st[2];
@@ -1092,18 +940,18 @@ function init3D(){
   M.npcs.forEach(n=>torch(n.g));
   // 志工搬的那一箱物資：兩手抱在胸前，平常藏起來
   M.npcs.filter(n=>n.role==='vol').forEach(n=>{
-    const bx=box(.46,.3,.34,0x8a7a5e,{rough:.9}); bx.position.set(0,1.02,.34); bx.visible=false;
+    const bx=box(.42,.3,.32,0x8a7a5e,{rough:.9}); bx.position.set(0,1.04,.38); bx.visible=false;
     n.g.add(bx); n.g.userData.carryBox=bx; });
   // 諮詢者：需要時才出現在領藥窗口
   M.consult=person(0xd9a06b,false,{own:true}); M.consult.position.set(WINDOW[0]+.4,0,WINDOW[1]);
   M.consult.visible=false; scene.add(M.consult);
-  { const bx=box(.5,.32,.38,0x8a7a5e,{rough:.9}); bx.position.set(0,1.0,.36); bx.visible=false;   // 搜刮回來的那一箱
+  { const bx=box(.44,.32,.34,0x8a7a5e,{rough:.9}); bx.position.set(0,1.04,.38); bx.visible=false;   // 搜刮回來的那一箱
     M.consult.add(bx); M.consult.userData.carryBox=bx; }
   // 維安：每一種先做一個，藏起來。有人經過的時候才出現
   M.sec = SECURITY.map(sp=>{
     const k=sp.kit;
     const g=person(k.col, false, {trouser:k.trouser, helmet:k.helmet, cap:k.cap,
-      vest:k.vest, band:k.band, skin:SKIN[k.skin||0], pack: sp.k==='en'?0x5a5648:null});
+      vest:k.vest, band:k.band, skin:SKIN[k.skin||0], style:'short', boot:true, pack: sp.k==='en'?0x5a5648:null});
     g.visible=false; scene.add(g);
     const tag=new THREE.Mesh(new THREE.PlaneGeometry(1.0,.26),
       new THREE.MeshBasicMaterial({map:textTex(sp.name,'#12181b','#'+(k.band||0x9aa89f).toString(16).padStart(6,'0')),
@@ -1269,7 +1117,7 @@ function init3D(){
   debrisPts=new THREE.Points(bg,new THREE.PointsMaterial({color:0xb0a08a,size:.09,transparent:true,opacity:0}));
   scene.add(debrisPts);
   // 玩家（藥師，白袍）
-  M.player=person(0xe0dacb,false,{coat:true,exact:true,hair:0x1c1714,long:false});
+  M.player=person(0xe6e1d4,false,{coat:true,exact:true,hair:0x1c1714,style:'short',lanyard:0xb87a2e,trouser:0x2f3a40});
   const ring=new THREE.Mesh(new THREE.RingGeometry(.5,.6,26),
     new THREE.MeshBasicMaterial({color:0xd99a3c,side:THREE.DoubleSide,transparent:true,opacity:.6}));
   ring.rotation.x=-Math.PI/2; ring.position.y=.05; M.player.add(ring);
@@ -1805,11 +1653,9 @@ function render3D(dt){
       : con.kind==='lang' ? 0xd9a06b
       : con.kind==='scav' ? 0x6f8a5f
       : (ROLECOL[ROLEKEY[con.role]||'out']);
-    (M.consult.userData.body||M.consult.children[0]).material.color.setHex(col);
+    M.consult.userData.body.material.color.setHex(col);
     M.consult.rotation.y=-Math.PI/2;
-    const L=M.consult.userData.limbs, carry=con.kind==='scav';
-    M.consult.userData.carryBox.visible=carry;
-    if (L){ L.a1.rotation.x=L.a2.rotation.x=carry?-1.15:-.06; L.a1.rotation.z=carry?.25:.09; L.a2.rotation.z=carry?-.25:-.09; }
+    M.consult.userData.carryBox.visible=con.kind==='scav';
     // 窗口前的人：吼的人在動，悲傷的人不動，發抖的人在抖
     const t=now;
     if (con.kind==='crowd'){
@@ -1864,8 +1710,8 @@ function render3D(dt){
       new THREE.MeshBasicMaterial({map:textTex('領　藥','#1a1206','#f0b95c'),transparent:true,depthTest:false}));
     mk.position.y=2.02; g.add(mk); g.userData.mk=mk;
     const L=g.userData.limbs;                          // 藥袋：掛在右手上，領到藥之後才出現
-    if (L){ const bag=new THREE.Mesh(geo('bag',()=>new THREE.BoxGeometry(.16,.22,.07)), stdMat(0xe8e4d8,.8));
-      bag.position.set(0,-.74,.02); bag.castShadow=true; bag.visible=false; L.a2.add(bag); g.userData.bag=bag; }
+    const bag=new THREE.Mesh(geo('bag',()=>new THREE.BoxGeometry(.05,.22,.17)), stdMat(0xe8e4d8,.8));
+    bag.position.set(0,-.50,.02); bag.castShadow=true; bag.visible=false; L.e2.add(bag); g.userData.bag=bag;
     M.pk.push(g);
   }
   M.pk.forEach((g,i)=>{
@@ -1873,7 +1719,7 @@ function render3D(dt){
     if (!k){ g.visible=false; return; }
     g.visible=true;
     const rk=SPEAK_COL[k.who]||'out';
-    (g.userData.body||g.children[0]).material.color.setHex(k.kind==='argue'?0xe6ece9:(ROLECOL[rk]||0xa9d3de));
+    g.userData.body.material.color.setHex(k.kind==='argue'?0xe6ece9:(ROLECOL[rk]||0xa9d3de));
     g.position.set(k.pos[0],0,k.pos[1]);
     const wx=WINDOW[0]+0.55-k.pos[0], wz=WINDOW[1]-k.pos[1];
     if (k.phase!=='wait') g.rotation.y=Math.atan2(wx*(k.phase==='leave'?-1:1), wz*(k.phase==='leave'?-1:1));
@@ -1902,33 +1748,24 @@ function render3D(dt){
   cam.position.set(C.x-sn*dist+sx, ht+sy, C.z-cs*dist);
   cam.lookAt(C.x+sn*look, mix(1.1,.6), C.z+cs*look);
   fadeOccluders(dt);
-  // 走路的擺動：玩家、隊員、幫手、來領藥的人、巡邏的維安
-  gait(M.player,dt);
-  M.npcs.forEach(n=>gait(n.g,dt));
-  M.helperNpcs.forEach(g=>{ if (g.visible) gait(g,dt); });
-  M.pk.forEach(g=>{ if (g.visible) gait(g,dt); });
-  /* 手上在做事：藥師在調劑檯前作業、幫手站定在工作位置時，兩手在檯面上動（數藥、分包、寫標籤） */
-  const work=(g,on,ph)=>{ const L=g.userData.limbs; if (!L) return;
-    L.w=(L.w||0)+((on?1:0)-(L.w||0))*Math.min(1,dt*5);
-    if (L.w<.01) return;
-    const t=now/1000+ph;
-    L.a1.rotation.x += (-.95+Math.sin(t*5.2)*.14 - L.a1.rotation.x)*L.w;
-    L.a2.rotation.x += (-1.05+Math.sin(t*4.1+1.3)*.16 - L.a2.rotation.x)*L.w;
-    L.a1.rotation.z += (.22-L.a1.rotation.z)*L.w*.5; L.a2.rotation.z += (-.22-L.a2.rotation.z)*L.w*.5; };
-  work(M.player, !!(S.task && !S.task.walk && S.atBench) && M.player.userData.limbs.amt<.2, 0);
-  M.npcs.forEach((n,i)=>{
-    const L=n.g.userData.limbs;
-    work(n.g, !n.route.length && !!(n.poi && n.poi[3]===1) && !n.carry, i*2.3);
-    if (n.g.userData.carryBox){                       // 抱著箱子：兩手往前托住
-      n.g.userData.carryBox.visible=!!n.carry;
-      if (n.carry && L){ L.a1.rotation.x=L.a2.rotation.x=-1.15; L.a1.rotation.z=.25; L.a2.rotation.z=-.25; }
-    }
-  });
+  /* 動作：走路、呼吸、手上在做事、抱東西。站著的人會看向走近的藥師，藥師會看向在窗口等的人 */
+  const near=(g,r)=>Math.hypot(player.pos[0]-g.position.x,player.pos[1]-g.position.z)<r;
+  const lookMe=(g,r)=>near(g,r)?lookAtXZ(g,player.pos[0],player.pos[1]):0;
+  const waiting=S.pickups.find(k=>k.phase==='wait');
+  animate(M.player,dt,{work:!!(S.task && !S.task.walk && S.atBench), slump:Math.max(0,Math.min(1,(S.fatigue-45)/45)),
+    look:S.task?0:waiting?lookAtXZ(M.player,waiting.pos[0],waiting.pos[1]):con?lookAtXZ(M.player,WINDOW[0],WINDOW[1]):0});
+  M.npcs.forEach(n=>{
+    const still=!n.route.length;
+    if (n.g.userData.carryBox) n.g.userData.carryBox.visible=!!n.carry;
+    animate(n.g,dt,{work:still && !!(n.poi && n.poi[3]===1) && !n.carry, carry:n.carry, look:still?lookMe(n.g,3.2):0}); });
   M.helperNpcs.forEach((g,i)=>{ const r=S.helpers[i]; if (!g.visible||!r) return;
-    const at=helperSpot(r); work(g, !!(r.job||r.chore) && Math.hypot(at[0]-g.position.x,at[1]-g.position.z)<.15, i*1.7); });
+    const at=helperSpot(r), on=!!(r.job||r.chore) && Math.hypot(at[0]-g.position.x,at[1]-g.position.z)<.15;
+    animate(g,dt,{work:on, look:on?0:lookMe(g,2.6)}); });
+  M.pk.forEach(g=>{ if (g.visible) animate(g,dt); });
+  if (M.consult.visible) animate(M.consult,dt,{carry:con.kind==='scav'});
   // 領到藥的人拎著白色藥袋走
   M.pk.forEach((g,i)=>{ const k=S.pickups[i]; if (g.userData.bag) g.userData.bag.visible=!!k && k.kind==='take' && k.phase==='leave'; });
-  M.sec.forEach(g=>{ if (g.visible) gait(g,dt); });
+  M.sec.forEach(g=>{ if (g.visible) animate(g,dt); });
   // 讀數與燈
   if (!M.lastP || now-M.lastP>420){ M.lastP=now; drawFridge(); }
   const hot=S.fridge>8;
