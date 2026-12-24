@@ -249,3 +249,72 @@ test('急救藥有沒有先抽好，大量傷患時差別要看得到', () => {
   }
   assert.equal(task(run('')), null, '站長沒開口的那一場，不能罰');
 });
+
+/** 開一張處方去問開立者，問到他有回答為止（他有時候會叫不回來） */
+const asking = (opt) => { const g = open(opt);
+  g.run(`S_MCI.t=9999; const talk=(j,r)=>{ for (let i=0;i<60&&(!j.askRes||j.askRes.v==='away');i++){ doAsk(j,r); finish(); } return j; };
+    const ask=(o,r)=>{ rx(o); return talk(S.jobs.at(-1),r); };`); return g; };
+/** 同意或堅持是隨機的：換種子換到想看的那一種 */
+const asked = (flag, reason, want) => { for (let i = 0; i < 40; i++) {
+  const g = asking({ seed: 'ASK' + i }); g.run(`const j=ask({flag:'${flag}',why:'測試'},'${reason}')`);
+  if (g.run('j.askRes&&j.askRes.v') === want) return g; } assert.fail(`40 個種子都沒有遇到 ${want}`); };
+
+test('向開立者確認：要先說出懷疑哪一點，沒說就不送出', () => {
+  const g = open(); g.run(`S_MCI.t=9999; rx({flag:'inter',why:'測試'}); doAsk(S.jobs.at(-1))`);
+  assert.equal(g.run('S.task'), null);
+});
+
+test('向開立者確認：問錯方向時，回答跟沒問題的處方一模一樣，看不出這張有問題', () => {
+  const g = asking(); g.run(`const bad=ask({flag:'inter',why:'測試'},'route'), ok=ask({},'route')`);
+  assert.equal(g.run('ok.askRes.v'), 'ok');
+  assert.equal(g.run('bad.askRes.v'), 'ok');
+  assert.equal(g.run('bad.askRes.txt'), g.run('ok.askRes.txt'));
+  assert.deepEqual([...g.run('[!!bad.caught, !!bad.insisted, bad.status, S.comp.P1.good, S.comp.P7.good]')], [false, false, 'pending', 0, 0]);
+});
+
+test('向開立者確認：說對了才會更正或堅持；切點相近也算問到，但紀錄上看得出來', () => {
+  let g = asked('inter', 'inter', 'fix');
+  assert.deepEqual([...g.run('[j.caught, j.status, S.comp.P1.good, S.comp.P7.good, S.decisions[0].right]')], [true, 'returned', 1, 1, true]);
+  g = asked('inter', 'old', 'fix');
+  assert.deepEqual([...g.run('[j.caught, S.comp.P1.good, S.comp.P7.good, S.comp.P7.bad, S.decisions[0].right]')], [true, 1, 0, 1, false]);
+  g = asked('inter', 'inter', 'hold');
+  assert.deepEqual([...g.run('[j.insisted, !!j.caught, j.status]')], [true, false, 'pending']);
+});
+
+test('向開立者確認：他回答過就不能一直重問；沒聯絡上的可以再問', () => {
+  const g = asked('inter', 'inter', 'hold');
+  g.run(`doAsk(j,'inter')`); assert.equal(g.run('S.task'), null, '堅持過的不能再問到他改口');
+  g.run(`rx({flag:'inter',why:'測試'}); const k=S.jobs.at(-1); S_MCI.t=S.t; doAsk(k,'inter'); finish()`);
+  assert.equal(g.run('k.askRes.v'), 'away');
+  g.run(`S_MCI.t=9999; doAsk(k,'inter')`); assert.notEqual(g.run('S.task'), null);
+  g.run(`finish(); talk(k,'inter'); rx({flag:'inter',why:'測試'}); const m=S.jobs.at(-1); for (let i=0;i<30;i++) doAsk(m,'inter'); finish()`);
+  assert.ok(g.run('S.comp.P7.good') <= 3, '連按很多次也只算一次');
+});
+
+test('確認的面板：沒選懷疑哪一點不能送出；選了什麼不會因為重畫而不見', () => {
+  const g = asking(), D = g.dom, q = s => D.get('detail').querySelector(s), html = () => g.html.filter(([id]) => id === 'detail').at(-1)[1];
+  const draw = () => g.run('uiClock=-1e9; dirty.detail=true; flushUI()');
+  g.run(`rx({flag:'inter',why:'測試'}); const j=S.jobs.at(-1); S.sel=j.n`); draw();
+  D.click(q('[data-cmd="ask"]'), 'detail'); assert.equal(g.run('S.task'), null, '按「確認」只是打開表單');
+  draw(); assert.doesNotMatch(/<select id="askreason">[^]*?<\/select>/.exec(html())[0], /value="[a-z]+" selected/, '不能先幫玩家選好');
+  D.click(q('#askgo'), 'detail'); assert.equal(g.run('S.task'), null);
+  D.get('askreason').value = 'inter'; D.get('askreason').onchange(); draw();
+  assert.match(/<select id="askreason">[^]*?<\/select>/.exec(html())[0], /value="inter" selected/);
+  D.get('askreason').value = 'inter'; D.click(q('#askgo'), 'detail'); g.run('finish()');
+  assert.ok(g.run('j.askRes'));
+});
+
+test('P1 要看攔下了幾張有問題的處方：全部照配不會因為沒問題的多就變成達成', () => {
+  const shift = (clean, bad) => { const g = open();
+    g.run(`Object.assign(drugById.pred,{have:500,book:500});
+      const play=(o,then)=>{ rx(o); then(S.jobs.at(-1)); finish(); };
+      const disp=j=>{ j.counted={total:1}; j.labelDone=true; doDispense(j,!!j.insisted,1); };
+      const ret=j=>doReturn(j,'inter',''), kept=j=>{ j.insisted=true; disp(j); };
+      for (let i=0;i<${clean};i++) play({},disp); [${bad}].forEach(f=>play({flag:'inter',why:'測試'},f));`);
+    return g.run(`verdict('P1')`); };
+  assert.equal(shift(25, 'disp,disp,disp,disp,disp'), 2, '一張都沒攔，是未達成');
+  assert.equal(shift(25, 'ret,ret,ret,disp,disp'), 1, '五張攔下三張，是有條件達成');
+  assert.equal(shift(25, 'ret,ret,ret,ret,disp'), 0);
+  assert.equal(shift(25, 'ret,ret,ret,kept,kept'), 0, '提出疑慮、對方堅持、照配並註記，算處理過');
+  assert.equal(shift(10, ''), 0, '沒有遇到有問題的處方，照原本的算法');
+});

@@ -50,8 +50,10 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
         j.rows.forEach((x,i)=>{ j.ch[i]=x.ok; j.cnt[i]=String(x.total); }); j.rec=${r() < .7}; dirty.detail=true; }`);
       refresh();
     }
-    const cmds = inDetail('button').filter(b => !['ret', 'subs', 'cntno'].includes(b.dataset.cmd) && !b.dataset.j
-      && !['retno', 'subno'].includes(b.id));
+    inDetail('#askreason').forEach(s => {                    // 問開立者之前要先說出懷疑哪一點
+      s.value = g.run(`(x=>x.flag&&${r() < skill}?x.flag:'dose')(S.jobs.find(x=>x.n===S.sel))`); s.onchange(); });
+    const cmds = inDetail('button').filter(b => !['ret', 'subs', 'ask', 'cntno'].includes(b.dataset.cmd) && !b.dataset.j
+      && !['retno', 'subno', 'askno'].includes(b.id));
     if (cmds.length) {
       const b = pick(cmds);
       if (b.id === 'retgo') D.get('retreason').value =

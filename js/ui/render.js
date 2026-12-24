@@ -723,7 +723,7 @@ function renderRx(j){
   if (shortNow) h+=`<div class="note warn"><b>架上只有 ${j.drug.have} ${j.drug.u}，這張需要 ${j.short} ${j.drug.u}。</b>
     整張配不出來。可以先給第一劑、改用替代品項，或以「庫存不足」退回並附上建議。</div>`;
   // 展開哪一格、寫到一半的字都記在 j 上：面板隨時可能重繪，不能讓寫好的退回理由不見
-  const F=j.form=j.form||{open:'', reason:REASONS[0].id, sub:'', vo:false, retTxt:'', subTxt:''};
+  const F=j.form=j.form||{open:'', ask:'', reason:REASONS[0].id, sub:'', vo:false, retTxt:'', subTxt:''};
   h+=`<div class="acts">
     ${!S.atBench?walkBtn('pharm','走回調劑檯'):''}
     ${j.ctrl?`<label class="chk ${j.ledger?'on':''}"><input type="checkbox" id="cl-led" ${j.ledger?'checked':''}>
@@ -736,14 +736,19 @@ function renderRx(j){
   :`${dispTime(j).toFixed(0)} 分鐘${j.pat.child?'・含磨粉分裝':''}`):(stock<=0?'庫存為 0':'必須在藥局內作業')}</span></span><span class="ac">執行</span></button>
     <button class="act warnb" data-cmd="ann" ${can&&!shortNow?'':'disabled'}><span class="an">調劑並註記疑慮
       <span class="aw">配出去，但把疑慮寫下來</span></span><span class="ac">執行</span></button>
-    <button class="act" data-cmd="ask" ${S.commsDown>S.t?'disabled':''}><span class="an">向 ${j.by} 確認
-      <span class="aw">${S.commsDown>S.t?'無線電中斷中，聯絡不上':T.ask+' 分鐘・不退回，先問清楚'}</span></span><span class="ac">詢問</span></button>
+    <button class="act" data-cmd="ask" ${S.commsDown>S.t||answered(j)?'disabled':''}><span class="an">向 ${j.by} 確認
+      <span class="aw">${answered(j)?'你問過了，他的回答在上面':S.commsDown>S.t?'無線電中斷中，聯絡不上':T.ask+' 分鐘・不退回，先問清楚・需說出你懷疑哪一點'}</span></span><span class="ac">詢問</span></button>
     <button class="act" data-cmd="subs"><span class="an">改用替代品項並取得口頭醫囑
       <span class="aw">${T.sub} 分鐘・需自行選品項，並請開立者 24 小時內補簽</span></span><span class="ac">替代</span></button>
     <button class="act" data-cmd="part" ${can?'':'disabled'}><span class="an">先給第一劑，其餘暫緩待確認
       <span class="aw">折衷做法。用對地方是穩住病人，用錯地方是把問題延後</span></span><span class="ac">折衷</span></button>
     <button class="act" data-cmd="ret"><span class="an">退回並向開立者說明
       <span class="aw">${T.ret} 分鐘・需選擇理由</span></span><span class="ac">退回</span></button></div>
+    <div class="field" id="askbox" ${F.open==='ask'?'':'hidden'}><label>你懷疑哪一點</label>
+      <select id="askreason"><option value="">先選一項——只問「這張對嗎」，忙的人只會說對</option>${
+        REASONS.map(x=>`<option value="${x.id}" ${F.ask===x.id?'selected':''}>${x.n}　—　${x.d}</option>`).join('')}</select>
+      <div class="btnrow" style="margin-top:9px"><button class="pbtn" id="askgo" ${F.ask?'':'disabled style="opacity:.4"'}>問 ${j.by}</button>
+        <button class="gbtn" id="askno">取消</button></div></div>
     <div class="field" id="subbox" ${F.open==='sub'?'':'hidden'}><label>改用哪一個品項</label>
       <select id="subsel">${subList(j)
           .map(x=>`<option value="${x.id}" ${F.sub===x.id?'selected':''}>${x.n}　·　${x.f}　·　餘 ${seenQty(x)} ${x.u}</option>`).join('')
@@ -765,15 +770,17 @@ function renderRx(j){
     q('askpt')&&(q('askpt').onclick=()=>askPatient(p));
     q('disp')&&(q('disp').onclick=()=>doDispense(j,false));
     q('ann')&&(q('ann').onclick=()=>doDispense(j,true));
-    q('ask')&&(q('ask').onclick=()=>doAsk(j));
     q('part')&&(q('part').onclick=()=>doPartial(j));
-    const show=w=>{ F.open=w; $('subbox').hidden=w!=='sub'; $('retbox').hidden=w!=='ret';
+    const show=w=>{ F.open=w; ['ask','sub','ret'].forEach(b=>{ $(b+'box').hidden=w!==b; });
       if (!w) return; const id=w+'box'; if (MOBILE()) reveal('#'+id); else $(id).scrollIntoView({block:'nearest'}); };
+    q('ask').onclick=()=>show('ask');  $('askno').onclick=()=>show('');
     q('subs').onclick=()=>show('sub'); $('subno').onclick=()=>show('');
     q('ret').onclick=()=>show('ret');  $('retno').onclick=()=>show('');
     const keep=(id,k,ev)=>{ $(id)[ev]=()=>{ F[k]=$(id).type==='checkbox'?$(id).checked:$(id).value; }; };
+    $('askreason').onchange=()=>{ F.ask=$('askreason').value; const b=$('askgo'); b.disabled=!F.ask; b.style.opacity=F.ask?'1':'.4'; };
     keep('subsel','sub','onchange'); keep('sub-vo','vo','onchange'); keep('subtxt','subTxt','oninput');
     keep('retreason','reason','onchange'); keep('rettxt','retTxt','oninput');
+    $('askgo').onclick=()=>{ const r=$('askreason').value; if (!r) return; F.open=''; doAsk(j, r); };
     $('subgo').onclick=()=>doSubstitute(j, $('subsel').value, $('sub-vo').checked, esc($('subtxt').value.trim()));
     $('retgo').onclick=()=>doReturn(j, $('retreason').value, esc($('rettxt').value.trim()));
   }
