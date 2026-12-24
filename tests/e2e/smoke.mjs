@@ -110,6 +110,17 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   await page.evaluate(() => { queueTempRound(); S.sel = null; uiClock = -1e9; flushUI(); });
   await page.mouse.up();
   expect(await page.evaluate(() => String(S.sel)) === want, `按住時佇列重畫，點擊仍然選到 #${want}`);
+  // 手機橫著拿：每個分頁都要留得出看得到內容的高度，3D 也還在
+  if (c.name === '手機') {
+    const v = page.viewportSize(); await page.setViewportSize({ width: v.height, height: v.width });
+    await page.waitForFunction(() => document.documentElement.classList.contains('short'));
+    for (const [t, sel] of [['work', '#left .scroll'], ['act', '#detail'], ['stock', '#shelf'], ['log', '#log']]) {
+      const [h, w, st] = await page.evaluate(([a, q]) => { setTab(a); const b = document.querySelector(q).getBoundingClientRect(); return [Math.min(b.bottom, innerHeight) - Math.max(b.top, 0), b.width, $('stage').getBoundingClientRect().height]; }, [t, sel]);
+      expect(h >= (t === 'stock' ? 90 : 180) && w >= 300 && st >= 120, `手機橫拿時「${t}」分頁只剩 ${Math.round(w)}×${Math.round(h)}，3D 高 ${Math.round(st)}`);
+    }
+    await page.evaluate(() => setTab('work')); await page.waitForTimeout(300); await snap('橫拿');
+    await page.setViewportSize(v); await page.waitForFunction(() => !document.documentElement.classList.contains('short'));
+  }
   // 用鍵盤操作（手機沒有）：面板重畫之後，焦點要留在同一顆按鈕上
   if (c.name !== '手機') {
     await page.evaluate(() => { setTab('rx'); S.sel = pending()[0].n; dirty.detail = true; uiClock = -1e9; flushUI(); });

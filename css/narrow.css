@@ -125,3 +125,21 @@ html.tiny #topbar .gauge:nth-of-type(1){display:none}
 /* 橫著拿：3D 佔多一點，佇列少一點 */
 html.narrow.land #main,html.narrow.land body[data-tab="log"] #main{
   grid-template-rows:clamp(120px,44vh,300px) minmax(0,1fr)}
+/* 手機橫著拿：高度只有三四百，上下疊的話清單只剩一條縫。3D 靠左、正在用的那一塊靠右；
+   紀錄帶收起來，要看就按「紀錄」分頁。 */
+html.narrow.short #app{min-height:300px}
+html.narrow.short #topbar{padding:4px 8px}
+html.narrow.short #tabs button{padding:7px 4px}
+html.narrow.short #main,html.narrow.short body[data-tab="log"] #main{
+  grid-template-columns:minmax(0,42fr) minmax(0,58fr);grid-template-rows:minmax(0,1fr)}
+html.narrow.short #log{display:none}
+html.narrow.short #speech{flex-wrap:wrap;gap:0 6px;padding:6px 9px}
+html.narrow.short .sp-who{flex:1 1 100%}
+html.narrow.short .sp-tx{flex:1 1 0}
+html.narrow.short #bgbar{padding:3px 8px}
+html.narrow.short body[data-tab="log"] #app{grid-template-columns:minmax(0,42fr) minmax(0,58fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto}
+html.narrow.short body[data-tab="log"] :is(#topbar,#tabs,#bgbar){grid-column:1/-1}
+html.narrow.short body[data-tab="log"] #main{grid-column:1;grid-row:3;grid-template-columns:minmax(0,1fr)}
+html.narrow.short body[data-tab="log"] #log{display:block;grid-column:2;grid-row:3}
+html.narrow.short body[data-tab="log"] #bgbar{grid-row:4}

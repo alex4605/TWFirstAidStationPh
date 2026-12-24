@@ -44,6 +44,8 @@ function layoutClass(){
   de.classList.toggle('narrow', narrow);
   de.classList.toggle('tiny', narrow && w<=430);
   de.classList.toggle('land', narrow && (de.clientHeight||0) < vw);
+  // 手機橫著拿：高度放不下上下兩塊，改成左右並排。直拿時鍵盤彈出來也會變矮，所以要夠寬才算
+  de.classList.toggle('short', narrow && w>=560 && (de.clientHeight||0)<520);
   // 筆電寬度（1280–1560）：頂列會擠成兩行，把次要的字收起來
   de.classList.toggle('compact', !narrow && w<1560);
   // 平板橫放：藥品架先收起來，要看的時候再打開（剛變窄的那一次才收，不跟使用者搶）
@@ -61,6 +63,7 @@ function setTab(t){
   document.body.dataset.tab=t;
   document.querySelectorAll('#tabs button').forEach(b=>
     b.setAttribute('aria-pressed', b.dataset.tab===t?'true':'false'));
+  if (t==='log') $('log').scrollTop=1e9;      // 橫拿時紀錄平常收著，打開要停在最新的一筆
   if (renderer) onResize();
 }
 function renderTabs(){
