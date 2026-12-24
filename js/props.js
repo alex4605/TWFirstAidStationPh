@@ -307,8 +307,9 @@ function buildEntrance(small){
   buildUpper(small);
   // 天光：坡道頂端的一片天、順著坡道與引道灑下來、從門口照進檢傷區
   const T=spillTex(), mk=op=>new THREE.MeshBasicMaterial({map:T,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
-  M.day={sky:new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,fog:false}), out:mk(.5), inn:mk(.4), k:-1};
+  M.day={fire:new THREE.MeshBasicMaterial({map:fireTex(),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}), sky:new THREE.MeshBasicMaterial({map:skyTex(),color:0xffffff,transparent:true,fog:false}), out:mk(.5), inn:mk(.4), k:-1};
   const sky=new THREE.Mesh(new THREE.PlaneGeometry(8.4,3.4),M.day.sky); sky.position.set(3.6,2.9,-22.4); scene.add(sky);
+  { const f=new THREE.Mesh(sky.geometry,M.day.fire); f.position.set(3.6,2.9,-22.38); scene.add(f); }
   const lay=(px,py,pz,a,b,mat,tilt)=>{ const o=new THREE.Mesh(new THREE.PlaneGeometry(a,b),mat); o.rotation.x=-Math.PI/2+(tilt||0); o.position.set(px,py,pz); o.renderOrder=2; scene.add(o); return o; };
   lay(3.6,.92,-19.3,8.0,6.6,M.day.out,.262); lay(3.6,.035,-13.1,11,6.2,M.day.out);
   { const q=new THREE.Shape(); q.moveTo(-w*.44,0); q.lineTo(w*.44,0); q.lineTo(w*.80,-4.4); q.lineTo(-w*.80,-4.4);                                   // 照進來的那一塊：越往裡越寬、越淡
@@ -321,6 +322,17 @@ function buildEntrance(small){
   sign('車道口　出口','#0f1518','#7fbf8f',1.3,.34,x,2.72,z+.48,0); sign('急救站　FIRST AID','#5c1f1a','#f0dcc4',3.6,.5,x,3.05,z-.27,Math.PI);
   if (!small) [[-2.4,-15.3,.5],[-2.9,-14.6,.42]].forEach(([px,pz,q])=>carton(q,q*.8,q*.9,0x8a7a5e,px,pz,fxRnd(-.5,.5)));
 }
+/** 坡道頂端那一片天：靠近地面最亮、雲一條一條的、樓房的剪影、兩道煙。只有明暗，顏色由 stepDaylight 染上去。
+    fire 是另外一張：天黑之後遠處燒著的地方，加法混合。看得到的只有坡道上緣（v .12）往上一小條，東西都要畫在低處 */
+const skyline=()=>{ const r=mulberry(119), L=[]; for (let x=-4;x<260;){ const w=9+r()*17; L.push([x,w,.17+r()*.13,r()]); x+=w+(r()<.3?r()*9:0); } return L; };
+const skyTex=()=>canvasTex(256,128,c=>{ const Y=v=>128-v*128, g=c.createLinearGradient(0,128,0,0), r=mulberry(7);
+  [[0,'#fff'],[.16,'#fff'],[.34,'#c4c4c4'],[.7,'#8a8a8a'],[1,'#6a6a6a']].forEach(([t,f])=>g.addColorStop(t,f)); c.fillStyle=g; c.fillRect(0,0,256,128);
+  for (let i=0;i<26;i++){ c.fillStyle=`rgba(${i%3?'60,60,60':'255,255,255'},${.05+r()*.09})`; c.beginPath(); c.ellipse(r()*256,Y(.2+r()*.6),18+r()*46,1.2+r()*3.4,0,0,7); c.fill(); }
+  [[62,1],[176,.7]].forEach(([x,k])=>{ for (let i=0;i<30;i++){ const t=i/30; c.fillStyle=`rgba(38,38,38,${.20*k*(1-t*.75)})`; c.beginPath(); c.arc(x+t*t*44+Math.sin(i*1.7)*2.4,Y(.16+t*.62),2+t*11,0,7); c.fill(); } });
+  skyline().forEach(([x,w,h,q])=>{ c.fillStyle=q<.5?'#262626':'#343434'; c.fillRect(x,Y(h),w,128); if (q>.35) c.fillRect(x+w*.2,Y(h+.028),w*.24,5); if (q>.75){ c.fillRect(x+w*.7,Y(h+.06),1,9); } }); });
+const fireTex=()=>canvasTex(256,128,c=>{ const Y=v=>128-v*128; c.fillStyle='#000'; c.fillRect(0,0,256,128);
+  [[62,46,1],[176,30,.7]].forEach(([x,q,k])=>{ const g=c.createRadialGradient(x,Y(.17),0,x,Y(.17),q); g.addColorStop(0,`rgba(255,150,60,${.62*k})`); g.addColorStop(.35,`rgba(190,70,24,${.42*k})`); g.addColorStop(1,'rgba(90,20,0,0)'); c.fillStyle=g; c.fillRect(0,0,256,128); });
+  c.fillStyle='#000'; skyline().forEach(([x,w,h])=>c.fillRect(x,Y(h),w,128)); });
 /** 天光的顏色跟著遊戲裡的時間走。變了才寫進材質 */
 function stepDaylight(){
   const D=M.day; if (!D) return;
@@ -329,6 +341,7 @@ function stepDaylight(){
   const stops=[[8,.62,.72,.80,.75],[11,.80,.86,.88,1],[15.5,.82,.82,.76,.95],[17.3,.92,.50,.20,.80],[18.4,.42,.24,.30,.45],[19.3,.10,.14,.22,.18],[24,.08,.11,.18,.14]];
   let i=0; while (i<stops.length-2 && stops[i+1][0]<h) i++;
   const a=stops[i], b=stops[i+1], f=Math.max(0,Math.min(1,(h-a[0])/(b[0]-a[0]))), v=j=>a[j]+(b[j]-a[j])*f;
+  D.fire.opacity=Math.max(0,.62-v(4))*1.5*dim;                  // 天越黑，遠處的火光越看得出來
   { const q=.52*v(4)*dim; D.sky.color.setRGB(v(1)*q,v(2)*q,v(3)*q); }
   D.out.color.setRGB(v(1),v(2),v(3)); D.inn.color.copy(D.out.color); D.out.opacity=.42*v(4)*dim; D.inn.opacity=.30*v(4)*dim;
 }
