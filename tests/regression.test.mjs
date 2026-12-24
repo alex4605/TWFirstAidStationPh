@@ -387,3 +387,41 @@ test('點了字條要立刻換下一句，不用等下一格畫面（慢的機�
   assert.equal(g.run('speech.cur.text'), '第二句'); assert.equal(g.run(`$('sp-tx').textContent`), '第二句');
   g.run(`$('speech').onclick()`); assert.equal(g.run('speech.cur'), null, '沒有下一句就收起來'); assert.equal(g.run(`$('speech').hidden`), true);
 });
+
+test('看完 AAR 按「關閉」之後，背後的畫面要能繼續操作，還能再打開來看', () => {
+  const g = open();
+  g.run(`S.handover={}; endGame()`);
+  assert.equal(g.run(`$('app').inert`), true, '對話框開著時背後不能操作');
+  g.run(`$('closeaar').onclick()`);
+  assert.equal(g.run(`$('modal').hidden`), true); assert.equal(g.run(`$('app').inert`), false, '關掉之後整個畫面還是鎖著的');
+  assert.equal(g.run('S.running'), false, '這一班已經結束了，時間不能再走');
+  g.run(`$('btn-aar').onclick()`); assert.equal(g.run(`$('modal').hidden`), false, '還能再打開');
+});
+
+test('「連結已複製」只有真的複製成功才能說', async () => {
+  for (const [clip, ok] of [['{writeText:()=>Promise.resolve()}', true], ['{writeText:()=>Promise.reject(new Error())}', false], ['undefined', false]]) {
+    const g = open();
+    g.run(`navigator.clipboard=${clip}; S.log.length=0; $('btn-seed').onclick()`);
+    await new Promise(r => setTimeout(r, 5));
+    const t = g.run(`S.log.map(l=>l.m).join('｜')`);
+    assert.match(t, /種子 REG/); assert.equal(/連結已複製/.test(t), ok, t);
+  }
+});
+
+test('連點兩下處置選項，只算一次：第二下不能替你回答還沒看到的下一題', () => {
+  const g = open();
+  g.run(`var j=pushJob({...JOBS.find(x=>x.kind==='emt'&&x.steps.length>1),t:0}); S.sel=j.n; uiClock=-1e9; dirty.detail=true; flushUI()`);
+  const b = g.dom.get('detail').querySelectorAll('.opt')[0]; assert.ok(b, '看得到第一題的選項');
+  g.dom.click(b, 'detail'); g.dom.click(b, 'detail');
+  assert.equal(g.run('j.step'), 1); assert.equal(g.run('j.res.length'), 1);
+  g.dom.click(g.dom.get('detail').querySelectorAll('.opt')[0], 'detail'); assert.equal(g.run('j.step'), 2, '看到下一題之後，按下去就要算');
+});
+
+test('剛換到另一張工作、面板還沒重畫時，舊面板上的勾選框不能改到新的那一張', () => {
+  const g = open();
+  g.run(`var a=pushJob({...JOBS.find(x=>x.kind==='edu'),t:0}), b=pushJob({kind:'rx',pid:2,d:'pred',dose:'30 mg PO qd ×5 天份',by:'張醫師',flag:null}); S.sel=a.n; uiClock=-1e9; dirty.detail=true; flushUI()`);
+  const c = g.dom.get('detail').querySelectorAll('[data-ck]')[0]; assert.ok(c);
+  g.run('S.sel=b.n'); c.checked = true;
+  g.dom.change(c, 'detail'); assert.equal(g.run('a.picked.length'), 0);
+  assert.ok(g.dom.get('detail').innerHTML.includes(g.run('b.drug.n')), '面板要馬上換成現在選的那一張');
+});

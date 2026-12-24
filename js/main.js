@@ -89,8 +89,8 @@ function bind(){
   $('seedv').textContent=SEED;
   $('btn-seed').onclick=()=>{
     const url=location.href.split('#')[0]+'#seed='+SEED;   // file:// 的 origin 是 "null"，不能拿來拼網址
-    if (navigator.clipboard) navigator.clipboard.writeText(url).catch(()=>{});
-    log(`本場種子 ${SEED}。同一個種子會生出同一批幫手與同一組事件——連結已複製，可讓整班跑同一場。`,'l-key');
+    const tell=ok=>log(`本場種子 ${SEED}。同一個種子會生出同一批幫手與同一組事件——${ok?'連結已複製':`這個瀏覽器不讓網頁複製，請自己在網址後面加上 #seed=${SEED}`}，可讓整班跑同一場。`,'l-key');
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(()=>tell(true),()=>tell(false)); else tell(false);
     narrate(`種子 ${SEED}。這一場的人與事，換一個種子就不一樣了。`);
   };
   $('btn-doc').onclick=openDoc;
@@ -114,6 +114,7 @@ function bind(){
     shelfUI.open[g.dataset.grp]=!shelfUI.open[g.dataset.grp]; dirty.stock=true; uiClock=0; flushUI(); });
   // 右欄的勾選框統一由這一個委派處理。面板重繪不會影響它，
   // 也就不會再發生「重繪把剛勾好的狀態吃掉」這種事。
+  ['click','change'].forEach(t=>$('detail').addEventListener(t,dropStale,true));   // 過期的面板：先擋下來
   $('detail').addEventListener('change', e=>{
     const t=e.target, j=selJob(); if (!j) return;
     const mark=(el,on)=>{ const l=el.closest('.chk')||el.closest('.scopeitem'); if(l) l.classList.toggle('on',on); };

@@ -357,5 +357,5 @@ function endGame(){
     <div class="btnrow">${storeOK?`<button class="pbtn" id="nextday">接續${dayName(DAY+1)}</button>`:''}<button class="${storeOK?'gbtn':'pbtn'}" id="again">再跑一場</button>
       <button class="gbtn" id="closeaar">關閉</button></div>`,
     ()=>{ if ($('nextday')) $('nextday').onclick=goNextDay;
-      $('again').onclick=()=>{ if (DAY>4){ location.hash=`#seed=${SEED}`; } location.reload(); }; $('closeaar').onclick=()=>{$('modal').hidden=true;}; });
+      $('again').onclick=()=>{ if (DAY>4){ location.hash=`#seed=${SEED}`; } location.reload(); }; $('closeaar').onclick=()=>closeModal(false); });
 }

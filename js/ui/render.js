@@ -312,7 +312,17 @@ function renderLog(){
 const DETAIL = {rx:renderRx, con:renderCon, edu:renderEdu, emt:renderEmt, cbr:renderEmt, ass:renderAss, emt2:renderEmt2,
   logi:renderLogi, lang:renderLang, crowd:renderCrowd, idn:renderIdn, scav:renderScav, help:renderHelp,
   fu:renderFu, walk:renderWalk, wq:renderWq};
-function renderDetail(){
+/* 面板隔 0.2 秒才重畫一次。這段空檔裡，畫面上的按鈕還是上一件工作、上一題的：
+   連點兩下會替你回答還沒看到的下一題。所以記住「現在畫著的是哪一件的哪一步」，對不上就不收。 */
+const panelKey=()=>{ if (S.task) return 'task'; const j=selJob(); return j?`${j.n}|${j.step||0}|${j.status}`:''; };
+let panelOf='';
+function dropStale(e){
+  if (panelOf===panelKey()) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  dirty.detail=true; uiClock=-1e9; flushUI();
+}
+function renderDetail(){ drawDetail(); panelOf=panelKey(); }
+function drawDetail(){
   if (S.task){
     const pct=Math.max(0,Math.min(100,(1-S.task.remain/S.task.total)*100));
     if (put('detail',`<div class="pane"><h2>作業中</h2><div class="sub">${S.task.n}</div>
