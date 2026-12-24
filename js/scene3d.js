@@ -668,6 +668,10 @@ function dressCrowd(small){
   leaner(-1.75,2.4,Math.PI/2); bottle(-1.4,2.9);
   if (!small){ leaner(4.6,2.2,-Math.PI/2,true); bag(4.55,1.5,0x5a4038); }
 }
+/* 系統設定「減少動態效果」的人：畫面不震、打擊的白閃壓到很淡、燈管不閃爍。劇情與聲音不變 */
+let CALM=false;
+{ const q=window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)');
+  if (q){ CALM=q.matches; if (q.addEventListener) q.addEventListener('change',e=>{ CALM=e.matches; }); } }
 const WORK_LIGHT=2.0;          // 調劑檯那盞燈的亮度。再亮，檯面跟白袍就會整片死白
 function init3D(){
   const canvas=$('scene');
@@ -1252,7 +1256,7 @@ function powerLights(now, wob){
   if (P.mode==='main'){ M.lights.forEach(l=>l.intensity=l.userData.base*wob); E.beamMat.opacity=0; return; }
   if (P.mode==='cut'){                      // 斷電：幾支燈管抽搐兩下就熄了
     const k=(now-P.t)/1600;
-    M.lights.forEach((l,i)=>l.intensity = (k<.35 && Math.random()<.25) ? l.userData.base*.5 : 0);
+    M.lights.forEach((l,i)=>l.intensity = (!CALM && k<.35 && Math.random()<.25) ? l.userData.base*.5 : 0);
     E.beamMat.opacity=0; return; }
   // 緊急照明：電池燈很穩，偶爾一下電壓下沉
   const sag = Math.random()<.004 ? .55 : 1;
@@ -1458,7 +1462,7 @@ function stepStrikeFx(dt,now){
     if (all) M.shelfDone=true;
   }
   // 閃光與燈光
-  if (M.flash>0){ M.flashEl.style.opacity=(M.flash*M.flash).toFixed(3); M.flash=Math.max(0,M.flash-dt*2.2); }
+  if (M.flash>0){ M.flashEl.style.opacity=(M.flash*M.flash*(CALM?.2:1)).toFixed(3); M.flash=Math.max(0,M.flash-dt*2.2); }
   else if (M.flashEl.style.opacity!=='0') M.flashEl.style.opacity='0';
   // 空氣裡的粉塵：霧變濃、偏褐，慢慢散
   if (M.haze>0) M.haze=Math.max(0,M.haze-dt/32);
@@ -1613,51 +1617,35 @@ function stepPlayer(dt){
     }
   }
 }
-function render3D(dt){
-  if (!renderer) return;
-  const now=performance.now();
-  // 走路的作業：邏輯上是照時間直線前進，畫面上繞過床和柱子；鏡頭跟著畫面上的人
-  const tw=S.task && S.task.walk, at=tw && navAlong(M.player.userData,tw.from,tw.to,1-S.task.remain/S.task.total);
-  const px=at?at[0]:player.pos[0], pz=at?at[1]:player.pos[1];
-  M.player.position.set(px,0,pz);
-  if (at) turnTo(M.player,at[2],dt*10); else M.player.rotation.y=player.yaw;
-  // 隊員：各自有該去的地方、到了有事做
-  listBodies(); M.npcs.forEach(n=>giveWay(n.g,dt,()=>stepNpc(n,dt)));
-  // 諮詢者／前來幫忙的民眾站在領藥窗口
-  // 一次走完佇列：數出待處理件數，順便找出第一個站在窗口的人（每幀都跑，不另外配置陣列）
-  let con=null, nPending=0;
-  for (const j of S.jobs){
-    if (j.status!=='pending') continue;
-    nPending++;
-    if (!con && (j.kind==='con'||j.kind==='help'||j.kind==='crowd'||j.kind==='lang'||j.kind==='scav')) con=j;
-  }
-  M.consult.visible=!!con;
-  if (con){
-    const col = con.kind==='help' ? con.h.col
-      : con.kind==='crowd' ? 0xd97f8a
-      : con.kind==='lang' ? 0xd9a06b
-      : con.kind==='scav' ? 0x6f8a5f
-      : (ROLECOL[ROLEKEY[con.role]||'out']);
-    M.consult.userData.body.material.color.setHex(col);
-    M.consult.rotation.y=-Math.PI/2;
-    M.consult.userData.carryBox.visible=con.kind==='scav';
-    // 窗口前的人：吼的人在動，悲傷的人不動，發抖的人在抖
-    const t=now;
-    if (con.kind==='crowd'){
-      const id=con.id;
-      if (id==='shout'||id==='surge'||id==='argue'){
-        M.consult.rotation.y=-Math.PI/2+Math.sin(t/170)*0.20;
-        M.consult.position.y=Math.abs(Math.sin(t/210))*0.035;
-      } else if (id==='acute'){
-        M.consult.position.x=WINDOW[0]+.4+Math.sin(t/55)*0.012;
-        M.consult.position.y=0;
-      } else {                                  // 悲傷：完全不動
-        M.consult.position.set(WINDOW[0]+.4,0,WINDOW[1]);
-        M.consult.rotation.y=-Math.PI/2-0.25;
-      }
-    } else { M.consult.position.set(WINDOW[0]+.4,0,WINDOW[1]); M.consult.position.y=0; }
-  }
-  // 已授權的幫手站進藥局裡
+/* ---------- 每一格畫面 ----------
+   render3D 依序叫下面這些步驟。這裡只把遊戲狀態畫出來，不改劇情、不抽主亂數。 */
+/** 諮詢者、前來幫忙的民眾、窗口前的人：站在領藥窗口。吼的人在動，悲傷的人不動，發抖的人在抖 */
+function stepWindowPerson(con,now){
+  M.consult.visible=!!con; if (!con) return;
+  const col = con.kind==='help' ? con.h.col
+    : con.kind==='crowd' ? 0xd97f8a
+    : con.kind==='lang' ? 0xd9a06b
+    : con.kind==='scav' ? 0x6f8a5f
+    : (ROLECOL[ROLEKEY[con.role]||'out']);
+  M.consult.userData.body.material.color.setHex(col);
+  M.consult.rotation.y=-Math.PI/2;
+  M.consult.userData.carryBox.visible=con.kind==='scav';
+  if (con.kind==='crowd'){
+    const id=con.id;
+    if (id==='shout'||id==='surge'||id==='argue'){
+      M.consult.rotation.y=-Math.PI/2+Math.sin(now/170)*0.20;
+      M.consult.position.y=Math.abs(Math.sin(now/210))*0.035;
+    } else if (id==='acute'){
+      M.consult.position.x=WINDOW[0]+.4+Math.sin(now/55)*0.012;
+      M.consult.position.y=0;
+    } else {                                  // 悲傷：完全不動
+      M.consult.position.set(WINDOW[0]+.4,0,WINDOW[1]);
+      M.consult.rotation.y=-Math.PI/2-0.25;
+    }
+  } else { M.consult.position.set(WINDOW[0]+.4,0,WINDOW[1]); M.consult.position.y=0; }
+}
+/** 已授權的幫手站進藥局裡 */
+function stepHelperFigures(dt,now){
   M.helperNpcs = M.helperNpcs||[];
   while (M.helperNpcs.length < S.helpers.length){
     const i=M.helperNpcs.length, rec=S.helpers[i];
@@ -1685,7 +1673,9 @@ function render3D(dt){
       + ((r.job||r.chore) ? Math.abs(Math.sin(now/300+i))*0.02 : 0);
     if (g.userData.tag) g.userData.tag.quaternion.copy(cam.quaternion);
   });
-  // 來領藥（或來理論）的人
+}
+/** 來領藥（或來理論）的人 */
+function stepPickupFigures(dt){
   M.pk = M.pk||[]; M.pkEnd = M.pkEnd||[WINDOW[0]+.55,WINDOW[1]];
   while (M.pk.length < S.pickups.length){
     const g=person(0xa9d3de,false,{own:true}); g.visible=false; scene.add(g);
@@ -1711,11 +1701,10 @@ function render3D(dt){
     g.userData.mk.visible = k.phase==='wait';
     g.userData.mk.lookAt(cam.position);
   });
-  // 處方籃高度＝佇列
-  const q=Math.min(10,nPending);
-  M.baskets.forEach((b,i)=>b.visible=i<q);
-  /* 相機：不再死黏在人身上。跟隨點、繞行角度、遠近三個量各自平滑追上，
-     所以轉視角是繞著人轉一圈（不是穿過中間），按 V 拉遠拉近有過場。 */
+}
+/** 相機：不死黏在人身上。跟隨點、繞行角度、遠近三個量各自平滑追上，
+    所以轉視角是繞著人轉一圈（不是穿過中間），按 V 拉遠拉近有過場 */
+function stepCamera(px,pz,dt){
   const C=M.camS||(M.camS={x:px,z:pz,yaw:player.yaw,zoom:player.wide?1:0});
   const ease=r=>1-Math.exp(-dt*r);
   C.x+=(px-C.x)*ease(9); C.z+=(pz-C.z)*ease(9);
@@ -1726,11 +1715,12 @@ function render3D(dt){
   const cs=Math.cos(C.yaw), sn=Math.sin(C.yaw);
   const dist=mix(8.5,16.5), ht=mix(5.5,13.5), look=mix(2.3,4.5);
   let sx=0,sy=0;
-  if (shake>0){ shake=Math.max(0,shake-dt*1.5); sx=fxRnd(-.25,.25)*shake; sy=fxRnd(-.2,.2)*shake; }
+  if (shake>0){ shake=Math.max(0,shake-dt*1.5); if (!CALM){ sx=fxRnd(-.25,.25)*shake; sy=fxRnd(-.2,.2)*shake; } }
   cam.position.set(C.x-sn*dist+sx, ht+sy, C.z-cs*dist);
   cam.lookAt(C.x+sn*look, mix(.05,.2), C.z+cs*look);        // 看低一點：牆上緣以上只是一片黑
-  fadeOccluders(dt);
-  /* 動作：走路、呼吸、手上在做事、抱東西。站著的人會看向走近的藥師，藥師會看向在窗口等的人 */
+}
+/** 動作：走路、呼吸、手上在做事、抱東西。站著的人會看向走近的藥師，藥師會看向在窗口等的人 */
+function stepGestures(con,dt){
   const near=(g,r)=>Math.hypot(player.pos[0]-g.position.x,player.pos[1]-g.position.z)<r;
   const lookMe=(g,r)=>near(g,r)?lookAtXZ(g,player.pos[0],player.pos[1]):0;
   const waiting=S.pickups.find(k=>k.phase==='wait');
@@ -1748,7 +1738,9 @@ function render3D(dt){
   // 領到藥的人拎著白色藥袋走
   M.pk.forEach((g,i)=>{ const k=S.pickups[i]; if (g.userData.bag) g.userData.bag.visible=!!k && k.kind==='take' && k.phase==='leave'; });
   M.sec.forEach(g=>{ if (g.visible) animate(g,dt); });
-  // 讀數與燈
+}
+/** 讀數、燈與光暈：都跟著發電機、冷藏庫與油量走 */
+function stepLights(dt,now){
   if (!M.lastP || now-M.lastP>420){ M.lastP=now; drawFridge(); }
   const hot=S.fridge>8;
   M.fglow.color.setHex(hot?0xd9873a:0x4fa8b8);
@@ -1762,9 +1754,9 @@ function render3D(dt){
   if (M.winLight) M.winLight.intensity=S.genOn?(S.pickups.some(k=>k.phase==='wait')?1.35:.85):.2;
   // 燈：油快沒了全站不穩；廢棄物區那支燈管自己會閃
   const lowFuel = S.genOn && S.fuel<20;
-  const wob = lowFuel ? (.82+Math.sin(now/97)*.08+Math.sin(now/41)*.06+(Math.random()<.02?-.4:0)) : 1;
+  const wob = lowFuel && CALM ? .82 : lowFuel ? (.82+Math.sin(now/97)*.08+Math.sin(now/41)*.06+(Math.random()<.02?-.4:0)) : 1;
   powerLights(now, wob);
-  if (S.genOn && M.power.mode==='main' && M.flick){
+  if (S.genOn && M.power.mode==='main' && M.flick && !CALM){
     const f=M.flick.userData; f.next-=dt;
     if (f.next<=0){ f.burst=fxRnd(.25,.9); f.next=fxRnd(6,22); }
     if (f.burst>0){ f.burst-=dt; M.flick.intensity*= Math.random()<.5 ? .08 : .7; }
@@ -1781,10 +1773,10 @@ function render3D(dt){
     G.gen.material.color.setHex(S.genOn?0x4f9268:0x5a3030);
     G.gen.material.opacity=S.genOn?G.gen.userData.op:.25;
   }
-  if (M.motes){ M.motes.rotation.y+=dt*.05; M.motes.material.opacity=S.genOn?.55:.12; }
-  M.lock.material.emissiveIntensity=1.0+Math.sin(now/700)*.35;
-  if (dust) dust.rotation.y+=dt*0.012;
-  if (debris>(M.lastDebris||0)+.01){           // 新的一次打擊：碎屑回到上方重新落下
+}
+/** 空襲的碎屑：新的一次打擊就回到上方重新落下 */
+function stepDebris(dt){
+  if (debris>(M.lastDebris||0)+.01){
     const p=debrisPts.geometry.attributes.position;
     for (let i=0;i<p.count;i++) p.setY(i,M.debrisY[i]);
     p.needsUpdate=true; }
@@ -1795,19 +1787,54 @@ function render3D(dt){
     p.needsUpdate=true;
   }
   M.lastDebris=debris; debrisPts.visible=debris>0;
-  M.labels.forEach(sp=>{ const d=Math.hypot(sp.position.x-player.pos[0],sp.position.z-player.pos[1]);
-    sp.material.opacity = player.wide?.6:Math.max(0,Math.min(.58,(d-3)/9)); });
-  M.lifeU.value=now/1000;
-  stepStrikeFx(dt,now);
-  if (typeof audioTick==='function') audioTick(dt,now);
-  if (M.flash>.4) M.lights.forEach(l=>l.intensity+=M.flash*3);   // 打擊那一瞬，所有燈一起爆亮
-  // 手電筒：緊急照明亮起之後才拿出來；光束隨手微微晃
+}
+/** 手電筒：緊急照明亮起之後才拿出來；光束隨手微微晃 */
+function stepTorches(now){
   const emg=M.power.mode==='emg';
   M.npcs.forEach((n,i)=>{ const t=n.g.userData.torch; if (!t) return;
     t.visible=emg && !n.carry;
     if (t.visible){ t.rotation.y=Math.sin(now/900+i*1.7)*.18; t.rotation.x=Math.sin(now/1300+i)*.06; } });
   { const t=M.player.userData.torch; t.visible=emg && !S.atBench;
     if (t.visible){ t.rotation.y=Math.sin(now/1100)*.08; } }
+}
+function render3D(dt){
+  if (!renderer) return;
+  const now=performance.now();
+  // 走路的作業：邏輯上是照時間直線前進，畫面上繞過床和柱子；鏡頭跟著畫面上的人
+  const tw=S.task && S.task.walk, at=tw && navAlong(M.player.userData,tw.from,tw.to,1-S.task.remain/S.task.total);
+  const px=at?at[0]:player.pos[0], pz=at?at[1]:player.pos[1];
+  M.player.position.set(px,0,pz);
+  if (at) turnTo(M.player,at[2],dt*10); else M.player.rotation.y=player.yaw;
+  // 隊員：各自有該去的地方、到了有事做
+  listBodies(); M.npcs.forEach(n=>giveWay(n.g,dt,()=>stepNpc(n,dt)));
+  // 一次走完佇列：數出待處理件數，順便找出第一個站在窗口的人（每幀都跑，不另外配置陣列）
+  let con=null, nPending=0;
+  for (const j of S.jobs){
+    if (j.status!=='pending') continue;
+    nPending++;
+    if (!con && (j.kind==='con'||j.kind==='help'||j.kind==='crowd'||j.kind==='lang'||j.kind==='scav')) con=j;
+  }
+  stepWindowPerson(con,now);
+  stepHelperFigures(dt,now);
+  stepPickupFigures(dt);
+  // 處方籃高度＝佇列
+  const q=Math.min(10,nPending);
+  M.baskets.forEach((b,i)=>b.visible=i<q);
+  stepCamera(px,pz,dt);
+  fadeOccluders(dt);
+  stepGestures(con,dt);
+  stepLights(dt,now);
+  if (M.motes){ M.motes.rotation.y+=dt*.05; M.motes.material.opacity=S.genOn?.55:.12; }
+  M.lock.material.emissiveIntensity=1.0+Math.sin(now/700)*.35;
+  if (dust) dust.rotation.y+=dt*0.012;
+  stepDebris(dt);
+  M.labels.forEach(sp=>{ const d=Math.hypot(sp.position.x-player.pos[0],sp.position.z-player.pos[1]);
+    sp.material.opacity = player.wide?.6:Math.max(0,Math.min(.58,(d-3)/9)); });
+  M.lifeU.value=now/1000;
+  stepStrikeFx(dt,now);
+  if (typeof audioTick==='function') audioTick(dt,now);
+  if (M.flash>.4 && !CALM) M.lights.forEach(l=>l.intensity+=M.flash*3);   // 打擊那一瞬，所有燈一起爆亮
+  stepTorches(now);
   // 陰影貼圖：畫質等級決定隔幾幀更新一次（場景靜態，只有人在動）
   M.frame=(M.frame||0)+1;
   if (renderer.shadowMap.enabled && M.frame%(perf.shadowEvery||1)===0) renderer.shadowMap.needsUpdate=true;

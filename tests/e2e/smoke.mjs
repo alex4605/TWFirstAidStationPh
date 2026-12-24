@@ -58,6 +58,14 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   if (c.gl) (await page.evaluate(() => { const out = [];
     scene.traverse(o => { if (o.visible && o.material && o.material.transparent && o.material.opacity === 0 && o.material.depthWrite) out.push(`${o.type} #${o.material.color.getHexString()}`); });
     return out; })).forEach(m => errs.push('看不見卻會擋住後面的東西：' + m));
+  // 窗口前每一種人都畫得出來；系統設定「減少動態效果」時，打擊的白閃要很淡、鏡頭不震
+  if (c.gl) { await page.emulateMedia({ reducedMotion: 'reduce' }); await page.waitForFunction(() => CALM, null, { timeout: 8000 }).catch(() => {});       // 設定改變的通知要等下一格畫面
+    const r = await page.evaluate(() => { const n = performance.now(), at = () => cam.position.toArray().map(v => v.toFixed(4)).join();
+      for (const con of [{ kind: 'help', h: HELPERS[0] }, { kind: 'lang' }, { kind: 'scav' }, { kind: 'con', role: '醫師' }, ...['shout', 'acute', 'grief'].map(id => ({ kind: 'crowd', id }))]) { stepWindowPerson(con, n); stepGestures(con, .016); }
+      for (let i = 0; i < 40; i++) stepCamera(...player.pos, .1);
+      const a = at(); strikeFx(); shake = 1; render3D(.02); const out = [CALM, +M.flashEl.style.opacity, a === at()]; M.flash = 0; M.haze = 0; shake = 0; return out; });
+    expect(r[0] && r[1] <= .2 && r[2], `減少動態效果：白閃 ${r[1]}、鏡頭${r[2] ? '不動' : '還在震'}`);
+    await page.emulateMedia({ reducedMotion: null }); }
   // 字條點一下就換下一句
   await page.evaluate(() => { speech.q.length = 0; speech.cur = { who: '測試', text: '第一句', ms: 6e4 }; speech.until = performance.now() + 6e4; renderSpeech(); });
   await page.locator('#speech').click({ timeout: 15000 }).catch(() => errs.push('字條點不到'));
