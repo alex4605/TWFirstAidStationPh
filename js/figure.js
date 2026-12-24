@@ -166,7 +166,7 @@ function sculptPerson(col, kit, det){
   /* 頭 */
   const H=HEADY, hd={bone:BONE.head};
   // 頭髮或帽子蓋住的頭頂往裡縮：兩層都是多邊形，面數少的時候外層的平面會切進頭皮，頭頂就露出一塊膚色
-  const under=kit.style==='thin'?1:.90, skull=SKULL.map(([y,x,z,c])=>y>.08?[H+.08+(y-.08)*under,x*under,z*under,0,c]:[H+y,x,z,0,c]);
+  const under=kit.style==='thin'&&kit.cap==null?1:.90, skull=SKULL.map(([y,x,z,c])=>y>.08?[H+.08+(y-.08)*under,x*under,z*under,0,c]:[H+y,x,z,0,c]);
   B.loft(skull, N(9,12,16), skin, {bone:BONE.head,dome:.35});
   const faceZ=(x,y)=>{ const h=skullAt(y); return h[2]+h[1]*Math.sqrt(Math.max(0,1-(x/h[0])**2)); };
   B.loft([[H-.040,.018,.012,0,faceZ(0,-.04)+.004],[H-.028,.019,.016,0,faceZ(0,-.03)+.008],[H-.005,.011,.010,0,faceZ(0,0)+.004],[H+.026,.007,.004,0,faceZ(0,.026)]], N(4,5,6), shadeHex(skin,.94), hd);
@@ -191,9 +191,9 @@ function sculptPerson(col, kit, det){
   const hs=kit.style||'short', sm=(a,b,x)=>{ const u=Math.max(0,Math.min(1,(x-a)/(b-a))); return u*u*(3-2*u); };
   const line=(front,side,back)=>t=>{ const a=Math.abs(t); return a<1.25?front+(side-front)*sm(.55,1.25,a):side+(back-side)*sm(1.55,2.3,a); };
   if (!kit.ppe && kit.helmet==null && kit.bonnet==null){
-    const rows=N(3,5,7), seg=N(9,14,20), hc=(t,y)=>shadeHex(hair,1+.10*Math.sin(t*9+y*30));           // 髮絲的深淺
-    if (hs==='bob') B.shell(.152,line(.070,-.120,-.150),rows,seg,hc,{k:.018,puff:.35});
-    else B.shell(.152,hs==='thin'?line(.118,.010,-.070):line(.074,-.020,-.095),rows,seg,hc,{k:hs==='thin'?(lo?.011:.006):.013,puff:hs==='thin'?0:.25});
+    const flat=kit.cap!=null, rows=N(3,5,7), seg=N(9,14,20), hc=(t,y)=>shadeHex(hair,1+.10*Math.sin(t*9+y*30));           // flat：被帽子壓平；hc：髮絲的深淺
+    if (hs==='bob') B.shell(.152,line(.070,-.120,-.150),rows,seg,hc,{k:flat?.006:.018,puff:flat?0:.35});
+    else B.shell(.152,hs==='thin'?line(.118,.010,-.070):line(.074,-.020,-.095),rows,seg,hc,{k:flat?.005:hs==='thin'?(lo?.011:.006):.013,puff:flat||hs==='thin'?0:.25});
     if (hs==='bun') B.loft([[H+.052,.020,.020,0,-.150],[H+.070,.044,.036,0,-.158],[H+.100,.050,.042,0,-.160],[H+.130,.036,.032,0,-.150],[H+.142,.014,.014,0,-.146]], N(6,8,10), hc, hd);
     if (hs==='tail') B.loft([[H-.270,.012,.010,0,-.150],[H-.215,.030,.022,0,-.158],[H-.110,.042,.030,0,-.166],[H-.010,.038,.030,0,-.158],[H+.045,.022,.022,0,-.134]], N(6,8,10), hc, {bone:blend(BONE.head,BONE.chest,1.52,.09)});
   }
