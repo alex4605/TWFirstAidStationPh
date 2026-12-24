@@ -77,7 +77,8 @@ function renderTabs(){
     st.textContent=out?out:''; st.style.color=out?'var(--bad-tx)':''; }
   document.body.classList.toggle('busy', !!S.task);
 }
-function bind(){
+/** 頂列的按鈕 */
+function bindTopbar(){
   document.body.dataset.tab='work';
   $('tabs').addEventListener('click',e=>{
     const t=e.target.closest('[data-tab]'); if(!t) return; setTab(t.dataset.tab); });
@@ -106,7 +107,9 @@ function bind(){
     if (S.task && !atPlace('pharm')) return;
     toBench();
     log('回到調劑檯。'); };
-  // 藥品架側欄
+}
+/** 藥品架側欄 */
+function bindShelf(){
   $('stock-rail').onclick=()=>{ setShelf(!shelfUI.collapsed); onResize(); };
   $('stock-find').oninput=e=>{ shelfUI.q=e.target.value; dirty.stock=true; };
   $('stock-all').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=true); dirty.stock=true; };
@@ -115,6 +118,9 @@ function bind(){
   $('shelf').addEventListener('click',e=>{
     const g=e.target.closest('[data-grp]'); if(!g) return;
     shelfUI.open[g.dataset.grp]=!shelfUI.open[g.dataset.grp]; dirty.stock=true; uiClock=0; flushUI(); });
+}
+/** 右欄的處置面板與對話框 */
+function bindDetail(){
   // 右欄的勾選框統一由這一個委派處理。面板重繪不會影響它，
   // 也就不會再發生「重繪把剛勾好的狀態吃掉」這種事。
   $('modal').addEventListener('click',tooSoon,true);
@@ -151,6 +157,9 @@ function bind(){
       j.dual=t.checked; mark(t,t.checked); return;
     }
   });
+}
+/** 佇列、篩選與站內走動 */
+function bindQueue(){
   $('qfilter').addEventListener('click',e=>{
     const f=e.target.closest('[data-qf]'); if(!f) return;
     if (f.dataset.qf==='__pend') qFilter.pendOnly=!qFilter.pendOnly;
@@ -170,6 +179,9 @@ function bind(){
     if (cmd==='rest') startWork('短暫休息',T.rest,()=>{ S.fatigue=Math.max(0,S.fatigue-30);
       log('短暫休息結束。','l-ok'); narrate('你坐了十分鐘。腰還是痠，但視野清楚了一點。'); });
   });
+}
+/** 空檔工作列與交辦給幫手 */
+function bindChores(){
   $('bgbar').addEventListener('click',e=>{
     const ch=e.target.closest('[data-chore]');
     if (ch){
@@ -196,6 +208,9 @@ function bind(){
     if (b.dataset.bg==='stop') stopBg(); else startBg(b.dataset.bg);
     dirty.bg=true; uiClock=0; flushUI();
   });
+}
+/** 鍵盤、方向鈕與離開頁面 */
+function bindKeys(){
   const MOVE_KEYS=['w','a','s','d','q','e'];
   const typing=el=>!!el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable);
   const kd=(e,v)=>{ const k=(e.key||'').toLowerCase();
@@ -223,6 +238,7 @@ function bind(){
     b.addEventListener('pointerleave',off); b.addEventListener('pointercancel',off);
   });
 }
+function bind(){ bindTopbar(); bindShelf(); bindDetail(); bindQueue(); bindChores(); bindKeys(); }
 function start(){
   layoutClass();
   // 第四天了，耗材不是只有藥會少。哪幾樣短缺由種子決定；接續的日子則帶著昨天的狀態開站

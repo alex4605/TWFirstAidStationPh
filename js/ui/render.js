@@ -111,6 +111,49 @@ function renderHelpers(){
   }).join('') : `<div style="padding:11px 12px;color:var(--ink-faint);font-size:12.5px">
     地下室裡有兩百多個避難的人。有些人以前做過這一行。<br>他們會自己走過來。</div>`);
 }
+/* 佇列裡每一種工作怎麼寫：title 標題、sub 第二行、who 右上角、chips 狀態標籤、pat 最下面那行。
+   跟下面的 DETAIL 一樣，一種工作一格；新增一種工作時兩張表都要加 */
+const chip=(cls,txt)=>`<span class="chip${cls?' '+cls:''}">${txt}</span>`;
+const vChip=(j,ok,mid,bad)=>{ if (j.status!=='done') return ''; const v=j.opts[j.picked].v; return chip(byV(v,'done','ret','err'),byV(v,ok,mid,bad)); };
+const scoreChip=j=>j.status==='done'?chip(passed(j)?'done':'err',`正確 ${j.score[0]}／錯誤 ${j.score[1]}`):'';
+const cut=(s,n)=>s.length>n?s.slice(0,n)+'…':s;
+const stepRow=what=>j=>{ const g=j.status==='done'?j.res.filter(r=>r.v==='good').length:0, all=j.steps.length;
+  return {title:j.title, sub:`${what}　步驟 ${Math.min(j.step+1,all)}／${all}`, who:zoneById[j.zone]?zoneById[j.zone].name:'',
+    chips:j.status==='done'?chip(g===all?'done':'err',`${g}／${all}`):'', pat:cut(j.intro,34)}; };
+const ROW={
+  rx:j=>{ const fm=RX_FMT[rxFormat(j)].chip, wait=j.status==='pending', done=j.status==='done';
+    return {title:rxName(j), sub:j.dose, who:j.by, pat:`${j.pat.age}歲${j.pat.sex}・${j.pat.wt}kg・${j.pat.dx}`,
+      chips:[fm?chip('fmt',fm):'', j.ctrl?chip('c','管制'):'', j.cold?chip('cold','冷藏'):'', j.bag?chip('',`藥袋 ${j.bagK}/${j.bagN}`):'',
+        j.stat&&wait?chip('stat','STAT'):'', j.raised?chip('ret','幫手攔下'):'',
+        j.taken&&wait?chip('',`${j.taken.h.name}配製中`):'', j.byHelper&&done?chip('',`${j.byHelper}配`):'',
+        done?(leaked(j)?chip('err','給藥事件'):chip('done','已調劑')):'', j.status==='returned'?chip('ret','已退回'):''].join('')}; },
+  wq:j=>({title:cut(j.q,24), sub:drugShort(j.src.drug), who:j.who, chips:vChip(j,'回答正確','不完整','說錯了'), pat:`剛拿到 ${j.src.drug.n}`}),
+  walk:j=>({title:j.title, sub:placeName(j.zone), who:j.sub==='bed'?j.who:'', pat:j.sub==='bed'?`${j.src.dose}`:'每兩小時一次',
+    chips:j.status==='pending'?`<span class="chip" data-left="${j.n}"></span>`:j.status==='done'?chip('done','已完成'):chip('err','沒做到')}),
+  fu:j=>({title:`#${num(j.src)} ${j.src.pat.nm} 的後續`, sub:j.role, who:j.who, chips:vChip(j,'已處理','紀錄未跟上','處理不當'), pat:cut(j.q,34)}),
+  con:j=>({title:cut(j.q,26), sub:j.role, who:j.who, chips:vChip(j,'回覆正確','不完整','回覆錯誤'), pat:j.ctx||''}),
+  edu:j=>({title:j.topic, sub:'用藥諮詢與指導', who:j.pat.nm, pat:`${j.pat.age}歲${j.pat.sex}・${j.pat.dx}`,
+    chips:(j.taken&&j.status==='pending'?chip('',`${j.taken.h.name}衛教中`):'')+(j.byHelper&&j.status==='done'?chip('',j.byHelper):'')+scoreChip(j)}),
+  ass:j=>({title:j.title, sub:'支援性作業（非本職，但你幫得上忙）', who:j.who, chips:scoreChip(j), pat:cut(j.ask,38)}),
+  logi:j=>{ const give=j.mode==='give';
+    return {title:j.c.f, sub:give?'物流到訪　·　來補給':'物流到訪　·　來徵調', who:j.c.who, pat:cut(give?j.c.give:j.c.take,34),
+      chips:j.status==='done'?chip(j.recAt?'done':'ret',(give?'已接收':'已處理徵調')+(j.recAt?'・有紀錄':'・無紀錄')):''}; },
+  scav:j=>{ const R=j.result;
+    return {title:`搜刮回來的藥 ${j.rows.length} 項`, sub:`志工帶回　·　${j.from.where}`, who:j.from.who, pat:`「${cut(j.from.say,30)}」`,
+      chips:j.status==='done'?chip(R.bad?'err':R.mid?'ret':'done',`正確 ${R.good}／${j.rows.length}`):''}; },
+  idn:j=>({title:`${j.items.length} 項不熟悉的包裝`, sub:`待辨識區　·　${j.from}`, who:j.who, pat:cut(j.items.map(x=>x.brand.split('（')[0]).join('、'),34),
+    chips:j.status==='done'?(j.skipped?chip('err','未辨識即上架'):chip('done','已辨識上架')):''}),
+  crowd:j=>({title:j.title, sub:'領藥窗口　·　現場狀況', who:j.who, pat:cut(j.intro.replace(/<[^>]+>/g,' '),34),
+    chips:(j.helperTook&&j.status==='pending'?chip('',`${j.helperTook}已到場`):'')
+      +(j.status!=='done'?'':j.score[2]?chip('err','以藥處理情緒'):passed(j)?chip('done','處理適當'):chip('ret','不完整'))}),
+  lang:j=>({title:j.nm||'語言不通的病人', sub:`領藥窗口　·　${j.flagTxt}`, who:j.who, pat:`${j.age}歲${j.sex}・${j.dx}`,
+    chips:j.status!=='done'?'':j.score&&j.score[2]?chip('err','涉及身分推測'):j.score&&passed(j)?chip('done','完整'):chip('ret','不完整')}),
+  emt2:j=>({title:j.title, sub:'EMT-2 支援　·　'+zoneById[j.zone].name, who:j.who, chips:vChip(j,'處置正確','不完整','處置錯誤'), pat:`「${cut(j.ask,30)}」`}),
+  help:j=>{ const sc=j.scope||[];
+    return {title:`${j.h.name}（${j.h.tag}）`, sub:'有人走過來說想幫忙', who:'避難民眾', pat:`「${cut(j.h.say,26)}」`,
+      chips:j.status!=='done'?'':j.declined?chip('ret','已婉拒'):chip(sc.some(s=>j.h.risky.includes(s))?'err':'done',sc.length?'已授權':'未授權')}; },
+  emt:stepRow('EMT-2 現場處置'), cbr:stepRow('CBRNE 應變'),
+};
 function renderQueue(){
   // 過濾列：工作變多之後，你需要能只看某一類
   const counts={}; let pend=0;
@@ -138,95 +181,8 @@ function renderQueue(){
   const p=pending().length;
   const q=$('qmeta'); q.textContent=`${p} 項待處理`; q.className=p>=4?'hot':'';
   const rebuilt=put('joblist', list.map(j=>{
-    const k=KN[j.kind];
+    const k=KN[j.kind], {title,sub,who,chips,pat}=ROW[j.kind](j);
     const kd=`<span class="kind ${k[1]}">${k[0]}</span>`;
-    let title='', sub='', who='', chips='';
-    if (j.kind==='rx'){
-      title=rxName(j); sub=j.dose; who=j.by;
-      const fm=RX_FMT[rxFormat(j)].chip;
-      chips=[fm?`<span class="chip fmt">${fm}</span>`:'', j.ctrl?'<span class="chip c">管制</span>':'', j.cold?'<span class="chip cold">冷藏</span>':'',
-        j.bag?`<span class=chip>藥袋 ${j.bagK}/${j.bagN}</span>`:'',
-        j.stat&&j.status==='pending'?'<span class="chip stat">STAT</span>':'',
-        j.raised?'<span class="chip ret">幫手攔下</span>':'',
-        j.taken&&j.status==='pending'?`<span class="chip">${j.taken.h.name}配製中</span>`:'',
-        j.byHelper&&j.status==='done'?`<span class="chip">${j.byHelper}配</span>`:'',
-        j.status==='done'?(leaked(j)?'<span class="chip err">給藥事件</span>':'<span class="chip done">已調劑</span>'):'',
-        j.status==='returned'?'<span class="chip ret">已退回</span>':''].join('');
-    } else if (j.kind==='wq'){
-      title=j.q.length>24?j.q.slice(0,24)+'…':j.q; sub=drugShort(j.src.drug); who=j.who;
-      if (j.status==='done'){ const v=j.opts[j.picked].v;
-        chips=`<span class="chip ${byV(v,'done','ret','err')}">${byV(v,'回答正確','不完整','說錯了')}</span>`; }
-    } else if (j.kind==='walk'){
-      title=j.title; sub=placeName(j.zone); who=j.sub==='bed'?j.who:'';
-      if (j.status!=='pending') chips=`<span class="chip ${j.status==='done'?'done':'err'}">${j.status==='done'?'已完成':'沒做到'}</span>`;
-      else chips=`<span class="chip" data-left="${j.n}"></span>`;
-    } else if (j.kind==='fu'){
-      title=`#${num(j.src)} ${j.src.pat.nm} 的後續`; sub=j.role; who=j.who;
-      if (j.status==='done'){ const v=j.opts[j.picked].v;
-        chips=`<span class="chip ${byV(v,'done','ret','err')}">${byV(v,'已處理','紀錄未跟上','處理不當')}</span>`; }
-    } else if (j.kind==='con'){
-      title=j.q.length>26?j.q.slice(0,26)+'…':j.q; sub=j.role; who=j.who;
-      if (j.status==='done'){ const v=j.opts[j.picked].v;
-        chips=`<span class="chip ${byV(v,'done','ret','err')}">${byV(v,'回覆正確','不完整','回覆錯誤')}</span>`; }
-    } else if (j.kind==='edu'){
-      title=j.topic; sub='用藥諮詢與指導'; who=j.pat.nm;
-      chips=[j.taken&&j.status==='pending'?`<span class="chip">${j.taken.h.name}衛教中</span>`:'',
-        j.byHelper&&j.status==='done'?`<span class="chip">${j.byHelper}</span>`:'',
-        j.status==='done'?`<span class="chip ${passed(j)?'done':'err'}">正確 ${j.score[0]}／錯誤 ${j.score[1]}</span>`:''].join('');
-    } else if (j.kind==='ass'){
-      title=j.title; sub='支援性作業（非本職，但你幫得上忙）'; who=j.who;
-      if (j.status==='done') chips=`<span class="chip ${passed(j)?'done':'err'}">正確 ${j.score[0]}／錯誤 ${j.score[1]}</span>`;
-    } else if (j.kind==='logi'){
-      title=j.c.f; sub=j.mode==='give'?'物流到訪　·　來補給':'物流到訪　·　來徵調'; who=j.c.who;
-      if (j.status==='done') chips=`<span class="chip ${j.recAt?'done':'ret'}">${
-        j.mode==='give'?'已接收':'已處理徵調'}${j.recAt?'・有紀錄':'・無紀錄'}</span>`;
-    } else if (j.kind==='scav'){
-      title=`搜刮回來的藥 ${j.rows.length} 項`; sub=`志工帶回　·　${j.from.where}`; who=j.from.who;
-      if (j.status==='done'){ const R=j.result;
-        chips=`<span class="chip ${R.bad?'err':R.mid?'ret':'done'}">正確 ${R.good}／${j.rows.length}</span>`; }
-    } else if (j.kind==='idn'){
-      title=`${j.items.length} 項不熟悉的包裝`; sub=`待辨識區　·　${j.from}`; who=j.who;
-      if (j.status==='done') chips=`<span class="chip ${j.skipped?'err':'done'}">${j.skipped?'未辨識即上架':'已辨識上架'}</span>`;
-    } else if (j.kind==='crowd'){
-      title=j.title; sub='領藥窗口　·　現場狀況'; who=j.who;
-      chips=[j.helperTook&&j.status==='pending'?`<span class="chip">${j.helperTook}已到場</span>`:'',
-        j.status==='done'?`<span class="chip ${j.score[2]?'err':(passed(j)?'done':'ret')}">${
-          j.score[2]?'以藥處理情緒':(passed(j)?'處理適當':'不完整')}</span>`:''].join('');
-    } else if (j.kind==='lang'){
-      title=j.nm||'語言不通的病人'; sub=`領藥窗口　·　${j.flagTxt}`; who=j.who;
-      if (j.status==='done') chips=`<span class="chip ${j.score&&j.score[2]?'err':
-        (j.score&&passed(j)?'done':'ret')}">${j.score&&j.score[2]?'涉及身分推測':
-        (j.score&&passed(j)?'完整':'不完整')}</span>`;
-    } else if (j.kind==='emt2'){
-      title=j.title; sub='EMT-2 支援　·　'+zoneById[j.zone].name; who=j.who;
-      if (j.status==='done'){ const v=j.opts[j.picked].v;
-        chips=`<span class="chip ${byV(v,'done','ret','err')}">${byV(v,'處置正確','不完整','處置錯誤')}</span>`; }
-    } else if (j.kind==='help'){
-      title=`${j.h.name}（${j.h.tag}）`; sub='有人走過來說想幫忙'; who='避難民眾';
-      if (j.status==='done') chips=j.declined?'<span class="chip ret">已婉拒</span>'
-        :`<span class="chip ${(j.scope||[]).some(s=>j.h.risky.includes(s))?'err':'done'}">${(j.scope||[]).length?'已授權':'未授權'}</span>`;
-    } else {
-      title=j.title;
-      sub=`${j.kind==='cbr'?'CBRNE 應變':'EMT-2 現場處置'}　步驟 ${Math.min(j.step+1,j.steps.length)}／${j.steps.length}`;
-      who=zoneById[j.zone]?zoneById[j.zone].name:'';
-      if (j.status==='done'){ const g=j.res.filter(r=>r.v==='good').length;
-        chips=`<span class="chip ${g===j.steps.length?'done':'err'}">${g}／${j.steps.length}</span>`; }
-    }
-    const pat = j.kind==='rx' ? `${j.pat.age}歲${j.pat.sex}・${j.pat.wt}kg・${j.pat.dx}`
-      : j.kind==='edu' ? `${j.pat.age}歲${j.pat.sex}・${j.pat.dx}`
-      : j.kind==='con' ? (j.ctx||'')
-      : j.kind==='fu' ? j.q.slice(0,34)+'…'
-      : j.kind==='wq' ? `剛拿到 ${j.src.drug.n}`
-      : j.kind==='walk' ? (j.sub==='bed'?`${j.src.dose}`:'每兩小時一次')
-      : j.kind==='ass' ? j.ask.slice(0,38)+'…'
-      : j.kind==='logi' ? (j.mode==='give'?j.c.give:j.c.take).slice(0,34)+'…'
-      : j.kind==='scav' ? `「${j.from.say.slice(0,30)}…」`
-      : j.kind==='idn' ? j.items.map(x=>x.brand.split('（')[0]).join('、').slice(0,34)+'…'
-      : j.kind==='crowd' ? j.intro.replace(/<[^>]+>/g,' ').slice(0,34)+'…'
-      : j.kind==='lang' ? `${j.age}歲${j.sex}・${j.dx}`
-      : j.kind==='emt2' ? `「${j.ask.slice(0,30)}…」`
-      : j.kind==='help' ? `「${j.h.say.slice(0,26)}…」`
-      : j.intro.slice(0,34)+'…';
     return `<button class="job k-${j.kind} ${j.status!=='pending'?'done':''}"
       data-j="${j.n}" aria-selected="${S.sel===j.n}">
       <span class="j-h"><b>${kd}#${num(j)}${j.kind==='rx'?'　'+j.pat.nm:''}</b><span>${who}</span></span>
@@ -308,7 +264,7 @@ function renderLog(){
   if (put('log', S.log.slice(-80).map(l=>`<div class="${l.c}"><b>${l.t}</b>${l.m}</div>`).join('')))
     el.scrollTop=el.scrollHeight;
 }
-/* 每一種工作由誰畫。新增一種 kind 時，這裡、KN（佇列標籤）與 pushJob 都要加 */
+/* 每一種工作由誰畫。新增一種 kind 時，這裡、ROW（佇列那一列）、KN（佇列標籤）與 pushJob 都要加 */
 const DETAIL = {rx:renderRx, con:renderCon, edu:renderEdu, emt:renderEmt, cbr:renderEmt, ass:renderAss, emt2:renderEmt2,
   logi:renderLogi, lang:renderLang, crowd:renderCrowd, idn:renderIdn, scav:renderScav, help:renderHelp,
   fu:renderFu, walk:renderWalk, wq:renderWq};

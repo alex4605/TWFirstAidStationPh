@@ -464,3 +464,8 @@ test('鄰區不會來要我們自己已經沒有的藥；冷藏斷電時不能�
   const h = g.dom.get('sheet').innerHTML;
   assert.match(h, /data-c="ins"[^>]*disabled/); assert.doesNotMatch(h, /data-c="tt"[^>]*disabled/);
 });
+
+test('每一種工作在三張表裡都有：佇列標籤 KN、佇列那一列 ROW、右欄 DETAIL', () => {
+  const g = open(), keys = n => g.run(`Object.keys(${n}).sort().join()`);
+  assert.equal(keys('ROW'), keys('KN')); assert.equal(keys('DETAIL'), keys('KN'));
+});
