@@ -6,11 +6,11 @@ let last=0, shake=0, debris=0;
 /* 畫質自適應：依實際幀率在四個等級之間調整，寧可少一點光影也不要卡。
    3 全畫質（桌機含後製光暈）→ 2 關掉後製、陰影每三幀更新一次 → 1 再把像素比降到 1 → 0 關閉陰影。
    2、1 兩級在幀率回穩後會自己升回去；關掉陰影要重新編譯材質，所以 0 不再往回升。 */
-const perf={frames:0, acc:0, level:3, warm:0, bad:0, good:0, shadowEvery:1};
+const perf={frames:0, acc:0, level:3, warm:0, bad:0, good:0, shadowEvery:2};
 function setQuality(lv){
   perf.level=lv;
   PP.on = PP.ok && lv>=3;                  // 後製（光暈、調色）只在最高一級
-  perf.shadowEvery = lv>=3 ? 1 : 3;
+  perf.shadowEvery = lv>=3 ? 2 : 3;
   renderer.setPixelRatio(lv>=2 ? M.basePR : 1);
   if (lv===0){ renderer.shadowMap.enabled=false; scene.traverse(o=>{o.castShadow=false;}); }
   onResize();
@@ -73,13 +73,12 @@ function step(dt){
     if (c.follow){ pushJob({...FOLLOWUP[c.follow], t:S.t}); log('先前的諮詢回覆帶回了一張處方。','l-warn'); continue; }
     if (c.steal){ doTheft(c.steal); continue; }
     if (c.draw){ fetchDrawn(); continue; }
-    if (c.fu){ spawnFollowUp(c.fu); continue; }
-    if (c.wq){ spawnWindowQ(c.wq); continue; }      // 給錯的藥，從別人的嘴裡回來
+    if (c.fu){ spawnFollowUp(c.fu); continue; }        // 給錯的藥，從別人的嘴裡回來
+    if (c.wq){ spawnWindowQ(c.wq); continue; }
     if (c.idn){ pushJob({kind:'idn', t:S.t, ...c.idn}); continue; }
     if (c.raidLoss){                      // 警報時沒鎖的那個櫃子
       const t=DRUGS.filter(d=>d.st==='ctrl'&&d.have>0);
       if (t.length){ const d=pick(t), n=Math.min(d.have,rint(1,3)); d.have-=n;
-        S.theft={who:'不明', d, n, t:S.t};
         mark('P3',false,`空襲警報期間管制藥品櫃未上鎖，${drugShort(d)} 短少 ${n} ${d.u}`);
         log(`※ 警報結束後清點：${drugShort(d)} 少了 ${n} ${d.u}。櫃子當時是開的。`,'l-bad');
         dirty.stock=true; }

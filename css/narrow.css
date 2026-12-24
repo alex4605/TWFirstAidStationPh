@@ -15,37 +15,39 @@ html.narrow .brand{flex:none;min-width:0}
 html.narrow .brand span,html.narrow .brand i{display:none}
 html.narrow .brand b{font-size:13px;white-space:nowrap;letter-spacing:.02em}
 html.narrow .clock{font-size:16px;flex:none} html.narrow .clock small{display:none}
-html.narrow .spd{flex:none} html.narrow .spd button{padding:5px 7px}
-html.narrow #topbar .gauge{font-size:10px;flex:none}
+html.narrow .spd{flex:none} html.narrow .spd button{padding:5px 7px;min-width:34px;min-height:34px}
+html.narrow #topbar .gauge{font-size:11px;flex:none}
 html.narrow #topbar .gauge label{display:none}
 /* 曝光與待處理改由分頁徽章呈現；發電機油移到 3D 的冷藏庫面板上 */
 html.narrow #topbar .gauge:nth-of-type(2),html.narrow #topbar .gauge:nth-of-type(3),
 html.narrow #topbar .gauge:nth-of-type(4){display:none}
 html.narrow #sp2,html.narrow #sp8{display:none}
 html.narrow .topspacer{flex:1;min-width:0}
-html.narrow .only-m{display:inline-block;flex:none;padding:6px 11px;font-size:14px;line-height:1}
+/* 次要的按鈕收進「⋯」：手機與橫放的平板都是 */
+html:is(.narrow,.tight) .only-m{display:inline-block;flex:none;padding:6px 11px;font-size:14px;line-height:1}
 html.narrow #btn-bench{flex:none;font-size:0;padding:6px 10px}
-html.narrow #btn-bench::after{content:"檯";font-size:12px}
-html.narrow #moreset{display:none;position:fixed;top:46px;right:8px;z-index:70;
+html.narrow #btn-bench::after{content:"檯";font-size:13px}
+html:is(.narrow,.tight) #moreset{display:none;position:fixed;top:46px;right:8px;z-index:70;
   background:var(--panel-2);border:1px solid var(--line-hi);padding:7px;
   flex-direction:column;gap:5px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-html.narrow body.more #moreset{display:flex}
-html.narrow body.more #moreset .tbtn{width:100%;text-align:left}
+html:is(.narrow,.tight) body.more #moreset{display:flex}
+html:is(.narrow,.tight) body.more #moreset .tbtn{width:100%;text-align:left}
 
 html.narrow #tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel-2);
   border-bottom:1px solid var(--line);position:sticky;top:41px;z-index:29}
 html.narrow #tabs button{background:transparent;border:0;border-bottom:2px solid transparent;
-  padding:10px 4px;color:var(--ink-faint);font-size:12px;letter-spacing:.08em;position:relative}
+  padding:10px 4px;color:var(--ink-faint);font-size:13px;letter-spacing:.08em;position:relative}
 html.narrow #tabs button[aria-pressed="true"]{color:var(--amber-hi);
   border-bottom-color:var(--amber);background:#1d1a13}
-html.narrow #tabs button b{font-family:var(--mono);font-size:10px;margin-left:4px;
+html.narrow #tabs button b{font-family:var(--mono);font-size:11px;margin-left:4px;
   color:var(--ink-dim);font-weight:700}
 html.narrow #tabs button[aria-pressed="true"] b{color:var(--amber)}
 html.narrow #tabs button i{display:none;width:6px;height:6px;border-radius:50%;
   background:var(--amber);position:absolute;top:8px;right:calc(50% - 22px)}
 html.narrow body.busy #tabs button[data-tab="act"] i{display:block}
 
-html.narrow #main{grid-template-columns:1fr;
+html.narrow #app,html.narrow #main{grid-template-columns:minmax(0,1fr)}      /* 不要被裡面不換行的東西撐開 */
+html.narrow #main{
   grid-template-rows:clamp(130px,30vh,250px) minmax(0,1fr);min-height:0}
 html.narrow #stage{height:auto;min-height:130px;order:-1}
 html.narrow .col{display:none;min-height:0;border:0}
@@ -58,12 +60,12 @@ html.narrow body[data-tab="stock"] #stock .stockbody{display:flex;max-height:non
 html.narrow #stock.closed .stockbody{display:flex}
 html.narrow .scroll{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
 
-html.narrow #log{height:76px;padding:5px 10px;font-size:9.5px;line-height:1.7}
+html.narrow #log{height:76px;padding:5px 10px;font-size:10.5px;line-height:1.7}
 /* 紀錄分頁：3D 留在上面，剩下的高度整個給紀錄，中間不留空帶 */
 html.narrow body[data-tab="log"] #app{grid-template-rows:auto auto auto auto minmax(0,1fr)}
 html.narrow body[data-tab="log"] #main{grid-template-rows:clamp(130px,30vh,250px) 0}
 html.narrow body[data-tab="log"] .col{display:none}
-html.narrow body[data-tab="log"] #log{height:auto;min-height:0;font-size:10.5px;
+html.narrow body[data-tab="log"] #log{height:auto;min-height:0;font-size:11.5px;
   line-height:1.75;padding:6px 12px}
 html.narrow #bgbar{padding:5px 8px;gap:7px;flex-wrap:nowrap;overflow-x:auto;
   -webkit-overflow-scrolling:touch}
@@ -74,40 +76,72 @@ html.narrow .bgl{display:none}
 /* 空檔列：沒在做事的時候只留按鈕（說明文字在窄螢幕上會把按鈕擠出畫面）；
    真的在做事的時候，進度那一行才是需要看的，留給它整條寬度。 */
 html.narrow #bgbar:not(.run):not(.held) .bgt{display:none}
-html.narrow .bgt{font-size:10.5px;flex:1 1 auto;min-width:0;
+html.narrow .bgt{font-size:11.5px;flex:1 1 auto;min-width:0;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.narrow .bgp{width:70px;flex:none} html.narrow .bgb{flex-wrap:nowrap;flex:none}
-html.narrow .sbtn{padding:6px 10px;font-size:10px;white-space:nowrap}
+html.narrow .sbtn{padding:6px 10px;font-size:11px;white-space:nowrap}
 
 /* 觸控目標放大 */
+html.narrow .qf,html.narrow .sbtn,html.narrow .only-m,html.narrow #btn-bench,html.narrow #stock-find,html.narrow .dgrp{min-height:36px}
+html.narrow input[type=checkbox],html.narrow input[type=radio]{width:19px;height:19px;margin-top:1px}
+html.narrow .cmrow{grid-template-columns:30px 1fr auto}
+html.narrow .slow{min-height:36px}
 html.narrow .stp button{padding:9px 13px;font-size:13px}
 html.narrow .stp input{width:58px;font-size:17px}
 html.narrow .stp input.w{width:76px;font-size:21px}
-html.narrow .qf{padding:6px 10px;font-size:10.5px}
+html.narrow .qf{padding:6px 10px;font-size:11.5px}
 html.narrow .chk,html.narrow .scopeitem{padding:11px 12px}
 html.narrow .act{padding:12px 13px} html.narrow .opt{padding:13px 14px}
 html.narrow .job{padding:11px 12px}
-html.narrow #qfilter{top:0}
+/* 篩選只佔一列、左右滑：三列會把佇列擠到剩一張半 */
+html.narrow #qfilter{top:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html.narrow #qfilter::-webkit-scrollbar{height:0}
+html.narrow .qf{flex:none}
 html.narrow .sec>h3{top:0}
 html.narrow #dpad{display:grid;grid-template-columns:repeat(3,40px);
-  grid-template-rows:repeat(2,40px);gap:3px;right:8px;bottom:8px;opacity:.62}
+  grid-template-rows:repeat(2,40px);gap:3px;right:8px;bottom:8px;opacity:.82}
 html.narrow #dpad button{font-size:13px}
 html.narrow #hud-help{display:none}
-html.narrow #hud-fridge{padding:4px 7px;left:8px;top:8px;font-size:9px;line-height:1.5}
+html.narrow #hud-fridge{padding:4px 7px;left:8px;top:8px;font-size:10.5px;line-height:1.5}
 html.narrow #hud-fridge b{font-size:13px}
-html.narrow #hud-place{right:8px;top:8px;font-size:9px;line-height:1.5;
-  max-width:44vw;text-align:right}
-html.narrow #speech{left:8px;right:8px;bottom:8px;padding:8px 10px}
-html.narrow .sp-tx{font-size:12px}
+html.narrow #hud-place{right:8px;top:8px;font-size:10.5px;line-height:1.5;
+  max-width:44vw;text-align:right;padding:4px 7px;background:rgba(14,18,20,.72)}      /* 後面常常是場景裡的招牌 */
+html.narrow #speech{left:8px;right:142px;bottom:8px;padding:8px 10px}      /* 右邊留給方向鍵 */
+html.narrow .sp-tx{font-size:13px}
 html.narrow .pane{padding:11px 12px}
 html.narrow .sheet{max-height:92vh;padding:20px 17px}
 /* 手機上簡報／文件／結束白班都很長：把最後那排按鈕釘在底部，
    不用滑到最下面才找得到「開始白班」。 */
-html.narrow .sheet>.btnrow{position:sticky;bottom:-20px;margin:16px -17px -20px;
+html.narrow .sheet>.btnrow:last-child{position:sticky;bottom:-20px;margin:16px -17px -20px;
   padding:12px 17px;background:var(--panel);border-top:1px solid var(--line-hi);z-index:3}
+/* 手機上三欄的表格會把說明擠成一條直線：改成一筆一塊，前兩格並排當標題，說明佔整行 */
+html.narrow .sheet table.stack,html.narrow .sheet table.stack tbody{display:block}
+html.narrow .sheet table.stack tr{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:9px 2px;border-bottom:1px solid var(--line)}
+html.narrow .sheet table.stack td{border:0;padding:0}
+html.narrow .sheet table.stack td:last-child{flex:1 1 100%}
 /* 最窄的手機：標題讓位給實際會按到的控制項 */
 html.tiny .brand{display:none}
 html.tiny #topbar .gauge:nth-of-type(1){display:none}
 /* 橫著拿：3D 佔多一點，佇列少一點 */
 html.narrow.land #main,html.narrow.land body[data-tab="log"] #main{
   grid-template-rows:clamp(120px,44vh,300px) minmax(0,1fr)}
+/* 手機橫著拿：高度只有三四百，上下疊的話清單只剩一條縫。3D 靠左、正在用的那一塊靠右；
+   紀錄帶收起來，要看就按「紀錄」分頁。 */
+html.narrow.short #app{min-height:300px}
+html.narrow.short #topbar{padding:4px 8px}
+html.narrow.short #tabs button{padding:7px 4px}
+html.narrow.short #main,html.narrow.short body[data-tab="log"] #main{
+  grid-template-columns:minmax(0,42fr) minmax(0,58fr);grid-template-rows:minmax(0,1fr)}
+html.narrow.short #log{display:none}
+html.narrow.short #speech{flex-wrap:wrap;gap:0 6px;padding:6px 9px}
+html.narrow.short .sp-who{flex:1 1 100%}
+html.narrow.short .sp-tx{flex:1 1 0}
+html.narrow.short #bgbar{padding:3px 8px}
+html.narrow.short body[data-tab="log"] #app{grid-template-columns:minmax(0,42fr) minmax(0,58fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto}
+html.narrow.short body[data-tab="log"] :is(#topbar,#tabs,#bgbar){grid-column:1/-1}
+html.narrow.short body[data-tab="log"] #main{grid-column:1;grid-row:3;grid-template-columns:minmax(0,1fr)}
+html.narrow.short body[data-tab="log"] #log{display:block;grid-column:2;grid-row:3}
+html.narrow.short body[data-tab="log"] #bgbar{grid-row:4}
+html.narrow.short #hud-fridge{max-width:calc(100% - 138px)}      /* 旁邊是地點，不要疊到 */
+html.narrow.short #hud-place{max-width:118px}

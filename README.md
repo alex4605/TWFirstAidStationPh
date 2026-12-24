@@ -104,11 +104,14 @@ js/
     docs.js           開場簡報與設計文件
     rx-paper.js       六種處方箋格式
     render.js         各面板的繪製
-  scene3d.js          three.js 三維場景
+  figure.js           人物模型（骨架、五官、裝備）與走路、做事的動作
+  nav.js              場景裡的人怎麼走路：格子地圖、繞開桌椅病床
+  props.js            場景裡的東西：藥架、調劑檯、病床、燈具、發電機、車
+  scene3d.js          three.js 三維場景：地面牆面、燈光、特效、鏡頭
   audio.js            聲音（WebAudio 即時合成，沒有音檔）
   main.js             對話框、版面判斷、事件繫結、啟動
 docs/                 給藥師審閱的題目稿（v1.10、v1.11 搜刮藥品與窗口一問）、臨床內容鎖、AI 協作防護說明
-tests/                自動測試：題庫結構、回歸、整班模擬、瀏覽器實測
+tests/                自動測試：題庫結構、人物模型與走路、回歸、整班模擬、瀏覽器實測
 tools/                靜態檢查、臨床內容鎖
 CLAUDE.md             給 AI 協作者的規矩
 ```
@@ -123,6 +126,8 @@ CLAUDE.md             給 AI 協作者的規矩
 npm ci --ignore-scripts     第一次才需要
 npm run check               靜態規則、lint、測試、臨床內容鎖
 npm run e2e                 用真的瀏覽器跑一輪（需要 Playwright）
+                            -- --only 手機   只跑一種環境（桌機、手機、無 WebGL）
+                            -- --shots 資料夾   順便存截圖
 ```
 
 `js/data/` 的藥品、處方、正解與解說，以及寫在程式裡的情境題都上了鎖：改動後要由藥師審閱並記錄核可，檢查才會通過。用 AI 協助修改前，請先看 [docs/AI協作防護.md](docs/AI協作防護.md)。

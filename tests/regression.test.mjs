@@ -318,3 +318,72 @@ test('P1 要看攔下了幾張有問題的處方：全部照配不會因為沒�
   assert.equal(shift(25, 'ret,ret,ret,kept,kept'), 0, '提出疑慮、對方堅持、照配並註記，算處理過');
   assert.equal(shift(10, ''), 0, '沒有遇到有問題的處方，照原本的算法');
 });
+
+test('雜事只能交辦給在場而且手上沒事的幫手；人一走，按鈕就要跟著消失', () => {
+  const g = open();
+  g.run(`var r={h:HELPERS[0],scope:['count'],active:true,briefed:true,err:0,joinedAt:0,leaveAt:1e9,away:0,chats:0}; S.helpers.push(r);
+    dirty.helpers=dirty.bg=true; uiClock=-1e9; flushUI();`);
+  const btn = () => { g.run('uiClock=-1e9; flushUI()'); return /data-chore/.test(g.dom.get('bgbar').innerHTML); };
+  assert.equal(btn(), true, '閒著的人可以交辦');
+  g.run(`assignChore(r,'count')`); assert.equal(btn(), false, '正在做雜事的人不能再交辦第二件');
+  g.run(`assignChore(r,'tidy')`); assert.equal(g.run('r.chore.id'), 'count', '手上那件不會被蓋掉');
+  g.run('r.chore=null; r.away=8; dirty.helpers=true'); assert.equal(btn(), false, '暫時離開的人不能交辦');
+  g.run('r.away=0; dirty.helpers=true'); assert.equal(btn(), true);
+  g.run('helperGone(r)'); assert.equal(btn(), false, '人走了，按鈕要消失');
+  g.run(`assignChore(r,'count')`); assert.equal(g.run('r.chore'), null, '走掉的人不會繼續做事');
+});
+
+test('藥名縮寫要認得出是什麼藥：不可以只剩「0.9%」「Sod.」「Vit」', () => {
+  const g = open();
+  const names = JSON.parse(g.run('JSON.stringify(DRUGS.map(d=>[d.n,drugShort(d)]))'));
+  for (const [full, s] of names) {
+    assert.ok(full.startsWith(s), full);
+    assert.ok(!/^[\d.]+%?$|^\S*\.$/.test(s) && s.length > 3 && !/^(Silver|Tranexamic|Magnesium)$/.test(s), `${full} 縮成「${s}」`);
+  }
+  assert.equal(g.run(`drugShort(drugById.ns)`), '0.9% 生理食鹽水'); assert.equal(g.run(`drugShort(drugById.mor)`), 'Morphine');
+});
+
+test('機器很慢、一格要幾百毫秒時，按住的那一下照樣受保護；放開的訊號沒送到也不會永久凍住', () => {
+  const g = open(); g.run('var T0=5e4; performance.now=()=>T0; holdAt=T0; holdN=0;');
+  const after = (ms, frames) => g.run(`T0=5e4+${ms}; holdN=${frames}; uiHeld()`);
+  assert.equal(after(300, 18), true); assert.equal(after(600, 36), false, '正常幀率下 420 毫秒就放行');
+  assert.equal(after(900, 3), true, '只過了三格畫面：手指多半還按著'); assert.equal(after(1600, 3), false, '再慢也有上限');
+});
+
+test('突發事件的選項寫「約 N 分鐘」，選下去就真的要花 N 分鐘；寫「不佔時間」的就不花', () => {
+  let checked = 0;
+  for (const id of ['fridged', 'lasa', 'water', 'ownmeds', 'neighbor', 'asking', 'label']) {
+    for (let i = 0; i < 4; i++) {
+      const g = open();
+      g.run(`var CAP=null; evtChoice=(t,k,b,o)=>{ CAP=o; }; S.task=null; S.taskStack=[]; fireEvent('${id}')`);
+      const s = g.run(`CAP && CAP[${i}] ? String(CAP[${i}].s||'') : null`);
+      if (s === null) continue;
+      g.run(`CAP[${i}].go && CAP[${i}].go()`);
+      const cost = g.run('S.task ? S.task.total : 0'), said = /約 (\d+) 分鐘/.exec(s);
+      if (said) { checked++; assert.equal(cost, +said[1], `${id}：「${s}」實際花了 ${cost} 分鐘`); }
+      if (/不佔時間/.test(s)) { checked++; assert.equal(cost, 0, `${id}：「${s}」實際花了 ${cost} 分鐘`); }
+    }
+  }
+  assert.ok(checked >= 6, `只對到 ${checked} 個選項`);
+});
+
+test('幫手正在配的處方、正在講的衛教被你自己處理掉了，他要馬上放手，不能繼續耗在上面', () => {
+  const g = open();
+  g.run(`var H=n=>({h:HELPERS[n],scope:[],active:true,briefed:true,err:0,joinedAt:0,leaveAt:1e9,away:0,chats:0});
+    var r=H(HELPERS.findIndex(h=>h.ok.includes('dispense')&&h.verify==='good')); r.scope=['dispense']; S.helpers.push(r);
+    var j=rx({pid:6,d:'ibu',dose:'400 mg PO tid'}); j.taken=r; r.job={j,remain:9,total:9};`);
+  assert.equal(g.run('soloPharmacist()===r'), true, '這位是可以獨立調劑的人');
+  g.run(`doReturn(j,'dose','測試'); finish(); tickHelperWork(.05)`);
+  assert.notEqual(g.run('j.status'), 'pending'); assert.equal(g.run('!!r.job&&r.job.j===j'), false, '處方已經退回，不能還在配');
+  assert.equal(g.run('j.taken'), null);
+  g.run(`var e=H(HELPERS.findIndex(h=>h.ok.includes('edu'))); e.scope=['edu']; S.helpers=[e];
+    var u={n:900,kind:'edu',status:'done',pat:j.pat,topic:'測試',need:3,taken:e}; e.edu={j:u,remain:5}; tickHelperEdu(.05)`);
+  assert.equal(g.run('e.edu'), null, '衛教已經由你講完，不能還在講'); assert.equal(g.run('u.taken'), null);
+});
+
+test('點了字條要立刻換下一句，不用等下一格畫面（慢的機器一格要好幾百毫秒）', () => {
+  const g = open();
+  g.run(`speech.q=[{who:'測試',text:'第二句',ms:6e4}]; speech.cur={who:'測試',text:'第一句',ms:6e4}; speech.until=performance.now()+6e4; renderSpeech(); $('speech').onclick()`);
+  assert.equal(g.run('speech.cur.text'), '第二句'); assert.equal(g.run(`$('sp-tx').textContent`), '第二句');
+  g.run(`$('speech').onclick()`); assert.equal(g.run('speech.cur'), null, '沒有下一句就收起來'); assert.equal(g.run(`$('speech').hidden`), true);
+});

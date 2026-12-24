@@ -10,10 +10,11 @@ function soloPharmacist(){
 }
 /* 藥助等級的人也能獨立把雜事做完——那本來就是他們熟的事 */
 function choreHelpers(){
-  return S.helpers.filter(x=>x.active && !x.job &&
+  return S.helpers.filter(x=>x.active && !x.away && !x.job && !x.chore && !x.edu &&
     (x.scope.includes('count')||x.scope.includes('pack')));
 }
 function assignChore(rec, id){
+  if (!choreHelpers().includes(rec)) return;       // 按下去的時候，人可能已經走了或正在忙別的
   const b=BGJOBS[id];
   const skilled = rec.h.ok.includes(id==='pack'?'pack':'count');
   rec.chore={id, remain:b.min*(rec.briefed?0.9:1.25), total:b.min, skilled};
@@ -112,7 +113,8 @@ const CHAT_WHO = {n:()=>pick(NURSES), d:()=>pick(PRESCRIBERS.filter(x=>/醫師/.
   p:()=>pick(['家屬','家屬','家屬'])};
 /* 巡邏：每隔一段時間有人從車道口進來，沿著公共空間走一圈再出去。
    稀有機會是盟軍——迷彩不一樣，語言也不一樣。 */
-const PATROL_PATH = [[5,-8.6],[3.0,-6.6],[0.4,-5.4],[0.4,1.2],[3.0,3.8],[6.0,1.0],[3.0,-6.6],[5,-9.2]];
+const PATROL_IN = [3.0,-15.4];             // 坡道底下：從車道口外面走進來
+const PATROL_PATH = [[1.3,-9.0],[2.6,-5.4],[2.6,-.6],[-.3,.2],[4.2,2.6],[4.4,-1.6],[2.6,-5.4],[1.3,-9.4],[3.0,-15.4]];
 function tickPatrol(dt){
   const P = S.patrol;
   if (P){
@@ -127,10 +129,10 @@ function tickPatrol(dt){
         if (g) g.visible=false; S.patrol=null; S.patrolIn=rnd(55,130); return; }
     } else {
       const sp=1.9*dt; P.pos[0]+=dx/d*Math.min(d,sp); P.pos[1]+=dz/d*Math.min(d,sp);
-      P.yaw=Math.atan2(dx,dz);
     }
-    if (g){ g.visible=true; g.position.set(P.pos[0],0,P.pos[1]);
-      g.rotation.y += (P.yaw-g.rotation.y)*Math.min(1,dt*3);
+    if (g){ const a=P.i?PATROL_PATH[P.i-1]:PATROL_IN, b=PATROL_PATH[Math.min(P.i,PATROL_PATH.length-1)];     // 畫面上繞過桌子和柱子
+      const at=navAlong(g.userData,a,b,1-Math.hypot(b[0]-P.pos[0],b[1]-P.pos[1])/(Math.hypot(b[0]-a[0],b[1]-a[1])||1));
+      g.visible=true; g.position.set(at[0],0,at[1]); turnTo(g,at[2],dt*6);
       if (g.userData.tag) g.userData.tag.quaternion.copy(cam.quaternion); }
     // 走近了會跟你講話
     P.cool=Math.max(0,(P.cool||0)-dt);
@@ -152,7 +154,7 @@ function tickPatrol(dt){
   // 出現一組巡邏
   const pool=[]; SECURITY.forEach((sp,i)=>{ for(let k=0;k<sp.w;k++) pool.push(i); });
   const k=pick(pool);
-  S.patrol={k, sp:SECURITY[k], i:0, pos:[5,-10.5], yaw:0, t:0, said:0, cool:0};
+  S.patrol={k, sp:SECURITY[k], i:0, pos:PATROL_IN.slice(), t:0, said:0, cool:0};
   S.patrolSeen=S.patrolSeen||[]; S.patrolSeen.push({t:S.t, name:SECURITY[k].name, k:SECURITY[k].k});
   log(`車道口有人進來：${SECURITY[k].name}（${SECURITY[k].tag}）。`,'l-key');
   if (SECURITY[k].lang) narrate(`他的迷彩樣式你不太認得。臂章也不是國軍的。`,5000);
@@ -180,11 +182,12 @@ function tickChatter(dt){
    他們會走動、會被叫去別的地方、會累、會有自己的家人在別的區域。
    有人待到你下班，有人幫兩個小時就得走。人是來來去去的。 */
 const SPOTS = {
-  bench:[BENCH[0]-2.2, BENCH[1]+1.6], shelf:[BENCH[0]-4.2, BENCH[1]-0.6],
-  window:[WINDOW[0]-1.2, WINDOW[1]+0.6], door:[BENCH[0]+2.6, BENCH[1]+3.0],
+  work:[BENCH[0]+1.9, BENCH[1]+1.2],
+  bench:[BENCH[0]-2.2, BENCH[1]+1.6], shelf:[BENCH[0]+1.2, BENCH[1]-1.32],
+  window:[WINDOW[0]-1.2, WINDOW[1]+0.6],
 };
 function helperSpot(rec){
-  if (rec.job) return [BENCH[0]+1.9, BENCH[1]+0.9];
+  if (rec.job) return SPOTS.work;
   if (rec.edu)  return SPOTS.window;
   if (rec.chore) return rec.chore.id==='count'?SPOTS.shelf:SPOTS.bench;
   if (rec.scope.includes('window')) return SPOTS.window;
@@ -247,10 +250,10 @@ function tickHelperEdu(dt){
   for (const rec of S.helpers){
     if (!rec.edu) continue;
     rec.edu.remain-=dt;
-    if (rec.edu.remain>0) continue;
+    if (rec.edu.remain>0 && rec.edu.j.status==='pending') continue;      // 你自己講完了，他就不用再講
     const j=rec.edu.j, name=rec.h.name, able=rec.h.ok.includes('edu');
     rec.edu=null; j.taken=null;
-    if (j.status!=='pending'){ dirty.q=true; continue; }
+    if (j.status!=='pending'){ dirty.q=dirty.helpers=true; continue; }
     j.status='done'; j.doneAt=S.t; j.byHelper=name;
     const full = able && (rec.briefed || chance(.6));
     j.score = full ? [j.need,0] : [Math.max(1,j.need-2), able?0:1];
@@ -262,12 +265,10 @@ function tickHelperEdu(dt){
       say(name, `${j.pat.nm} 的用藥說明我講完了，也請對方複誦了一次。`, 4600);
       log(`${name} 完成 ${j.pat.nm} 的用藥指導。`,'l-ok');
     } else if (able){
-      S.eduBad++;
       mark('P6', false, `${j.topic}：由 ${name} 完成，但未做作業簡介，重點有漏`);
       say(name, `我跟病人講過了……大概講了怎麼吃。`, 4600);
       log(`${name} 做了衛教，但沒有講到停藥時機與警訊。`,'l-warn');
     } else {
-      S.eduBad++;
       mark('P6', false, `${j.topic}：交給不具給藥指導資格的 ${name}（${rec.h.skill}）`);
       mark('P10', false, `${name} 被授權執行超出其範圍的衛教`);
       say(name, `我照藥袋上寫的念了一遍，對方點頭了。`, 5200);
@@ -302,7 +303,7 @@ function tickHelperWork(dt){
   h.job = h.job||null;
   if (h.job){
     h.job.remain-=dt;
-    if (h.job.remain<=0){ const j=h.job.j; h.job=null; finishHelperRx(h,j); }
+    if (h.job.remain<=0 || h.job.j.status!=='pending'){ const j=h.job.j; h.job=null; finishHelperRx(h,j); }      // 你先處理掉了，就馬上放手
     dirty.helpers=true; return;
   }
   h.idle=(h.idle||0)+dt;

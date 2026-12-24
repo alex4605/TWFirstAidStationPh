@@ -1,6 +1,6 @@
 /* 真的瀏覽器跑一輪：file:// 直接開、桌機與手機、有 3D 與沒有 3D。
    需要 Playwright（沒裝就跳過，不算失敗；CI 會裝）。
-   用法：npm run e2e            加 --shots <資料夾> 會存下截圖 */
+   用法：npm run e2e            加 --shots <資料夾> 會存下截圖；加 --only 桌機 只跑一種環境 */
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -12,15 +12,17 @@ catch {
   if (process.env.CI) { console.error('CI 裡找不到 playwright'); process.exit(1); }
   console.log('略過：沒有安裝 playwright（npm i --no-save playwright && npx playwright install chromium）'); process.exit(0);
 }
-const k = process.argv.indexOf('--shots'), shots = k > 0 ? process.argv[k + 1] : null;
+const arg = n => { const k = process.argv.indexOf(n); return k > 0 ? process.argv[k + 1] : null; };
+const shots = arg('--shots'), only = arg('--only');
 const URL_ = pathToFileURL(path.join(ROOT, 'index.html')).href + '#seed=SMOKE1';
 const CASES = [
   { name: '桌機', opt: { viewport: { width: 1440, height: 900 } }, gl: true },
   { name: '手機', opt: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, gl: true },
   { name: '無 WebGL', opt: { viewport: { width: 1280, height: 800 } }, gl: false },
 ];
+if (only && !CASES.some(c => c.name === only)) { console.log(`沒有「${only}」這種環境：${CASES.map(c => c.name).join('、')}`); process.exit(1); }
 let bad = 0;
-for (const c of CASES) {
+for (const c of CASES.filter(c => !only || c.name === only)) {
   const browser = await chromium.launch({ args: c.gl ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-gpu', '--disable-3d-apis'] });
   const page = await (await browser.newContext(c.opt)).newPage();
   const errs = [];
@@ -29,13 +31,52 @@ for (const c of CASES) {
   page.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load resource|WebGL/i.test(m.text())) errs.push('console: ' + m.text()); });
   await page.route(/^https?:/, r => r.abort());
   await page.goto(URL_, { waitUntil: 'load' });
+  const twoFrames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));      // 等畫面照新的狀態畫過，不猜毫秒數（CI 的機器一格可能要半秒）
   const snap = async n => shots && page.screenshot({ path: path.join(shots, `${c.name}-${n}.png`) });
   const expect = (ok, what) => { if (!ok) errs.push('預期不符：' + what); };
   await snap('1-開場');
   expect(await page.locator('#modal').isVisible(), '一開始要看到開場簡報');
+  expect(await page.evaluate(() => document.getElementById('app').inert && document.activeElement.id === 'sheet'), '對話框開著時，焦點在對話框裡、背後按不到');
   await page.locator('#start').click();
   await page.waitForTimeout(300);
-  expect(await page.evaluate(() => !!S.running), '按下開始後時間開始走');
+  expect(await page.evaluate(() => !!S.running && !document.getElementById('app').inert), '按下開始後時間開始走、畫面可以操作');
+  // 場景裡的人：該站的地方站得了人，走過去的每一段都不會穿過東西
+  if (c.gl) (await page.evaluate(() => {
+    const out = [], bad = (n, a) => { if (navBlocked(a[0], a[1])) out.push(`${n} 站在東西裡（${a.map(v => +(+v).toFixed(2))}）`); };
+    const walk = (n, a, b) => { let p = a; for (const q of navPath(a, b)) { if (!navClear(p, q)) { out.push(`${n} 會穿過東西`); return; } p = q; } };
+    for (const [role, L] of Object.entries(POI)) L.forEach((a, i) => { bad(`${role} 第 ${i} 個位置`, a); L.forEach((b, k) => { if (i !== k) walk(`${role} ${i}→${k}`, a, b); }); });
+    for (const [k, v] of Object.entries(SPOTS)) bad(`幫手的 ${k}`, v);
+    [PATROL_IN, ...PATROL_PATH].forEach((a, i, L) => { bad(`巡邏第 ${i} 點`, a); if (i) walk(`巡邏 ${i - 1}→${i}`, L[i - 1], a); });
+    M.npcs.forEach((n, i) => M.npcs.slice(i + 1).forEach(o => { if (Math.hypot(n.poi[0] - o.poi[0], n.poi[1] - o.poi[1]) < .5) out.push(`${n.name}和${o.name}疊在同一個位置`); }));
+    ZONES.forEach(z => { if (z.id === 'pharm') return; bad(`走到${z.name}`, spotOf(z.id)); walk(`走到${z.name}`, SPOT.pharm, spotOf(z.id)); });
+    return out;
+  })).forEach(m => errs.push('走路：' + m));
+  // 合併網格時，半透明的（光束、玻璃、招牌）不可以被併成實心的：靠固定的幾份材質確認它們還在場景裡用著
+  if (c.gl) (await page.evaluate(() => { const used = new Set(); scene.traverse(o => { if (o.material) used.add(o.material); });
+    return Object.entries({ 燈管光束: M.haloMat, 工作燈光錐: M.cone.material, 緊急燈光束: M.emg.beamMat, 燈管: M.tube, 天光: M.day.sky, 照進來的光: M.day.inn })
+      .filter(([, m]) => !used.has(m) || !m.transparent).map(([n]) => n); })).forEach(m => errs.push('合併之後材質不見了：' + m));
+  // 完全透明的東西如果還寫入深度，會在後面的招牌上打出洞來
+  if (c.gl) (await page.evaluate(() => { const out = [];
+    scene.traverse(o => { if (o.visible && o.material && o.material.transparent && o.material.opacity === 0 && o.material.depthWrite) out.push(`${o.type} #${o.material.color.getHexString()}`); });
+    return out; })).forEach(m => errs.push('看不見卻會擋住後面的東西：' + m));
+  // 窗口前每一種人都畫得出來；系統設定「減少動態效果」時，打擊的白閃要很淡、鏡頭不震
+  if (c.gl) { await page.emulateMedia({ reducedMotion: 'reduce' }); await page.waitForFunction(() => CALM, null, { timeout: 8000 }).catch(() => {});       // 設定改變的通知要等下一格畫面
+    const r = await page.evaluate(() => { const n = performance.now(), at = () => cam.position.toArray().map(v => v.toFixed(4)).join();
+      for (const con of [{ kind: 'help', h: HELPERS[0] }, { kind: 'lang' }, { kind: 'scav' }, { kind: 'con', role: '醫師' }, ...['shout', 'acute', 'grief'].map(id => ({ kind: 'crowd', id }))]) { stepWindowPerson(con, n); stepGestures(con, .016); }
+      for (let i = 0; i < 40; i++) stepCamera(...player.pos, .1);
+      const a = at(); strikeFx(); shake = 1; render3D(.02); const out = [CALM, +M.flashEl.style.opacity, a === at()]; M.flash = 0; M.haze = 0; shake = 0; return out; });
+    expect(r[0] && r[1] <= .2 && r[2], `減少動態效果：白閃 ${r[1]}、鏡頭${r[2] ? '不動' : '還在震'}`);
+    await page.emulateMedia({ reducedMotion: null }); }
+  // 字條點一下就換下一句
+  await page.evaluate(() => { speech.q.length = 0; speech.cur = { who: '測試', text: '第一句', ms: 6e4 }; speech.until = performance.now() + 6e4; renderSpeech(); });
+  await page.locator('#speech').click({ timeout: 15000 }).catch(() => errs.push('字條點不到'));
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => !speech.cur || speech.cur.text !== '第一句'), '點了字條應該換下一句');
+  // 旁白與對話不能蓋住方向鍵
+  if (c.name === '手機') { await page.evaluate(() => { speech.cur = { who: '測試', text: '一句夠長的話，用來確認字條換行之後仍然不會蓋到畫面右下角的方向鍵，也不會超出畫面。', ms: 9e3 }; speech.until = performance.now() + 9e3; renderSpeech(); });
+    const hit = await page.evaluate(() => { const a = document.getElementById('speech').getBoundingClientRect(), b = document.getElementById('dpad').getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect();
+      return !a.width ? '字條沒有出現' : a.right > b.left && a.bottom > b.top ? '字條蓋住方向鍵' : a.top < st.top ? '字條超出畫面' : ''; });
+    expect(!hit, hit || '字條的位置'); }
   await page.evaluate(() => { S.autopause = false; setSpeed(8); });
   const t0 = await page.evaluate(() => S.t);
   await page.waitForTimeout(1500);
@@ -45,6 +86,27 @@ for (const c of CASES) {
   await snap('2-值班');
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(wide <= 1, `版面沒有橫向溢出（多了 ${wide}px）`);
+  // 看得清楚：字不小於 10.5px、品名與含量不會被切掉
+  (await page.evaluate(() => {
+    const out = new Set(), seen = e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    for (const e of document.querySelectorAll('#app *')) {
+      if (e.id === 'btn-bench' || !seen(e) || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+      if (parseFloat(getComputedStyle(e).fontSize) < 10.4) out.add(`字太小：${e.textContent.trim().slice(0, 12)}`); }
+    for (const e of document.querySelectorAll('.drow .dn')) if (seen(e) && e.scrollWidth > e.clientWidth + 1) out.add(`品名被切掉：${e.textContent.trim().slice(0, 20)}`);
+    return [...out];
+  })).slice(0, 6).forEach(m => errs.push(m));
+  // 橫放的平板：3D 不能被兩側的欄位擠到看不見
+  if (c.name === '桌機') {
+    await page.setViewportSize({ width: 1024, height: 768 }); await twoFrames();
+    const w = await page.evaluate(() => [document.getElementById('stage').clientWidth, document.documentElement.scrollWidth - innerWidth]);
+    expect(w[0] >= 300 && w[1] <= 1, `1024 寬時 3D 至少 300px、不溢出（實際 ${w}）`);
+    await page.setViewportSize(c.opt.viewport); await twoFrames();
+    await page.evaluate(() => setShelf(false));
+    // 收合、打開藥品架之後，3D 的尺寸要跟著舞台變，畫面不能被拉長
+    for (const what of ['收合', '打開']) { await page.locator('#stock-rail').click();
+      const same = await page.waitForFunction(() => { const s = $('stage'), z = renderer.getSize(new THREE.Vector2()); return z.x === s.clientWidth && z.y === s.clientHeight; }, null, { timeout: 8000 }).then(() => true, () => false);
+      expect(same, `${what}藥品架後，3D 的尺寸沒有跟著變`); }
+  }
   // 真的按下去、還沒放開時佇列剛好要重畫：那一下點擊不能不見
   await page.evaluate(() => { setTab('work'); setSpeed(0); queueTempRound(); S.sel = null; dirty.q = true; uiClock = -1e9; flushUI(); });
   const job = page.locator('#joblist .job').first(), want = await job.getAttribute('data-j');
@@ -53,6 +115,33 @@ for (const c of CASES) {
   await page.evaluate(() => { queueTempRound(); S.sel = null; uiClock = -1e9; flushUI(); });
   await page.mouse.up();
   expect(await page.evaluate(() => String(S.sel)) === want, `按住時佇列重畫，點擊仍然選到 #${want}`);
+  // 背靠北牆、鏡頭在牆外：牆淡掉時，掛在上面的風管與水管也要一起淡
+  if (c.gl) {
+    const was = await page.evaluate(() => { const w = [player.pos.slice(), player.yaw]; player.pos = [-9, -8.4]; player.yaw = 0; return w; });
+    const ok = await page.waitForFunction(() => M.walls.n[0].userData.fade < .5 && M.walls.n[0].userData.hang.every(h => h.material.opacity < .5)
+      && M.occ.filter(o => o.userData.walls === M.walls.n).every(o => o.userData.fade < .5), null, { timeout: 8000 }).then(() => true, () => false);
+    expect(ok, '背靠牆時，牆上的風管或水管還橫在畫面中間');
+    await page.evaluate(([p, y]) => { player.pos = p; player.yaw = y; }, was);
+  }
+  // 手機橫著拿：每個分頁都要留得出看得到內容的高度，3D 也還在
+  if (c.name === '手機') {
+    const v = page.viewportSize(); await page.setViewportSize({ width: v.height, height: v.width });
+    await page.waitForFunction(() => document.documentElement.classList.contains('short'));
+    for (const [t, sel] of [['work', '#left .scroll'], ['act', '#detail'], ['stock', '#shelf'], ['log', '#log']]) {
+      const [h, w, st] = await page.evaluate(([a, q]) => { setTab(a); const b = document.querySelector(q).getBoundingClientRect(); return [Math.min(b.bottom, innerHeight) - Math.max(b.top, 0), b.width, $('stage').getBoundingClientRect().height]; }, [t, sel]);
+      expect(h >= (t === 'stock' ? 90 : 180) && w >= 300 && st >= 120, `手機橫拿時「${t}」分頁只剩 ${Math.round(w)}×${Math.round(h)}，3D 高 ${Math.round(st)}`);
+    }
+    await page.evaluate(() => setTab('work')); await page.waitForTimeout(300); await snap('橫拿');
+    await page.setViewportSize(v); await page.waitForFunction(() => !document.documentElement.classList.contains('short'));
+  }
+  // 用鍵盤操作（手機沒有）：面板重畫之後，焦點要留在同一顆按鈕上
+  if (c.name !== '手機') {
+    await page.evaluate(() => { setTab('rx'); S.sel = pending()[0].n; dirty.detail = true; uiClock = -1e9; flushUI(); });
+    await page.keyboard.press('Shift'); await page.locator('#detail button:not([disabled])').first().focus();
+    const kept = await page.evaluate(() => { const a = document.activeElement, t = a.textContent; if (!a.matches(':focus-visible')) return '沒有焦點外框';
+      cache.detail = ''; dirty.detail = true; uiClock = -1e9; flushUI(); const b = document.activeElement; return b === a ? '面板沒有重畫' : b.textContent === t ? '' : `焦點掉到 ${b.tagName}`; });
+    expect(!kept, `面板重畫後焦點還在：${kept}`);
+  }
   // 直接用固定步長把剩下的時間走完：不等真實時間
   const end = await page.evaluate(() => {
     for (let i = 0; i < 40000 && !S.over; i++) { if (!document.getElementById('modal').hidden) { S.modalQ.length = 0; closeModal(); } S.running = true; S.t += .05; step(.05); }

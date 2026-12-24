@@ -6,10 +6,16 @@ function openModal(html,mount){
   $('sheet').innerHTML=html; $('modal').hidden=false;
   S.wasRunning=S.running; S.running=false; syncSpeed();
   if (mount) mount();
-  $('sheet').scrollTop=0;
+  // 背後的畫面在對話框開著時不能被 Tab 走到；關掉之後焦點回到原本的地方
+  const sh=$('sheet'), h=sh.querySelector('h1');
+  if (!$('app').inert){ modalFrom=document.activeElement; $('app').inert=true; }
+  if (h) sh.setAttribute('aria-label',h.textContent);
+  sh.scrollTop=0; sh.focus({preventScroll:true});
 }
+let modalFrom=null;
 function closeModal(resume){
-  $('modal').hidden=true;
+  $('modal').hidden=true; $('app').inert=false;
+  if (modalFrom && modalFrom.isConnected) modalFrom.focus({preventScroll:true});
   if (resume!==false && S.wasRunning && !S.over) S.running=true;
   syncSpeed();
   if (S.modalQ.length) S.modalQ.shift()();      // 還有人在排隊
@@ -38,14 +44,26 @@ function layoutClass(){
   de.classList.toggle('narrow', narrow);
   de.classList.toggle('tiny', narrow && w<=430);
   de.classList.toggle('land', narrow && (de.clientHeight||0) < vw);
+  // 手機橫著拿：高度放不下上下兩塊，改成左右並排。直拿時鍵盤彈出來也會變矮，所以要夠寬才算
+  de.classList.toggle('short', narrow && w>=560 && (de.clientHeight||0)<520);
   // 筆電寬度（1280–1560）：頂列會擠成兩行，把次要的字收起來
   de.classList.toggle('compact', !narrow && w<1560);
+  // 平板橫放：藥品架先收起來，要看的時候再打開（剛變窄的那一次才收，不跟使用者搶）
+  const tight = !narrow && w<1180;
+  if (tight && !/\btight\b/.test(was)) setShelf(true);
+  de.classList.toggle('tight', tight);
   return de.className!==was;
 }
+function setShelf(closed){
+  shelfUI.collapsed=closed;
+  $('stock').classList.toggle('closed',closed);
+  $('stock-rail').setAttribute('aria-expanded',closed?'false':'true');
+}
 function setTab(t){
-  S.tab=t; document.body.dataset.tab=t;
+  document.body.dataset.tab=t;
   document.querySelectorAll('#tabs button').forEach(b=>
     b.setAttribute('aria-pressed', b.dataset.tab===t?'true':'false'));
+  if (t==='log') $('log').scrollTop=1e9;      // 橫拿時紀錄平常收著，打開要停在最新的一筆
   if (renderer) onResize();
 }
 function renderTabs(){
@@ -53,7 +71,7 @@ function renderTabs(){
   const w=$('tb-work'); if (w) w.textContent=p||'';
   const st=$('tb-stock');
   if (st){ const out=DRUGS.filter(d=>seenQty(d)<=0).length;
-    st.textContent=out?out:''; st.style.color=out?'var(--bad)':''; }
+    st.textContent=out?out:''; st.style.color=out?'var(--bad-tx)':''; }
   document.body.classList.toggle('busy', !!S.task);
 }
 function bind(){
@@ -86,10 +104,7 @@ function bind(){
     toBench();
     log('回到調劑檯。'); };
   // 藥品架側欄
-  $('stock-rail').onclick=()=>{ shelfUI.collapsed=!shelfUI.collapsed;
-    $('stock').classList.toggle('closed',shelfUI.collapsed);
-    $('stock-rail').setAttribute('aria-expanded',shelfUI.collapsed?'false':'true');
-    onResize(); };
+  $('stock-rail').onclick=()=>{ setShelf(!shelfUI.collapsed); onResize(); };
   $('stock-find').oninput=e=>{ shelfUI.q=e.target.value; dirty.stock=true; };
   $('stock-all').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=true); dirty.stock=true; };
   $('stock-none').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=false); dirty.stock=true; };
@@ -164,9 +179,9 @@ function bind(){
           const fit=rec.h.ok.includes(k==='pack'?'pack':'count');
           return `<button class="opt ${fit?'':'bad'}" data-give="${k}">
             <b>${BGJOBS[k].n}</b><span>${BGJOBS[k].hint}　·　
-            ${fit?'在能力範圍內':'<b style="color:var(--bad)">這不是對方熟的事</b>'}</span></button>`;}).join('')
+            ${fit?'在能力範圍內':'<b style="color:var(--bad-tx)">這不是對方熟的事</b>'}</span></button>`;}).join('')
           :'<p>目前沒有待辦的雜事。</p>'}
-        <div class="btnrow"><button class="gbtn" id="gcancel">算了，我自己來</button></div>`,
+        <div class="btnrow"><button class="gbtn" id="gcancel" data-esc>算了，我自己來</button></div>`,
         ()=>{ $('sheet').querySelectorAll('[data-give]').forEach(x=>x.onclick=()=>{
               assignChore(rec, x.dataset.give); closeModal(); });
           $('gcancel').onclick=()=>closeModal(); });
@@ -184,6 +199,7 @@ function bind(){
     if (e.ctrlKey||e.metaKey||e.altKey||e.isComposing||typing(e.target)) return;
     const modalOpen=!$('modal').hidden;
     if (MOVE_KEYS.includes(k)){ if (!modalOpen){ player.keys[k]=true; e.preventDefault(); } return; }
+    if (modalOpen && k==='escape'){ const x=$('sheet').querySelector('[data-esc]'); if (x) x.click(); return; }   // 只有「算了／關閉」那種可以用 Esc
     if (modalOpen) return;                       // 對話框開著時，空白鍵不能讓背後的時間偷跑
     if (k==='v'){ player.wide=!player.wide; e.preventDefault(); }
     if (k===' ' && e.target.tagName!=='BUTTON'){ setSpeed(S.running?0:(S.speed||1)); e.preventDefault(); } };
@@ -192,7 +208,7 @@ function bind(){
   // 視窗失焦時收不到 keyup：把按住的方向鍵全部放開
   window.addEventListener('blur',()=>{ for (const k in player.keys) player.keys[k]=false; });
   // 對話框點一下就換下一句（給讀得快的人；讀得慢的人就讓它自己走）
-  $('speech').onclick=()=>{ speech.until=0; uiClock=0; flushUI(); };
+  $('speech').onclick=()=>{ nextSpeech(); renderSpeech(); dirty.speech=false; };
   document.querySelectorAll('#dpad button').forEach(b=>{
     const d=b.dataset.d;
     const on=ev=>{ev.preventDefault();player.keys[d]=true;}, off=ev=>{ev.preventDefault();player.keys[d]=false;};
@@ -219,7 +235,8 @@ function start(){
   morningAfter();
   Object.keys(SUP_SHORT).forEach(k=>{ if (!S.sup[k]) log('※ '+SUP_SHORT[k],'l-warn'); });
   renderTop(); renderQueue(); renderHelpers(); renderShelf(); renderDetail(); renderLog();
-  requestAnimationFrame(loop);
   openBrief();
+  // 第一格 3D 要編譯所有材質，慢的機器要好幾秒：先讓開場的文字畫出來，再開始算
+  requestAnimationFrame(()=>setTimeout(()=>requestAnimationFrame(loop),30));
 }
 start();

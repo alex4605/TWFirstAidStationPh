@@ -44,8 +44,11 @@ const esc = s => String(s==null?'':s).replace(/[&<>"']/g,
   c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /** 工作單編號的兩位數寫法（#07） */
 const num = j => String(j.n).padStart(2,'0');
-/** 藥名的第一個字：「Morphine 10mg/1ml/A」→「Morphine」 */
-const drugShort = d => d.n.split(' ')[0];
+/** 藥名縮寫：「Morphine 10mg/1ml/A」→「Morphine」。只看第一個字認不出是什麼的，多帶一個字：「0.9% 生理食鹽水」「Vit B1/B6/B12」 */
+const nameShort = n => { const w=n.split(' '); return w[1] && /[.%]$|^(Vit|Silver|Magnesium|Tranexamic)$/.test(w[0]) ? w[0]+' '+w[1] : w[0]; };
+const drugShort = d => nameShort(d.n);
+/** 處方上寫的那個名字（可能是英文處方）的縮寫 */
+const rxShort = j => nameShort(j.enName||j.drug.n);
 /** 玩家看得到的存量：這一批盤點過才知道實際數字，否則只有帳面 */
 const seenQty = d => d.counted ? d.have : d.book;
 /** 三級判定（good／mid／bad）各對應一個值：顏色、文字、符號都用這個 */
