@@ -5,7 +5,20 @@
 const dirty={top:true,q:true,stock:true,detail:true,log:true,helpers:true,bg:true,speech:true};
 const $=id=>document.getElementById(id);
 const cache={};
-function put(id,html){ if(cache[id]===html) return false; cache[id]=html; $(id).innerHTML=html; return true; }
+function put(id,html){
+  if (cache[id]===html) return false;
+  const el=$(id), back=keepFocus(el); cache[id]=html; el.innerHTML=html; if (back) back();
+  return true;
+}
+/* 面板重畫會把按鈕換成新的，用鍵盤操作的人焦點就掉回頁首。記住停在哪一顆，畫完放回去。
+   只管看得到外框的焦點（:focus-visible）：用滑鼠點過的不要放回去，不然空白鍵會變成再按一次。 */
+function keepFocus(el){
+  const a=document.activeElement;
+  if (!a || a===document.body || a===el || !el.contains(a) || !a.matches(':focus-visible')) return null;
+  const data=[...a.attributes].filter(t=>t.name.startsWith('data-')).map(t=>`[${t.name}=${JSON.stringify(t.value)}]`).join('');
+  const sel=a.id?'#'+a.id:a.tagName.toLowerCase()+data, i=[...el.querySelectorAll(sel)].indexOf(a);
+  return ()=>{ const b=el.querySelectorAll(sel)[i]; if (b && !b.disabled) b.focus({preventScroll:true}); };
+}
 /* 手機的面板比螢幕長。換到下一個互動階段時要把控制項捲進視線——
    不然按了「調劑並交付」，數藥台開在畫面外，會以為什麼都沒發生。 */
 function reveal(sel){

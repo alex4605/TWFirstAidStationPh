@@ -110,6 +110,14 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   await page.evaluate(() => { queueTempRound(); S.sel = null; uiClock = -1e9; flushUI(); });
   await page.mouse.up();
   expect(await page.evaluate(() => String(S.sel)) === want, `按住時佇列重畫，點擊仍然選到 #${want}`);
+  // 用鍵盤操作（手機沒有）：面板重畫之後，焦點要留在同一顆按鈕上
+  if (c.name !== '手機') {
+    await page.evaluate(() => { setTab('rx'); S.sel = pending()[0].n; dirty.detail = true; uiClock = -1e9; flushUI(); });
+    await page.keyboard.press('Shift'); await page.locator('#detail button:not([disabled])').first().focus();
+    const kept = await page.evaluate(() => { const a = document.activeElement, t = a.textContent; if (!a.matches(':focus-visible')) return '沒有焦點外框';
+      cache.detail = ''; dirty.detail = true; uiClock = -1e9; flushUI(); const b = document.activeElement; return b === a ? '面板沒有重畫' : b.textContent === t ? '' : `焦點掉到 ${b.tagName}`; });
+    expect(!kept, `面板重畫後焦點還在：${kept}`);
+  }
   // 直接用固定步長把剩下的時間走完：不等真實時間
   const end = await page.evaluate(() => {
     for (let i = 0; i < 40000 && !S.over; i++) { if (!document.getElementById('modal').hidden) { S.modalQ.length = 0; closeModal(); } S.running = true; S.t += .05; step(.05); }
