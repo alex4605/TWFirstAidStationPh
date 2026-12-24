@@ -60,7 +60,8 @@ function textTex(txt,bg,fg){
   return TT[k]||(TT[k]=canvasTex(256,64,g=>{
     g.fillStyle=bg; g.fillRect(0,0,256,64);
     g.strokeStyle=fg; g.lineWidth=3; g.strokeRect(2,2,252,60);
-    g.fillStyle=fg; g.font='700 30px "Noto Sans TC",sans-serif';
+    g.fillStyle=fg; let px=30; const font=()=>{ g.font=`700 ${px}px "Noto Sans TC",sans-serif`; }; font();
+    while (px>16 && g.measureText(txt).width>236){ px-=2; font(); }          // 字太長就縮小，不要被邊框切掉
     g.textAlign='center'; g.textBaseline='middle'; g.fillText(txt,128,34);
   }));
 }
@@ -279,7 +280,7 @@ function dressStation(small){
     im.instanceMatrix.needsUpdate=true; scene.add(im);
   }
   // 車道上的方向箭頭與減速標線
-  [[5,-11.2],[5,-13.0]].forEach(([x,z])=>{
+  [[GATE.x,-11.2],[GATE.x,-13.0]].forEach(([x,z])=>{
     add(flat(.5,1.5,0xb9a05c,.28), x,.024,z);
     add(flat(.9,.12,0xb9a05c,.22), x,.023,z+1.0); });
   // 排水溝：一條貫穿中央
@@ -295,11 +296,10 @@ function dressStation(small){
         side:THREE.DoubleSide}));
     add(m, x,1.62,z+.42); hangOn(x,z,m);
   });
-  // 牆上的「B2」與車道口的限高桿
+  // 牆上的「B2」
   { const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.9),
       new THREE.MeshBasicMaterial({map:textTex('B2','#12181b','#6f7e78'),transparent:true}));
     add(m,-13.2,2.1,-1.5, Math.PI/2); }
-  add(cyl(.045,7.6,0xc9b45a,8,.6,.3), 5,2.75,-9.9).rotation.z=Math.PI/2;
   // 消防栓箱與滅火器
   add(box(.5,.7,.26,0x8c3b32,{rough:.7}), -13.1,.9,-6.4);
   if (!small) [[-13.05,-6.4],[13.05,2.2]].forEach(([x,z])=>
@@ -320,19 +320,10 @@ function dressStation(small){
   if (!small) [[-11.0,4.4,1.5],[8.6,3.2,1.1],[-1.2,5.0,.9],[10.4,-6.0,1.3]].forEach(([x,z,r])=>{
     const o=new THREE.Mesh(geo('oil'+r,()=>new THREE.CircleGeometry(r,14)), basicMat(0x080b0c,.45,{dw:false}));
     o.rotation.x=-Math.PI/2; add(o, x,.018,z); });
-  // 車道口的「急救站」布條與出口箭頭
-  {
-    const ban=new THREE.Mesh(new THREE.PlaneGeometry(4.6,.62),
-      new THREE.MeshBasicMaterial({map:textTex('急救站　FIRST AID','#5c1f1a','#f0dcc4'),
-        transparent:true, side:THREE.DoubleSide}));
-    add(ban, 5,2.35,-9.55);
-    const ex=new THREE.Mesh(new THREE.PlaneGeometry(.8,.3),
-      new THREE.MeshBasicMaterial({map:textTex('出口 →','#0f1518','#7fbf8f'),transparent:true}));
-    add(ex, 8.6,2.3,-9.43);
-    const ex2=new THREE.Mesh(new THREE.PlaneGeometry(.8,.3),
-      new THREE.MeshBasicMaterial({map:textTex('出口 →','#0f1518','#7fbf8f'),transparent:true}));
-    add(ex2, -1.6,2.5,-9.43);
-  }
+  // 隔離區那一頭往車道口的箭頭
+  { const ex=new THREE.Mesh(new THREE.PlaneGeometry(.8,.3),
+      new THREE.MeshBasicMaterial({map:textTex('← 出口','#0f1518','#7fbf8f'),transparent:true}));
+    add(ex, 8.6,2.3,-9.43); }
   if (!small){
     const sg=new THREE.CylinderGeometry(.035,.035,.12,6);
     const im=new THREE.InstancedMesh(sg,
@@ -364,7 +355,7 @@ function dressStation(small){
   [[-2.2,0xc6362f],[-1.0,0xd9a521],[0.2,0x3e8e5a],[1.4,0x2b3236]].forEach(([x,c])=>
     add(flat(1.0,1.6,c,.30), x,.026,-6.4));
   // 動線膠帶：車道口 → 檢傷 → 診療
-  [[5,-8.6,3.4,.1],[3.2,-6.6,.1,4.2],[0,-6.6,6.6,.1],[-4.6,-5.2,.1,3.0],[-4.6,-3.6,7.0,.1]]
+  [[GATE.x,-8.0,.1,2.8],[0,-6.6,6.6,.1],[-4.6,-5.2,.1,3.0],[-4.6,-3.6,7.0,.1]]
     .forEach(([x,z,w,d])=>add(flat(w||.1,d||.1,0xd9a44e,.34), x,.025,z));
   // 帆布隔間與布簾（診療區的隱私）
   const tarp=(x,z,w,ry,c,op,hh)=>{ const h=hh||1.7;
@@ -376,24 +367,16 @@ function dressStation(small){
   tarp(-5.0,5.9,5.6,0,0x4d5a5e,.5);                 // 診療區二
   tarp(10.8,-6.5,4.6,Math.PI/2,0x1a1e20,.8,2.0);    // 遺體區的黑色屏風
   // 隔離區的帳篷
-  {
-    const t=new THREE.Mesh(new THREE.BoxGeometry(4.4,2.2,4.4),
-      new THREE.MeshStandardMaterial({color:0xb9c2bc,roughness:.95,transparent:true,
-        opacity:.20,side:THREE.FrontSide,depthWrite:false}));
-    add(t,5.5,1.1,-6.5);   // 只畫外面那幾面：走進去的時候不會被一片白牆擋住
-    const f=new THREE.Mesh(new THREE.BoxGeometry(4.42,.05,4.42),
-      new THREE.MeshBasicMaterial({color:0x8fb6c4,transparent:true,opacity:.30}));
-    add(f,5.5,2.18,-6.5);
-  }
+  isoTent();
   // 折疊桌：檢傷與行政
   [[-.4,-5.2,0],[-10.5,-7.4,0],[-12.8,-7.9,Math.PI/2]].forEach(([x,z,ry])=>{
     add(box(1.7,.06,.75,0xa8a190,{rough:.6}), x,.74,z, ry);
     [[-.75,-.3],[.75,-.3],[-.75,.3],[.75,.3]].forEach(([ox,oz])=>
       add(cyl(.03,.72,0x39423f,6,.6,.35), x+(ry?oz:ox),.36,z+(ry?ox:oz))); });
   // 車道口靠牆的擔架
-  [[2.0,-9.2,.22],[2.5,-9.2,-.18]].forEach(([x,z,tilt])=>{
-    const st=box(.62,1.9,.1,0x5a6b5f,{rough:.8});
-    st.rotation.x=Math.PI/2-.24; st.rotation.z=tilt; add(st,x,1.0,z); });
+  [[-1.15,.05],[-.62,-.04]].forEach(([x,tilt])=>{                                   // 帆布擔架立著靠牆：兩根桿子、一片布、橫桿
+    const g=holder(x,-9.16); g.rotation.set(-.17,0,tilt);
+    [-.24,.24].forEach(o=>g.put(rod(.018,2.05,0x8a9296,{rough:.4,metal:.5}),o,1.0,0)); g.put(box(.46,1.72,.02,0x36443b,{rough:.95}),0,1.0,.005); [.12,1.88].forEach(y=>g.put(box(.50,.03,.03,0x6f7a76,{rough:.5,metal:.4}),0,y,-.02)); });
   // 感染性廢棄物桶與針具收集盒
   [[-12.0,2.4,0xc8a52a],[-11.0,2.4,0xc8a52a],[-12.0,4.0,0xc8a52a]].forEach(([x,z,c])=>{
     add(cyl(.28,.72,c,12,.7), x,.36,z);
@@ -492,7 +475,7 @@ function dressWalls(small){
     const m=pipe(2.2,r,c,false); m.position.set(x,1.95,z); add(m); });
   // 電線管與接線盒（北牆、西牆）
   { const m=pipe(26.4,.022,0x8a9290,true); m.position.set(0,2.55,-9.42); add(m); }
-  [-10.8,-6.6,-2.2,2.5,7.4,11.6].forEach(x=>{
+  [-10.8,-6.6,-2.2,3.6,7.4,11.6].forEach(x=>{
     const b=box(.16,.16,.07,0x9aa19e,{rough:.5,metal:.2}); b.position.set(x,2.55,-9.41); add(b);
     if (!small){ const d=pipe(1.2,.02,0x8a9290,false); d.position.set(x,1.95,-9.42); add(d);
       const sw=box(.1,.14,.03,0xc9cdc8,{rough:.5}); sw.position.set(x,1.32,-9.42); add(sw); } });
@@ -502,7 +485,7 @@ function dressWalls(small){
     m.position.set(x,.5,z); m.rotation.y=ry; m.receiveShadow=true; add(m);
     const l=new THREE.Mesh(geo(`bandl${w}`,()=>new THREE.PlaneGeometry(w,.05)), stdMat(0x7c8a6a,.8));
     l.position.set(x,1.02,z); l.rotation.y=ry; add(l); };
-  band(0,-9.44,26.4,0); band(0,6.44,26.4,Math.PI);
+  band(-6.75,-9.44,12.9,0); band(8.05,-9.44,10.3,0); band(0,6.44,26.4,Math.PI);
   band(-13.24,-1.5,16,Math.PI/2); band(13.24,-1.5,16,-Math.PI/2);
   // 告示：一張貼圖集，每張海報只是 UV 不同
   const tex=posterAtlas(), pm=new THREE.MeshStandardMaterial({map:tex,color:0x9a9a96,roughness:.85});
@@ -516,7 +499,7 @@ function dressWalls(small){
   // 藥局後牆整面被藥架擋住：管制藥品的告示貼在管制櫃門上，五對貼在調劑檯正面
   poster(4,BENCH[0]+2.6,1.30,BENCH[1]-1.575,0,.62);
   poster(0,BENCH[0]-.5,.50,BENCH[1]+.77,0,.72);
-  poster(1,-1.0,1.6,-9.43);   poster(5,1.3,1.75,-9.43);               // 檢傷
+  poster(1,-2.5,1.72,-9.43);   poster(5,-1.72,1.78,-9.43);               // 檢傷
   poster(6,-12.75,1.7,-9.43);  poster(7,-8.68,1.75,-9.43,0,1.25);     // 行政區：白板兩側
   poster(2,-13.23,1.7,-4.6,Math.PI/2,1.15);                           // 庫備品區旁
   poster(3,-13.23,1.7,-0.3,Math.PI/2);                                // 發電機旁
@@ -615,18 +598,18 @@ function dressMedical(small){
     const tag=box(.1,.02,.06,0xd9c05e,{rough:.6}); tag.position.set(x+.86,.44,z+.18); add(tag);   // 身分牌
     aoDecal(x,z,2.3,1.1);
   });
-  // 車道口兩側的沙包牆
+  // 沙包牆
   const sand=[0x7a6e55,0x6e6450,0x847659,0x6a604c];
   const sandbag=(x,y,z,ry,k)=>{ const m=new THREE.Mesh(
-    geo('sbag',()=>new THREE.CylinderGeometry(.15,.15,.56,8).rotateZ(Math.PI/2).scale(1,.58,1)), stdMat(sand[k%4],.98));
+    geo('sbag',()=>softGeo(.57,.19,.34,4,10,4)), stdMat(sand[k%4],.98));
     m.position.set(x,y,z); m.rotation.y=ry+fxRnd(-.08,.08); m.castShadow=true; m.receiveShadow=true; add(m); };
-  [[1.15,2.75],[7.25,8.85]].forEach(([x0,x1],w)=>{
+  [[-1.0,.35,-10.9],[2.5,4.1,-10.9],[8.0,9.6,-9.05]].forEach(([x0,x1,z],w)=>{        // 門外兩堆錯開的擋牆，門內靠牆還有一堆備用的
     let k=w*7;
     for (let row=0;row<4;row++){
       const off=row%2?.28:0;
-      for (let x=x0+off;x<=x1-.25;x+=.56) sandbag(x+.28,.09+row*.17,-9.05,0,k++);
+      for (let x=x0+off;x<=x1-.25;x+=.56) sandbag(x+.28,.09+row*.17,z,0,k++);
     }
-    aoDecal((x0+x1)/2,-9.05,x1-x0+.6,.9);
+    aoDecal((x0+x1)/2,z,x1-x0+.6,.9);
   });
 }
 /* ---------- 避難的人 ----------
@@ -733,19 +716,21 @@ function init3D(){
   const occ=m=>{ m.material.transparent=false; m.userData.fade=1; M.occ.push(m); return m; };
   const wall=(x,z,w,d,h,c)=>{const m=occ(box(w,h,d,c||0x161d20,{rough:1,own:true}));
     m.geometry=boxWorldUV(m.geometry.clone(),w,h,d,4); m.material.map=conc;
-    m.position.set(x,h/2,z); scene.add(m);};
-  wall(0,-9.7,27,.5,3.4); wall(0,6.7,27,.5,3.4);
+    m.position.set(x,h/2,z); scene.add(m); return m; };
+  { const a=GATE.x-GATE.w/2, b=GATE.x+GATE.w/2;                                    // 北牆：中間留車道口
+    wall((a-13.5)/2,GATE.z,a+13.5,.5,3.4); wall((b+13.5)/2,GATE.z,13.5-b,.5,3.4); wall(GATE.x,GATE.z,GATE.w,.5,3.4-GATE.h).position.y=(3.4+GATE.h)/2; }
+  wall(0,6.7,27,.5,3.4);
   wall(-13.5,-1.5,.5,17,3.4); wall(13.5,-1.5,.5,17,3.4);
-  const lint=occ(box(8,.7,.6,0x1e262a,{own:true})); lint.position.set(5,3.05,-9.7); scene.add(lint);
-  const ramp=box(8,.3,6,0x11161a,{rough:1}); ramp.position.set(5,-.1,-12.4); ramp.rotation.x=-.09; scene.add(ramp);
   // 十根柱子：鏡頭在人後面，柱子常常剛好擋在中間——每根各自能變淡
   [[-9.5,-1.5],[-9.5,3.5],[-4.5,-1.5],[-4.5,3.5],[1,-1.5],[1,3.5],[7,-1.5],[7,3.5],[11.4,-1.5],[11.4,3.5]]
     .forEach(([x,z])=>{ const m=occ(box(.8,3.4,.8,0xffffff,{rough:.92,own:true}));
       m.material.map=PT||(PT=pillarTex()); m.position.set(x,1.7,z); scene.add(m);
       aoDecal(x,z,2.0,2.0); });
   // 牆腳的暗：四面牆內側各一條
-  aoDecal(0,-9.0,26.5,.9,0,'strip'); aoDecal(0,6.0,26.5,.9,Math.PI,'strip');
+  aoDecal(-6.9,-9.0,13.2,.9,0,'strip'); aoDecal(8.2,-9.0,10.6,.9,0,'strip'); aoDecal(0,6.0,26.5,.9,Math.PI,'strip');
   aoDecal(-12.8,-1.5,16.5,.9,Math.PI/2,'strip'); aoDecal(12.8,-1.5,16.5,.9,-Math.PI/2,'strip');
+
+  buildEntrance(small);
 
   // 藥局
   const bench=box(4.4,.9,1.5,0x3a3226,{rough:.55,metal:.15});
@@ -888,9 +873,9 @@ function init3D(){
   roam.forEach(([r,name,p],i)=>{
     const g=person(r==='lab'?0xe4e0ea:ROLECOL[r], false, {...ROLEKIT[r],skin:SKIN[i%4],hair:HAIR[(i*2)%5],...LOOK[name]}); g.position.set(p[0],0,p[1]); scene.add(g);
     // 一開始就站在自己該在的某個位置上（不是隨便一點：那樣第一趟可能直接穿過柱子）
-    const L0=POI[r]||POI.nurse, st=L0[i%L0.length], q=[st[0],st[1]];
-    g.position.set(q[0],0,q[1]); g.rotation.y=st[2];
-    M.npcs.push({g,name,role:r,pos:q,route:[],poi:st,stay:fxRnd(2,14),cool:fxRnd(0,40),carry:st[4]==='pick'});
+    const L0=POI[r]||POI.nurse, st=L0.find((_,k)=>!spotTaken(L0[(i+k)%L0.length])&&L0[(i+k)%L0.length])||L0[0];
+    g.position.set(st[0],0,st[1]); g.rotation.y=st[2];
+    M.npcs.push({g,name,role:r,poi:st,going:false,stay:fxRnd(2,14),cool:fxRnd(0,40),carry:st[4]==='pick'});
   });
   /* 停電後的手電筒：一道往前下方打的光束、地上一圈光、手上一點亮。
      不是真的燈（那會讓燈數改變、所有材質重新編譯），是加法混合的半透明網格，平常藏起來。 */
@@ -1014,7 +999,7 @@ function init3D(){
   M.emg.beamMat=beamMat(0xdfe8ff,0);
   M.emg.stripMat=new THREE.MeshBasicMaterial({color:0x2c4436,transparent:true,opacity:.95});
   const beamG=new THREE.ConeGeometry(.85,2.3,18,1,true).translate(0,-1.15,0);
-  [[-10.5,-9.45,0],[-5.6,-9.45,0],[0,-9.45,0],[11,-9.45,0],[1.5,6.45,Math.PI],[9,6.45,Math.PI],
+  [[-10.5,-9.45,0],[-5.6,-9.45,0],[-1.3,-9.45,0],[11,-9.45,0],[1.5,6.45,Math.PI],[9,6.45,Math.PI],
    [-13.25,-1.5,Math.PI/2],[13.25,0,-Math.PI/2]].forEach(([x,z,ry])=>{
     const L=new THREE.Group(); L.position.set(x,0,z); L.rotation.y=ry;
     const body=box(.4,.2,.11,0xc9cdc8,{rough:.5}); body.position.set(0,2.56,.06); L.add(body);
@@ -1031,12 +1016,12 @@ function init3D(){
     const gl=glowSprite(0xe8f0ff,.9,.75); gl.position.set(x+fx*.2,2.44,z+fz*.2); gl.visible=false; M.emg.glows.push(gl);
   });
   // 牆腳的蓄光帶（貼在四面牆的內側）
-  [[0,-9.43,26,0],[0,6.43,26,Math.PI],[-13.23,-1.5,15.6,Math.PI/2],[13.23,-1.5,15.6,-Math.PI/2]].forEach(([x,z,w,ry])=>{
+  [[-6.7,-9.43,12.6,0],[8.1,-9.43,10.2,0],[0,6.43,26,Math.PI],[-13.23,-1.5,15.6,Math.PI/2],[13.23,-1.5,15.6,-Math.PI/2]].forEach(([x,z,w,ry])=>{
     const st=new THREE.Mesh(new THREE.PlaneGeometry(w,.06),M.emg.stripMat);
     st.position.set(x,.32,z); st.rotation.y=ry; scene.add(st); });
   // 出口指示燈的綠光
   M.emg.exit=[glowSprite(0x5fe08a,1.1,.28), glowSprite(0x5fe08a,.9,.28)];
-  M.emg.exit[0].position.set(8.6,2.3,-9.3); M.emg.exit[1].position.set(-1.6,2.5,-9.3);
+  M.emg.exit[0].position.set(8.6,2.3,-9.3); M.emg.exit[1].position.set(GATE.x,2.74,GATE.z+.55);
   M.power={mode:'main',t:0};
   // 粉塵
   const dg=new THREE.BufferGeometry(); const N=260, a=new Float32Array(N*3);
@@ -1094,6 +1079,7 @@ function init3D(){
   // 碎屑每次打擊都從原本的高度落下
   M.debrisY=Float32Array.from({length:B},(_,i)=>ba[i*3+1]);
   initStrikeFx(small);
+  buildNav(scene,new Set([M.player,M.consult,...M.sec,...M.npcs.map(n=>n.g)]));
   optimizeStatic();
   ppInit(); PP.on=PP.ok;
   redrawTextOnFonts();
@@ -1197,50 +1183,35 @@ function optimizeStatic(){
    ・醫檢師、放射師：行政桌、冷藏庫、隔離帳篷、病床 */
 const BEDSPOT=i=>{ const bx=6.3+(i%5)*1.6, bz=-2.4+Math.floor(i/5)*4.6; return [bx-.66,bz-.25,Math.PI/2,1]; };
 const POI={
-  nurse:[0,2,3,4,5,6].map(BEDSPOT).concat([[-6.6,-2.08,Math.PI,1],[-6.6,1.62,0,1],[4.6,-4.4,Math.PI,0]]),
-  doc:[[-6.6,-2.08,Math.PI,1],[-6.6,1.62,0,1],BEDSPOT(0),BEDSPOT(5),BEDSPOT(3),[-.4,-4.35,Math.PI,0],[-3.4,3.85,0,0]],
-  vol:[[-8.85,-8.45,Math.PI,1,'pick'],[1.8,4.7,0,1,'drop'],[-1.2,-4.3,Math.PI,1,'drop'],[3.0,-8.0,Math.PI,1,'drop']],
-  psy:[[.4,4.85,0,0],[2.5,4.95,0,0],[-1.15,2.4,-Math.PI/2,0],[5.5,4.9,0,0],[3.9,1.6,Math.PI/2,0]],
-  lab:[[-10.5,-6.75,Math.PI,1],[FRIDGE[0]+.95,FRIDGE[1],-Math.PI/2,1],[4.0,-5.0,Math.PI,1],BEDSPOT(4)],
-  rad:[[5.5,-5.45,Math.PI,0],BEDSPOT(2),BEDSPOT(6),[-.4,-4.35,Math.PI,0],[-6.6,1.62,0,1]],
+  nurse:[0,2,3,4,5,6].map(BEDSPOT).concat([[-6.6,-2.08,Math.PI,1],[-6.6,1.62,0,1],[4.3,-3.98,Math.PI,0]]),
+  doc:[[-6.6,-2.08,Math.PI,1],[-6.6,1.62,0,1],BEDSPOT(0),BEDSPOT(5),BEDSPOT(3),[-.4,-5.98,0,0],[-3.4,3.85,0,0]],
+  vol:[[-8.85,-8.45,Math.PI,1,'pick'],[1.87,4.3,0,1,'drop'],[-1.2,-4.3,Math.PI,1,'drop'],[-1.75,-8.75,Math.PI,1,'drop']],
+  psy:[[.55,4.6,0,0],[2.5,4.95,0,0],[-.6,2.15,-Math.PI*.6,0],[5.5,4.9,0,0],[3.9,1.6,Math.PI/2,0]],
+  lab:[[-12.15,-7.9,-Math.PI/2,1],[FRIDGE[0]+.95,FRIDGE[1],-Math.PI/2,1],[4.0,-5.0,Math.PI,1],BEDSPOT(4)],
+  rad:[[5.6,-5.45,Math.PI,0],BEDSPOT(2),BEDSPOT(6),[.85,-5.2,-Math.PI/2,0],[-6.6,1.62,0,1]],
 };
-function npcRoute(a,b){
-  // 兩端都在北邊那一排（行政、藥局、檢傷、隔離）就走 z=-4 那條線；否則走中央走道 z=0.1
-  const zc = (a[1]<-3.9 && b[1]<-3.9) ? -4.0 : 0.1;
-  const r=[[a[0],zc],[b[0],zc],[b[0],b[1]]];
-  return r.filter((p,i)=>Math.hypot(p[0]-(i?r[i-1][0]:a[0]),p[1]-(i?r[i-1][1]:a[1]))>.05);
-}
+/** 還沒有人站在那裡的位置（兩個人不會疊在同一個地方） */
+const spotTaken=(p,me)=>M.npcs.some(o=>o!==me && Math.hypot(o.poi[0]-p[0],o.poi[1]-p[1])<.5);
 function stepNpc(n,dt){
   if (n.pauseT>0){ n.pauseT-=dt; return; }          // 剛斷電：站在原地
-  const list=POI[n.role]||POI.nurse;
-  if (!n.route.length){
-    n.stay-=dt;
-    if (n.poi){                                     // 站定了：慢慢轉向要面對的方向
-      let d=n.poi[2]-n.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d));
-      n.g.rotation.y+=d*Math.min(1,dt*3);
-    }
-    if (n.stay>0) return;
-    // 志工：手上有東西就送出去，沒有就回架子拿
-    let opts=list.filter(p=>p!==n.poi);
-    if (n.role==='vol') opts = n.carry ? list.filter(p=>p[4]==='drop') : list.filter(p=>p[4]==='pick');
-    n.poi=opts[Math.floor(Math.random()*opts.length)];
-    n.route=npcRoute(n.pos,n.poi);
+  if (n.going){
+    if (!navWalk(n.g,n.poi,n.carry?1.15:1.45,dt)) return;
+    n.going=false;                                   // 到了
+    n.stay = n.poi[3]===1 ? fxRnd(10,24) : fxRnd(8,16);
+    if (n.poi[4]==='pick') n.carry=true;
+    if (n.poi[4]==='drop') n.carry=false;
     return;
   }
-  const t=n.route[0], dx=t[0]-n.pos[0], dz=t[1]-n.pos[1], d=Math.hypot(dx,dz);
-  const sp=(n.carry?1.15:1.45)*dt;
-  if (d<=sp){ n.pos[0]=t[0]; n.pos[1]=t[1]; n.route.shift();
-    if (!n.route.length){                            // 到了
-      n.stay = n.poi[3]===1 ? fxRnd(10,24) : fxRnd(8,16);
-      if (n.poi[4]==='pick') n.carry=true;
-      if (n.poi[4]==='drop') n.carry=false;
-    }
-  } else {
-    n.pos[0]+=dx/d*sp; n.pos[1]+=dz/d*sp;
-    let want=Math.atan2(dx,dz), dd=want-n.g.rotation.y; dd=Math.atan2(Math.sin(dd),Math.cos(dd));
-    n.g.rotation.y+=dd*Math.min(1,dt*10);           // 轉彎不是瞬間的
-  }
-  n.g.position.set(n.pos[0],0,n.pos[1]);
+  n.stay-=dt;
+  turnTo(n.g,n.poi[2],dt*3);                         // 站定了：慢慢轉向要面對的方向
+  if (n.stay>0) return;
+  // 志工：手上有東西就送出去，沒有就回架子拿
+  const list=POI[n.role]||POI.nurse;
+  let opts=list.filter(p=>p!==n.poi);
+  if (n.role==='vol') opts = list.filter(p=>p[4]===(n.carry?'drop':'pick'));
+  opts=opts.filter(p=>!spotTaken(p,n));
+  if (!opts.length){ n.stay=4; return; }             // 都有人了，再等一下
+  n.poi=opts[Math.floor(Math.random()*opts.length)]; n.going=true;
 }
 /* 供電狀態：main 正常 → cut 斷電那一兩秒（全黑、燈管殘閃）→ emg 緊急照明。
    恢復供電（接續下一天、加了油）就直接回到 main。 */
@@ -1555,8 +1526,11 @@ function stepPlayer(dt){
   if (k.w) mz+=1; if (k.s) mz-=1; if (k.a) mx-=1; if (k.d) mx+=1;
   if (mx||mz){ const l=Math.hypot(mx,mz); mx/=l; mz/=l;
     const sp=4.8*dt, cs=Math.cos(player.yaw), sn=Math.sin(player.yaw);
-    player.pos[0]=Math.max(-13,Math.min(13,player.pos[0]+(mx*cs+mz*sn)*sp));
-    player.pos[1]=Math.max(-13.2,Math.min(6.2,player.pos[1]+(mz*cs-mx*sn)*sp)); }
+    const nx=Math.max(-13,Math.min(13,player.pos[0]+(mx*cs+mz*sn)*sp)), nz=Math.max(-13.2,Math.min(6.2,player.pos[1]+(mz*cs-mx*sn)*sp));
+    // 撞到桌子、床、柱子就貼著邊滑過去；本來就站在裡面（被放到床邊之類的）時隨便走，才出得來
+    const stuck=navBlocked(player.pos[0],player.pos[1]);
+    if (stuck || !navBlocked(nx,player.pos[1])) player.pos[0]=nx;
+    if (stuck || !navBlocked(player.pos[0],nz)) player.pos[1]=nz; }
   const ip=inZone(player.pos,'pharm');
   if (ip!==S.atBench){ S.atBench=ip; dirty.detail=true;
     $('hud-zone').textContent = ip?'你在調劑檯前':'你不在藥局，無法調劑'; }
@@ -1587,7 +1561,7 @@ function stepPlayer(dt){
   for (const n of M.npcs||[]){
     n.cool=Math.max(0,(n.cool||0)-dt*4);
     if (n.cool>0) continue;
-    if (Math.hypot(n.pos[0]-player.pos[0], n.pos[1]-player.pos[1]) < 2.3){
+    if (Math.hypot(n.g.position.x-player.pos[0], n.g.position.z-player.pos[1]) < 2.3){
       const L=n.lines||GREETS[n.name]; if (!L) continue;
       n.said=(n.said||0);
       say(n.name, L[Math.min(n.said,L.length-1)], 4800);
@@ -1598,8 +1572,11 @@ function stepPlayer(dt){
 function render3D(dt){
   if (!renderer) return;
   const now=performance.now();
-  M.player.position.set(player.pos[0],0,player.pos[1]);
-  M.player.rotation.y=player.yaw;
+  // 走路的作業：邏輯上是照時間直線前進，畫面上繞過床和柱子；鏡頭跟著畫面上的人
+  const tw=S.task && S.task.walk, at=tw && navAlong(M.player.userData,tw.from,tw.to,1-S.task.remain/S.task.total);
+  const px=at?at[0]:player.pos[0], pz=at?at[1]:player.pos[1];
+  M.player.position.set(px,0,pz);
+  if (at) turnTo(M.player,at[2],dt*10); else M.player.rotation.y=player.yaw;
   // 隊員：各自有該去的地方、到了有事做
   M.npcs.forEach(n=>stepNpc(n,dt));
   // 諮詢者／前來幫忙的民眾站在領藥窗口
@@ -1655,19 +1632,17 @@ function render3D(dt){
     if (!r || !r.active || r.away>0){          // 走了的人不會還站在那裡
       g.visible=false; return; }
     g.visible=true;
-    const at = helperSpot(r);
-    const sp = (r.job||r.chore||r.edu) ? 2.6 : 1.1;     // 有事做的人走得快
-    g.position.x += (at[0]-g.position.x)*Math.min(1,dt*sp);
-    g.position.z += (at[1]-g.position.z)*Math.min(1,dt*sp);
-    const dx=at[0]-g.position.x, dz=at[1]-g.position.z;
-    if (Math.hypot(dx,dz)>0.12) g.rotation.y = Math.atan2(dx,dz);
-    else g.rotation.y += ((r.scope.includes('window')?-Math.PI/2:Math.PI)-g.rotation.y)*Math.min(1,dt*2);
+    // 同一個位置有兩個人以上：往旁邊站，不要疊在一起
+    const at=helperSpot(r), w=g.userData.spot||(g.userData.spot=[0,0]);
+    let k=0; for (let o=0;o<i;o++){ const q=S.helpers[o]; if (q && q.active && !(q.away>0) && helperSpot(q)===at) k++; }
+    w[0]=at[0]-k*.72; w[1]=at[1];
+    if (navWalk(g,w,(r.job||r.chore||r.edu)?2.0:1.3,dt)) turnTo(g,r.scope.includes('window')?Math.PI/2:Math.PI,dt*2);   // 有事做的人走得快
     g.position.y = Math.sin(now/700+i)*0.012
       + ((r.job||r.chore) ? Math.abs(Math.sin(now/300+i))*0.02 : 0);
     if (g.userData.tag) g.userData.tag.quaternion.copy(cam.quaternion);
   });
   // 來領藥（或來理論）的人
-  M.pk = M.pk||[];
+  M.pk = M.pk||[]; M.pkEnd = M.pkEnd||[WINDOW[0]+.55,WINDOW[1]];
   while (M.pk.length < S.pickups.length){
     const g=person(0xa9d3de,false,{own:true}); g.visible=false; scene.add(g);
     const mk=new THREE.Mesh(new THREE.PlaneGeometry(.62,.26),
@@ -1684,23 +1659,22 @@ function render3D(dt){
     g.visible=true;
     const rk=SPEAK_COL[k.who]||'out';
     g.userData.body.material.color.setHex(k.kind==='argue'?0xe6ece9:(ROLECOL[rk]||0xa9d3de));
-    g.position.set(k.pos[0],0,k.pos[1]);
-    const wx=WINDOW[0]+0.55-k.pos[0], wz=WINDOW[1]-k.pos[1];
-    if (k.phase!=='wait') g.rotation.y=Math.atan2(wx*(k.phase==='leave'?-1:1), wz*(k.phase==='leave'?-1:1));
-    else g.rotation.y=-Math.PI/2;
+    // 走到窗口（或走回去）：進度由 tickPickups 決定，路線自己繞
+    const end=M.pkEnd, all=Math.hypot(k.home[0]-end[0],k.home[1]-end[1])||1;
+    const at=navAlong(g.userData,k.home,end,1-Math.hypot(k.pos[0]-end[0],k.pos[1]-end[1])/all);
+    g.position.set(at[0],0,at[1]);
+    if (k.phase==='wait') turnTo(g,-Math.PI/2,dt*9); else turnTo(g,at[2]+(k.phase==='leave'?Math.PI:0),dt*12);
     g.userData.mk.visible = k.phase==='wait';
     g.userData.mk.lookAt(cam.position);
-    if (k.phase==='walk'||k.phase==='leave') g.position.y=Math.abs(Math.sin(now/150+i))*0.035;
-    else g.position.y=0;
   });
   // 處方籃高度＝佇列
   const q=Math.min(10,nPending);
   M.baskets.forEach((b,i)=>b.visible=i<q);
   /* 相機：不再死黏在人身上。跟隨點、繞行角度、遠近三個量各自平滑追上，
      所以轉視角是繞著人轉一圈（不是穿過中間），按 V 拉遠拉近有過場。 */
-  const C=M.camS||(M.camS={x:player.pos[0],z:player.pos[1],yaw:player.yaw,zoom:player.wide?1:0});
+  const C=M.camS||(M.camS={x:px,z:pz,yaw:player.yaw,zoom:player.wide?1:0});
   const ease=r=>1-Math.exp(-dt*r);
-  C.x+=(player.pos[0]-C.x)*ease(9); C.z+=(player.pos[1]-C.z)*ease(9);
+  C.x+=(px-C.x)*ease(9); C.z+=(pz-C.z)*ease(9);
   let dyaw=player.yaw-C.yaw; dyaw=Math.atan2(Math.sin(dyaw),Math.cos(dyaw));
   C.yaw+=dyaw*ease(7);
   C.zoom+=((player.wide?1:0)-C.zoom)*ease(4.5);
@@ -1719,11 +1693,11 @@ function render3D(dt){
   animate(M.player,dt,{work:!!(S.task && !S.task.walk && S.atBench), slump:Math.max(0,Math.min(1,(S.fatigue-45)/45)),
     look:S.task?0:waiting?lookAtXZ(M.player,waiting.pos[0],waiting.pos[1]):con?lookAtXZ(M.player,WINDOW[0],WINDOW[1]):0});
   M.npcs.forEach(n=>{
-    const still=!n.route.length;
+    const still=!n.going;
     if (n.g.userData.carryBox) n.g.userData.carryBox.visible=!!n.carry;
     animate(n.g,dt,{work:still && !!(n.poi && n.poi[3]===1) && !n.carry, carry:n.carry, look:still?lookMe(n.g,3.2):0}); });
   M.helperNpcs.forEach((g,i)=>{ const r=S.helpers[i]; if (!g.visible||!r) return;
-    const at=helperSpot(r), on=!!(r.job||r.chore) && Math.hypot(at[0]-g.position.x,at[1]-g.position.z)<.15;
+    const on=!!(r.job||r.chore) && !g.userData.walk.pts.length;
     animate(g,dt,{work:on, look:on?0:lookMe(g,2.6)}); });
   M.pk.forEach(g=>{ if (g.visible) animate(g,dt); });
   if (M.consult.visible) animate(M.consult,dt,{carry:con.kind==='scav'});
@@ -1751,7 +1725,7 @@ function render3D(dt){
     if (f.next<=0){ f.burst=fxRnd(.25,.9); f.next=fxRnd(6,22); }
     if (f.burst>0){ f.burst-=dt; M.flick.intensity*= Math.random()<.5 ? .08 : .7; }
   }
-  stepLamps(); stepClock();
+  stepLamps(); stepClock(); stepDaylight();
   // 光暈跟著燈的狀態走
   if (M.glows){
     const G=M.glows, on=S.genOn?1:.25;

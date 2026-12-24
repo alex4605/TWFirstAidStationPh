@@ -225,6 +225,90 @@ function buildCar(x,z,ry){
   g.put(softMesh(blanketGeo(1.3,.9,.05,1),0x6a6450,.97),1.45,.90,0,[0,Math.PI/2,0]);                               // 引擎蓋上晾著一條毯子
 }
 
+/* ---------- 車道口 ----------
+   所有人都是從這裡進來的。北牆原本是整片封死的，車道、布條、箭頭全部畫在牆後面，巡邏的人直接穿牆進來。
+   現在牆上真的有一個口：捲門收在上面，外面是車道、沙包擋牆、一台救護車，再過去是往上的坡道和外面的天光。
+   天光跟著時間走：早上灰藍、傍晚橘、天黑之後只剩坡道上那盞燈。 */
+const GATE={x:1.3, w:3.2, h:2.5, z:-9.7};
+/** 漸層貼片：黑底加法混合，v=1 那一端最亮。sides 讓左右兩側也收掉 */
+const spillTex=()=>canvasTex(64,64,c=>{ const g=c.createLinearGradient(0,0,0,64); g.addColorStop(0,'#fff'); g.addColorStop(.45,'#6a6a6a'); g.addColorStop(1,'#000'); c.fillStyle=g; c.fillRect(0,0,64,64);
+  const s=c.createLinearGradient(0,0,64,0); s.addColorStop(0,'rgba(0,0,0,1)'); s.addColorStop(.22,'rgba(0,0,0,0)'); s.addColorStop(.78,'rgba(0,0,0,0)'); s.addColorStop(1,'rgba(0,0,0,1)'); c.fillStyle=s; c.fillRect(0,0,64,64); });
+function buildEntrance(small){
+  const {x,w,h,z}=GATE, L=x-w/2, R=x+w/2, m={rough:.55,metal:.4};
+  // 門框、軌道、收起來的捲門
+  [L+.05,R-.05].forEach(px=>{ const f=box(.10,h,.56,0x39444a,m); f.position.set(px,h/2,z); scene.add(f);
+    const y=box(.12,1.0,.58,0xb89a2c,{rough:.7}); y.position.set(px,.5,z); scene.add(y); [.18,.52,.86].forEach(q=>{ const k=box(.125,.13,.585,0x1a1d1e,{rough:.8}); k.position.set(px,q,z); scene.add(k); }); });
+  { const b=box(w+.3,.42,.40,0x2d363a,m); b.position.set(x,h+.10,z-.45); scene.add(b);
+    for (let i=0;i<4;i++){ const s=box(w-.2,.085,.035,i%2?0x515d61:0x465156,m); s.position.set(x,h-.05-i*.09,z-.20); scene.add(s); }
+    const e=box(w-.2,.05,.06,0x22292c,m); e.position.set(x,h-.41,z-.20); scene.add(e); }
+  // 門外：引道的側牆、後牆，再過去是坡道
+  const con=(px,py,pz,a,b,c,ry)=>{ const o=box(a,b,c,0x232b2f,{rough:1}); o.position.set(px,py,pz); if (ry) o.rotation.x=ry; o.receiveShadow=true; scene.add(o); return o; };
+  con(-3.6,1.3,-13,.4,2.6,6.2); con(10.6,1.3,-13,.4,2.6,6.2); con(-2.05,1.3,-16.1,3.3,2.6,.4); con(9.15,1.3,-16.1,3.1,2.6,.4);
+  con(3.6,.80,-19.3,8.2,.2,6.8,.262); [-.5,7.7].forEach(px=>con(px,1.5,-19.3,.3,3.0,6.6));
+  [-1,0,1].forEach(i=>{ const o=box(8.0,.02,.12,0x3b454a,{rough:1}); o.position.set(3.6,.93-i*.44,-19.3+i*1.7); o.rotation.x=.262; scene.add(o); });      // 防滑條
+  { const lid=new THREE.Mesh(new THREE.PlaneGeometry(70,9),new THREE.MeshBasicMaterial({fog:false,toneMapped:false,transparent:true})); lid.material.color.setRGB(.0018,.0024,.0030);   // 頭上是樓板，跟背景同色：從室內高處的鏡頭看不到外面；單面，站在車道上往裡看不會被擋住
+    lid.position.set(0,7.1,-15.9); scene.add(lid); }
+  // 天光：坡道頂端的一片天、順著坡道與引道灑下來、從門口照進檢傷區
+  const T=spillTex(), mk=op=>new THREE.MeshBasicMaterial({map:T,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+  M.day={sky:new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,fog:false}), out:mk(.5), inn:mk(.4), k:-1};
+  const sky=new THREE.Mesh(new THREE.PlaneGeometry(8.4,3.4),M.day.sky); sky.position.set(3.6,2.9,-22.4); scene.add(sky);
+  const lay=(px,py,pz,a,b,mat,tilt)=>{ const o=new THREE.Mesh(new THREE.PlaneGeometry(a,b),mat); o.rotation.x=-Math.PI/2+(tilt||0); o.position.set(px,py,pz); o.renderOrder=2; scene.add(o); return o; };
+  lay(3.6,.92,-19.3,8.0,6.6,M.day.out,.262); lay(3.6,.035,-13.1,11,6.2,M.day.out);
+  { const q=new THREE.Shape(); q.moveTo(-w*.44,0); q.lineTo(w*.44,0); q.lineTo(w*.80,-4.4); q.lineTo(-w*.80,-4.4);                                   // 照進來的那一塊：越往裡越寬、越淡
+    const g=new THREE.ShapeGeometry(q), p=g.attributes.position, uv=g.attributes.uv;
+    for (let i=0;i<p.count;i++) uv.setXY(i,.5+p.getX(i)/(w*1.6),1+p.getY(i)/4.4);
+    const o=new THREE.Mesh(g,M.day.inn); o.rotation.x=-Math.PI/2; o.position.set(x,.034,z+.25); o.renderOrder=2; scene.add(o); }
+  buildAmbulance(7.5,-13.0,-Math.PI/2);
+  // 牌子：門內是出口，門外是急救站
+  const sign=(t,bg,fg,a,b,px,py,pz,ry)=>{ const o=new THREE.Mesh(new THREE.PlaneGeometry(a,b),new THREE.MeshBasicMaterial({map:textTex(t,bg,fg),transparent:true})); o.position.set(px,py,pz); o.rotation.y=ry; scene.add(o); };
+  sign('車道口　出口','#0f1518','#7fbf8f',1.3,.34,x,2.72,z+.48,0); sign('急救站　FIRST AID','#5c1f1a','#f0dcc4',3.6,.5,x,3.05,z-.27,Math.PI);
+  if (!small) [[-2.4,-15.3,.5],[-2.9,-14.6,.42]].forEach(([px,pz,q])=>carton(q,q*.8,q*.9,0x8a7a5e,px,pz,fxRnd(-.5,.5)));
+}
+/** 天光的顏色跟著遊戲裡的時間走。變了才寫進材質 */
+function stepDaylight(){
+  const D=M.day; if (!D) return;
+  const h=8+S.t/60, k=Math.round(h*30); if (k===D.k) return; D.k=k;
+  const stops=[[8,.62,.72,.80,.75],[11,.80,.86,.88,1],[15.5,.82,.82,.76,.95],[17.3,.92,.50,.20,.80],[18.4,.42,.24,.30,.45],[19.3,.10,.14,.22,.18],[24,.08,.11,.18,.14]];
+  let i=0; while (i<stops.length-2 && stops[i+1][0]<h) i++;
+  const a=stops[i], b=stops[i+1], f=Math.max(0,Math.min(1,(h-a[0])/(b[0]-a[0]))), v=j=>a[j]+(b[j]-a[j])*f;
+  { const q=.52*v(4); D.sky.color.setRGB(v(1)*q,v(2)*q,v(3)*q); }
+  D.out.color.setRGB(v(1),v(2),v(3)); D.inn.color.copy(D.out.color); D.out.opacity=.42*v(4); D.inn.opacity=.30*v(4);
+}
+function buildAmbulance(x,z,ry){
+  const g=holder(x,z,ry), W=0xc3c9c6, m={rough:.35,metal:.2};
+  const side=(pts,w,c,r,mt)=>{ const s=new THREE.Shape(); pts.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));
+    const e=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:w-.10,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:2,steps:1}).translate(0,0,-(w-.10)/2),stdMat(c,r,mt)); e.castShadow=e.receiveShadow=true; return e; };
+  g.put(side([[-2.30,.38],[-2.30,2.20],[-2.10,2.32],[.98,2.32],[1.22,2.16],[1.82,1.18],[2.42,1.02],[2.50,.80],[2.48,.38]],1.86,W,.35,.15),0,0,0);
+  g.put(side([[1.10,1.24],[1.24,2.00],[1.32,2.00],[1.78,1.20]],1.72,0x10161a,.15,.3),.05,.02,0);                                                          // 擋風玻璃
+  [-1,1].forEach(q=>{ g.put(box(.62,.52,.02,0x10161a,{rough:.15,metal:.3}),.72,1.62,q*.935); g.put(box(.90,.46,.02,0x1c2529,{rough:.2,metal:.3}),-1.0,1.74,q*.935);
+    g.put(box(4.6,.17,.015,0xb0352c,{rough:.5}),0,1.08,q*.936); g.put(box(4.6,.045,.015,0xb0352c,{rough:.5}),0,1.24,q*.936); g.put(box(.02,1.7,.012,0x8f9896),.22,1.30,q*.937);
+    const t=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.30),new THREE.MeshStandardMaterial({map:textTex('救護車　119','#c3c9c6','#a02c24'),roughness:.5})); g.put(t,-1.0,.78,q*.945,[0,q>0?0:Math.PI,0]); });
+  // 車尾：兩扇門、窗、把手、紅色尾燈
+  [-.46,.46].forEach(q=>{ g.put(box(.02,1.72,.88,0xb9c0bd,m),-2.345,1.30,q); g.put(box(.02,.46,.62,0x1c2529,{rough:.2,metal:.3}),-2.36,1.78,q); g.put(box(.03,.16,.04,0x39444a),-2.37,1.12,q*.16); g.put(box(.03,.26,.10,0x8a2620,{rough:.3,emissive:0x3a0c0a}),-2.35,.72,q*1.86); });
+  g.put(box(.30,.10,1.70,0x2a3236,{rough:.8}),-2.42,.42,0); g.put(box(.12,.20,1.80,0x2a3236,{rough:.8}),2.50,.48,0);
+  [-.62,.62].forEach(q=>g.put(box(.04,.16,.30,0xdfe5e0,{rough:.2}),2.52,.84,q));
+  [[-1.42,.82],[1.52,.82],[-1.42,-.82],[1.52,-.82]].forEach(([a,b])=>{ g.put(rod(.36,.22,0x14181a,{seg:18,rough:.9}),a,.36,b,[Math.PI/2,0,0]); g.put(rod(.20,.23,0x8a9296,{seg:12,rough:.35,metal:.6}),a,.36,b,[Math.PI/2,0,0]); });
+  // 車頂的警示燈：慢慢一亮一暗
+  M.siren=new THREE.MeshBasicMaterial({color:0xff4a3a,transparent:true}); g.put(new THREE.Mesh(new THREE.BoxGeometry(.24,.13,1.30),M.siren),1.02,2.46,0); g.put(box(.34,.05,1.40,0x2a3236),1.02,2.38,0);
+  aoDecal(x,z,2.8,5.6);
+}
+
+/* ---------- 隔離帳篷 ----------
+   一個半透明的罩子，正面有一道掀開的門簾：人從那裡進出，不會從布上穿過去。 */
+const TENT={x:5.5,z:-6.5,s:4.4,h:2.2,d0:4.75,d1:5.95};
+function isoTent(){
+  const {x,z,s,h,d0,d1}=TENT, f=z+s/2, pole={rough:.4,metal:.5};
+  const skin=new THREE.Mesh(new THREE.BoxGeometry(s,h,s),new THREE.MeshStandardMaterial({color:0xb9c2bc,roughness:.95,transparent:true,opacity:.20,side:THREE.FrontSide,depthWrite:false}));
+  skin.position.set(x,h/2,z); skin.userData.nav=0; scene.add(skin);                                                                                   // 只畫外面那幾面：走進去的時候不會被一片白牆擋住
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{ const p=rod(.025,h,0x8fa3a6,pole); p.position.set(x+a*s/2,h/2,z+b*s/2); scene.add(p); });
+  [[0,-1,s,.04],[0,1,s,.04],[-1,0,.04,s],[1,0,.04,s]].forEach(([a,b,w,d])=>{ const p=box(w,.04,d,0x8fa3a6,pole); p.position.set(x+a*s/2,h,z+b*s/2); scene.add(p); });
+  [d0,d1].forEach(px=>{ const p=rod(.018,h-.2,0xc9a24e,pole); p.position.set(px,(h-.2)/2,f+.01); scene.add(p); });                                    // 門框，門簾捲在上面
+  { const c=softMesh(softGeo(d1-d0+.1,.16,.16,8,3,8),0xa9b4ae); c.position.set((d0+d1)/2,h-.20,f+.05); scene.add(c);
+    const b=box(d1-d0,.02,.55,0x27474d,{rough:.95}); b.position.set((d0+d1)/2,.02,f+.35); scene.add(b); }                                              // 門口的消毒腳踏墊
+  // 給人走路用的地圖：四面布都擋路，只有門口過得去
+  NAV.extra.push([x-s/2,z-s/2,x-s/2,f],[x+s/2,z-s/2,x+s/2,f],[x-s/2,z-s/2,x+s/2,z-s/2],[x-s/2,f,d0,f],[d1,f,x+s/2,f]);
+}
+
 /* ---------- 天花板的日光燈 ----------
    原本燈光是憑空出現的，看不到燈具。每一盞光源的位置吊一支燈管，
    亮度跟著供電走：正常、打擊那一下全黑、緊急照明時燈管是暗的。 */
@@ -241,6 +325,7 @@ function ceilingLamps(){
     if (!bad){ const c=new THREE.Mesh(geo('halo',()=>new THREE.CylinderGeometry(.55,1.75,3.1,20,1,true)),M.haloMat); g.put(c,0,1.72,0); } });
 }
 function stepLamps(){
+  if (M.siren){ const q=.5+.5*Math.sin(performance.now()/420); M.siren.color.setRGB(.18+.82*q*q,.05+.16*q*q,.04+.12*q*q); }
   if (!M.tube) return;
   const mode=M.power.mode, l0=M.lights[0], k=mode==='emg'?.05:Math.min(1.1,l0.intensity/l0.userData.base);
   M.tube.color.setRGB(.10+.80*k,.12+.86*k,.13+.87*k); M.haloMat.opacity=mode==='main'?.018*k:0;

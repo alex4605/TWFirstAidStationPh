@@ -112,7 +112,8 @@ const CHAT_WHO = {n:()=>pick(NURSES), d:()=>pick(PRESCRIBERS.filter(x=>/醫師/.
   p:()=>pick(['家屬','家屬','家屬'])};
 /* 巡邏：每隔一段時間有人從車道口進來，沿著公共空間走一圈再出去。
    稀有機會是盟軍——迷彩不一樣，語言也不一樣。 */
-const PATROL_PATH = [[5,-8.6],[3.0,-6.6],[0.4,-5.4],[0.4,1.2],[3.0,3.8],[6.0,1.0],[3.0,-6.6],[5,-9.2]];
+const PATROL_IN = [3.0,-15.4];             // 坡道底下：從車道口外面走進來
+const PATROL_PATH = [[1.3,-9.0],[2.6,-5.4],[2.6,-.6],[-.3,.2],[4.2,2.6],[4.4,-1.6],[2.6,-5.4],[1.3,-9.4],[3.0,-15.4]];
 function tickPatrol(dt){
   const P = S.patrol;
   if (P){
@@ -127,10 +128,10 @@ function tickPatrol(dt){
         if (g) g.visible=false; S.patrol=null; S.patrolIn=rnd(55,130); return; }
     } else {
       const sp=1.9*dt; P.pos[0]+=dx/d*Math.min(d,sp); P.pos[1]+=dz/d*Math.min(d,sp);
-      P.yaw=Math.atan2(dx,dz);
     }
-    if (g){ g.visible=true; g.position.set(P.pos[0],0,P.pos[1]);
-      g.rotation.y += (P.yaw-g.rotation.y)*Math.min(1,dt*3);
+    if (g){ const a=P.i?PATROL_PATH[P.i-1]:PATROL_IN, b=PATROL_PATH[Math.min(P.i,PATROL_PATH.length-1)];     // 畫面上繞過桌子和柱子
+      const at=navAlong(g.userData,a,b,1-Math.hypot(b[0]-P.pos[0],b[1]-P.pos[1])/(Math.hypot(b[0]-a[0],b[1]-a[1])||1));
+      g.visible=true; g.position.set(at[0],0,at[1]); turnTo(g,at[2],dt*6);
       if (g.userData.tag) g.userData.tag.quaternion.copy(cam.quaternion); }
     // 走近了會跟你講話
     P.cool=Math.max(0,(P.cool||0)-dt);
@@ -152,7 +153,7 @@ function tickPatrol(dt){
   // 出現一組巡邏
   const pool=[]; SECURITY.forEach((sp,i)=>{ for(let k=0;k<sp.w;k++) pool.push(i); });
   const k=pick(pool);
-  S.patrol={k, sp:SECURITY[k], i:0, pos:[5,-10.5], yaw:0, t:0, said:0, cool:0};
+  S.patrol={k, sp:SECURITY[k], i:0, pos:PATROL_IN.slice(), t:0, said:0, cool:0};
   S.patrolSeen=S.patrolSeen||[]; S.patrolSeen.push({t:S.t, name:SECURITY[k].name, k:SECURITY[k].k});
   log(`車道口有人進來：${SECURITY[k].name}（${SECURITY[k].tag}）。`,'l-key');
   if (SECURITY[k].lang) narrate(`他的迷彩樣式你不太認得。臂章也不是國軍的。`,5000);
@@ -180,11 +181,12 @@ function tickChatter(dt){
    他們會走動、會被叫去別的地方、會累、會有自己的家人在別的區域。
    有人待到你下班，有人幫兩個小時就得走。人是來來去去的。 */
 const SPOTS = {
-  bench:[BENCH[0]-2.2, BENCH[1]+1.6], shelf:[BENCH[0]-4.2, BENCH[1]-0.6],
-  window:[WINDOW[0]-1.2, WINDOW[1]+0.6], door:[BENCH[0]+2.6, BENCH[1]+3.0],
+  work:[BENCH[0]+1.9, BENCH[1]+1.2],
+  bench:[BENCH[0]-2.2, BENCH[1]+1.6], shelf:[BENCH[0]+1.2, BENCH[1]-1.32],
+  window:[WINDOW[0]-1.2, WINDOW[1]+0.6],
 };
 function helperSpot(rec){
-  if (rec.job) return [BENCH[0]+1.9, BENCH[1]+0.9];
+  if (rec.job) return SPOTS.work;
   if (rec.edu)  return SPOTS.window;
   if (rec.chore) return rec.chore.id==='count'?SPOTS.shelf:SPOTS.bench;
   if (rec.scope.includes('window')) return SPOTS.window;

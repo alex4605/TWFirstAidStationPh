@@ -631,7 +631,7 @@ function doTheft(rec){
 /* 護理師的求援：一題一答，但你得離開藥局 */
 function answerEmt2(j,i){
   const o=j.opts[i];
-  const zcen=zc(zoneById[j.zone]);
+  const at=spotOf(j.zone);
   j.status='done'; j.doneAt=S.t; j.picked=i;
   if (o.v==='good'){ S.emtGood++; mark('P9',true,`${j.title}：處置正確`); mark('P6',true,`回應 ${j.who} 的求援`); }
   else if (o.v==='mid'){ mark('P9',false,`${j.title}：處置不完整`); }
@@ -639,7 +639,7 @@ function answerEmt2(j,i){
     if (o.pen){ S.scope++; mark(o.pen,false,`${j.title}：超出範圍或程序不符`); } }
   if (o.v==='bad' && /不行|我等下|回去配藥/.test(o.t)) mark('P6',false,`拒絕 ${j.who} 的求援`);
   const mins = rint(3,6);
-  player.pos=[zcen[0],zcen[1]];
+  player.pos=[at[0],at[1]];
   startWork(`${j.title}（在${zoneById[j.zone].name}）`, mins, ()=>{
     S.fatigue=Math.min(100,S.fatigue+5);
     log(`${j.title} 完成，返回藥局。佇列 ${pending().length} 項。`, o.v==='good'?'l-ok':'l-warn');
