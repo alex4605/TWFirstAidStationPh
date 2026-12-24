@@ -373,7 +373,9 @@ function isoTent(){
 let BEAMT=null;
 /** 光束的漸層：上端亮、往下淡掉 */
 const beamTex=()=>BEAMT||(BEAMT=canvasTex(4,64,c=>{ const g=c.createLinearGradient(0,0,0,64); g.addColorStop(0,'#fff'); g.addColorStop(.35,'#777'); g.addColorStop(1,'#000'); c.fillStyle=g; c.fillRect(0,0,4,64); }));
-const beamMat=(color,op)=>new THREE.MeshBasicMaterial({color,map:beamTex(),transparent:true,opacity:op,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false,fog:false});
+/* 柔和相加：底下越亮加得越少，怎麼疊都不會超過白。直接相加的話，光錐蓋在檯面和白袍上會衝成一片死白 */
+const softAdd=()=>({blending:THREE.CustomBlending,blendSrc:THREE.OneMinusDstColorFactor,blendDst:THREE.OneFactor,premultipliedAlpha:true});
+const beamMat=(color,op)=>new THREE.MeshBasicMaterial({color,map:beamTex(),transparent:true,opacity:op,...softAdd(),side:THREE.DoubleSide,depthWrite:false,fog:false});
 function ceilingLamps(){
   const mk=c=>new THREE.MeshBasicMaterial({color:c,transparent:true}); M.tube=mk(0xdceff2); M.tubeBad=mk(0xdceff2);     // transparent：合併時才會保留自己的材質，之後能改亮度
   M.haloMat=beamMat(0x9fc4cc,.018);

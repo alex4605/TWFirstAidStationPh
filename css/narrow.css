@@ -143,3 +143,5 @@ html.narrow.short body[data-tab="log"] :is(#topbar,#tabs,#bgbar){grid-column:1/-
 html.narrow.short body[data-tab="log"] #main{grid-column:1;grid-row:3;grid-template-columns:minmax(0,1fr)}
 html.narrow.short body[data-tab="log"] #log{display:block;grid-column:2;grid-row:3}
 html.narrow.short body[data-tab="log"] #bgbar{grid-row:4}
+html.narrow.short #hud-fridge{max-width:calc(100% - 138px)}      /* 旁邊是地點，不要疊到 */
+html.narrow.short #hud-place{max-width:118px}

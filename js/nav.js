@@ -33,7 +33,7 @@ function buildNav(root, moving){
     for (const c of o.children){
       if (moving.has(c)) continue;
       const m=c.material;
-      if (c.isMesh && !c.isInstancedMesh && m.blending!==THREE.AdditiveBlending && !c.userData.life && c.userData.nav!==0){
+      if (c.isMesh && !c.isInstancedMesh && m.blending===THREE.NormalBlending && !c.userData.life && c.userData.nav!==0){
         bb.setFromObject(c);
         if (bb.max.y>.25 && bb.min.y<1.6 && bb.max.y-bb.min.y>.02) navStamp(bb.min.x,bb.min.z,bb.max.x,bb.max.z); }
       walk(c); } })(root);
