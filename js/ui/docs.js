@@ -124,6 +124,17 @@ function openDoc(){
       兩百多人壓低聲音講話的人聲；空襲威脅升高時遠處的低頻嗡鳴，盤旋時變近、在左右之間移動；
       打擊的爆炸與碎屑落地；停電時引擎減速停下、緊急照明的繼電器「喀」一聲；冷鏈脫離時冷藏庫的警示嗶聲。
       頂列「聲音」或 <kbd>M</kbd> 開關，選擇記在這台瀏覽器裡。</li>
+    <li><b>場景與人物重做。</b>
+      <br>・<b>人物</b>——每個人都有完整的身形、五官、髮型與服裝，走路時膝蓋與手肘會彎，會看向走近的人；坐著的人真的坐在椅子上。
+      <br>・<b>真的有車道口了</b>——所有人都是從外面進來的，但北牆原本整片封死，巡邏的人是穿牆進來的。
+      現在牆上有一道捲門，外面是沙包擋牆、救護車和往上的坡道；天光跟著時間走，早上灰藍、傍晚橘、天黑之後只剩暗藍。
+      <br>・<b>走路會繞開東西</b>——隊員、幫手、來領藥的人、巡邏的人和你自己，都會繞過桌子、病床與柱子，兩個人也不會站在同一個位置。
+      <br>・藥架、調劑檯、病床、毯子、發電機、日光燈、時鐘（會走）與白板都重新做過。</li>
+    <li><b>看得清楚、按得到。</b>
+      <br>・全部的小字放大一級、灰字與紅字調亮；藥品架上的品名與含量不再被切掉一半。
+      <br>・1280 的筆電與橫放的平板，3D 畫面不再被兩側擠成一條；平板上藥品架平常收起來，打開時蓋在上面。
+      <br>・手機按鈕加大，佇列篩選改成一列左右滑，開場的醫師名單不再擠成一直條。
+      <br>・對話框最下面的按鈕固定看得到；用鍵盤操作時焦點留在對話框裡，「關閉」類的可以按 <kbd>Esc</kbd>。</li>
     <li><b>修正。</b>
       <br>・<b>數量</b>——處方寫了「×5 天份」就照五天算；「1 g」與複方錠（Amoxil／Clavulanic 375 mg）的顆數現在正確。
       口服處方補上天數（×3 天份）——以前只有該攔下的沒寫，看天數就猜得到答案。
@@ -674,7 +685,7 @@ function openDoc(){
   </table></div>
 
   </details>
-  <div class="btnrow"><button class="pbtn" id="dclose">回到藥局</button></div>`,
+  <div class="btnrow"><button class="pbtn" id="dclose" data-esc>回到藥局</button></div>`,
   ()=>{ $('dclose').onclick=()=>{ if (!S.started) openBrief(); else closeModal(); }; });   // 還沒開班：回到開場簡報
 }
 function openBrief(){
@@ -686,7 +697,7 @@ function openBrief(){
   <p>對外轉診中斷${dayName(DAY)}。這是本區最後一個還開著的急救站，設在社區大樓的地下防空避難室，依「急救站設置參考指引」以第一類規格開設。</p>
   <p><b>你是本站唯一的藥師，同時持有 EMT-2。</b>白班只有你一位藥師，夜班沒有。</p>
   <h2>今天開藥的是這些人</h2>
-  <div class="tblwrap"><table>
+  <div class="tblwrap"><table class="stack">
     ${PRESCRIBERS.map(d=>`<tr><td style="white-space:nowrap"><b>${d.n}</b></td>
       <td style="color:var(--ink-faint);white-space:nowrap">${d.sp}</td><td>${d.tell}</td></tr>`).join('')}
   </table></div>

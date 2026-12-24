@@ -1428,9 +1428,12 @@ function stepStrikeFx(dt,now){
   scene.fog.color.setRGB(.024+M.haze*.11,.031+M.haze*.09,.039+M.haze*.06);
 }
 function onResize(){
-  if (!renderer) return;
   const st=$('stage'); const w=st.clientWidth||640,h=st.clientHeight||420;
-  renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix();
+  st.classList.toggle('slim', w<430 && !MOBILE());
+  if (!renderer) return;
+  renderer.setSize(w,h,false); cam.aspect=w/h;
+  cam.fov=Math.max(46,Math.min(60,Math.atan(.31/cam.aspect)*2*180/Math.PI));     // 畫面又高又窄時視角放寬，左右才看得到東西
+  cam.updateProjectionMatrix();
   if (PP.ready) ppResize();
 }
 /* ---------- 後製 ----------
@@ -1684,7 +1687,7 @@ function render3D(dt){
   let sx=0,sy=0;
   if (shake>0){ shake=Math.max(0,shake-dt*1.5); sx=fxRnd(-.25,.25)*shake; sy=fxRnd(-.2,.2)*shake; }
   cam.position.set(C.x-sn*dist+sx, ht+sy, C.z-cs*dist);
-  cam.lookAt(C.x+sn*look, mix(1.1,.6), C.z+cs*look);
+  cam.lookAt(C.x+sn*look, mix(.05,.2), C.z+cs*look);        // 看低一點：牆上緣以上只是一片黑
   fadeOccluders(dt);
   /* 動作：走路、呼吸、手上在做事、抱東西。站著的人會看向走近的藥師，藥師會看向在窗口等的人 */
   const near=(g,r)=>Math.hypot(player.pos[0]-g.position.x,player.pos[1]-g.position.z)<r;

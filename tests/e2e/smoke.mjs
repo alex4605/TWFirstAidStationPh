@@ -33,9 +33,20 @@ for (const c of CASES) {
   const expect = (ok, what) => { if (!ok) errs.push('預期不符：' + what); };
   await snap('1-開場');
   expect(await page.locator('#modal').isVisible(), '一開始要看到開場簡報');
+  expect(await page.evaluate(() => document.getElementById('app').inert && document.activeElement.id === 'sheet'), '對話框開著時，焦點在對話框裡、背後按不到');
   await page.locator('#start').click();
   await page.waitForTimeout(300);
-  expect(await page.evaluate(() => !!S.running), '按下開始後時間開始走');
+  expect(await page.evaluate(() => !!S.running && !document.getElementById('app').inert), '按下開始後時間開始走、畫面可以操作');
+  // 場景裡的人：該站的地方站得了人，走過去的每一段都不會穿過東西
+  if (c.gl) (await page.evaluate(() => {
+    const out = [], bad = (n, a) => { if (navBlocked(a[0], a[1])) out.push(`${n} 站在東西裡（${a.map(v => +(+v).toFixed(2))}）`); };
+    const walk = (n, a, b) => { let p = a; for (const q of navPath(a, b)) { if (!navClear(p, q)) { out.push(`${n} 會穿過東西`); return; } p = q; } };
+    for (const [role, L] of Object.entries(POI)) L.forEach((a, i) => { bad(`${role} 第 ${i} 個位置`, a); L.forEach((b, k) => { if (i !== k) walk(`${role} ${i}→${k}`, a, b); }); });
+    for (const [k, v] of Object.entries(SPOTS)) bad(`幫手的 ${k}`, v);
+    [PATROL_IN, ...PATROL_PATH].forEach((a, i, L) => { bad(`巡邏第 ${i} 點`, a); if (i) walk(`巡邏 ${i - 1}→${i}`, L[i - 1], a); });
+    ZONES.forEach(z => { if (z.id === 'pharm') return; bad(`走到${z.name}`, spotOf(z.id)); walk(`走到${z.name}`, SPOT.pharm, spotOf(z.id)); });
+    return out;
+  })).forEach(m => errs.push('走路：' + m));
   await page.evaluate(() => { S.autopause = false; setSpeed(8); });
   const t0 = await page.evaluate(() => S.t);
   await page.waitForTimeout(1500);
@@ -45,6 +56,23 @@ for (const c of CASES) {
   await snap('2-值班');
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(wide <= 1, `版面沒有橫向溢出（多了 ${wide}px）`);
+  // 看得清楚：字不小於 10.5px、品名與含量不會被切掉
+  (await page.evaluate(() => {
+    const out = new Set(), seen = e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    for (const e of document.querySelectorAll('#app *')) {
+      if (e.id === 'btn-bench' || !seen(e) || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+      if (parseFloat(getComputedStyle(e).fontSize) < 10.4) out.add(`字太小：${e.textContent.trim().slice(0, 12)}`); }
+    for (const e of document.querySelectorAll('.drow .dn')) if (seen(e) && e.scrollWidth > e.clientWidth + 1) out.add(`品名被切掉：${e.textContent.trim().slice(0, 20)}`);
+    return [...out];
+  })).slice(0, 6).forEach(m => errs.push(m));
+  // 橫放的平板：3D 不能被兩側的欄位擠到看不見
+  if (c.name === '桌機') {
+    await page.setViewportSize({ width: 1024, height: 768 }); await page.waitForTimeout(250);
+    const w = await page.evaluate(() => [document.getElementById('stage').clientWidth, document.documentElement.scrollWidth - innerWidth]);
+    expect(w[0] >= 300 && w[1] <= 1, `1024 寬時 3D 至少 300px、不溢出（實際 ${w}）`);
+    await page.setViewportSize(c.opt.viewport); await page.waitForTimeout(250);
+    await page.evaluate(() => setShelf(false));
+  }
   // 真的按下去、還沒放開時佇列剛好要重畫：那一下點擊不能不見
   await page.evaluate(() => { setTab('work'); setSpeed(0); queueTempRound(); S.sel = null; dirty.q = true; uiClock = -1e9; flushUI(); });
   const job = page.locator('#joblist .job').first(), want = await job.getAttribute('data-j');

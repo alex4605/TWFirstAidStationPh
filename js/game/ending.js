@@ -204,29 +204,29 @@ function endGame(){
   }).join('');
   const missed = rxs.filter(leaked);
   const missRows = missed.map(j=>`<tr><td>#${num(j)}　${j.pat.nm}</td>
-    <td>${j.drug.n}<br><span style="color:var(--ink-faint);font-size:11px">${j.dose}</span></td>
-    <td><b style="color:var(--bad)">${REASON_N[j.flag]}</b><br>
-    <span style="color:var(--ink-faint);font-size:11px">${j.why||''}</span></td></tr>`).join('')
+    <td>${j.drug.n}<br><span style="color:var(--ink-faint);font-size:12px">${j.dose}</span></td>
+    <td><b style="color:var(--bad-tx)">${REASON_N[j.flag]}</b><br>
+    <span style="color:var(--ink-faint);font-size:12px">${j.why||''}</span></td></tr>`).join('')
     || '<tr><td colspan="3">沒有帶著問題流出藥局的處方。</td></tr>';
   const dec = S.decisions.filter(d=>!d.cold).map(d=>`<tr><td>${d.t}</td>
     <td>#${String(d.rx).padStart(2,'0')} ${d.pat}</td>
-    <td>${d.reason}<br><span style="color:var(--ink-faint);font-size:11px">${d.txt||'（未附替代建議）'}</span></td>
+    <td>${d.reason}<br><span style="color:var(--ink-faint);font-size:12px">${d.txt||'（未附替代建議）'}</span></td>
     <td class="verd ${d.right?'v0':(d.hadFlag?'v1':'v2')}">${d.right?'攔截正確':(d.hadFlag?'理由有誤':'過度阻擋')}</td></tr>`).join('')
     || '<tr><td colspan="4">本場未退回任何處方。</td></tr>';
   const cons = S.jobs.filter(j=>j.kind==='con'&&j.status==='done').map(j=>{
     const o=j.opts[j.picked];
     return `<tr><td>${clock(j.doneAt)}</td><td>${j.who}</td>
-      <td>${o.t}<br><span style="color:var(--ink-faint);font-size:11px">${o.fb}</span></td>
+      <td>${o.t}<br><span style="color:var(--ink-faint);font-size:12px">${o.fb}</span></td>
       <td class="verd ${byV(o.v,'v0','v1','v2')}">${byV(o.v,'正確','不完整','錯誤')}</td></tr>`;
   }).join('') || '<tr><td colspan="4">本場未回覆任何諮詢。</td></tr>';
   const emts = S.jobs.filter(j=>j.kind==='emt'&&j.status==='done').map(j=>
     `<div class="note emt"><b>${clock(j.doneAt)}　${j.title}</b><br>` +
     j.res.map(r=>`${byV(r.v,'✓','△','✗')}　${r.t}<br>
-      <span style="color:var(--ink-faint);font-size:11px">${r.fb}</span>`).join('<br>') + '</div>').join('')
+      <span style="color:var(--ink-faint);font-size:12px">${r.fb}</span>`).join('<br>') + '</div>').join('')
     || '<p>本場未觸發 EMT-2 現場處置。</p>';
   const edus = S.jobs.filter(j=>j.kind==='edu'&&j.status==='done').map(j=>
     `<tr><td>${clock(j.doneAt)}</td><td>${j.pat.nm}</td><td>${j.topic}
-       ${j.byHelper?`<br><span style="color:var(--ink-faint);font-size:11px">由 ${j.byHelper} 執行</span>`:''}</td>
+       ${j.byHelper?`<br><span style="color:var(--ink-faint);font-size:12px">由 ${j.byHelper} 執行</span>`:''}</td>
      <td class="verd ${passed(j)?'v0':'v2'}">正確 ${j.score[0]}／錯誤 ${j.score[1]}</td></tr>`).join('')
     || '<tr><td colspan="4">本場未完成任何衛教。</td></tr>';
   const helpRows=S.jobs.filter(j=>j.kind==='help'&&j.status==='done').map(j=>{
@@ -235,12 +235,12 @@ function endGame(){
     const stay = rc ? (rc.active ? `在站至白班結束（${Math.round(S.t-rc.joinedAt)} 分）`
       : `在站 ${Math.round((rc.leftAt||S.t)-rc.joinedAt)} 分　·　${h.leaveWhy||'離開'}`) : '';
     const v = j.declined ? (h.verify==='bad'?0:1) : (risky.length?2:(j.verified==='doc'?0:1));
-    return `<tr><td>${h.name}<br><span style="color:var(--ink-faint);font-size:11px">${h.skill}${
+    return `<tr><td>${h.name}<br><span style="color:var(--ink-faint);font-size:12px">${h.skill}${
       h.lang?`・會講${h.lang}`:''}${stay?'<br>'+stay:''}</span></td>
       <td>${j.verified==='doc'?'查驗證件與經歷':j.verified?'僅聽其自述':'未查核'}
-        <br><span style="color:var(--ink-faint);font-size:11px">${h.verifyTxt.replace(/<[^>]+>/g,'')}</span></td>
+        <br><span style="color:var(--ink-faint);font-size:12px">${h.verifyTxt.replace(/<[^>]+>/g,'')}</span></td>
       <td>${j.declined?'婉拒':((j.scope||[]).map(s=>SCOPES[s].n).join('、')||'不授權任何項目')}
-        ${j.briefed?'<br><span style="color:var(--ok);font-size:11px">已完成作業簡介</span>':(j.declined?'':'<br><span style="color:var(--warn);font-size:11px">未做作業簡介</span>')}</td>
+        ${j.briefed?'<br><span style="color:var(--ok);font-size:12px">已完成作業簡介</span>':(j.declined?'':'<br><span style="color:var(--warn);font-size:12px">未做作業簡介</span>')}</td>
       <td class="verd v${v}">${v===0?'適當':v===1?'可再商榷':'超出範圍'}</td></tr>`;
   }).join('') || '<tr><td colspan="4">本場沒有處理任何前來協助的民眾。</td></tr>';
   const assRows=S.jobs.filter(j=>j.kind==='ass'&&j.status==='done').map(j=>
@@ -253,16 +253,16 @@ function endGame(){
     resNotes(cbrJ.res)
     : '<h2>CBRNE 應變</h2><p>本場未觸發或未處理 CBRNE 事件。</p>';
   const logiRows=S.jobs.filter(j=>j.kind==='logi'&&j.status==='done').map(j=>
-    `<tr><td>${clock(j.doneAt)}</td><td>${j.c.f}<br><span style="color:var(--ink-faint);font-size:11px">${j.mode==='give'?'補給到站':'前來徵調'}</span></td>
+    `<tr><td>${clock(j.doneAt)}</td><td>${j.c.f}<br><span style="color:var(--ink-faint);font-size:12px">${j.mode==='give'?'補給到站':'前來徵調'}</span></td>
      <td>${j.mode==='give'?((j.got&&j.got.length)?j.got.join('、'):'未提出任何需求')
         :((j.gave&&j.gave.length)?j.gave.join('、')+(j.recAt?'（已辦紀錄）':'<b style="color:var(--warn)">（未辦紀錄）</b>'):'拒絕調出')}</td>
-     <td style="color:var(--ink-faint);font-size:11px">${j.whyAt||'（未說明）'}</td></tr>`).join('')
+     <td style="color:var(--ink-faint);font-size:12px">${j.whyAt||'（未說明）'}</td></tr>`).join('')
     || '<tr><td colspan="4">本場沒有物流到訪，或你沒有處理。</td></tr>';
   const langRows=S.jobs.filter(j=>j.kind==='lang'&&j.status==='done').map(j=>
     `<tr><td>${clock(j.doneAt)}</td><td>${j.nm}（${j.flagTxt}）</td>
      <td class="verd ${j.score[2]?'v2':(passed(j)?'v0':'v1')}">
        ${j.score[2]?'涉及身分推測':(passed(j)?'完整':'不完整')}
-       <br><span style="color:var(--ink-faint);font-size:11px">正確 ${j.score[0]}／不當 ${j.score[1]}</span></td></tr>`).join('')
+       <br><span style="color:var(--ink-faint);font-size:12px">正確 ${j.score[0]}／不當 ${j.score[1]}</span></td></tr>`).join('')
     || '<tr><td colspan="3">本場未遇到語言障礙的傷患，或你沒有處理。</td></tr>';
   const nightBlock = S.night ? `<h2>夜間（無藥師編制）</h2>
     <div class="note">你的選擇：<b>${NIGHT_N[S.night.mode]}</b>　·
@@ -290,9 +290,9 @@ function endGame(){
     <div class="tblwrap"><table>
       <tr><th>前來協助</th><th>你授權</th><th>完成作業簡介</th><th>超出範圍的授權</th><th>CBRNE 正確步驟</th><th>急救站污染</th></tr>
       <tr><td>${S.jobs.filter(j=>j.kind==='help').length}</td><td>${S.helpers.length}</td><td>${S.briefed}</td>
-        <td>${S.overAuth}</td><td>${S.cbrGood}</td><td>${S.contaminated?'<b style="color:var(--bad)">是</b>':'否'}</td></tr></table></div>
+        <td>${S.overAuth}</td><td>${S.cbrGood}</td><td>${S.contaminated?'<b style="color:var(--bad-tx)">是</b>':'否'}</td></tr></table></div>
     <h2>能力矩陣</h2><div class="cmat">${rows}</div>
-    <p style="margin-top:9px;color:var(--ink-faint);font-size:11.5px">不給總分。這份表的用途是帶討論，不是排名。</p>
+    <p style="margin-top:9px;color:var(--ink-faint);font-size:12.5px">不給總分。這份表的用途是帶討論，不是排名。</p>
     <h2>今天的處方是誰開的</h2>
     <div class="tblwrap"><table>
       <tr><th>開立者</th><th>本職</th><th>張數</th><th>其中有問題</th><th>你攔下</th></tr>
@@ -304,7 +304,7 @@ function endGame(){
         return `<tr><td><b>${d.n}</b></td><td style="color:var(--ink-faint)">${d.sp}</td>
           <td>${mine.length}</td>
           <td style="color:${bd?'var(--warn)':'var(--ink-dim)'}">${bd}${bd?`（${Math.round(bd/mine.length*100)}%）`:''}</td>
-          <td style="color:${bd&&ct===bd?'var(--ok)':bd?'var(--bad)':'var(--ink-faint)'}">${bd?ct+'／'+bd:'—'}</td></tr>`;
+          <td style="color:${bd&&ct===bd?'var(--ok)':bd?'var(--bad-tx)':'var(--ink-faint)'}">${bd?ct+'／'+bd:'—'}</td></tr>`;
       }).join('')}</table></div>
     <div class="note">今天 <b>${rxs.length}</b> 張處方裡有 <b>${rxs.filter(j=>j.flag).length}</b> 張帶著問題——
       這不是「醫師很會開錯」，而是${dayName(DAY)}的班表上，有幾個人正在做他平常不做的事。
@@ -317,7 +317,7 @@ function endGame(){
     <h2>錯誤之後</h2>
     <div class="tblwrap"><table><tr><th>回來的時間</th><th>誰回來找你</th><th>發生什麼</th><th>你的處理</th></tr>${
       S.jobs.filter(j=>j.kind==='fu').map(j=>{ const o=j.status==='done'?j.opts[j.picked]:null;
-        return `<tr><td>${clock(j.issued)}</td><td>${j.who}<br><span style="color:var(--ink-faint);font-size:11px">回到 #${num(j.src)}</span></td>
+        return `<tr><td>${clock(j.issued)}</td><td>${j.who}<br><span style="color:var(--ink-faint);font-size:12px">回到 #${num(j.src)}</span></td>
           <td>${j.q}</td><td class="verd ${!o?'v2':byV(o.v,'v0','v1','v2')}">${!o?'沒有處理':byV(o.v,'如實處理','紀錄未跟上','處理不當')}</td></tr>`; }).join('')
       || '<tr><td colspan="4">今天沒有錯誤回來找你。</td></tr>'}</table></div>
     <h2>退回決策回放</h2>
@@ -342,14 +342,14 @@ function endGame(){
     </table></div>
     <h2>志工搜刮回來的藥</h2>
     ${S.jobs.filter(j=>j.kind==='scav'&&j.status==='done').map(j=>`
-      <p style="color:var(--ink-faint);font-size:12px">${clock(j.doneAt)}　·　${j.from.who}　·　${j.from.where}　·
+      <p style="color:var(--ink-faint);font-size:13px">${clock(j.doneAt)}　·　${j.from.who}　·　${j.from.where}　·
         ${j.recAt?'來源已登記':'<b style="color:var(--warn)">來源未登記</b>'}</p>
       <div class="tblwrap"><table><tr><th>品項</th><th>你的處理</th><th>應該</th><th>判定</th></tr>
       ${j.rows.map((r,i)=>{ const v=j.result.rows[i];
-        return `<tr><td>${r.name}${r.packTxt?`<br><span style="color:var(--ink-faint);font-size:11px">${r.packTxt}</span>`:''}</td>
+        return `<tr><td>${r.name}${r.packTxt?`<br><span style="color:var(--ink-faint);font-size:12px">${r.packTxt}</span>`:''}</td>
           <td>${v.label}</td><td>${v.should}</td>
           <td class="verd ${byV(v.v,'v0','v1','v2')}">${byV(v.v,'正確','可以更好','錯誤')}${
-            v.v!=='good'&&v.note?`<br><span style="font-weight:400;font-size:11px">${v.note}</span>`:''}</td></tr>`; }).join('')}
+            v.v!=='good'&&v.note?`<br><span style="font-weight:400;font-size:12px">${v.note}</span>`:''}</td></tr>`; }).join('')}
       </table></div>`).join('') || '<p>本場沒有志工帶藥回來，或你沒有處理。</p>'}
     <h2>物資調撥與外部協調</h2>
     <div class="tblwrap"><table><tr><th>時間</th><th>對象</th><th>結果</th><th>理由</th></tr>${logiRows}</table></div>
@@ -357,11 +357,11 @@ function endGame(){
     <div class="tblwrap"><table><tr><th>時間</th><th>狀況</th><th>誰到場</th><th>判定</th></tr>
       ${S.jobs.filter(j=>j.kind==='crowd'&&j.status==='done').map(j=>
         `<tr><td>${clock(j.doneAt)}</td><td>${j.title}<br>
-          <span style="color:var(--ink-faint);font-size:11px">${j.who}</span></td>
+          <span style="color:var(--ink-faint);font-size:12px">${j.who}</span></td>
          <td>${j.helperTook||'你自己'}</td>
          <td class="verd ${j.score[2]?'v2':(passed(j)?'v0':'v1')}">
            ${j.score[2]?'以藥物處理情緒':(passed(j)?'處理適當':'不完整')}
-           <br><span style="color:var(--ink-faint);font-size:11px">適當 ${j.score[0]}／不適當 ${j.score[1]}</span></td></tr>`
+           <br><span style="color:var(--ink-faint);font-size:12px">適當 ${j.score[0]}／不適當 ${j.score[1]}</span></td></tr>`
       ).join('') || '<tr><td colspan="4">本場窗口前沒有狀況，或你沒有處理。</td></tr>'}
     </table></div>
     <h2>語言障礙下的用藥安全</h2>
@@ -371,13 +371,13 @@ function endGame(){
     <h2>庫存結算</h2>
     <div class="tblwrap"><table><tr><th>品項</th><th>七日儲備</th><th>剩餘</th></tr>
       ${DRUGS.filter(d=>d.have<d.q).sort((a,b)=>(a.have/a.q)-(b.have/b.q)).slice(0,10).map(d=>
-        `<tr><td>${d.n}</td><td>${d.q} ${d.u}</td><td style="color:${d.have<=0?'var(--bad)':d.have/d.q<.3?'var(--warn)':'var(--ink-dim)'}">${d.have} ${d.u}</td></tr>`).join('')}
+        `<tr><td>${d.n}</td><td>${d.q} ${d.u}</td><td style="color:${d.have<=0?'var(--bad-tx)':d.have/d.q<.3?'var(--warn)':'var(--ink-dim)'}">${d.have} ${d.u}</td></tr>`).join('')}
     </table></div>
     <h2>交班</h2>
     <div class="note">備藥包 ${S.handover.pack?'✓':'✗'}　書面給藥指示 ${S.handover.orders?'✓':'✗'}　管制藥品交接 ${S.handover.ctrl?'✓':'✗'}
       ${S.handover.note?`<br><br>給夜班的一句話：<br><b>${S.handover.note}</b>`:'<br><br>沒有留下任何書面交代。夜班沒有藥師。'}</div>
     <h2>本場紀錄</h2>
-    <div style="max-height:170px;overflow:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);background:#0e1214;padding:9px;border:1px solid var(--line)">
+    <div style="max-height:170px;overflow:auto;font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);background:#0e1214;padding:9px;border:1px solid var(--line)">
       ${S.log.map(l=>`${l.t}　${l.m}`).join('<br>')}</div>
     <div class="btnrow">${storeOK?`<button class="pbtn" id="nextday">接續${dayName(DAY+1)}</button>`:''}<button class="${storeOK?'gbtn':'pbtn'}" id="again">再跑一場</button>
       <button class="gbtn" id="closeaar">關閉</button></div>`,

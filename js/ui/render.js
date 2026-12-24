@@ -94,7 +94,7 @@ function renderHelpers(){
       <span class="hs">${r.scope.map(s=>SCOPES[s].n).join('・')||'未授權'}
         <b class="${!r.active?'idle':over.length?'no':(r.briefed?'':'idle')}">${!r.active?'已離開'
           :over.length?'授權超出範圍':(r.briefed?'已作業簡介':'未作業簡介')}</b></span></div>`;
-  }).join('') : `<div style="padding:11px 12px;color:var(--ink-faint);font-size:11.5px">
+  }).join('') : `<div style="padding:11px 12px;color:var(--ink-faint);font-size:12.5px">
     地下室裡有兩百多個避難的人。有些人以前做過這一行。<br>他們會自己走過來。</div>`);
 }
 function renderQueue(){
@@ -266,7 +266,7 @@ function renderShelf(){
     const openG = q ? true : shelfUI.open[ck];
     html += `<button class="dgrp" data-grp="${ck}" aria-expanded="${openG}">
       <i style="background:${CATS[ck].c}"></i><span class="gn">${CATS[ck].n}</span>
-      <span class="gc">${list.length}${go?`　<b style="color:var(--bad)">${go}空</b>`:''}${gl?`　<b>${gl}低</b>`:''}</span>
+      <span class="gc">${list.length}${go?`　<b style="color:var(--bad-tx)">${go}空</b>`:''}${gl?`　<b>${gl}低</b>`:''}</span>
       <span class="gx">${openG?'▾':'▸'}</span></button>`;
     if (!openG) continue;
     html += list.map(d=>{
@@ -344,7 +344,7 @@ function renderCon(j){
     sub:`${j.who}（${j.role}）· ${clock(j.issued)}${j.status==='done'?'　·　已回覆':'　·　人在領藥窗口等你'}`,
     paper:'諮詢',
     rows:`<div class="prow"><span>來源</span><b>${j.who}</b></div>
-      <div class="prow"><span>問題</span><b class="big" style="font-size:12.5px;line-height:1.5">${j.q}</b></div>
+      <div class="prow"><span>問題</span><b class="big" style="font-size:13.5px;line-height:1.5">${j.q}</b></div>
       ${j.ctx?`<div class="prow"><span>你手上的資訊</span><b style="color:var(--ink-dim)">${j.ctx}</b></div>`:''}`,
     pre: j.needCount?`<div class="note ${S.counted?'ok':'warn'}">${S.counted
       ?'你今天已完成盤點，可以給出清單。':'你今天還沒盤點——沒有盤點的人只能給印象，不能給清單。'}</div>`:'',
@@ -375,7 +375,7 @@ function renderChecklistJob(j, cfg){
     h+=`<div class="note ${passed(j)?'ok':'warn'}"
       style="${(j.score[2]||0)?'border-left-color:var(--bad)':''}">
       ${cfg.doneLabel||'正確做法'} <b>${j.score[0]}</b>　${cfg.badLabel||'錯誤做法'} <b>${bad}</b>${
-        (j.score[2]||0)?`　·　<b style="color:var(--bad)">其中 ${j.score[2]} 項涉及身分推測</b>`:''}<br>
+        (j.score[2]||0)?`　·　<b style="color:var(--bad-tx)">其中 ${j.score[2]} 項涉及身分推測</b>`:''}<br>
       ${j.picked.map(i=>`${j.pts[i].ok?'✓':'✗'} ${j.pts[i].t}`).join('<br>')}</div>
       <div class="note">完整的正確做法：<br>${j.pts.filter(p=>p.ok).map(p=>'・'+p.t).join('<br>')}</div>${extra}</div>`;
     put('detail',h); return;
@@ -428,7 +428,7 @@ function tryTranslator(j){
 function renderLang(j){
   if (j.status==='pending') tryTranslator(j);
   renderChecklistJob(j, {
-    title:`${j.nm}　<span style="font-size:11px;color:var(--ink-faint)">${j.flagTxt}</span>`,
+    title:`${j.nm}　<span style="font-size:12px;color:var(--ink-faint)">${j.flagTxt}</span>`,
     sub:`${j.who}　·　${j.age}歲${j.sex}　${j.wt} kg　·　領藥窗口　·　${clock(j.issued)}`, paper:'領藥窗口',
     rows:`<div class="prow"><span>情況</span><b style="color:var(--ink-dim);font-weight:400">${j.intro}</b></div>
       <div class="prow"><span>診斷</span><b>${j.dx}</b></div>`,
@@ -457,7 +457,7 @@ function renderLogi(j){
                  ${j.listAt?'<br>依對方的書面需求清單辦理。':'<br><b style="color:var(--warn)">沒有需求清單。</b>'}
                  ${j.recAt?'<br>已完成移轉紀錄與雙方簽收。':'<br><b style="color:var(--warn)">未辦理移轉紀錄。</b>'}
                  ${j.picked&&j.picked.some(id=>drugById[id]&&drugById[id].st==='ctrl')
-                   ? (j.bookAt?'<br>管制藥品已逐筆登記於簿冊。':'<br><b style="color:var(--bad)">管制藥品未登記簿冊。</b>'):''}`
+                   ? (j.bookAt?'<br>管制藥品已逐筆登記於簿冊。':'<br><b style="color:var(--bad-tx)">管制藥品未登記簿冊。</b>'):''}`
                :'你拒絕了這次徵調。')}
       ${j.whyAt?`<br><br>你的理由：${j.whyAt}`:''}</div></div>`;
     put('detail',h); return;
@@ -479,8 +479,8 @@ function renderLogi(j){
         return `<label class="chk ${on?'on':''}${full?' dim':''}">
           <input type="checkbox" data-lg="${it.id}" ${on?'checked':''} ${full?'disabled':''}>
           <span><b>${it.n}</b>${it.ctrl?' <span class="chip c">管制</span>':''}${it.sup?' <span class="chip">耗材</span>':''}
-          <small>${it.why}${d?`　·　目前${d.counted?'實際':'帳面'} ${v} ${it.u}${v<=0?'　<b style="color:var(--bad)">已歸零</b>':(v/d.q<.3?'　<b style="color:var(--warn)">低於三成</b>':'')}`
-            :(sk?(short?'　·　<b style="color:var(--bad)">目前不足</b>':'　·　目前夠用'):'')}</small></span></label>`;
+          <small>${it.why}${d?`　·　目前${d.counted?'實際':'帳面'} ${v} ${it.u}${v<=0?'　<b style="color:var(--bad-tx)">已歸零</b>':(v/d.q<.3?'　<b style="color:var(--warn)">低於三成</b>':'')}`
+            :(sk?(short?'　·　<b style="color:var(--bad-tx)">目前不足</b>':'　·　目前夠用'):'')}</small></span></label>`;
       }).join('')}</div>`;}).join('')}
     ${!give?`
       <div class="note ${(j.hasList||j.askedList)?'ok':'warn'}">
@@ -520,7 +520,7 @@ function renderLogi(j){
 }
 function renderHelp(j){
   const h=j.h;
-  let head=`<div class="pane"><h2>${h.name}　<span style="font-size:11px;color:var(--ink-faint)">${h.age} 歲</span></h2>
+  let head=`<div class="pane"><h2>${h.name}　<span style="font-size:12px;color:var(--ink-faint)">${h.age} 歲</span></h2>
     <div class="sub">${h.tag}　·　${clock(j.issued)}　·　領藥窗口</div>
     <div class="paper" data-t="自述"><div class="prow"><span>${h.ta}說</span>
       <b style="color:var(--ink-dim);font-weight:400">「${h.say}」</b></div>
@@ -628,11 +628,11 @@ function renderRx(j){
     ${j.partial?`<div class="note warn"><b>已先給第一劑。</b>其餘暫緩，等確認。</div>`:''}`;
   if (!pend){
     h+=`<div class="note">${j.status==='done'
-      ? (leaked(j)?`此處方帶著問題流出藥局：<b style="color:var(--bad)">${REASON_N[j.flag]}</b><br>${j.why||''}`
+      ? (leaked(j)?`此處方帶著問題流出藥局：<b style="color:var(--bad-tx)">${REASON_N[j.flag]}</b><br>${j.why||''}`
           :j.subTo?`已改用替代品項：<b>${j.subTo}</b>。`:'已完成調劑與給藥指導。')
         + (j.counted?`<br><br>${j.counted.vial?'取量':'數藥'}：給了 <b>${j.counted.total}</b> ${j.counted.unit||'顆'}${
             j.counted.right&&j.counted.packRight
-            ?'（正確）':`，<b style="color:var(--bad)">應為 ${j.counted.want} ${j.counted.unit||'顆'}</b>`}`:'')
+            ?'（正確）':`，<b style="color:var(--bad-tx)">應為 ${j.counted.want} ${j.counted.unit||'顆'}</b>`}`:'')
       : `已退回，理由：<b>${REASON_N[j.reason]}</b>${j.txt?'<br>'+j.txt:''}`}</div></div>`;
     put('detail',h); return;
   }

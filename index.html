@@ -18,7 +18,7 @@
     <div class="brand"><b>還開著</b><span>STILL OPEN</span><i>藥師・EMT-2</i></div>
     <div class="clock"><small id="dayname">第四天</small><span id="clock">08:00</span></div>
     <div class="spd" role="group" aria-label="時間速度">
-      <button id="sp0" aria-pressed="false">▮▮</button><button id="sp1" aria-pressed="true">×1</button>
+      <button id="sp0" aria-pressed="false" aria-label="暫停" title="暫停（空白鍵）">▮▮</button><button id="sp1" aria-pressed="true">×1</button>
       <button id="sp2" aria-pressed="false">×2</button><button id="sp4" aria-pressed="false">×4</button>
       <button id="sp8" aria-pressed="false">×8</button>
     </div>
@@ -28,7 +28,7 @@
     <div class="gauge"><label>待處理</label><b id="g-queue">0</b></div>
     <div class="topspacer"></div>
     <button class="tbtn q" id="btn-bench">回調劑檯</button>
-    <button class="tbtn only-m" id="btn-more" aria-pressed="false" title="更多">⋯</button>
+    <button class="tbtn only-m" id="btn-more" aria-pressed="false" title="更多" aria-label="更多">⋯</button>
     <span id="moreset">
       <button class="tbtn seed" id="btn-seed" title="這一場的亂數種子。同一個種子會生出完全相同的幫手、事件與時序——教官可以讓整班跑同一場。點一下複製連結。">種子 <b id="seedv">—</b></button>
       <button class="tbtn" id="btn-snd" aria-pressed="true" title="聲音（M 鍵）">聲音 <b>開</b></button>
@@ -37,7 +37,7 @@
       <button class="tbtn" id="btn-aar">結束白班<span class="lg">（20:00）</span></button>
     </span>
   </div>
-  <nav id="tabs" role="tablist">
+  <nav id="tabs" aria-label="分頁">
     <button data-tab="work" aria-pressed="true">工作<b id="tb-work">0</b></button>
     <button data-tab="act" aria-pressed="false">處置<i id="tb-dot"></i></button>
     <button data-tab="stock" aria-pressed="false">藥品<b id="tb-stock"></b></button>
@@ -60,8 +60,8 @@
         調劑必須在藥局內完成　<kbd>空白鍵</kbd> 暫停　<kbd>M</kbd> 聲音
       </div>
       <div id="dpad">
-        <button data-d="q">↺</button><button data-d="w">▲</button><button data-d="e">↻</button>
-        <button data-d="a">◀</button><button data-d="s">▼</button><button data-d="d">▶</button>
+        <button data-d="q" aria-label="向左轉">↺</button><button data-d="w" aria-label="前進">▲</button><button data-d="e" aria-label="向右轉">↻</button>
+        <button data-d="a" aria-label="左移">◀</button><button data-d="s" aria-label="後退">▼</button><button data-d="d" aria-label="右移">▶</button>
       </div>
     </div>
     <div class="col" id="right"><div class="scroll" id="detail"></div></div>
@@ -83,7 +83,7 @@
   <div id="bgbar"></div>
   <div id="log"></div>
 </div>
-<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
 <script src="vendor/three.min.js"></script>
 <script src="js/core.js"></script>

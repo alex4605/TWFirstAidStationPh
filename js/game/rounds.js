@@ -19,7 +19,7 @@ function askPatient(p){
 const SPOT = {
   pharm:[BENCH[0],BENCH[1]+2.5], fridge:[FRIDGE[0]+1.2,FRIDGE[1]],
   // 這幾區的正中央是床、柱子或桌子：站在旁邊
-  admin:[-9.3,-5.3], tx1:[-6.2,-.8], tx2:[-6.0,3.2], pub:[2.4,-.2], iso:[5.5,-5.4],
+  admin:[-9.3,-5.3], tx1:[-6.9,-.6], tx2:[-6.0,3.2], pub:[2.4,-.2], iso:[5.5,-5.4],
 };
 const spotOf = id => SPOT[id] || zc(zoneById[id]);
 const placeName = id => id==='fridge' ? '冷藏庫' : id==='pharm' ? '調劑檯' : zoneById[id].name;

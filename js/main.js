@@ -6,10 +6,16 @@ function openModal(html,mount){
   $('sheet').innerHTML=html; $('modal').hidden=false;
   S.wasRunning=S.running; S.running=false; syncSpeed();
   if (mount) mount();
-  $('sheet').scrollTop=0;
+  // 背後的畫面在對話框開著時不能被 Tab 走到；關掉之後焦點回到原本的地方
+  const sh=$('sheet'), h=sh.querySelector('h1');
+  if (!$('app').inert){ modalFrom=document.activeElement; $('app').inert=true; }
+  if (h) sh.setAttribute('aria-label',h.textContent);
+  sh.scrollTop=0; sh.focus({preventScroll:true});
 }
+let modalFrom=null;
 function closeModal(resume){
-  $('modal').hidden=true;
+  $('modal').hidden=true; $('app').inert=false;
+  if (modalFrom && modalFrom.isConnected) modalFrom.focus({preventScroll:true});
   if (resume!==false && S.wasRunning && !S.over) S.running=true;
   syncSpeed();
   if (S.modalQ.length) S.modalQ.shift()();      // 還有人在排隊
@@ -40,7 +46,16 @@ function layoutClass(){
   de.classList.toggle('land', narrow && (de.clientHeight||0) < vw);
   // 筆電寬度（1280–1560）：頂列會擠成兩行，把次要的字收起來
   de.classList.toggle('compact', !narrow && w<1560);
+  // 平板橫放：藥品架先收起來，要看的時候再打開（剛變窄的那一次才收，不跟使用者搶）
+  const tight = !narrow && w<1180;
+  if (tight && !/\btight\b/.test(was)) setShelf(true);
+  de.classList.toggle('tight', tight);
   return de.className!==was;
+}
+function setShelf(closed){
+  shelfUI.collapsed=closed;
+  $('stock').classList.toggle('closed',closed);
+  $('stock-rail').setAttribute('aria-expanded',closed?'false':'true');
 }
 function setTab(t){
   S.tab=t; document.body.dataset.tab=t;
@@ -53,7 +68,7 @@ function renderTabs(){
   const w=$('tb-work'); if (w) w.textContent=p||'';
   const st=$('tb-stock');
   if (st){ const out=DRUGS.filter(d=>seenQty(d)<=0).length;
-    st.textContent=out?out:''; st.style.color=out?'var(--bad)':''; }
+    st.textContent=out?out:''; st.style.color=out?'var(--bad-tx)':''; }
   document.body.classList.toggle('busy', !!S.task);
 }
 function bind(){
@@ -86,10 +101,7 @@ function bind(){
     toBench();
     log('回到調劑檯。'); };
   // 藥品架側欄
-  $('stock-rail').onclick=()=>{ shelfUI.collapsed=!shelfUI.collapsed;
-    $('stock').classList.toggle('closed',shelfUI.collapsed);
-    $('stock-rail').setAttribute('aria-expanded',shelfUI.collapsed?'false':'true');
-    onResize(); };
+  $('stock-rail').onclick=()=>{ setShelf(!shelfUI.collapsed); onResize(); };
   $('stock-find').oninput=e=>{ shelfUI.q=e.target.value; dirty.stock=true; };
   $('stock-all').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=true); dirty.stock=true; };
   $('stock-none').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=false); dirty.stock=true; };
@@ -164,9 +176,9 @@ function bind(){
           const fit=rec.h.ok.includes(k==='pack'?'pack':'count');
           return `<button class="opt ${fit?'':'bad'}" data-give="${k}">
             <b>${BGJOBS[k].n}</b><span>${BGJOBS[k].hint}　·　
-            ${fit?'在能力範圍內':'<b style="color:var(--bad)">這不是對方熟的事</b>'}</span></button>`;}).join('')
+            ${fit?'在能力範圍內':'<b style="color:var(--bad-tx)">這不是對方熟的事</b>'}</span></button>`;}).join('')
           :'<p>目前沒有待辦的雜事。</p>'}
-        <div class="btnrow"><button class="gbtn" id="gcancel">算了，我自己來</button></div>`,
+        <div class="btnrow"><button class="gbtn" id="gcancel" data-esc>算了，我自己來</button></div>`,
         ()=>{ $('sheet').querySelectorAll('[data-give]').forEach(x=>x.onclick=()=>{
               assignChore(rec, x.dataset.give); closeModal(); });
           $('gcancel').onclick=()=>closeModal(); });
@@ -184,6 +196,7 @@ function bind(){
     if (e.ctrlKey||e.metaKey||e.altKey||e.isComposing||typing(e.target)) return;
     const modalOpen=!$('modal').hidden;
     if (MOVE_KEYS.includes(k)){ if (!modalOpen){ player.keys[k]=true; e.preventDefault(); } return; }
+    if (modalOpen && k==='escape'){ const x=$('sheet').querySelector('[data-esc]'); if (x) x.click(); return; }   // 只有「算了／關閉」那種可以用 Esc
     if (modalOpen) return;                       // 對話框開著時，空白鍵不能讓背後的時間偷跑
     if (k==='v'){ player.wide=!player.wide; e.preventDefault(); }
     if (k===' ' && e.target.tagName!=='BUTTON'){ setSpeed(S.running?0:(S.speed||1)); e.preventDefault(); } };

@@ -356,7 +356,7 @@ function renderIdn(j){
     <div class="sub">${j.from}　·　${j.who}　·　${clock(j.issued)}</div>
     <div class="paper" data-t="待辨識">
       ${j.items.map(it=>`<div class="prow"><span>${it.name.split(' ')[0]}</span>
-        <b>${it.brand}<br><span style="color:var(--ink-faint);font-weight:400;font-size:11px">${it.note}　·　${it.n} 單位</span></b></div>`).join('')}
+        <b>${it.brand}<br><span style="color:var(--ink-faint);font-weight:400;font-size:12px">${it.note}　·　${it.n} 單位</span></b></div>`).join('')}
     </div>`;
   if (done){
     h+=`<div class="note ${j.skipped?'':'ok'}" style="${j.skipped?'border-left-color:var(--bad)':''}">

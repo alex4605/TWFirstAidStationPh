@@ -90,7 +90,7 @@ function renderWq(j){
     title:`窗口一問 #${num(j)}`,
     sub:`${j.who}　·　領藥窗口　·　${clock(j.issued)}`,
     paper:'窗口',
-    rows:`<div class="prow"><span>${j.who}</span><b class="big" style="font-size:12.5px;line-height:1.5">「${j.q}」</b></div>
+    rows:`<div class="prow"><span>${j.who}</span><b class="big" style="font-size:13.5px;line-height:1.5">「${j.q}」</b></div>
       <div class="prow"><span>剛拿到</span><b style="color:var(--ink-dim)">${j.src.drug.n}　${j.src.dose}</b></div>`,
     doneLabel:'你的回答', foot:'回答只要一分鐘，但他會照你說的去做。', submit:answerWq});
 }

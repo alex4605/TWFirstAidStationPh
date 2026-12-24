@@ -94,11 +94,11 @@ function answerFollowUp(j, i){
 }
 function renderFu(j){
   renderChoiceJob(j, {
-    title:`後續 #${num(j)}　<span style="font-size:11px;color:var(--ink-faint)">回到 #${num(j.src)}</span>`,
+    title:`後續 #${num(j)}　<span style="font-size:12px;color:var(--ink-faint)">回到 #${num(j.src)}</span>`,
     sub:`${j.who}（${j.role}）· ${clock(j.issued)}${j.status==='done'?'　·　已處理':'　·　人在領藥窗口'}`,
     paper:'後續',
     rows:`<div class="prow"><span>來源</span><b>${j.who}</b></div>
-      <div class="prow"><span>狀況</span><b class="big" style="font-size:12.5px;line-height:1.5">${j.q}</b></div>
+      <div class="prow"><span>狀況</span><b class="big" style="font-size:13.5px;line-height:1.5">${j.q}</b></div>
       <div class="prow"><span>當時</span><b style="color:var(--ink-dim)">#${num(j.src)}　${j.src.pat.nm}　${(j.src.enName||j.src.drug.n)}　${j.src.dose}</b></div>`,
     doneLabel:'你的處理', foot:`處理需要 ${T.con} 分鐘。`,
     submit:answerFollowUp});
