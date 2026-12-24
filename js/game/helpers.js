@@ -250,10 +250,10 @@ function tickHelperEdu(dt){
   for (const rec of S.helpers){
     if (!rec.edu) continue;
     rec.edu.remain-=dt;
-    if (rec.edu.remain>0) continue;
+    if (rec.edu.remain>0 && rec.edu.j.status==='pending') continue;      // 你自己講完了，他就不用再講
     const j=rec.edu.j, name=rec.h.name, able=rec.h.ok.includes('edu');
     rec.edu=null; j.taken=null;
-    if (j.status!=='pending'){ dirty.q=true; continue; }
+    if (j.status!=='pending'){ dirty.q=dirty.helpers=true; continue; }
     j.status='done'; j.doneAt=S.t; j.byHelper=name;
     const full = able && (rec.briefed || chance(.6));
     j.score = full ? [j.need,0] : [Math.max(1,j.need-2), able?0:1];
@@ -303,7 +303,7 @@ function tickHelperWork(dt){
   h.job = h.job||null;
   if (h.job){
     h.job.remain-=dt;
-    if (h.job.remain<=0){ const j=h.job.j; h.job=null; finishHelperRx(h,j); }
+    if (h.job.remain<=0 || h.job.j.status!=='pending'){ const j=h.job.j; h.job=null; finishHelperRx(h,j); }      // 你先處理掉了，就馬上放手
     dirty.helpers=true; return;
   }
   h.idle=(h.idle||0)+dt;

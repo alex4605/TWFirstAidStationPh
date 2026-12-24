@@ -366,3 +366,17 @@ test('突發事件的選項寫「約 N 分鐘」，選下去就真的要花 N �
   }
   assert.ok(checked >= 6, `只對到 ${checked} 個選項`);
 });
+
+test('幫手正在配的處方、正在講的衛教被你自己處理掉了，他要馬上放手，不能繼續耗在上面', () => {
+  const g = open();
+  g.run(`var H=n=>({h:HELPERS[n],scope:[],active:true,briefed:true,err:0,joinedAt:0,leaveAt:1e9,away:0,chats:0});
+    var r=H(HELPERS.findIndex(h=>h.ok.includes('dispense')&&h.verify==='good')); r.scope=['dispense']; S.helpers.push(r);
+    var j=rx({pid:6,d:'ibu',dose:'400 mg PO tid'}); j.taken=r; r.job={j,remain:9,total:9};`);
+  assert.equal(g.run('soloPharmacist()===r'), true, '這位是可以獨立調劑的人');
+  g.run(`doReturn(j,'dose','測試'); finish(); tickHelperWork(.05)`);
+  assert.notEqual(g.run('j.status'), 'pending'); assert.equal(g.run('!!r.job&&r.job.j===j'), false, '處方已經退回，不能還在配');
+  assert.equal(g.run('j.taken'), null);
+  g.run(`var e=H(HELPERS.findIndex(h=>h.ok.includes('edu'))); e.scope=['edu']; S.helpers=[e];
+    var u={n:900,kind:'edu',status:'done',pat:j.pat,topic:'測試',need:3,taken:e}; e.edu={j:u,remain:5}; tickHelperEdu(.05)`);
+  assert.equal(g.run('e.edu'), null, '衛教已經由你講完，不能還在講'); assert.equal(g.run('u.taken'), null);
+});
