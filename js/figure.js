@@ -23,6 +23,10 @@ function skullAt(y){
   return [1,2,3].map(k=>a[k]+(b[k]-a[k])*u);
 }
 const HEADY=1.70;
+/* 軀幹的橫截面：[高度, 半寬, 半深, x 偏移, z 偏移] */
+const TORSO=[[.835,.171,.124],[.85,.175,.127],[.90,.177,.127],[.97,.170,.121],[1.05,.153,.108],[1.12,.147,.104],[1.20,.156,.112],[1.29,.170,.121,0,.004],
+  [1.36,.182,.121,0,.002],[1.41,.186,.112],[1.445,.168,.098],[1.475,.126,.084],[1.50,.080,.070],[1.515,.064,.062]];
+const VEST=[[.965,.176,.130],[.985,.182,.136],[1.10,.176,.132],[1.22,.180,.138],[1.33,.192,.144,0,.003],[1.40,.180,.134],[1.45,.146,.112],[1.475,.112,.094]];
 
 /** 雕塑檯：往上加形狀，最後一次取出頂點資料。part 1 是會換色的衣服，0 是其他 */
 function sculptor(){
@@ -61,11 +65,17 @@ function sculptor(){
       for (let i=0;i<rows;i++) for (let s=0;s<seg;s++){
         const d=base[i]+s, e=base[i]+(s+1)%seg, a=base[i+1]+s, b=base[i+1]+(s+1)%seg; T.push(a,b,d, b,e,d); }
       return S3; },
+    /** 貼在一疊橫截面外面的薄片：[高度, 左邊界, 右邊界]（角度）一列一列往上。衣服上的開口、反光條、拉鍊用它，邊界才不會暈開 */
+    patch(rings, e, rows, cols, color, o){
+      const T=I[o.part||0], b0=V.length, at=ringAt(rings,e,o.pad||.004);
+      rows.forEach(([y,l,h])=>{ for (let i=0;i<=cols;i++){ const q=at(l+(h-l)*i/cols,y); put(q[0],y,q[1],color,o.bone||0,o.part||0); } });
+      for (let j=0;j<rows.length-1;j++) for (let i=0;i<cols;i++){ const a=b0+j*(cols+1)+i, d=a+cols+1; T.push(a,a+1,d, a+1,d+1,d); }
+      return S3; },
     /** 沿著一串點走的細管子（聽診器、識別證掛繩） */
-    cord(pts, r, color, bone){
+    cord(pts, r, color, bone, part){
       const cur=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))), g=new THREE.TubeGeometry(cur,pts.length*3,r,4,false);
-      const b0=V.length, P=g.attributes.position; for (let i=0;i<P.count;i++) put(P.getX(i),P.getY(i),P.getZ(i),color,bone,0);
-      for (let i=0;i<g.index.count;i++) I[0].push(g.index.getX(i)+b0); g.dispose(); return S3; },
+      const b0=V.length, P=g.attributes.position; for (let i=0;i<P.count;i++) put(P.getX(i),P.getY(i),P.getZ(i),color,bone,part||0);
+      for (let i=0;i<g.index.count;i++) I[part||0].push(g.index.getX(i)+b0); g.dispose(); return S3; },
     /** 方塊：稜角要利落的小東西（口袋、識別證、背包扣）。o.ry：順著身體的弧度轉，平板的邊才不會懸空 */
     block(w,h,d,x,y,z,color,o){
       o=o||{}; const g=new THREE.BoxGeometry(w,h,d), b0=V.length, P=g.attributes.position, m=o.m; if (o.ry) g.rotateY(o.ry);
@@ -74,6 +84,11 @@ function sculptor(){
   };
   return S3;
 }
+/** 一疊橫截面在 (角度, 高度) 的表面位置 [x, z]，往外推 pad */
+const ringAt=(rings,e,pad)=>(t,y)=>{
+  let i=0; while (i<rings.length-2 && rings[i+1][0]<y) i++;
+  const a=rings[i], b=rings[i+1], u=Math.max(0,Math.min(1,(y-a[0])/(b[0]-a[0]))), mix=k=>(a[k]||0)+((b[k]||0)-(a[k]||0))*u, f=x=>Math.sign(x)*Math.pow(Math.abs(x),2/e);
+  return [mix(3)+(mix(1)+pad)*f(Math.sin(t)), mix(4)+(mix(2)+pad)*f(Math.cos(t))]; };
 /** 兩截骨頭交界處（手肘、膝蓋、腰、頸）各拿一半，彎起來才不會有折角 */
 const blend=(upper,lower,y0,w)=>y=>{ const u=Math.max(0,Math.min(1,(y0+w-y)/(2*w))); return u<=0?[upper,upper,0]:u>=1?[lower,lower,0]:[upper,lower,u]; };
 const shadeHex=(h,k)=>{ const f=x=>Math.max(0,Math.min(255,Math.round(x*k))); return f(h>>16&255)<<16|f(h>>8&255)<<8|f(h&255); };
@@ -85,11 +100,16 @@ function sculptPerson(col, kit, det){
   const seam=shadeHex(col,.80), own=1;
   const waist=blend(BONE.chest,BONE.hip,1.10,.09), inner=kit.coat?(kit.shirt!=null?kit.shirt:0x5f7f92):col;
   const neckB=blend(BONE.head,BONE.chest,1.525,.035);
-  /* 軀幹：胯→腰→胸→肩→頸根。白袍的前襟是頂點上的顏色：領口 V 字往下收 */
-  const vneck=(t,y)=>{ const w=(y-(kit.coat?1.16:1.36))/(kit.coat?.34:.14)*(kit.coat?.62:.55);
-    if (y>1.10 && Math.abs(t)<w) return kit.coat?inner:skin; return y<.846?seam:col; };
-  B.loft([[.835,.171,.124],[.85,.175,.127],[.90,.177,.127],[.97,.170,.121],[1.05,.153,.108],[1.12,.147,.104],[1.20,.156,.112],[1.29,.170,.121,0,.004],
-    [1.36,.182,.121,0,.002],[1.41,.186,.112],[1.445,.168,.098],[1.475,.126,.084],[1.50,.080,.070],[1.515,.064,.062]], N(8,12,18), vneck, {bone:waist,part:own,e:2.35,cap:col});
+  /* 軀幹：胯→腰→胸→肩→頸根。白袍的前襟露出裡面的襯衫、刷手服是 V 領、一般衣服是圓領 */
+  const bare=kit.longSleeve===false;
+  B.loft(TORSO, N(8,12,18), (t,y)=>y<.846?seam:col, {bone:waist,part:own,e:2.35,cap:col});
+  if (kit.coat || bare){
+    const y0=kit.coat?1.16:1.36, w=y=>(y-y0)/(1.50-y0)*(kit.coat?.62:.58)+.012;
+    const ys=(kit.coat?[y0,1.22,1.29,1.36,1.41,1.445,1.475,1.50]:[y0,1.41,1.445,1.475,1.50]).filter((y,i,l)=>!lo||i%2===0||i===l.length-1);
+    B.patch(TORSO, 2.35, ys.map(y=>[y,-w(y),w(y)]), N(2,4,6), kit.coat?inner:skin, {bone:waist,pad:lo?.006:.004});
+    if (!lo && !kit.coat){ const at=ringAt(TORSO,2.35,.005), side=k=>ys.map(y=>{ const q=at(k*w(y),y); return [q[0],y,q[1]]; });      // V 領的滾邊
+      B.cord(side(-1).reverse().concat(side(1).slice(1)), .0048, shadeHex(col,.84), BONE.chest, own); }
+  } else if (!kit.ppe) B.loft([[1.478,.088,.078],[1.500,.080,.074],[1.520,.066,.066]], N(7,10,14), shadeHex(col,.86), {bone:BONE.chest,part:own,open:3});
   // 脖子
   B.loft([[1.47,.060,.060],[1.52,.052,.054],[1.58,.051,.055,0,.004],[1.62,.054,.060,0,.006]], N(6,8,10), kit.ppe?col:skin, {bone:neckB,part:kit.ppe?own:0,open:3});
   /* 白袍下襬：跟著大腿擺，走路時腿才不會從布裡穿出來 */
@@ -107,13 +127,13 @@ function sculptPerson(col, kit, det){
     B.block(.062,.066,.010, .082,1.285,.1125, shadeHex(col,.88), {bone:BONE.chest,part:own,ry:.25});       // 胸前口袋
   }
   /* 手臂：一整條，手肘用骨頭彎。刷手服是短袖，露出前臂 */
-  const bare=kit.longSleeve===false;
   [[-1,BONE.a1,BONE.e1],[1,BONE.a2,BONE.e2]].forEach(([s,a,e])=>{
     const X=s*.186, el=blend(a,e,1.155,.05), sh=y=>y>1.36?[a,BONE.chest,Math.min(.55,(y-1.36)*7)]:el(y);
     const R=(y,rx,rz,cz)=>[y,rx,rz,X,cz||0];
     if (bare) B.loft([R(1.24,.047,.049),R(1.16,.043,.045),R(1.08,.042,.044,.002),R(.97,.032,.035,.003),R(.90,.025,.030,.004)], N(5,7,9), skin, {bone:sh});
     B.loft((bare?[R(1.215,.060,.062),R(1.225,.061,.063)]:[R(.915,.034,.038,.004),R(.93,.038,.042,.004),R(1.0,.042,.045,.003),R(1.08,.047,.049,.002),R(1.155,.047,.050)])
-      .concat([R(1.25,.052,.056),R(1.34,.055,.061),R(1.395,.053,.060),R(1.43,.043,.050),R(1.448,.026,.034)]), N(6,8,11),
+      .concat([R(1.25,.052,.056),R(1.34,.055,.061),[1.385,.054,.061,X-s*.003],[1.418,.047,.055,X-s*.013],[1.440,.032,.042,X-s*.032],[1.450,.016,.022,X-s*.048]])        // 袖山往頸部收，肩線才會是斜的
+     , N(6,8,11),
       (t,y)=>y<(bare?1.22:.925)?seam:col, {bone:sh,part:own,dome:.3});
     const hc=kit.ppe?0x4f7fae:skin;                                                                // 手掌與拇指：垂著時掌心向內
     B.loft([[.755,.010,.022,X,.012],[.785,.014,.032,X,.010],[.83,.018,.038,X,.006],[.87,.020,.036,X,.004],[.915,.023,.028,X,.004]], N(5,6,8), hc, {bone:e,dome:.6});
@@ -173,16 +193,21 @@ function sculptPerson(col, kit, det){
   }
   if (kit.ppe){                                                                                     // 連身帽、護目鏡、N95
     B.shell(.158,()=>-.150,N(4,6,7),N(9,13,18),col,{k:.024,puff:.2});
-    B.loft([[H-.020,.074,.030,0,.106],[H-.010,.088,.042,0,.104],[H+.030,.088,.042,0,.100],[H+.042,.072,.030,0,.098]], N(8,10,14), 0x86b9cc, {bone:BONE.head,e:3});
+    B.loft([[H-.020,.074,.036,0,.112],[H-.010,.088,.050,0,.110],[H+.030,.088,.050,0,.108],[H+.042,.072,.040,0,.106]], N(8,10,14), 0x86b9cc, {bone:BONE.head,e:3});
     B.loft([[H-.122,.024,.020,0,.090],[H-.100,.050,.044,0,.092],[H-.062,.056,.056,0,.094],[H-.026,.030,.034,0,.106]], N(6,8,12), 0xe6ebe8, hd);
     B.loft([[1.44,.108,.102],[1.50,.090,.094,0,.004],[1.56,.086,.094,0,.004],[1.60,.090,.100,0,.004]], N(8,10,14), col, {bone:neckB,part:own,open:3});
   }
   if (kit.vest!=null){                                                                              // 背心：貼著身體，拉鍊、反光條
     const V0=kit.vest, bandC=kit.band, tac=kit.helmet!=null;
-    B.loft([[.965,.176,.130],[.985,.182,.136],[1.10,.176,.132],[1.22,.180,.138],[1.33,.192,.144,0,.003],[1.40,.180,.134],[1.45,.146,.112],[1.475,.112,.094]], N(8,12,18),
-      (t,y)=>{ if (y>1.33 && Math.abs(t)<(y-1.30)*2.1) return kit.coat?inner:col;
-        if (bandC!=null && y>1.08 && y<1.12) return bandC; if (Math.abs(t)<.09) return shadeHex(V0,.68); return V0; }, {bone:waist,e:2.6,open:2});
-    if (bandC!=null) B.loft([[1.185,.184,.141,0,.001],[1.235,.186,.144,0,.001]], N(8,12,18), bandC, {bone:BONE.chest,e:2.6,open:3});
+    B.loft(VEST, N(8,12,18), V0, {bone:waist,e:2.6,open:2});
+    const wv=y=>(y-1.31)*3.0;                                                                       // 領口、拉鍊、三條反光條
+    B.patch(VEST, 2.6, [1.315,1.36,1.40,1.45,1.475].map(y=>[y,-wv(y),wv(y)]), N(2,4,6), kit.coat?inner:col, {bone:BONE.chest,part:kit.coat?0:own,pad:.005});
+    if (!lo) B.patch(VEST, 2.6, [.968,1.10,1.22,1.314].map(y=>[y,-.035,.035]), 1, shadeHex(V0,.62), {bone:waist,pad:.004});
+    if (bandC!=null){
+      [[1.035,1.075],[1.185,1.232]].forEach(([y0,y1])=>{ const q=ringAt(VEST,2.6,.004), r=y=>{ const z=q(0,y)[1]; return [y,q(Math.PI/2,y)[0],(z-q(Math.PI,y)[1])/2,0,(z+q(Math.PI,y)[1])/2]; };
+        B.loft([r(y0),r(y1)], N(8,12,18), bandC, {bone:waist,e:2.6,open:3}); });
+      if (!lo) [-1,1].forEach(s=>B.patch(VEST, 2.6, [1.235,1.29,1.33,1.40].map(y=>[y,s*.72-.085,s*.72+.085]), 1, bandC, {bone:BONE.chest,pad:.006}));
+    }
     if (tac && !lo) [-.095,0,.095].forEach(x=>B.block(.070,.095,.040, x,1.115,.150, shadeHex(V0,.86), {bone:BONE.chest}));   // 彈匣袋
   }
   if (kit.helmet!=null){

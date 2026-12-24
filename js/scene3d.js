@@ -692,7 +692,7 @@ function init3D(){
   skipDarkLights();
   scene.background=new THREE.Color(0x06080a);
   scene.fog=new THREE.FogExp2(0x06080a,0.030);
-  cam=new THREE.PerspectiveCamera(46,1,0.1,200);
+  cam=new THREE.PerspectiveCamera(46,1,.5,200);              // 近裁切面不能太近：深度的精度幾乎都花在鏡頭前面那一小段
 
   // 地面：所有地坪共用一張水泥紋理，UV 依實際尺寸放大，紋理密度一致
   const conc=concreteTex(), crough=roughTex();
@@ -1495,9 +1495,10 @@ function ppInit(){
   if (!PP.ok) return;
   try {
     const opt={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat};
-    PP.main=new THREE.WebGLMultisampleRenderTarget(4,4,opt); PP.main.samples=4;
+    PP.main=new THREE.WebGLMultisampleRenderTarget(4,4,{...opt,stencilBuffer:true});   // 開 stencil 才會拿到 24 位元深度；不開只有 16 位元，疊得近的東西會閃
+    PP.main.samples=4;
     PP.main.texture.encoding=THREE.sRGBEncoding;
-    PP.a=new THREE.WebGLRenderTarget(4,4,opt); PP.b=new THREE.WebGLRenderTarget(4,4,opt);
+    const flat={...opt,depthBuffer:false}; PP.a=new THREE.WebGLRenderTarget(4,4,flat); PP.b=new THREE.WebGLRenderTarget(4,4,flat);
     PP.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
     PP.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2)); PP.quad.frustumCulled=false;
     PP.scene=new THREE.Scene(); PP.scene.add(PP.quad);
