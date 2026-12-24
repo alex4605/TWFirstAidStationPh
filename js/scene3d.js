@@ -52,7 +52,7 @@ function labelSprite(text, sub, w){
     if (sub){ g.fillStyle='#6c7a76'; g.font='400 25px "JetBrains Mono",monospace'; g.fillText(sub,256,90); }
   });
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,opacity:.6}));
-  sp.scale.set(w||4,(w||4)/4,1); return sp;
+  sp.scale.set(w||4,(w||4)/4,1); sp.userData.tw=Math.min(1,text.length*46/512); return sp;       // tw：字實際佔了幾成寬
 }
 const TT={};
 function textTex(txt,bg,fg){
@@ -1849,6 +1849,19 @@ function stepTorches(now){
   { const t=M.player.userData.torch; t.visible=emg && !S.atBench;
     if (t.visible){ t.rotation.y=Math.sin(now/1100)*.08; } }
 }
+/** 地上的區域名稱。近景已經有掛牌，大字收淡，才不會疊在白板和佈告上；
+    兩個名稱在畫面上重疊時，遠的那個讓開 */
+const labelBox=[];
+function stepLabels(dt){
+  const P=cam.projectionMatrix.elements, zoom=M.camS.zoom, labelV=M.labelV||(M.labelV=new THREE.Vector3()); labelBox.length=0;
+  for (const sp of M.labels){ const q=labelV.copy(sp.position).applyMatrix4(cam.matrixWorldInverse), far=Math.max(.1,-q.z), u=sp.userData;
+    u.far=q.z<0?far:1e9; u.x=q.x*P[0]/far; u.y=q.y*P[5]/far; u.w=sp.scale.x*u.tw/2*P[0]/far; u.h=sp.scale.y/2*P[5]/far; labelBox.push(u);
+    const d=Math.hypot(sp.position.x-player.pos[0],sp.position.z-player.pos[1]); u.op=zoom*.6+(1-zoom)*Math.max(0,Math.min(.34,(d-6)/14)); }
+  for (const sp of M.labels){ const u=sp.userData;
+    const under=labelBox.some(o=>o!==u && o.op>.01 && (o.far<u.far) && Math.abs(o.x-u.x)<(o.w+u.w)*.9 && Math.abs(o.y-u.y)<(o.h+u.h)*.8);
+    u.show=u.show==null?(under?0:1):u.show+((under?0:1)-u.show)*Math.min(1,dt*5);
+    sp.material.opacity=u.op*u.show; sp.visible=sp.material.opacity>.01; }
+}
 function render3D(dt){
   if (!renderer) return;
   if (M.resize){ M.resize=false; onResize(); }
@@ -1881,8 +1894,7 @@ function render3D(dt){
   M.lock.material.emissiveIntensity=1.0+Math.sin(now/700)*.35;
   if (dust) dust.rotation.y+=dt*0.012;
   stepDebris(dt);
-  M.labels.forEach(sp=>{ const d=Math.hypot(sp.position.x-player.pos[0],sp.position.z-player.pos[1]);
-    const z=M.camS.zoom; sp.material.opacity = z*.6+(1-z)*Math.max(0,Math.min(.34,(d-6)/14)); sp.visible=sp.material.opacity>.01; });     // 近景已經有掛牌，大字收淡，才不會疊在白板和佈告上
+  stepLabels(dt);
   M.lifeU.value=now/1000;
   stepStrikeFx(dt);
   if (typeof audioTick==='function') audioTick(dt,now);
