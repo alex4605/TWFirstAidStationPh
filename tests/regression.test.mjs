@@ -380,3 +380,10 @@ test('幫手正在配的處方、正在講的衛教被你自己處理掉了，�
     var u={n:900,kind:'edu',status:'done',pat:j.pat,topic:'測試',need:3,taken:e}; e.edu={j:u,remain:5}; tickHelperEdu(.05)`);
   assert.equal(g.run('e.edu'), null, '衛教已經由你講完，不能還在講'); assert.equal(g.run('u.taken'), null);
 });
+
+test('點了字條要立刻換下一句，不用等下一格畫面（慢的機器一格要好幾百毫秒）', () => {
+  const g = open();
+  g.run(`speech.q=[{who:'測試',text:'第二句',ms:6e4}]; speech.cur={who:'測試',text:'第一句',ms:6e4}; speech.until=performance.now()+6e4; renderSpeech(); $('speech').onclick()`);
+  assert.equal(g.run('speech.cur.text'), '第二句'); assert.equal(g.run(`$('sp-tx').textContent`), '第二句');
+  g.run(`$('speech').onclick()`); assert.equal(g.run('speech.cur'), null, '沒有下一句就收起來'); assert.equal(g.run(`$('speech').hidden`), true);
+});

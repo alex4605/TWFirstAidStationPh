@@ -31,6 +31,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   page.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load resource|WebGL/i.test(m.text())) errs.push('console: ' + m.text()); });
   await page.route(/^https?:/, r => r.abort());
   await page.goto(URL_, { waitUntil: 'load' });
+  const twoFrames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));      // 等畫面照新的狀態畫過，不猜毫秒數（CI 的機器一格可能要半秒）
   const snap = async n => shots && page.screenshot({ path: path.join(shots, `${c.name}-${n}.png`) });
   const expect = (ok, what) => { if (!ok) errs.push('預期不符：' + what); };
   await snap('1-開場');
@@ -96,11 +97,15 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   })).slice(0, 6).forEach(m => errs.push(m));
   // 橫放的平板：3D 不能被兩側的欄位擠到看不見
   if (c.name === '桌機') {
-    await page.setViewportSize({ width: 1024, height: 768 }); await page.waitForTimeout(250);
+    await page.setViewportSize({ width: 1024, height: 768 }); await twoFrames();
     const w = await page.evaluate(() => [document.getElementById('stage').clientWidth, document.documentElement.scrollWidth - innerWidth]);
     expect(w[0] >= 300 && w[1] <= 1, `1024 寬時 3D 至少 300px、不溢出（實際 ${w}）`);
-    await page.setViewportSize(c.opt.viewport); await page.waitForTimeout(250);
+    await page.setViewportSize(c.opt.viewport); await twoFrames();
     await page.evaluate(() => setShelf(false));
+    // 收合、打開藥品架之後，3D 的尺寸要跟著舞台變，畫面不能被拉長
+    for (const what of ['收合', '打開']) { await page.locator('#stock-rail').click();
+      const same = await page.waitForFunction(() => { const s = $('stage'), z = renderer.getSize(new THREE.Vector2()); return z.x === s.clientWidth && z.y === s.clientHeight; }, null, { timeout: 8000 }).then(() => true, () => false);
+      expect(same, `${what}藥品架後，3D 的尺寸沒有跟著變`); }
   }
   // 真的按下去、還沒放開時佇列剛好要重畫：那一下點擊不能不見
   await page.evaluate(() => { setTab('work'); setSpeed(0); queueTempRound(); S.sel = null; dirty.q = true; uiClock = -1e9; flushUI(); });

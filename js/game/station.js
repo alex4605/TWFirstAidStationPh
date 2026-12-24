@@ -218,12 +218,12 @@ function tickPickups(dt){
       }
     } else if (k.phase==='leave' && d<=0.25){ S.pickups.splice(i,1); }
   }
-  // 對話推進（用實際時間，暫停時也會走完）
-  const now=performance.now();
-  if (!speech.cur || now>speech.until){
-    if (speech.q.length){ speech.cur=speech.q.shift(); speech.until=now+speech.cur.ms; dirty.speech=true; }
-    else if (speech.cur){ speech.cur=null; dirty.speech=true; }
-  }
+  if (!speech.cur || performance.now()>speech.until) nextSpeech();      // 用實際時間，暫停時也會走完
+}
+/** 換下一句；沒有下一句就收起來 */
+function nextSpeech(){
+  if (speech.q.length){ speech.cur=speech.q.shift(); speech.until=performance.now()+speech.cur.ms; dirty.speech=true; }
+  else if (speech.cur){ speech.cur=null; dirty.speech=true; }
 }
 
 /* 支援性作業：本來不是你的事，但你幫得上忙 */

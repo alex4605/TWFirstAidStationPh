@@ -208,7 +208,7 @@ function bind(){
   // 視窗失焦時收不到 keyup：把按住的方向鍵全部放開
   window.addEventListener('blur',()=>{ for (const k in player.keys) player.keys[k]=false; });
   // 對話框點一下就換下一句（給讀得快的人；讀得慢的人就讓它自己走）
-  $('speech').onclick=()=>{ speech.until=0; uiClock=0; flushUI(); };
+  $('speech').onclick=()=>{ nextSpeech(); renderSpeech(); dirty.speech=false; };
   document.querySelectorAll('#dpad button').forEach(b=>{
     const d=b.dataset.d;
     const on=ev=>{ev.preventDefault();player.keys[d]=true;}, off=ev=>{ev.preventDefault();player.keys[d]=false;};

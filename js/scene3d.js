@@ -1081,7 +1081,8 @@ function init3D(){
   window.addEventListener('resize',relayout);
   window.addEventListener('orientationchange',()=>setTimeout(relayout,180));
   [120,400,1200].forEach(ms=>setTimeout(relayout,ms));   // 宿主容器晚一點才定尺寸也接得住
-  if (window.ResizeObserver) new ResizeObserver(relayout).observe(document.documentElement);
+  if (window.ResizeObserver){ new ResizeObserver(relayout).observe(document.documentElement);
+    new ResizeObserver(()=>{ M.resize=true; }).observe($('stage')); }      // 收合藥品架時視窗沒變、舞台變了；留到下一格開頭才改尺寸，畫面不會閃一下空白
 }
 /* 場景裡有十幾盞燈，每個像素原本每一盞都要整套算完，包括照不到的——最後才乘上 0。
    在這裡改寫 three.js 的著色器片段（不動 vendor）：燈的範圍以外、背對燈的面，
@@ -1802,6 +1803,7 @@ function stepTorches(now){
 }
 function render3D(dt){
   if (!renderer) return;
+  if (M.resize){ M.resize=false; onResize(); }
   const now=performance.now();
   // 走路的作業：邏輯上是照時間直線前進，畫面上繞過床和柱子；鏡頭跟著畫面上的人
   const tw=S.task && S.task.walk, at=tw && navAlong(M.player.userData,tw.from,tw.to,1-S.task.remain/S.task.total);
