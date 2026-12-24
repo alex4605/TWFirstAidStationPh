@@ -455,3 +455,12 @@ test('還沒到 20:00 就按「結束白班」要先問一次：誤點不能毀�
   assert.equal(g.run('S.over'), false); assert.equal(g.run('S.running'), true, '算了就回去繼續值班'); assert.equal(g.run(`$('modal').hidden`), true);
   g.run(`$('btn-aar').onclick(); $('endnow').onclick()`); assert.equal(g.run('S.over'), true); assert.match(g.dom.get('sheet').innerHTML, /你今晚怎麼過/);
 });
+
+test('鄰區不會來要我們自己已經沒有的藥；冷藏斷電時不能選「只保」已經歸零的那一項', () => {
+  const g = open();
+  g.run(`DRUGS.forEach(d=>d.have=0); drugById.acet.have=50; S.counted=true; S.modalQ.length=0; closeModal(false)`);
+  for (let i = 0; i < 6; i++) { g.run(`S.modalQ.length=0; closeModal(false); fireEvent('neighbor')`); assert.match(g.dom.get('sheet').innerHTML, /目前 50 /, '要的是架上還有的那一種'); }
+  g.run(`S.modalQ.length=0; closeModal(false); drugById.tt.have=4; openColdChoice()`);
+  const h = g.dom.get('sheet').innerHTML;
+  assert.match(h, /data-c="ins"[^>]*disabled/); assert.doesNotMatch(h, /data-c="tt"[^>]*disabled/);
+});

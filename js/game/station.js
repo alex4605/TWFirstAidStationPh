@@ -555,7 +555,6 @@ function answerLogi(j){
         } else { d.have+=n; d.book+=n; got.push(`${drugShort(d)} +${n}`); }
       });
       if (unknown.length){
-        j.unknown=unknown;
         log(`※ ${c.f} 送來的 ${unknown.length} 項不是我們慣用的廠牌，先放在待辨識區，還不能上架。`,'l-warn');
         say(c.who, c.intl? '這些是我們那邊的供應鏈拿到的，名字跟你們的不一樣。你自己確認一下。'
           : '這批是別家藥廠的學名藥，成分一樣，包裝不一樣。你再看一下。', 6200);
@@ -651,11 +650,9 @@ function helperVerify(j, mode){
   startWork(`查核 ${j.h.name} 的資格`, mode==='doc'?T.verify:T.verifyFast, ()=>{
     j.verified = mode;
     if (mode==='doc'){
-      j.truth = j.h.verify;
       mark('P10', true, `${j.h.name}：查驗證件與經歷後再決定授權`);
       log(`查核 ${j.h.name}：${VERDICT_TXT[j.h.verify]}`, j.h.verify==='good'?'l-ok':'l-warn');
     } else {
-      j.truth = null;
       mark('P10', false, `${j.h.name}：未查驗即接受其自述資格`);
       log(`未查核即接受 ${j.h.name} 的自述。`,'l-warn');
     }

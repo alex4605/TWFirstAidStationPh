@@ -110,7 +110,8 @@ function fireEvent(id){
         go:()=>{ mark('P6',false,'一律停用而未做辨識，可辨識的品項也被停掉'); }}]);
   }
   if (id==='neighbor'){
-    const d=pick(DRUGS.filter(x=>x.st!=='ctrl'));
+    const d=pick(DRUGS.filter(x=>x.st!=='ctrl' && x.have>0));
+    if (!d) return;                          // 架上全空：沒有東西可以談
     evtChoice('鄰區急救站','無線電',
       `<p>鄰區急救站在無線電上：「我們 <b>${drugShort(d)}</b> 用完了，你們還有嗎？我們這裡有兩個在等。」</p>`
       +`<div class="note ${S.counted?'ok':'warn'}">${S.counted
@@ -216,8 +217,8 @@ function openColdChoice(){
       <span>冰箱可續命約 4 小時。代價：通訊與監測設備改用備援，站長的對外聯繫降級。</span></button>
     <button class="opt" data-c="ice"><b>製冰與保冷袋人工維持</b>
       <span>可撐約 90 分鐘${S.iceReady?'（你稍早已預先備妥，可立即投入）':`（現在才做要花你 ${T.ice} 分鐘，藥局暫時無人）`}。</span></button>
-    <button class="opt" data-c="ins"><b>只保 Insulin，其餘放棄</b><span>${drugById.ins.have} 支移入保冷箱。TT 與 Oxytocin 脫鏈報廢。</span></button>
-    <button class="opt" data-c="tt"><b>只保破傷風疫苗，其餘放棄</b><span>${drugById.tt.have} ${drugById.tt.u}移入保冷箱。Insulin 與 Oxytocin 脫鏈報廢。</span></button>
+    <button class="opt" data-c="ins"${drugById.ins.have>0?'':' disabled'}><b>只保 Insulin，其餘放棄</b><span>${drugById.ins.have} 支移入保冷箱。TT 與 Oxytocin 脫鏈報廢。</span></button>
+    <button class="opt" data-c="tt"${drugById.tt.have>0?'':' disabled'}><b>只保破傷風疫苗，其餘放棄</b><span>${drugById.tt.have} ${drugById.tt.u}移入保冷箱。Insulin 與 Oxytocin 脫鏈報廢。</span></button>
     <div class="field"><label>決策理由（會進入紀錄與 AAR）</label>
       <textarea id="coldwhy" placeholder="例：TT 影響 12 名以上外傷患；Insulin 只影響 2 人，且其中一人的存活路徑本來就是後送透析。"></textarea></div>`,
     ()=>{ shuffleOpts('cold'); $('sheet').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{

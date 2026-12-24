@@ -1455,7 +1455,7 @@ function strikeFx(){
   }
   siftDust(-10.6,-2.0,40); siftDust(BENCH[0],BENCH[1]-1.2,30);
 }
-function stepStrikeFx(dt,now){
+function stepStrikeFx(dt){
   if (!M.sift) return;
   if ((S.strikes||0)>M.lastStrikes){ M.lastStrikes=S.strikes; strikeFx(); }
   // 威脅升高時的落灰與震動
@@ -1884,7 +1884,7 @@ function render3D(dt){
   M.labels.forEach(sp=>{ const d=Math.hypot(sp.position.x-player.pos[0],sp.position.z-player.pos[1]);
     const z=M.camS.zoom; sp.material.opacity = z*.6+(1-z)*Math.max(0,Math.min(.34,(d-6)/14)); sp.visible=sp.material.opacity>.01; });     // 近景已經有掛牌，大字收淡，才不會疊在白板和佈告上
   M.lifeU.value=now/1000;
-  stepStrikeFx(dt,now);
+  stepStrikeFx(dt);
   if (typeof audioTick==='function') audioTick(dt,now);
   if (M.flash>.4 && !CALM) M.lights.forEach(l=>l.intensity+=M.flash*3);   // 打擊那一瞬，所有燈一起爆亮
   stepTorches(now);
