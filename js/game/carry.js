@@ -31,10 +31,14 @@ function goNextDay(){
 
 /* 早上開站前：把昨天帶過來 */
 let CARRY = null;
+/* 存檔可能是舊版留下來的，或寫到一半：缺了下面任何一塊就當作沒有存檔，從新的狀態開始，不要整頁開不起來 */
+const usableCarry = c => !!c && ['drugs','patients','sup'].every(k=>c[k] && typeof c[k]==='object')
+  && Array.isArray(c.helpers) && c.helpers.every(x=>x && x.h && Array.isArray(x.scope))
+  && Number.isFinite(c.fuel) && Number.isFinite(c.fatigue);
 function applyCarry(){
   if (DAY<=4) return false;
   try { CARRY = JSON.parse(localStorage.getItem(CARRY_KEY(DAY))||'null'); } catch(e){ CARRY=null; }
-  if (!CARRY) return false;
+  if (!usableCarry(CARRY)){ CARRY=null; return false; }
   // 藥：夜班沒有藥師。夜裡用掉的沒有人記在帳上
   DRUGS.forEach(d=>{
     const c=CARRY.drugs[d.id]; if (!c) return;
