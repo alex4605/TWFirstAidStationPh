@@ -395,7 +395,13 @@ textarea{resize:vertical;min-height:52px;font-family:var(--mono);font-size:12.5p
 .sheet table{width:100%;border-collapse:collapse;font-size:12.5px;margin:9px 0}
 .sheet th,.sheet td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 .sheet th{background:var(--panel-2);color:var(--ink-faint);font-weight:700;font-size:10.5px;letter-spacing:.12em}
-.tblwrap{overflow-x:auto}
+.tblwrap{overflow-x:auto} .sheet .sm{color:var(--ink-faint);font-size:12px}
+.sheet th,.sheet .verd,.sheet .kw{word-break:keep-all}            /* 「沒有處理」不要拆成一字一行 */
+.sheet .num{white-space:nowrap}
+.sheet .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:1px;margin:9px 0;padding:1px;overflow:hidden}
+.sheet .stat>div{box-shadow:0 0 0 1px var(--line);padding:7px 9px 8px}
+.sheet .stat dt{color:var(--ink-faint);font-size:11px;line-height:1.35} .sheet .stat dd{margin:3px 0 0;font:600 17px/1.1 var(--mono);color:var(--ink)}
+.sheet .stat dd b{color:var(--amber-hi)}
 .btnrow{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}
 .pbtn{background:var(--amber);border:1px solid var(--amber);color:#181004;padding:9px 22px;font-weight:700;letter-spacing:.05em}
 .pbtn:disabled,.pbtn[style*="not-allowed"]{background:#231d12;border-color:var(--amber-dim);color:#b89a64;opacity:1!important;cursor:not-allowed}

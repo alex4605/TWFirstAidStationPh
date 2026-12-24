@@ -26,6 +26,13 @@ function run(opt, bot) {
   r.seen.forEach(k => seen.add(k));
   assert.ok(!r.stuck, `卡住了，停在 t=${g.run('S.t')}`);
   assert.ok(Math.abs(g.run('S.t') - 720) < 1e-6, `白班應該在 20:00 結束，實際 ${g.run('S.t')}`);
+  // AAR：每張表的每一列都跟標題一樣多欄，沒有內容的表不出現
+  g.run('S.modalQ.length=0; closeModal(); endGame()');
+  const aar = g.dom.get('sheet').innerHTML, wrong = [];
+  for (const t of aar.match(/<table>[\s\S]*?<\/table>/g)) { const [head, ...rows] = t.split('<tr>').slice(1), n = head.match(/<th>/g).length;
+    if (!rows.length) wrong.push(`空的表：${head}`);
+    rows.forEach(r => { if (r.match(/<td[ >]/g).length !== n) wrong.push(`${head} → ${r.slice(0, 60)}`); }); }
+  assert.deepEqual(wrong, []); assert.ok(!LEAK.test(aar));
   assert.deepEqual([...leaks].slice(0, 5), []); assert.deepEqual([...broke].slice(0, 5), []);
   return g;
 }
