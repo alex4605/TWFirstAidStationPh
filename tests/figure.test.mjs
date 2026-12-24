@@ -73,3 +73,14 @@ test('站著沒事做的姿勢：手不會穿進身體裡，走起來就放下',
   g.run('for(let i=0;i<40;i++){ p.position.z+=1.45*.05; animate(p,.05,{stand:0}); }');
   assert.ok(Math.abs(g.run('L.e1.rotation.z')) < .02, '走路時手要放下來');
 });
+
+test('頭皮不會從頭髮、帽子裡刺出來（精簡版的面數少，最容易發生）', () => {
+  const g = open();
+  const poke = kit => g.run(`(()=>{ const skin=0xff0000, p=person(0x8899aa,false,{exact:true,hair:0x00ff00,skin,${kit}}); p.updateMatrixWorld(true);
+    const R=new THREE.Raycaster(), o=new THREE.Vector3(), d=new THREE.Vector3(0,-1,0), ms=[]; p.traverse(m=>{ if(m.isMesh&&m.geometry!==GC.blob) ms.push(m); }); let bad=0,n=0;
+    ms.forEach(m=>{ m.material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}); });
+    for(let x=-.06;x<=.061;x+=.01) for(let z=-.08;z<=.05;z+=.01){ R.set(o.set(x,2.2,z),d); const h=R.intersectObjects(ms)[0]; if(!h) continue; n++; const c=h.object.geometry.attributes.color; if(c.getX(h.face.a)>.5&&c.getY(h.face.a)<.2) bad++; } return [bad,n]; })()`);
+  for (const lo of ['true', 'false']) for (const k of ["style:'short'", "style:'bob'", "style:'bun'", "style:'tail'", 'cap:0x0000ff', 'bonnet:0x0000ff', 'helmet:0x0000ff', 'ppe:true']) {
+    const [bad, n] = poke(`lo:${lo},${k}`); assert.ok(n > 100, '量得到頭頂'); assert.equal(bad, 0, `lo:${lo} ${k} 有 ${bad}／${n} 處露出頭皮`);
+  }
+});

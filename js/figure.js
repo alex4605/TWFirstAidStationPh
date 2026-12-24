@@ -165,7 +165,9 @@ function sculptPerson(col, kit, det){
   });
   /* 頭 */
   const H=HEADY, hd={bone:BONE.head};
-  B.loft(SKULL.map(r=>[H+r[0],r[1],r[2],0,r[3]]), N(9,12,16), skin, {bone:BONE.head,dome:.35});
+  // 頭髮或帽子蓋住的頭頂往裡縮：兩層都是多邊形，面數少的時候外層的平面會切進頭皮，頭頂就露出一塊膚色
+  const under=kit.style==='thin'?1:.90, skull=SKULL.map(([y,x,z,c])=>y>.08?[H+.08+(y-.08)*under,x*under,z*under,0,c]:[H+y,x,z,0,c]);
+  B.loft(skull, N(9,12,16), skin, {bone:BONE.head,dome:.35});
   const faceZ=(x,y)=>{ const h=skullAt(y); return h[2]+h[1]*Math.sqrt(Math.max(0,1-(x/h[0])**2)); };
   B.loft([[H-.040,.018,.012,0,faceZ(0,-.04)+.004],[H-.028,.019,.016,0,faceZ(0,-.03)+.008],[H-.005,.011,.010,0,faceZ(0,0)+.004],[H+.026,.007,.004,0,faceZ(0,.026)]], N(4,5,6), shadeHex(skin,.94), hd);
   const covered=kit.ppe||kit.helmet!=null||kit.bonnet!=null;
@@ -242,8 +244,11 @@ function sculptPerson(col, kit, det){
 }
 
 /* 姿勢：每根骨頭的 [rx, ry, rz]，以及骨盆離地的高度 */
-const POSE={
+const POSE={                                    // sit 是坐在桌前（手在桌面上）；等候的人用 lap、lean、cross
   sit:  {y:.525, hip:[-.06,0,0], chest:[.08,0,0], head:[.06,0,0], l1:[-1.46,0,-.05],l2:[-1.46,0,.05],k1:[1.50,0,0],k2:[1.50,0,0], a1:[-.22,0,-.07],a2:[-.26,0,.06],e1:[-.92,.30,0],e2:[-.88,-.26,0]},
+  lap:  {y:.525, hip:[-.06,0,0], chest:[.05,0,0], head:[.04,0,0], l1:[-1.46,0,-.05],l2:[-1.46,0,.05],k1:[1.50,0,0],k2:[1.42,0,0], a1:[-.33,0,-.22],a2:[-.34,0,.23],e1:[-.87,0,.61],e2:[-.85,0,-.65]},      // 手放在腿上
+  lean: {y:.525, hip:[.10,0,0], chest:[.50,0,0], head:[.02,0,0], l1:[-1.62,0,-.10],l2:[-1.62,0,.10],k1:[1.50,0,0],k2:[1.62,0,0], a1:[-1.01,0,.07],a2:[-1.02,0,-.05],e1:[-1.04,0,.39],e2:[-1.04,0,-.42]},    // 手肘撐在膝蓋上，兩手交握
+  cross:{y:.525, hip:[-.12,0,0], chest:[.04,0,0], head:[.22,0,0], l1:[-1.42,0,-.05],l2:[-1.42,0,.05],k1:[1.34,0,0],k2:[1.50,0,0], a1:[-.30,0,-.02],a2:[-.44,0,.04],e1:[-1.42,0,1.12],e2:[-1.36,0,-1.18]},    // 抱胸打盹
   legs: {y:.118, hip:[-.16,0,0], chest:[.08,0,0], head:[.20,0,0], l1:[-1.46,0,-.07],l2:[-1.52,0,.10],k1:[.10,0,0],k2:[.16,0,0], a1:[-.52,0,-.06],a2:[-.45,0,.06],e1:[-.55,.3,0],e2:[-.62,-.3,0]},
   hug:  {y:.130, hip:[-.10,0,0], chest:[.30,0,0], head:[.32,0,0], l1:[-2.70,0,-.05],l2:[-2.66,0,.07],k1:[2.82,0,0],k2:[2.78,0,0], a1:[-1.12,0,.12],a2:[-1.12,0,-.12],e1:[-.72,.75,0],e2:[-.72,-.75,0]},
   lie:  {y:.92,  head:[.06,0,0], l1:[0,0,-.05],l2:[.02,0,.06], a1:[.05,0,-.10],a2:[.05,0,.10],e1:[-.10,0,.04],e2:[-.12,0,-.04]},
@@ -282,7 +287,7 @@ function person(col, lying, kit){
   if (lying) kit.barefoot=kit.asleep=true;
   const g=new THREE.Group(), inner=new THREE.Group(); g.add(inner);
   const B=sculptPerson(kit.own?0xffffff:col, kit, lo?0:MOBILE()?1:2), bones=makeRig();
-  const posed=lying?POSE.lie:kit.sit?POSE.sit:kit.floor?(kit.child||r(3)===0?POSE.hug:POSE.legs):null;
+  const posed=lying?POSE.lie:kit.sit?POSE[kit.sit]||POSE.sit:kit.floor?(kit.child||r(3)===0?POSE.hug:POSE.legs):null;
   if (posed) Object.entries(posed).forEach(([k,v])=>{ if (k==='y') bones[0].position.y=v; else bones[BONE[k]].rotation.set(...v); });
   else { bones[BONE.a1].rotation.set(-.04,0,-REST_Z); bones[BONE.a2].rotation.set(-.04,0,REST_Z); bones[BONE.e1].rotation.x=bones[BONE.e2].rotation.x=REST_E; }
   if (kit.child) bones[BONE.head].scale.setScalar(1.28);        // 小孩頭身比不一樣
