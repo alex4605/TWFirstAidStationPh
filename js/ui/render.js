@@ -23,23 +23,26 @@ let uiClock=0, holdAt=0;
    但這個「按住」是有時限的：手機上 pointerup／pointercancel 有時根本不會送到
    （webview 手勢接走了），只用事件收尾會把整個介面永久凍住——看起來就是按了沒反應。 */
 addEventListener('pointerdown',()=>{holdAt=performance.now();},true);
-['pointerup','pointercancel','pointerleave','touchend','touchcancel','mouseup','blur']
+['pointerup','pointercancel','touchend','touchcancel','mouseup']
   .forEach(ev=>addEventListener(ev,()=>{holdAt=0;},true));
+// 整個視窗失焦才算放開。不能用捕獲：按下的瞬間上一顆按鈕會失焦，那個 blur 會讓「按住」馬上失效
+addEventListener('blur',()=>{holdAt=0;});
 const uiHeld=()=>holdAt>0 && performance.now()-holdAt<420;
 function flushUI(){
   const now=performance.now(); if (now-uiClock<210) return; uiClock=now;
+  const held=uiHeld();                             // 手指還按著：有按鈕的面板先不換，放開之後再補畫
   if (dirty.top){ renderTop(); dirty.top=false; }
-  if (dirty.q){ renderQueue(); dirty.q=false; }
-  if (dirty.stock){ renderShelf(); dirty.stock=false; }
+  if (dirty.q&&!held){ renderQueue(); dirty.q=false; }
+  if (dirty.stock&&!held){ renderShelf(); dirty.stock=false; }
   if (dirty.helpers){ renderHelpers(); dirty.helpers=false; }
   const ae=document.activeElement;
   // 只擋住「正在輸入」的元素；勾選框與單選鈕必須讓它重繪，否則按鈕不會解鎖、後續欄位不會出現。
-  const busy=uiHeld()||(ae&&(ae.tagName==='SELECT'||ae.tagName==='TEXTAREA'
+  const busy=held||(ae&&(ae.tagName==='SELECT'||ae.tagName==='TEXTAREA'
     ||(ae.tagName==='INPUT'&&ae.type!=='checkbox'&&ae.type!=='radio'))&&$('detail').contains(ae));
   if (dirty.detail&&!busy){ renderDetail(); dirty.detail=false; }
   if (dirty.log){ renderLog(); dirty.log=false; }
   if (dirty.speech){ renderSpeech(); dirty.speech=false; }
-  if (dirty.bg||S.bg){ renderBg(); dirty.bg=false; }
+  if ((dirty.bg||S.bg)&&!held){ renderBg(); dirty.bg=false; }
   renderTabs();
 }
 function renderSpeech(){
@@ -120,8 +123,8 @@ function renderQueue(){
   });
   const p=pending().length;
   const q=$('qmeta'); q.textContent=`${p} 項待處理`; q.className=p>=4?'hot':'';
-  put('joblist', list.map(j=>{
-    const age=Math.round(S.t-j.issued), k=KN[j.kind];
+  const rebuilt=put('joblist', list.map(j=>{
+    const k=KN[j.kind];
     const kd=`<span class="kind ${k[1]}">${k[0]}</span>`;
     let title='', sub='', who='', chips='';
     if (j.kind==='rx'){
@@ -142,7 +145,7 @@ function renderQueue(){
     } else if (j.kind==='walk'){
       title=j.title; sub=placeName(j.zone); who=j.sub==='bed'?j.who:'';
       if (j.status!=='pending') chips=`<span class="chip ${j.status==='done'?'done':'err'}">${j.status==='done'?'已完成':'沒做到'}</span>`;
-      else chips=`<span class="chip">剩 ${Math.max(0,Math.round(j.due-S.t))} 分</span>`;
+      else chips=`<span class="chip" data-left="${j.n}"></span>`;
     } else if (j.kind==='fu'){
       title=`#${num(j.src)} ${j.src.pat.nm} 的後續`; sub=j.role; who=j.who;
       if (j.status==='done'){ const v=j.opts[j.picked].v;
@@ -215,10 +218,25 @@ function renderQueue(){
       <span class="j-h"><b>${kd}#${num(j)}${j.kind==='rx'?'　'+j.pat.nm:''}</b><span>${who}</span></span>
       <span class="j-t">${title}${chips}</span><span class="j-s">${sub}</span>
       <span class="j-p">${pat}</span>
-      ${j.status==='pending'?`<span class="age ${age>25?'late':''}">等待 ${age} 分</span>`:''}
+      ${j.status==='pending'?`<span class="age" data-age="${j.n}"></span>`:''}
     </button>`;
   }).join('') || `<div style="padding:14px;color:var(--ink-faint)">${
     qFilter.kind==='all'&&!qFilter.pendOnly?'尚無工作項目。':'這個篩選下沒有項目。'}</div>`);
+  if (rebuilt) queueTimes=[...$('joblist').querySelectorAll('[data-age],[data-left]')].map(el=>{
+    const left=el.dataset.left!=null, n=+(left?el.dataset.left:el.dataset.age);
+    return {el, left, j:S.jobs.find(x=>x.n===n), m:null}; });
+  tickQueueTimes();
+}
+/* 「等待 N 分」「剩 N 分」一直在變，單獨改字就好。以前寫在佇列的 HTML 裡，每秒整塊重建兩三次：
+   按下與放開之間按鈕被換掉，那一下點擊就不見了，鍵盤的焦點也留不住。 */
+let queueTimes=[];
+function tickQueueTimes(){
+  for (const x of queueTimes){
+    const m=Math.max(0,Math.round(x.left ? x.j.due-S.t : S.t-x.j.issued));
+    if (m===x.m) continue;
+    x.m=m; x.el.textContent=`${x.left?'剩':'等待'} ${m} 分`;
+    if (!x.left) x.el.classList.toggle('late',m>25);
+  }
 }
 const shelfUI = {open:{}, q:'', lowOnly:false, collapsed:false};
 Object.keys(CATS).forEach(k=>shelfUI.open[k]=true);

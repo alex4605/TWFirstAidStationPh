@@ -141,3 +141,28 @@ test('搜尋框打的字不會變成 HTML', () => {
   const g = open(); g.run(`shelfUI.q='<img src=x>'; renderShelf()`);
   assert.doesNotMatch(g.dom.get('shelf').innerHTML, /<img/);
 });
+
+test('時間往前走：佇列不為了一個數字整塊重建，等待與剩餘的分鐘數照樣更新', () => {
+  const g = open(), text = s => g.dom.get('joblist').querySelectorAll(s).map(e => e.textContent);
+  const builds = () => g.html.filter(([id]) => id === 'joblist').length;
+  g.run('rx({}); queueTempRound(); renderQueue()');
+  const n = builds();
+  assert.deepEqual([text('.age'), text('.chip')], [['等待 0 分', '等待 0 分'], ['剩 40 分']]);
+  g.run('S.t+=30; renderQueue()');
+  assert.equal(builds(), n, '玩家正要點的那顆按鈕被換掉，點擊就會不見');
+  assert.deepEqual([text('.age'), text('.chip')], [['等待 30 分', '等待 30 分'], ['剩 10 分']]);
+  assert.equal(g.dom.get('joblist').querySelectorAll('.late').length, 2);
+  g.run('rx({}); renderQueue()');
+  assert.equal(builds(), n + 1, '真的多了一件工作才重建');
+});
+
+test('按下去還沒放開之前，不換掉佇列與空檔工作列上的按鈕', () => {
+  const g = open(), flush = 'uiClock=-1e9; flushUI();';
+  const builds = () => ['joblist', 'bgbar'].map(k => g.html.filter(([id]) => id === k).length);
+  g.frame(100); g.run(`rx({}); startBg('count'); ${flush}`);
+  const n = builds();
+  g.run(`holdAt=performance.now(); rx({}); S.bg.remain-=5; ${flush}`);
+  assert.deepEqual(builds(), n);
+  g.run(`holdAt=0; ${flush}`);                               // 放開之後補畫
+  assert.deepEqual(builds(), n.map(x => x + 1));
+});
