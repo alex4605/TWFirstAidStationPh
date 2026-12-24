@@ -333,6 +333,16 @@ test('雜事只能交辦給在場而且手上沒事的幫手；人一走，按�
   g.run(`assignChore(r,'count')`); assert.equal(g.run('r.chore'), null, '走掉的人不會繼續做事');
 });
 
+test('藥名縮寫要認得出是什麼藥：不可以只剩「0.9%」「Sod.」「Vit」', () => {
+  const g = open();
+  const names = JSON.parse(g.run('JSON.stringify(DRUGS.map(d=>[d.n,drugShort(d)]))'));
+  for (const [full, s] of names) {
+    assert.ok(full.startsWith(s), full);
+    assert.ok(!/^[\d.]+%?$|^\S*\.$/.test(s) && s.length > 3 && !/^(Silver|Tranexamic|Magnesium)$/.test(s), `${full} 縮成「${s}」`);
+  }
+  assert.equal(g.run(`drugShort(drugById.ns)`), '0.9% 生理食鹽水'); assert.equal(g.run(`drugShort(drugById.mor)`), 'Morphine');
+});
+
 test('機器很慢、一格要幾百毫秒時，按住的那一下照樣受保護；放開的訊號沒送到也不會永久凍住', () => {
   const g = open(); g.run('var T0=5e4; performance.now=()=>T0; holdAt=T0; holdN=0;');
   const after = (ms, frames) => g.run(`T0=5e4+${ms}; holdN=${frames}; uiHeld()`);

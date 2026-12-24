@@ -105,7 +105,7 @@ html.narrow #hud-help{display:none}
 html.narrow #hud-fridge{padding:4px 7px;left:8px;top:8px;font-size:10.5px;line-height:1.5}
 html.narrow #hud-fridge b{font-size:13px}
 html.narrow #hud-place{right:8px;top:8px;font-size:10.5px;line-height:1.5;
-  max-width:44vw;text-align:right}
+  max-width:44vw;text-align:right;padding:4px 7px;background:rgba(14,18,20,.72)}      /* 後面常常是場景裡的招牌 */
 html.narrow #speech{left:8px;right:142px;bottom:8px;padding:8px 10px}      /* 右邊留給方向鍵 */
 html.narrow .sp-tx{font-size:13px}
 html.narrow .pane{padding:11px 12px}

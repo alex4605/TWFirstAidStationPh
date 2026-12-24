@@ -591,14 +591,14 @@ function renderRx(j){
   const p=j.pat, age=Math.round(S.t-j.issued);
   const stock=seenQty(j.drug), sure=j.drug.counted;
   const given=p.given.filter(g=>g.d===j.drug.id).length, pend=j.status==='pending';
-  const five=[['對病人',p.nm],['對藥品',rxName(j).split(' ')[0]],
+  const five=[['對病人',p.nm],['對藥品',rxShort(j)],
     ['對劑量',(j.dose.match(/[\d.]+\s*(mg|IU|g|mL|µg)/i)||['？'])[0]],
     ['對途徑',(j.dose.match(/\b(PO|IV|IM|SC|NG|neb|霧化|外用)\b/i)||['—'])[0]],
     ['對時間',(j.dose.match(/\b(qd|bid|tid|qid|q\d+h|stat|hs|prn)\b/i)||['—'])[0]]];
   let h=`<div class="pane"><h2>處方 #${num(j)}</h2>
     <div class="sub">${j.by} 開立於 ${clock(j.issued)}${pend?`　·　已等待 ${age} 分鐘`:`　·　${j.status==='done'?'已調劑':'已退回'}`}</div>
     ${rxPaper(j)}
-    ${pend && samePatientPending(j).length ? `<div class="note">同一位病人還有 ${samePatientPending(j).map(x=>`<button class="sbtn" data-j="${x.n}">#${num(x)} ${rxName(x).split(' ')[0]}</button>`).join(' ')} 在等。
+    ${pend && samePatientPending(j).length ? `<div class="note">同一位病人還有 ${samePatientPending(j).map(x=>`<button class="sbtn" data-j="${x.n}">#${num(x)} ${rxShort(x)}</button>`).join(' ')} 在等。
       一起配、一起交付，第二張起每張省 1 分鐘——也一起看它們有沒有互相打架。</div>` : ''}
     ${S.fatigue>=TIRED ? `<div class="note warn tired"><b>你累了。</b>五對不會自己跳出來——對著處方箋和病人紀錄，自己一格一格核對。${S.fatigue>=EXHAUSTED?'<br>數藥台也不會幫你算了。':''}</div>`
       : `<div class="five">${five.map(f=>`<div><span>${f[0]}</span><b>${f[1]}</b></div>`).join('')}</div>`}
@@ -609,7 +609,7 @@ function renderRx(j){
         p.asked ? `<div class="kv"><span>${p.child?'家屬說':'病人說'}</span><b class="${p.ask.length?'told':''}">${p.ask.length?p.ask.join('<br>'):'沒有其他在吃的藥，也沒有特別要說的'}</b></div>`
         : `<div class="kv"><span>詢問</span><b><button class="sbtn" data-cmd="askpt">問${p.child?'家屬':'病人'}（${T.askPt} 分鐘）</button>
             <small style="display:block;color:var(--ink-faint)">紀錄上只有已知的事。在吃什麼、上次幾點吃、有沒有在餵母奶——沒問過的不會寫在這裡。</small></b></div>`}
-      <div class="kv"><span>本站已給</span><b>${p.given.length?p.given.map(g=>drugById[g.d].n.split(' ')[0]+' '+clock(g.t)).join('、'):'尚未給藥'}</b></div>
+      <div class="kv"><span>本站已給</span><b>${p.given.length?p.given.map(g=>drugShort(drugById[g.d])+' '+clock(g.t)).join('、'):'尚未給藥'}</b></div>
       <div class="kv"><span>已衛教</span><b>${p.educated.length?p.educated.join('、'):'無'}</b></div>${
         (p.events||[]).length?`<div class="kv"><span>事件</span><b class="alert">${p.events.map(e=>e.t+' '+e.txt).join('、')}</b></div>`:''}</div>
     <div class="note ${stock<=0?'warn':''}">

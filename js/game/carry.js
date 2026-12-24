@@ -18,7 +18,7 @@ function buildCarry(){
     night: S.night ? {mode:S.night.mode, ev} : null,
     helpers: S.helpers.filter(r=>r.active).map(r=>({h:r.h, scope:r.scope, briefed:r.briefed})),
     patients: Object.fromEntries(PATIENTS.map(p=>[p.id,{asked:p.asked, harm:p.harm, events:p.events||[]}])),
-    unresolved: unresolvedFollowUps().map(f=>({pid:f.src.pat.id, drug:(f.src.enName||f.src.drug.n).split(' ')[0]})),
+    unresolved: unresolvedFollowUps().map(f=>({pid:f.src.pat.id, drug:rxShort(f.src)})),
     verdicts: Object.fromEntries(Object.keys(COMP).map(k=>[k,verdict(k)])),
   };
 }

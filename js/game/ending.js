@@ -122,7 +122,7 @@ function runNight(mode, wake, nh){
   }
   // 白天沒處理好的錯誤，晚上會再出現——這一段引用的是你實際犯的那一筆
   unresolvedFollowUps().slice(0,2).forEach((f,i)=>{
-    const s=f.src, dn=(s.enName||s.drug.n).split(' ')[0];
+    const s=f.src, dn=rxShort(s);
     const watched = has('doubt') || (H.orders && H.note);
     if (watched) push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${num(s)} ${dn}）`, 'mid',
       `夜班照你留下的交代特別看了他。白天那筆沒有處理完整，但有人在看，狀況沒有再惡化。`);

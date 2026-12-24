@@ -26,7 +26,7 @@ const FU_GENERIC = {
 };
 
 function spawnFollowUp(fu){
-  const j=fu.j, p=j.pat, dn=(j.enName||j.drug.n).split(' ')[0];
+  const j=fu.j, p=j.pat, dn=rxShort(j);
   const reason = fu.cause==='label' ? 'label' : (j.flag || (fu.cause==='unverified'?'unverified':'helper'));
   const type = ['helper','unverified','label'].includes(fu.cause) ? 'clin' : FU_TYPE(reason);
   const who = type==='ctrl' ? '站長' : p.child ? '家屬' : pick(NURSES);

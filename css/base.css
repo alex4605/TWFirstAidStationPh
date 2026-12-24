@@ -2,6 +2,7 @@
    昏暗的地下避難室裡只有調劑檯那盞暖白工作燈是亮的。
    琥珀＝你的作業面／冷青＝冷鏈／紫紅＝管制藥品／各工作類型有自己的色條。 */
 :root{
+  color-scheme:dark;            /* 勾選框、下拉選單、捲軸用深色的那一套，不要在暗處亮一塊白 */
   --ground:#0b0e0f; --panel:#13181a; --panel-2:#191f22; --panel-3:#20272a;
   --line:#283236; --line-hi:#3b484d;
   --ink:#e4e1d8; --ink-dim:#a9b2ad; --ink-faint:#87928d;
@@ -162,7 +163,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .scopegrid{display:grid;gap:3px;margin-bottom:11px}
 .scopeitem{display:flex;gap:9px;align-items:flex-start;padding:7px 10px;background:var(--panel-2);
   border:1px solid var(--line);cursor:pointer;font-size:12.5px}
-.scopeitem input{margin:3px 0 0;accent-color:var(--amber);flex:none}
 .scopeitem.on{border-color:var(--amber-dim);background:#241f16}
 .scopeitem.risky.on{border-color:var(--bad);background:#231416}
 .scopeitem small{display:block;color:var(--ink-faint);font-size:11px;margin-top:1px}
@@ -272,7 +272,7 @@ select,textarea,input[type=text]{background:var(--panel-2);border:1px solid var(
 textarea{resize:vertical;min-height:52px;font-family:var(--mono);font-size:12.5px}
 .chk{display:flex;gap:9px;align-items:flex-start;padding:7px 10px;background:var(--panel-2);
   border:1px solid var(--line);margin-bottom:3px;cursor:pointer;font-size:12.5px}
-.chk input{margin:3px 0 0;accent-color:var(--amber);flex:none}
+.chk input,.scopeitem input{width:15px;height:15px;margin:3px 0 0;accent-color:var(--amber);flex:none}
 .chk.on{border-color:var(--amber-dim);background:#241f16}
 .chk small{display:block;color:var(--ink-faint);font-size:11px;margin-top:1px}
 .opt{display:block;width:100%;text-align:left;background:var(--panel-2);border:1px solid var(--line);padding:10px 12px;margin-bottom:5px;font-size:13px}
@@ -359,8 +359,8 @@ textarea{resize:vertical;min-height:52px;font-family:var(--mono);font-size:12.5p
 @keyframes spin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .sp-who{flex:none;font-size:12px;font-weight:700;letter-spacing:.04em;padding-top:1px}
 .sp-next{margin-left:auto;align-self:center;font-style:normal;font-size:13px;
-  color:var(--ink-faint);opacity:.7;flex:none}
-#speech:hover .sp-next{color:var(--amber);opacity:1}
+  color:var(--ink-dim);flex:none}
+#speech:hover .sp-next{color:var(--amber)}
 .sp-tx{font-size:13.5px;line-height:1.55;color:var(--ink)}
 #speech.r-doc{border-left-color:#e6ece9} #speech.r-doc .sp-who{color:#e6ece9}
 #speech.r-nurse{border-left-color:#a9d3de} #speech.r-nurse .sp-who{color:#a9d3de}
