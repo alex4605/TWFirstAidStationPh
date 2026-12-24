@@ -293,7 +293,7 @@ function dressStation(small){
     const m=new THREE.Mesh(new THREE.PlaneGeometry(.52,.19),
       new THREE.MeshBasicMaterial({map:textTex(t,'#161d20','#8b9a93'),transparent:true,
         side:THREE.DoubleSide}));
-    add(m, x,1.62,z+.42);
+    add(m, x,1.62,z+.42); hangOn(x,z,m);
   });
   // 牆上的「B2」與車道口的限高桿
   { const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.9),
@@ -343,12 +343,7 @@ function dressStation(small){
   }
   // 沒開走的那台車：庫備品區旁邊的角落
   {
-    const car=new THREE.Group();
-    car.add(add(box(4.0,.62,1.78,0x2a3338,{rough:.62,metal:.25}),0,.62,0));
-    car.add(add(box(2.2,.5,1.66,0x1d2428,{rough:.35,metal:.15}),-.15,1.14,0));
-    [[-1.35,.78],[1.35,.78],[-1.35,-.78],[1.35,-.78]].forEach(([x,z])=>{
-      const w=cyl(.32,.22,0x14181a,10,.9); w.rotation.x=Math.PI/2; car.add(add(w,x,.32,z)); });
-    car.position.set(-11.4,0,5.0); car.rotation.y=.18; scene.add(car);
+    buildCar(-11.4,5.0,.18);
     aoDecal(-11.4,5.0,5.0,2.9,.18);
     add(flat(4.4,2.2,0x0e1113,.5), -11.4,.02,5.0);
   }
@@ -391,7 +386,7 @@ function dressStation(small){
     add(f,5.5,2.18,-6.5);
   }
   // 折疊桌：檢傷與行政
-  [[-.4,-5.2,0],[-10.5,-7.4,0],[-10.5,-5.6,Math.PI/2]].forEach(([x,z,ry])=>{
+  [[-.4,-5.2,0],[-10.5,-7.4,0],[-12.8,-7.9,Math.PI/2]].forEach(([x,z,ry])=>{
     add(box(1.7,.06,.75,0xa8a190,{rough:.6}), x,.74,z, ry);
     [[-.75,-.3],[.75,-.3],[-.75,.3],[.75,.3]].forEach(([ox,oz])=>
       add(cyl(.03,.72,0x39423f,6,.6,.35), x+(ry?oz:ox),.36,z+(ry?ox:oz))); });
@@ -403,12 +398,12 @@ function dressStation(small){
   [[-12.0,2.4,0xc8a52a],[-11.0,2.4,0xc8a52a],[-12.0,4.0,0xc8a52a]].forEach(([x,z,c])=>{
     add(cyl(.28,.72,c,12,.7), x,.36,z);
     add(cyl(.29,.06,0x2b3236,12,.6), x,.74,z); });
-  add(box(.34,.3,.26,0xd14b3c,{rough:.6}), -10.2,.9,2.4);
+  add(box(.34,.3,.26,0xd14b3c,{rough:.6}), -11.0,.92,2.4);
   // 氧氣鋼瓶架
   add(box(1.3,.1,.5,0x39423f,{rough:.7,metal:.3}), 4.0,.06,-8.4);
   // 酒精與洗手架（領藥窗口旁）
   add(cyl(.05,1.1,0x39423f,8,.6,.4), WINDOW[0]+1.3,.55,WINDOW[1]+1.0);
-  add(box(.14,.2,.1,0xd8e2dc,{rough:.4,emissive:0x1c2426}), WINDOW[0]+1.3,1.2,WINDOW[1]+1.0);
+  add(softMesh(softGeo(.10,.20,.08,4,10,5),0x9fb4b0,.4), WINDOW[0]+1.3,1.2,WINDOW[1]+1.0); add(box(.05,.03,.09,0x3a7f8a,{rough:.5}), WINDOW[0]+1.3,1.315,WINDOW[1]+1.02);
   // 發電機拉出來的電纜
   [[-11.2,-2.4,1.6,0],[-10.4,-3.2,.1,1.8],[-10.4,-4.2,3.0,0]].forEach(([x,z,w,d])=>
     add(flat(w||.08,d||.08,0x14181a,.8), x,.024,z));
@@ -424,9 +419,8 @@ function dressStation(small){
   }
   // 靠牆的物資棧板與疊起來的箱子
   if (!small) [[-12.3,-.4],[-12.3,1.4]].forEach(([x,z])=>{
-    add(box(1.2,.1,1.0,0x5a5140,{rough:.9}), x,.05,z);
-    add(box(1.0,.42,.84,0x726550,{rough:.85}), x,.31,z);
-    add(box(.9,.34,.76,0x685d4a,{rough:.85}), x,.69,z); });
+    [-.42,0,.42].forEach(o=>{ add(box(.10,.09,1.0,0x5a5140,{rough:.95}), x+o,.045,z); }); [-.44,-.22,0,.22,.44].forEach(o=>add(box(1.2,.02,.14,0x6a5f4a,{rough:.95}), x,.10,z+o));
+    [[-.24,.40,.46],[.25,.44,.48]].forEach(([o,h,w])=>carton(w,h,.80,0x726550,x+o,z,0,.11)); carton(.62,.32,.60,0x685d4a,x-.05,z+.04,.12,.55); });
   // 檢傷桌上的號碼牌與紙夾
   if (!small){
     add(box(.16,.02,.22,0xe4dcc8,{rough:.6,emissive:0x3a3424,ei:.5}), -.9,.78,-5.1);
@@ -511,7 +505,7 @@ function dressWalls(small){
   band(0,-9.44,26.4,0); band(0,6.44,26.4,Math.PI);
   band(-13.24,-1.5,16,Math.PI/2); band(13.24,-1.5,16,-Math.PI/2);
   // 告示：一張貼圖集，每張海報只是 UV 不同
-  const tex=posterAtlas(), pm=new THREE.MeshStandardMaterial({map:tex,roughness:.85});
+  const tex=posterAtlas(), pm=new THREE.MeshStandardMaterial({map:tex,color:0x9a9a96,roughness:.85});
   TEXDRAW.push(()=>{ const n=posterAtlas(); tex.image=n.image; tex.needsUpdate=true; });
   const poster=(i,x,y,z,ry,s)=>{
     const g=new THREE.PlaneGeometry(.62*(s||1),.62*(s||1)), uv=g.attributes.uv;
@@ -520,8 +514,8 @@ function dressWalls(small){
     const m=new THREE.Mesh(g,pm); m.position.set(x,y,z); m.rotation.y=ry||0;
     m.rotation.z=fxRnd(-.03,.03); m.receiveShadow=true; add(m); };
   // 藥局後牆整面被藥架擋住：管制藥品的告示貼在管制櫃門上，五對貼在調劑檯正面
-  poster(4,BENCH[0]+2.6,1.25,BENCH[1]-1.59,0,.8);
-  poster(0,BENCH[0]-1.2,.52,BENCH[1]+.76,0,.72);
+  poster(4,BENCH[0]+2.6,1.30,BENCH[1]-1.575,0,.62);
+  poster(0,BENCH[0]-.5,.50,BENCH[1]+.77,0,.72);
   poster(1,-1.0,1.6,-9.43);   poster(5,1.3,1.75,-9.43);               // 檢傷
   poster(6,-12.75,1.7,-9.43);  poster(7,-8.68,1.75,-9.43,0,1.25);     // 行政區：白板兩側
   poster(2,-13.23,1.7,-4.6,Math.PI/2,1.15);                           // 庫備品區旁
@@ -552,14 +546,14 @@ function dressMedical(small){
   /* 摺疊檢查床：沿 x 方向擺，頭在 -x 端 */
   const cot=(x,z,col,pat,ry)=>{
     const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry||0;
-    const top=box(1.95,.08,.68,col||0x4f5f58,{rough:.85}); top.position.y=.58; g.add(top);
+    const top=softMesh(softGeo(1.95,.10,.70,7,14,5),col||0x4f5f58,.85); top.position.y=.575; g.add(top);
     [[-.88,-.28],[.88,-.28],[-.88,.28],[.88,.28]].forEach(([lx,lz])=>{
       const l=cyl(.025,.56,0x6a7470,6,.5,.4); l.position.set(lx,.28,lz); g.add(l); });
-    const pw=box(.36,.1,.5,0xd8d8d0,{rough:.9}); pw.position.set(-.74,.66,0); g.add(pw);       // 枕頭
+    const pw=softMesh(softGeo(.32,.11,.50,3,12,5),0xb4b9b2); pw.position.set(-.76,.665,0); g.add(pw);       // 枕頭
     if (pat){
       const pp=person(pat,true,{skin:SKIN[Math.floor(Math.random()*4)],trouser:0x39423f,lo:true});
       pp.position.set(0,.62,0); pp.rotation.y=Math.PI/2; g.add(pp);
-      const sh=box(.9,.18,.64,0xc9cfcb,{rough:.95}); sh.position.set(.5,.74,0); sh.userData.life=1; g.add(sh);     // 被單蓋腿
+      const sh=softMesh(blanketGeo(.74,1.10,.30,2),0x9ba8a4,.95); sh.position.set(.42,.622,0); sh.rotation.y=Math.PI/2; sh.userData.life=1; g.add(sh);     // 被單蓋腿
     }
     add(g); aoDecal(x,z,2.4,1.2,ry);
     return g;
@@ -592,9 +586,8 @@ function dressMedical(small){
   const gloveRack=(x,y,z,ry)=>{ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry||0;
     const fr=box(.78,.3,.14,0xb8beba,{rough:.4,metal:.4}); g.add(fr);
     [0x4f7fae,0x8a6ab0,0xe0e0dc].forEach((c,i)=>{ const b=box(.22,.12,.12,c,{rough:.7}); b.position.set(-.25+i*.25,-.02,.03); g.add(b); });
-    add(g); };
-  const sharps=(x,y,z)=>{ const s=box(.2,.26,.14,0xd8c22a,{rough:.6}); s.position.set(x,y,z); add(s);
-    const l=box(.22,.05,.16,0xc8382c,{rough:.6}); l.position.set(x,y+.15,z); add(l); };
+    add(g); hangOn(x,z,g); };
+  const sharps=(x,y,z)=>{ const g=holder(x,z); g.put(box(.2,.26,.14,0xd8c22a,{rough:.6}),0,y,0); g.put(box(.22,.05,.16,0xc8382c,{rough:.6}),0,y+.15,0); hangOn(x,z,g); };
 
   // 診療區一：一位手臂包紮中的傷患，處置燈打在床上
   cot(-6.6,-2.7,0x4f5f58,0xb0453c);
@@ -653,10 +646,10 @@ function dressCrowd(small){
     const pp=person(nextC(),true,{trouser:TRO[ci%TRO.length],skin:SKIN[ci%4],child:child?.6:0,lo:true});
     pp.position.set(x,.04,z); pp.rotation.y=Math.PI/2; add(pp);
     const L=child?1.0:1.5;
-    const bl=box(L,.26*(child?.65:1),(child?.5:.7),BLK[ci%BLK.length],{rough:.97});
-    bl.position.set(x+L*.12,.04+.22*(child?.65:1),z); bl.rotation.y=fxRnd(-.06,.06); bl.userData.life=1; add(bl);
+    const bl=softMesh(blanketGeo(child?.55:.80,L,child?.22:.33,ci%4),BLK[ci%BLK.length],.97);
+    bl.position.set(x+L*.12,.03,z); bl.rotation.y=Math.PI/2+fxRnd(-.06,.06); bl.userData.life=1; add(bl);
     // 枕頭：捲起來的外套
-    const pl=box(.34,.1,.26*(child?.8:1),0x4a4842,{rough:.95}); pl.position.set(x-(child?.62:.98),.08,z); add(pl);
+    const pl=softMesh(softGeo(.30,.12,.36,3,10,4),0x5a574e); pl.position.set(x-(child?.62:.98),.08,z); add(pl);
   };
   // 背靠牆坐在地上的人（面向 -z，靠著南牆）
   const leaner=(x,z,ry,child)=>{
@@ -664,7 +657,9 @@ function dressCrowd(small){
     g.position.set(x,0,z); g.rotation.y=ry; add(g);
   };
   // 家當
-  const bag=(x,z,c,ry)=>{ const b=box(.36,.42,.22,c||0x3e4446,{rough:.9}); b.position.set(x,.21,z); b.rotation.y=ry||fxRnd(-.6,.6); add(b); };
+  const bag=(x,z,c,ry)=>{ const b=holder(x,z,ry||fxRnd(-.6,.6)), k=c||0x3e4446;          // 登山背包：主袋、前袋、背帶、提把
+    b.put(softMesh(softGeo(.32,.44,.20,4,12,5),k),0,.22,0); b.put(softMesh(softGeo(.24,.20,.09,4,10,4),shadeHex(k,.82)),0,.15,.12); b.put(box(.10,.02,.03,shadeHex(k,.6)),0,.45,0);
+    [-.09,.09].forEach(o=>b.put(box(.045,.32,.02,shadeHex(k,.65)),o,.24,-.105)); };
   const duffel=(x,z,c)=>{ const d=new THREE.Mesh(geo('duf',()=>new THREE.CylinderGeometry(.17,.17,.62,10)),stdMat(c||0x2a3a4a,.85));
     d.rotation.z=Math.PI/2; d.rotation.y=fxRnd(-.5,.5); d.position.set(x,.17,z); d.castShadow=true; add(d); };
   const bottle=(x,z)=>{ const b=new THREE.Mesh(geo('btl',()=>new THREE.CylinderGeometry(.035,.035,.24,8)),stdMat(0x7fa8c0,.25));
@@ -758,7 +753,7 @@ function init3D(){
   aoDecal(BENCH[0],BENCH[1],5.4,2.4);
   aoDecal(BENCH[0]-.2,BENCH[1]-1.95,5.6,1.2);           // 藥品架靠牆那一排
   const top=new THREE.Mesh(new THREE.BoxGeometry(4.5,.07,1.6),
-    new THREE.MeshStandardMaterial({color:0xd8cbaa,roughness:.3,emissive:0x4a3a1c,emissiveIntensity:.55}));
+    new THREE.MeshStandardMaterial({color:0x5f5745,roughness:.5,emissive:0x1c160b,emissiveIntensity:.55}));
   top.position.set(BENCH[0],.93,BENCH[1]); top.castShadow=true; scene.add(top); M.bench=top;
   // 處方籃：高度隨佇列
   for (let i=0;i<10;i++){
@@ -772,31 +767,8 @@ function init3D(){
   const hg=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.6),
     new THREE.MeshBasicMaterial({color:0x8fd6e4,transparent:true,opacity:.16}));
   hg.position.set(BENCH[0]+2.6,.72,BENCH[1]+.26); scene.add(hg);
-  const grind=box(.34,.4,.34,0x4a4238); grind.position.set(BENCH[0]-1.6,1.15,BENCH[1]); scene.add(grind);
-  const scl=box(.42,.1,.34,0x2e3538); scl.position.set(BENCH[0]-.8,1.0,BENCH[1]); scene.add(scl);
-  // 藥品架上的 33 個藥盒用 InstancedMesh 一次畫完，而不是 33 個 draw call
-  const catK=Object.keys(CATS);
-  for (let s=0;s<3;s++){
-    const sh=box(4.6,.09,.55,0x2a3134); sh.position.set(BENCH[0]-.2,.75+s*.72,BENCH[1]-1.9); scene.add(sh);
-  }
-  {
-    const N=33;
-    const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.3,.4,.4),
-      new THREE.MeshStandardMaterial({roughness:.8}), N);
-    im.castShadow=true; im.receiveShadow=true;
-    const m=new THREE.Matrix4(), c=new THREE.Color();
-    for (let s=0;s<3;s++) for (let i=0;i<11;i++){
-      const idx=s*11+i;
-      m.makeTranslation(BENCH[0]-2.3+i*.42, 1.0+s*.72, BENCH[1]-1.9);
-      im.setMatrixAt(idx,m);
-      c.set(CATS[catK[idx%catK.length]].c).multiplyScalar(.55);
-      im.setColorAt(idx,c);
-    }
-    im.instanceMatrix.needsUpdate=true; if (im.instanceColor) im.instanceColor.needsUpdate=true;
-    im.frustumCulled=false;                         // 實體散在架上，網格原點在場地中央：不能用原點判斷是否在畫面內
-    scene.add(im); M.shelfIM=im;
-  }
-  const sb=occ(box(4.9,2.5,.14,0x1a2124,{own:true})); sb.position.set(BENCH[0]-.2,1.25,BENCH[1]-2.16); scene.add(sb);
+  dressBench(small);
+  occ(buildShelf(small));
   const cab=box(1.0,1.7,.6,0x2a2226,{rough:.65,metal:.2});
   cab.position.set(BENCH[0]+2.6,.85,BENCH[1]-1.9); scene.add(cab);
   aoDecal(BENCH[0]+2.6,BENCH[1]-1.9,1.6,1.2);
@@ -816,7 +788,7 @@ function init3D(){
     post.position.set(-3.05,1.55,WINDOW[1]+z); scene.add(post); });
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.34),
     new THREE.MeshBasicMaterial({map:textTex('領　藥','#0e1416','#d99a3c'),transparent:true}));
-  sign.position.set(-3.18,2.2,WINDOW[1]); sign.rotation.y=-Math.PI/2; scene.add(sign);
+  sign.position.set(-2.93,2.2,WINDOW[1]); sign.rotation.y=Math.PI/2; scene.add(sign);      // 朝外，給來領藥的人看
   const wl=new THREE.PointLight(0xffc98a,.85,6,2); wl.position.set(-2.4,2.0,WINDOW[1]);
   scene.add(wl); M.winLight=wl;
   // 地面的排隊線
@@ -837,31 +809,29 @@ function init3D(){
   fp.position.set(FRIDGE[0]+.62,1.45,FRIDGE[1]); fp.rotation.y=Math.PI/2; scene.add(fp);
   M.fglow=new THREE.PointLight(0x4fa8b8,.7,4.5,2);
   M.fglow.position.set(FRIDGE[0]+.9,1.45,FRIDGE[1]); scene.add(M.fglow);
-  for (let i=0;i<3;i++){const r=box(2.2,.09,.6,0x263033); r.position.set(-10.2,.6+i*.7,-7.6); scene.add(r);}
+  stockRack(-10.1,-9.12,small);                          // 原本三片層板懸空插在站長的桌子裡
+  cabinetFaces();
   // 發電機
-  const gen=box(1.7,1.25,1.1,0x33302a,{rough:.9}); gen.position.set(-12.0,.62,-2.4); scene.add(gen);
+  buildGenerator(-12.0,-2.4);
   aoDecal(-12.0,-2.4,2.5,1.9);
   M.genLed=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),
     new THREE.MeshStandardMaterial({color:0x4f9268,emissive:0x4f9268,emissiveIntensity:2}));
   M.genLed.position.set(-12.0,1.32,-1.85); scene.add(M.genLed);
   // 行政區白板
-  const wb=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.3),
-    new THREE.MeshStandardMaterial({color:0xc8cfc9,roughness:.5,emissive:0x20262a,emissiveIntensity:.6}));
-  wb.position.set(-10.5,1.9,-8.9); scene.add(wb);
+  const wb=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.3), new THREE.MeshStandardMaterial({map:dutyBoard(),color:0xa8a8a4,roughness:.6}));
+  wb.position.set(-10.5,1.98,-9.40); scene.add(wb);
+  [[0,.67,2.68,.045],[0,-.67,2.68,.045],[-1.32,0,.045,1.38],[1.32,0,.045,1.38]].forEach(([x,y,w,h])=>{ const f=box(w,h,.03,0x7f8a88,{rough:.4,metal:.4}); f.position.set(-10.5+x,1.98+y,-9.39); scene.add(f); });
+  wallClock(-3.0,2.18,-9.40);
   // 留觀 10 床＋病人
   for (let i=0;i<10;i++){
     const bx=6.3+(i%5)*1.6, bz=-2.4+Math.floor(i/5)*4.6;
-    const b=box(.82,.36,2.0,0x232e31,{rough:.8}); b.position.set(bx,.18,bz); scene.add(b);
+    wardBed(bx,bz,i,i<7);
     aoDecal(bx,bz,1.35,2.6);
     if (i<7){ const pp=person([0xb0453c,0xc09a3e,0x4a8a62][i%3],true,{skin:SKIN[i%SKIN.length],trouser:0x39423f,lo:true});
-      pp.position.set(bx,.36,bz); scene.add(pp);
-      const bl=box(.78,.28,1.0,[0x5f6b66,0x6b6458,0x58626b][i%3],{rough:.95});   // 毯子蓋到腰：上衣的檢傷顏色要看得到
-      bl.position.set(bx,.6,bz+.52); bl.userData.life=1; scene.add(bl); }
-    const iv=box(.05,1.5,.05,0x39454a); iv.position.set(bx+.6,.75,bz-.7); scene.add(iv);
-    const bag=box(.16,.24,.08,0x9fd6cf,{emissive:0x1a2a28}); bag.position.set(bx+.6,1.42,bz-.7); scene.add(bag);
+      pp.position.set(bx,.42,bz); scene.add(pp); }
     if (i<7){                                   // 點滴管：從袋子垂下來，繞一個弧，接到病人手上
-      tube([bx+.6,1.3,bz-.7],[bx+.56,.86,bz-.62],.008,0xcfe3e0);
-      tube([bx+.56,.86,bz-.62],[bx+.3,.6,bz-.38],.008,0xcfe3e0); }
+      tube([bx+.62,1.40,bz-.69],[bx+.56,.92,bz-.60],.006,0xcfe3e0);
+      tube([bx+.56,.92,bz-.60],[bx+.26,.58,bz-.16],.006,0xcfe3e0); }
   }
   // 氧氣鋼瓶
   [[3.6,-8.2],[4.2,-8.2],[-2.4,4.6]].forEach(([x,z])=>{
@@ -980,13 +950,13 @@ function init3D(){
   M.work.target.position.set(BENCH[0],.9,BENCH[1]);
   M.work.castShadow=true; M.work.shadow.mapSize.set(small?256:1024,small?256:1024); M.work.shadow.radius=3; M.work.shadow.bias=-0.001;
   scene.add(M.work); scene.add(M.work.target);
-  const shade=box(1.0,.12,.7,0x30281c); shade.position.set(BENCH[0],3.2,BENCH[1]+.2); scene.add(shade);
+  { const s=rod(.40,.26,0x3d4a44,{top:.10,seg:20,open:true,rough:.5,metal:.2}); s.position.set(BENCH[0],3.10,BENCH[1]+.2); s.castShadow=false; scene.add(s);   // 工廠燈罩
+    const c=rod(.012,.6,0x23282a); c.position.set(BENCH[0],3.5,BENCH[1]+.2); scene.add(c);
+    const b=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),new THREE.MeshBasicMaterial({color:0xffe6b8})); b.position.set(BENCH[0],3.02,BENCH[1]+.2); scene.add(b); }
   // 看得見的光錐：整個地下室裡，只有這一塊是亮的
   {
-    const cone=new THREE.Mesh(new THREE.ConeGeometry(1.45,1.95,20,1,true),
-      new THREE.MeshBasicMaterial({color:0xffce8a, transparent:true, opacity:.028,
-        blending:THREE.AdditiveBlending, side:THREE.DoubleSide, depthWrite:false}));
-    cone.position.set(BENCH[0],2.22,BENCH[1]+.2); scene.add(cone); M.cone=cone;
+    const cone=new THREE.Mesh(new THREE.CylinderGeometry(.34,1.50,2.05,24,1,true), beamMat(0xffce8a,.10));
+    cone.position.set(BENCH[0],2.0,BENCH[1]+.2); scene.add(cone); M.cone=cone;
     const pool=new THREE.Mesh(new THREE.CircleGeometry(1.7,26),
       new THREE.MeshBasicMaterial({color:0xffd9a0, transparent:true, opacity:.075,
         blending:THREE.AdditiveBlending, depthWrite:false}));
@@ -1017,14 +987,7 @@ function init3D(){
     // 還沒拆的紙箱
     [[-9.4,-3.2,.55,0x7d6f57],[-9.0,-3.6,.42,0x6d6250],[-9.6,-2.6,.48,0x84775e],
      [3.4,-8.4,.5,0x776952],[3.9,-8.1,.38,0x6a5f4b]].forEach(([x,z,sz,c])=>{
-      const b2=box(sz,sz*.78,sz*.84,c); b2.position.set(x,sz*.39,z);
-      b2.rotation.y=fxRnd(-.5,.5); b2.castShadow=true; P.push(b2); });
-    // 牆上的時鐘與白板
-    const clockF=new THREE.Mesh(new THREE.CircleGeometry(.28,20),
-      new THREE.MeshStandardMaterial({color:0xd8ddda,roughness:.85,emissive:0x1b2124}));
-    clockF.position.set(BENCH[0]+0.2,2.62,BENCH[1]-2.15); P.push(clockF);
-    const board=box(2.2,1.25,.05,0x1f2a2e);
-    board.position.set(WINDOW[0]-2.6,1.85,WINDOW[1]-1.9); P.push(board);
+      carton(sz,sz*.78,sz*.84,c,x,z,fxRnd(-.5,.5)); });
     P.forEach(o=>{o.receiveShadow=true; scene.add(o);});
   }
 
@@ -1039,6 +1002,7 @@ function init3D(){
      發電機油快見底時（20 公升以下）全站的燈都跟著不穩。 */
   M.flick=M.lights[M.lights.length-1]; M.flick.userData.next=4;
   M.lights.forEach(l=>{ l.userData.home=l.position.clone(); });
+  ceilingLamps();
   /* ── 緊急照明 ──────────────────────────────
      停電（打擊或柴油用罄）之後，發電機不會再起來，這一班剩下的時間都靠它：
      ・牆上的雙頭緊急照明燈（電池）：八組，燈頭朝下往外打出兩道光；
@@ -1047,8 +1011,7 @@ function init3D(){
      不另外加燈：九盞天花板燈在停電時搬到緊急燈的位置、換成冷白色，
      燈的數量不變，材質就不用重新編譯，也不會因此掉幀。 */
   M.emg={lamps:[], glows:[]};
-  M.emg.beamMat=new THREE.MeshBasicMaterial({color:0xdfe8ff,transparent:true,opacity:0,
-    blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  M.emg.beamMat=beamMat(0xdfe8ff,0);
   M.emg.stripMat=new THREE.MeshBasicMaterial({color:0x2c4436,transparent:true,opacity:.95});
   const beamG=new THREE.ConeGeometry(.85,2.3,18,1,true).translate(0,-1.15,0);
   [[-10.5,-9.45,0],[-5.6,-9.45,0],[0,-9.45,0],[11,-9.45,0],[1.5,6.45,Math.PI],[9,6.45,Math.PI],
@@ -1154,10 +1117,10 @@ function optimizeStatic(){
     .forEach(K);
   Object.values(M.glows||{}).forEach(K);
   if (M.emg) [...M.emg.glows,...M.emg.exit].forEach(K);
-  [M.baskets,M.labels,M.occ,M.sec,M.lights].forEach(a=>(a||[]).forEach(K));
-  [M.sift,M.burst,M.rubble,M.shelfIM].forEach(K);
+  [M.baskets,M.labels,M.occ,M.sec,M.lights,...M.occ.map(m=>m.userData.hang)].forEach(a=>(a||[]).forEach(K));
+  [M.sift,M.burst,M.rubble,M.shelfIM,M.clock.g].forEach(K);
   M.npcs.forEach(n=>K(n.g));
-  [M.player,M.consult,dust,M.motes,...M.sec,...M.npcs.map(n=>n.g)].forEach(o=>dyn.add(o));
+  [M.player,M.consult,M.clock.g,dust,M.motes,...M.sec,...M.npcs.map(n=>n.g)].forEach(o=>dyn.add(o));
   scene.updateMatrixWorld(true);
   /* 分組：沒有貼圖的實心材質不看顏色、只看質感（粗糙度與金屬度取到 0.05），
      顏色烘進頂點色，十幾種深灰色的箱子、桌腳、椅子就能併成同一個網格。
@@ -1236,7 +1199,7 @@ const BEDSPOT=i=>{ const bx=6.3+(i%5)*1.6, bz=-2.4+Math.floor(i/5)*4.6; return [
 const POI={
   nurse:[0,2,3,4,5,6].map(BEDSPOT).concat([[-6.6,-2.08,Math.PI,1],[-6.6,1.62,0,1],[4.6,-4.4,Math.PI,0]]),
   doc:[[-6.6,-2.08,Math.PI,1],[-6.6,1.62,0,1],BEDSPOT(0),BEDSPOT(5),BEDSPOT(3),[-.4,-4.35,Math.PI,0],[-3.4,3.85,0,0]],
-  vol:[[-10.2,-6.85,Math.PI,1,'pick'],[1.8,4.7,0,1,'drop'],[-1.2,-4.3,Math.PI,1,'drop'],[3.0,-8.0,Math.PI,1,'drop']],
+  vol:[[-8.85,-8.45,Math.PI,1,'pick'],[1.8,4.7,0,1,'drop'],[-1.2,-4.3,Math.PI,1,'drop'],[3.0,-8.0,Math.PI,1,'drop']],
   psy:[[.4,4.85,0,0],[2.5,4.95,0,0],[-1.15,2.4,-Math.PI/2,0],[5.5,4.9,0,0],[3.9,1.6,Math.PI/2,0]],
   lab:[[-10.5,-6.75,Math.PI,1],[FRIDGE[0]+.95,FRIDGE[1],-Math.PI/2,1],[4.0,-5.0,Math.PI,1],BEDSPOT(4)],
   rad:[[5.5,-5.45,Math.PI,0],BEDSPOT(2),BEDSPOT(6),[-.4,-4.35,Math.PI,0],[-6.6,1.62,0,1]],
@@ -1312,7 +1275,7 @@ function powerLights(now, wob){
   const sag = Math.random()<.004 ? .55 : 1;
   const on = Math.min(1,(now-P.t)/350);     // 繼電器跳起來，燈頭一下子亮
   M.lights.forEach((l,i)=>l.intensity = E.lamps[i] ? .62*on*sag : 0);
-  E.beamMat.opacity=.05*on*sag;
+  E.beamMat.opacity=.11*on*sag;
 }
 /* 不會走動的人的生命感：合併後的頂點色材質多一段頂點著色器。
    mode 1（躺著、毯子）：越上面的頂點隨呼吸起伏越多，約 1.2 公分，一分鐘十幾次；
@@ -1353,6 +1316,7 @@ function fadeOccluders(dt){
     u.fade+= (want-u.fade)*k; if (Math.abs(u.fade-want)<.01) u.fade=want;
     const t=u.fade<.995;
     m.material.opacity=u.fade; m.material.transparent=t; m.material.depthWrite=!t;
+    (u.hang||[]).forEach(h=>{ h.material.opacity=u.fade; h.material.transparent=t||!!h.material.map; h.material.depthWrite=!t; });
   });
 }
 /* ---------- 空襲 ----------
@@ -1479,7 +1443,7 @@ function stepStrikeFx(dt,now){
     M.shelfFall.forEach(f=>{ f.t+=dt; const u=Math.max(0,Math.min(1,f.t/f.T)); if (u<1) all=false;
       const x=f.a[0]+(f.b[0]-f.a[0])*u, z=f.a[2]+(f.b[2]-f.a[2])*u;
       const y=f.a[1]+(f.b[1]-f.a[1])*u*u + Math.sin(u*Math.PI)*.15;      // 先往外、再往下掉
-      _q.setFromEuler(_e.set(f.r[0]*u,f.r[1]*u,f.r[2]*u)); _m4.compose(_v3.set(x,y,z),_q,_s3.set(1,1,1));
+      _q.setFromEuler(_e.set(f.r[0]*u,f.r[1]*u,f.r[2]*u)); _m4.compose(_v3.set(x,y,z),_q,_s3.set(...M.shelfS[f.idx]));
       M.shelfIM.setMatrixAt(f.idx,_m4); });
     M.shelfIM.instanceMatrix.needsUpdate=true;
     if (all) M.shelfDone=true;
@@ -1775,6 +1739,7 @@ function render3D(dt){
   M.genLed.material.emissive.setHex(S.genOn?0x4f9268:0x3a1a1a);
   M.work.intensity=M.power.mode==='cut'?0:(S.genOn?2.6:1.15)+(S.genOn?Math.sin(now/900)*.06:0);   // 檯燈也是電池的：斷電那一下先黑，再自己亮回來
   M.bench.material.emissiveIntensity=S.genOn?.55:.18;
+  M.cone.material.opacity=.10*Math.min(1,M.work.intensity/2.6);
   if (M.pool) M.pool.material.opacity=S.genOn?.075+Math.sin(now/900)*.006:.022;
   if (M.winLight) M.winLight.intensity=S.genOn?(S.pickups.some(k=>k.phase==='wait')?1.35:.85):.2;
   // 燈：油快沒了全站不穩；廢棄物區那支燈管自己會閃
@@ -1786,6 +1751,7 @@ function render3D(dt){
     if (f.next<=0){ f.burst=fxRnd(.25,.9); f.next=fxRnd(6,22); }
     if (f.burst>0){ f.burst-=dt; M.flick.intensity*= Math.random()<.5 ? .08 : .7; }
   }
+  stepLamps(); stepClock();
   // 光暈跟著燈的狀態走
   if (M.glows){
     const G=M.glows, on=S.genOn?1:.25;

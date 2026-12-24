@@ -105,7 +105,8 @@ js/
     rx-paper.js       六種處方箋格式
     render.js         各面板的繪製
   figure.js           人物模型（骨架、五官、裝備）與走路、做事的動作
-  scene3d.js          three.js 三維場景
+  props.js            場景裡的東西：藥架、調劑檯、病床、燈具、發電機、車
+  scene3d.js          three.js 三維場景：地面牆面、燈光、特效、鏡頭
   audio.js            聲音（WebAudio 即時合成，沒有音檔）
   main.js             對話框、版面判斷、事件繫結、啟動
 docs/                 給藥師審閱的題目稿（v1.10、v1.11 搜刮藥品與窗口一問）、臨床內容鎖、AI 協作防護說明
