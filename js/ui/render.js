@@ -587,6 +587,59 @@ function stepper(key, val, wide, slim){
     <button data-st="${key}" data-v="1">＋</button>
     ${slim?'':`<button data-st="${key}" data-v="10">＋10</button>`}</span>`;
 }
+/** 數藥台：針劑／霧化／輸液數的是支數。最容易出事的不是算錯，是伸手就拿一支 */
+function vialPane(j,vl){
+  const d=j.drug, c=j.cnt;
+  return `<div class="note"><b>取藥。</b>處方寫的是<b>劑量</b>，不是支數——一支裝多少，要你自己看。</div>
+    ${S.fatigue>=EXHAUSTED ? `<div class="counttop raw"><div class="pkg"><span>處方</span><b>${j.dose}</b></div><div class="pkg"><span>品項</span><b>${d.n}</b></div></div>`
+    : `<div class="counttop">
+      <div><span>處方一次</span><b>${vl.amt}</b>${vl.u}</div>
+      <div><span>一支裝</span><b>${vl.per}</b>${vl.u}</div>
+      <div><span>次數</span><b>${vl.days>0?`${vl.perDay}次 × ${vl.days}日`:(vl.doses>1?`${vl.doses} 次`:'單次')}</b></div>
+      <div class="pkg"><span>品項</span><b>${d.n}</b></div>
+    </div>`}
+    <div class="field"><label>你從架上（或冰箱）拿了幾${vl.unit}</label>
+      <div class="cntrow">${stepper('total',c.total,true)}<span class="cu">${vl.unit}</span>
+        ${c.total>0&&S.fatigue<TIRED?`<span class="cnttotal">＝ <b>${Math.round(c.total*vl.per*1000)/1000}</b> ${vl.u}</span>`:''}
+      </div></div>
+    ${d.st==='ctrl'?`<div class="note ctrl">管制藥品：取出的支數必須與簿冊登記一致，空瓶（安瓿）要留存。</div>`:''}
+    <div class="btnrow">
+      <button class="pbtn" data-cmd="cntgo">取好了，交付</button>
+      <button class="gbtn" data-cmd="cntno">取消</button></div></div>`;
+}
+/** 數藥台：口服藥數的是顆數。排裝看幾排、另取幾顆；罐裝一顆一顆數 */
+function pillPane(j,bl){
+  const d=j.drug, c=j.cnt, sig=sigOf(j);
+  return `<div class="note"><b>數藥。</b>處方寫的是用法，不是數量——數量要你自己算。</div>
+    ${S.fatigue>=EXHAUSTED ? `<div class="counttop raw"><div class="pkg"><span>處方</span><b>${j.dose}</b></div>
+      <div class="pkg"><span>包裝</span><b>${d.n}　${bl?`排裝 ${d.pk.per} 顆／排`:'罐裝'}</b></div></div>`
+    : `<div class="counttop">
+      <div><span>每次</span><b>${sig.per}</b>顆</div>
+      <div><span>每日</span><b>${sig.perDay}</b>次</div>
+      <div><span>天數</span><b>${sig.stat?'單次':sig.days+' 日'}</b></div>
+      <div class="pkg"><span>包裝</span><b>${bl?`排裝　${d.pk.per} 顆／排`:'罐裝　散裝計數'}</b></div>
+    </div>`}
+    ${bl?`<div class="field"><label>從藥排取出</label>
+      <div class="cntrow"><span class="cl">整排</span>${stepper('strips',c.strips,false,true)}
+        <span class="cu">排 × ${d.pk.per}</span></div>
+      <div class="cntrow" style="margin-top:5px"><span class="cl">另取</span>${stepper('loose',c.loose,false,true)}
+        <span class="cu">顆</span>
+        ${S.fatigue<TIRED?`<span class="cnttotal">＝ <b>${c.strips*d.pk.per+c.loose}</b> 顆</span>`:''}</div></div>`
+    :`<div class="field"><label>數出的顆數</label>
+      <div class="cntrow">${stepper('total',c.total,true)}<span class="cu">顆</span></div></div>`}
+    <div class="btnrow">
+      <button class="pbtn" data-cmd="cntgo">數好了，交付</button>
+      <button class="gbtn" data-cmd="cntno">取消</button></div></div>`;
+}
+/** 數藥台的按鈕：加減、直接輸入、交付、取消。total() 算出目前拿了多少，submit(n) 交出去 */
+function bindCount(j,total,submit){
+  const box=$('detail'), c=j.cnt, q=k=>box.querySelector(`[data-cmd="${k}"]`);
+  box.querySelectorAll('[data-st]').forEach(btn=>btn.onclick=()=>{
+    const k=btn.dataset.st; c[k]=Math.max(0,(c[k]||0)+ +btn.dataset.v); dirty.detail=true; uiClock=0; flushUI(); });
+  box.querySelectorAll('[data-set]').forEach(inp=>inp.oninput=()=>{ c[inp.dataset.set]=Math.max(0,parseInt(inp.value||'0',10)||0); });
+  q('cntgo').onclick=()=>{ const n=total(); if (n<=0) return; j.counting=false; submit(n); };
+  q('cntno').onclick=()=>{ j.counting=false; j.cnt=null; dirty.detail=true; };
+}
 function renderRx(j){
   const p=j.pat, age=Math.round(S.t-j.issued);
   const stock=seenQty(j.drug), sure=j.drug.counted;
@@ -644,80 +697,16 @@ function renderRx(j){
       q('lbok').onclick=()=>labelDecide(j,false); q('lbfix').onclick=()=>labelDecide(j,true); }
     return;
   }
-  // 數藥台
   if (j.counting){
-    const d=j.drug, vl=vialOf(j);
-    const c=j.cnt=j.cnt||{total:0,strips:0,loose:0};
-    if (vl){
-      /* 針劑／霧化／輸液：數的是支數。
-         最容易出事的不是算錯，是伸手就拿一支。 */
-      h+=`<div class="note"><b>取藥。</b>處方寫的是<b>劑量</b>，不是支數——一支裝多少，要你自己看。</div>
-        ${S.fatigue>=EXHAUSTED ? `<div class="counttop raw"><div class="pkg"><span>處方</span><b>${j.dose}</b></div><div class="pkg"><span>品項</span><b>${d.n}</b></div></div>`
-        : `<div class="counttop">
-          <div><span>處方一次</span><b>${vl.amt}</b>${vl.u}</div>
-          <div><span>一支裝</span><b>${vl.per}</b>${vl.u}</div>
-          <div><span>次數</span><b>${vl.days>0?`${vl.perDay}次 × ${vl.days}日`:(vl.doses>1?`${vl.doses} 次`:'單次')}</b></div>
-          <div class="pkg"><span>品項</span><b>${d.n}</b></div>
-        </div>`}
-        <div class="field"><label>你從架上（或冰箱）拿了幾${vl.unit}</label>
-          <div class="cntrow">${stepper('total',c.total,true)}<span class="cu">${vl.unit}</span>
-            ${c.total>0&&S.fatigue<TIRED?`<span class="cnttotal">＝ <b>${Math.round(c.total*vl.per*1000)/1000}</b> ${vl.u}</span>`:''}
-          </div></div>
-        ${d.st==='ctrl'?`<div class="note ctrl">管制藥品：取出的支數必須與簿冊登記一致，空瓶（安瓿）要留存。</div>`:''}
-        <div class="btnrow">
-          <button class="pbtn" data-cmd="cntgo">取好了，交付</button>
-          <button class="gbtn" data-cmd="cntno">取消</button></div></div>`;
-      if (put('detail',h)){
-        $('detail').querySelectorAll('[data-st]').forEach(btn=>btn.onclick=()=>{
-          const k=btn.dataset.st, v=+btn.dataset.v;
-          c[k]=Math.max(0,(c[k]||0)+v); dirty.detail=true; uiClock=0; flushUI(); });
-        $('detail').querySelectorAll('[data-set]').forEach(inp=>inp.oninput=()=>{
-          c[inp.dataset.set]=Math.max(0,parseInt(inp.value||'0',10)||0); });
-        const q=cc=>$('detail').querySelector(`[data-cmd="${cc}"]`);
-        q('cntgo').onclick=()=>{ if (c.total<=0) return;
-          j.counting=false; submitVial(j, c.total, vl); };
-        q('cntno').onclick=()=>{ j.counting=false; j.cnt=null; dirty.detail=true; };
-      }
-      return;
-    }
-    const sig=sigOf(j), bl=d.pk.type==='blister';
-    h+=`<div class="note"><b>數藥。</b>處方寫的是用法，不是數量——數量要你自己算。</div>
-      ${S.fatigue>=EXHAUSTED ? `<div class="counttop raw"><div class="pkg"><span>處方</span><b>${j.dose}</b></div>
-        <div class="pkg"><span>包裝</span><b>${d.n}　${bl?`排裝 ${d.pk.per} 顆／排`:'罐裝'}</b></div></div>`
-      : `<div class="counttop">
-        <div><span>每次</span><b>${sig.per}</b>顆</div>
-        <div><span>每日</span><b>${sig.perDay}</b>次</div>
-        <div><span>天數</span><b>${sig.stat?'單次':sig.days+' 日'}</b></div>
-        <div class="pkg"><span>包裝</span><b>${bl?`排裝　${d.pk.per} 顆／排`:'罐裝　散裝計數'}</b></div>
-      </div>`}
-      ${bl?`<div class="field"><label>從藥排取出</label>
-        <div class="cntrow"><span class="cl">整排</span>${stepper('strips',c.strips,false,true)}
-          <span class="cu">排 × ${d.pk.per}</span></div>
-        <div class="cntrow" style="margin-top:5px"><span class="cl">另取</span>${stepper('loose',c.loose,false,true)}
-          <span class="cu">顆</span>
-          ${S.fatigue<TIRED?`<span class="cnttotal">＝ <b>${c.strips*d.pk.per+c.loose}</b> 顆</span>`:''}</div></div>`
-      :`<div class="field"><label>數出的顆數</label>
-        <div class="cntrow">${stepper('total',c.total,true)}<span class="cu">顆</span></div></div>`}
-      <div class="btnrow">
-        <button class="pbtn" data-cmd="cntgo">數好了，交付</button>
-        <button class="gbtn" data-cmd="cntno">取消</button></div></div>`;
-    if (put('detail',h)){
-      $('detail').querySelectorAll('[data-st]').forEach(btn=>btn.onclick=()=>{
-        const k=btn.dataset.st, v=+btn.dataset.v;
-        c[k]=Math.max(0,(c[k]||0)+v); dirty.detail=true; uiClock=0; flushUI();
-      });
-      $('detail').querySelectorAll('[data-set]').forEach(inp=>inp.oninput=()=>{
-        c[inp.dataset.set]=Math.max(0,parseInt(inp.value||'0',10)||0); });
-      const q=cc=>$('detail').querySelector(`[data-cmd="${cc}"]`);
-      q('cntgo').onclick=()=>{
-        const tot = bl ? c.strips*d.pk.per+c.loose : c.total;
-        if (tot<=0) return;
-        j.counting=false; submitCount(j, tot, c.strips, c.loose);
-      };
-      q('cntno').onclick=()=>{ j.counting=false; j.cnt=null; dirty.detail=true; };
-    }
+    const vl=vialOf(j), bl=!vl&&j.drug.pk.type==='blister', c=j.cnt=j.cnt||{total:0,strips:0,loose:0};
+    if (put('detail',h+(vl?vialPane(j,vl):pillPane(j,bl))))
+      bindCount(j, ()=>bl?c.strips*j.drug.pk.per+c.loose:c.total, n=>vl?submitVial(j,n,vl):submitCount(j,n,c.strips,c.loose));
     return;
   }
+  renderRxActions(j,h,stock);
+}
+/** 還沒處理的處方：能做的事（調劑、確認、替代、先給一劑、退回），以及展開的那一格表單 */
+function renderRxActions(j,h,stock){
   const can=S.atBench&&stock>0;
   // 試過一次才知道整張配不出來：這時只剩先給一劑、替代、或以庫存不足退回
   const shortNow = j.short && j.drug.have < j.short;
@@ -768,7 +757,7 @@ function renderRx(j){
         <button class="gbtn" id="retno">取消</button></div></div></div>`;
   if (put('detail',h)){
     const q=c=>$('detail').querySelector(`[data-cmd="${c}"]`);
-    q('askpt')&&(q('askpt').onclick=()=>askPatient(p));
+    q('askpt')&&(q('askpt').onclick=()=>askPatient(j.pat));
     q('disp')&&(q('disp').onclick=()=>doDispense(j,false));
     q('ann')&&(q('ann').onclick=()=>doDispense(j,true));
     q('part')&&(q('part').onclick=()=>doPartial(j));

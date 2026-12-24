@@ -349,3 +349,20 @@ test('機器很慢、一格要幾百毫秒時，按住的那一下照樣受保�
   assert.equal(after(300, 18), true); assert.equal(after(600, 36), false, '正常幀率下 420 毫秒就放行');
   assert.equal(after(900, 3), true, '只過了三格畫面：手指多半還按著'); assert.equal(after(1600, 3), false, '再慢也有上限');
 });
+
+test('突發事件的選項寫「約 N 分鐘」，選下去就真的要花 N 分鐘；寫「不佔時間」的就不花', () => {
+  let checked = 0;
+  for (const id of ['fridged', 'lasa', 'water', 'ownmeds', 'neighbor', 'asking', 'label']) {
+    for (let i = 0; i < 4; i++) {
+      const g = open();
+      g.run(`var CAP=null; evtChoice=(t,k,b,o)=>{ CAP=o; }; S.task=null; S.taskStack=[]; fireEvent('${id}')`);
+      const s = g.run(`CAP && CAP[${i}] ? String(CAP[${i}].s||'') : null`);
+      if (s === null) continue;
+      g.run(`CAP[${i}].go && CAP[${i}].go()`);
+      const cost = g.run('S.task ? S.task.total : 0'), said = /約 (\d+) 分鐘/.exec(s);
+      if (said) { checked++; assert.equal(cost, +said[1], `${id}：「${s}」實際花了 ${cost} 分鐘`); }
+      if (/不佔時間/.test(s)) { checked++; assert.equal(cost, 0, `${id}：「${s}」實際花了 ${cost} 分鐘`); }
+    }
+  }
+  assert.ok(checked >= 6, `只對到 ${checked} 個選項`);
+});
