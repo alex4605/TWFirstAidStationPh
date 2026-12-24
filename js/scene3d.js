@@ -683,27 +683,10 @@ let CALM=false;
 { const q=window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)');
   if (q){ CALM=q.matches; if (q.addEventListener) q.addEventListener('change',e=>{ CALM=e.matches; }); } }
 const WORK_LIGHT=2.0;          // 調劑檯那盞燈的亮度。再亮，檯面跟白袍就會整片死白
-function init3D(){
-  const canvas=$('scene');
-  const small=MOBILE();
-  renderer=new THREE.WebGLRenderer({canvas,antialias:!small,powerPreference:'high-performance'});
-  // 畫質預算：地下室場景不需要 2x 像素比，陰影也只留一盞主燈與工作燈。
-  // 手機一開始就給比較低的像素比與較軟的陰影，寧可從頭就順，不要跑三秒才降級。
-  M.basePR=Math.min(window.devicePixelRatio||1, small?1.25:1.6);
-  renderer.setPixelRatio(M.basePR);
-  renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type= small?THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-  // 陰影貼圖不必每幀重畫：場景幾乎全是靜態的，由 render3D 依畫質等級決定多久更新一次
-  renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
-  if (renderer.outputEncoding!==undefined) renderer.outputEncoding=THREE.sRGBEncoding;
-  if (THREE.ACESFilmicToneMapping!==undefined){
-    renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12; }
-  scene=new THREE.Scene();
-  skipDarkLights();
-  scene.background=new THREE.Color(0x06080a);
-  scene.fog=new THREE.FogExp2(0x06080a,0.030);
-  cam=new THREE.PerspectiveCamera(46,1,.5,200);              // 近裁切面不能太近：深度的精度幾乎都花在鏡頭前面那一小段
-
+/** 會擋住鏡頭的東西登記起來，擋到你的時候變淡 */
+function occ(m){ m.material.transparent=false; m.userData.fade=1; M.occ.push(m); return m; }
+/** 地坪、分區外框與名牌、四面牆、柱子 */
+function buildRoom(){
   // 地面：所有地坪共用一張水泥紋理，UV 依實際尺寸放大，紋理密度一致
   const conc=concreteTex(), crough=roughTex();
   const floor=new THREE.Mesh(worldUV(new THREE.PlaneGeometry(28,32),28,32,4),
@@ -730,7 +713,6 @@ function init3D(){
   /* 會擋住鏡頭的東西（柱子、外牆、架子背板）：各自一份材質，擋到你的時候變淡。 */
   M.occ=[];
   let PT=null;
-  const occ=m=>{ m.material.transparent=false; m.userData.fade=1; M.occ.push(m); return m; };
   const wall=(x,z,w,d,h,c)=>{const m=occ(box(w,h,d,c||0x161d20,{rough:1,own:true}));
     m.geometry=boxWorldUV(m.geometry.clone(),w,h,d,4); m.material.map=conc;
     m.position.set(x,h/2,z); scene.add(m); return m; };
@@ -746,9 +728,9 @@ function init3D(){
   // 牆腳的暗：四面牆內側各一條
   aoDecal(-6.9,-9.0,13.2,.9,0,'strip'); aoDecal(8.2,-9.0,10.6,.9,0,'strip'); aoDecal(0,6.0,26.5,.9,Math.PI,'strip');
   aoDecal(-12.8,-1.5,16.5,.9,Math.PI/2,'strip'); aoDecal(12.8,-1.5,16.5,.9,-Math.PI/2,'strip');
-
-  buildEntrance(small);
-
+}
+/** 調劑檯、管制櫃、領藥窗口與地上的排隊線 */
+function buildPharmacy(small){
   // 藥局
   const bench=box(4.4,.9,1.5,0x3a3226,{rough:.55,metal:.15});
   bench.position.set(BENCH[0],.45,BENCH[1]); scene.add(bench);
@@ -799,7 +781,9 @@ function init3D(){
       new THREE.MeshBasicMaterial({color:0x4a4231,transparent:true,opacity:.55}));
     ln.rotation.x=-Math.PI/2; ln.position.set(-2.0+i*0.9,.025,WINDOW[1]); scene.add(ln);
   }
-
+}
+/** 冷藏庫、庫備層架、發電機、行政區白板 */
+function buildStores(small){
   // 庫備品區：冰箱
   const fr=box(1.2,2.0,1.0,0x2b3437,{rough:.4,metal:.35});
   fr.position.set(FRIDGE[0],1.0,FRIDGE[1]); scene.add(fr);
@@ -824,6 +808,9 @@ function init3D(){
   wb.position.set(-10.5,1.98,-9.40); scene.add(wb);
   [[0,.67,2.68,.045],[0,-.67,2.68,.045],[-1.32,0,.045,1.38],[1.32,0,.045,1.38]].forEach(([x,y,w,h])=>{ const f=box(w,h,.03,0x7f8a88,{rough:.4,metal:.4}); f.position.set(-10.5+x,1.98+y,-9.39); scene.add(f); });
   wallClock(-3.0,2.18,-9.40);
+}
+/** 留觀十床、點滴與氧氣鋼瓶 */
+function buildWard(){
   // 留觀 10 床＋病人
   for (let i=0;i<10;i++){
     const bx=6.3+(i%5)*1.6, bz=-2.4+Math.floor(i/5)*4.6;
@@ -841,6 +828,9 @@ function init3D(){
       new THREE.MeshStandardMaterial({color:0x2f6b4f,roughness:.5,metalness:.35}));
     c.position.set(x,.45,z); c.castShadow=true; scene.add(c);
   });
+}
+/** 候診的家屬、站長、檢傷護理師、走動的隊員、諮詢者、維安 */
+function buildCrew(){
   /* 折疊椅：跟著坐的人轉，靠背一定在背後 */
   const chair=(x,z,ry)=>{ const c=new THREE.Group(), m={rough:.7,metal:.3};
     const st=box(.46,.04,.42,0x34404a,{rough:.8}); st.position.set(0,.425,.02); c.add(st);
@@ -915,12 +905,9 @@ function init3D(){
         transparent:true, depthTest:false}));
     tag.position.y=2.12; g.add(tag); g.userData.tag=tag;
     return g; });
-
-  dressStation(small);
-  dressWalls(small);
-  dressCrowd(small);
-  dressMedical(small);
-
+}
+/** 環境光、主燈、調劑檯的工作燈與光錐 */
+function buildLights(small){
   // 燈光
   /* 原本是一盞平的環境光（0.58），所有東西四面一樣亮，人看起來是剪紙。
      改成上冷下暗的半球光：頭肩亮、腳邊暗，形體出得來，整體亮度差不多。 */
@@ -949,6 +936,9 @@ function init3D(){
         blending:THREE.AdditiveBlending, depthWrite:false, fog:false}));
     pool.rotation.x=-Math.PI/2; pool.position.set(BENCH[0],0.03,BENCH[1]+.2); scene.add(pool);
   }
+}
+/** 地下室不是空的：椅凳、補給推車、還沒拆的紙箱 */
+function buildClutter(){
   /* 現場的東西：地下室不是空的。有人搬進來的、還沒拆的、臨時湊出來的。 */
   {
     const P=[];
@@ -977,7 +967,9 @@ function init3D(){
       carton(sz,sz*.78,sz*.84,c,x,z,fxRnd(-.5,.5)); });
     P.forEach(o=>{o.receiveShadow=true; scene.add(o);});
   }
-
+}
+/** 九盞天花板燈；其中一支快壞了 */
+function buildCeilingLights(){
   [[-10.5,-6.4,.5],[0,-6.6,.5],[5.5,-6.6,.42],[-5,3,.42],[2,2,.46],[9.5,1,.46],
    [1.5,4.6,.34],[10.5,4.0,.32],[-11,3.2,.3]].forEach(([x,z,i])=>{
     /* 照明範圍從 15 公尺收到 9.5：原本每一處地面同時被四五盞燈照到，整片一樣亮、
@@ -990,6 +982,9 @@ function init3D(){
   M.flick=M.lights[M.lights.length-1]; M.flick.userData.next=4;
   M.lights.forEach(l=>{ l.userData.home=l.position.clone(); });
   ceilingLamps();
+}
+/** 停電之後的照明：電池燈、蓄光帶、出口燈 */
+function buildEmergencyLights(){
   /* ── 緊急照明 ──────────────────────────────
      停電（打擊或柴油用罄）之後，發電機不會再起來，這一班剩下的時間都靠它：
      ・牆上的雙頭緊急照明燈（電池）：八組，燈頭朝下往外打出兩道光；
@@ -1025,6 +1020,9 @@ function init3D(){
   M.emg.exit=[glowSprite(0x5fe08a,1.1,.28), glowSprite(0x5fe08a,.9,.28)];
   M.emg.exit[0].position.set(8.6,2.3,-9.3); M.emg.exit[1].position.set(GATE.x,2.74,GATE.z+.55);
   M.power={mode:'main',t:0};
+}
+/** 粉塵、光暈、打擊碎屑 */
+function buildAir(small){
   // 粉塵
   const dg=new THREE.BufferGeometry(); const N=260, a=new Float32Array(N*3);
   for (let i=0;i<N;i++){a[i*3]=fxRnd(-14,14); a[i*3+1]=fxRnd(.2,3.2); a[i*3+2]=fxRnd(-11,7);}
@@ -1066,6 +1064,10 @@ function init3D(){
   bg.setAttribute('position',new THREE.BufferAttribute(ba,3));
   debrisPts=new THREE.Points(bg,new THREE.PointsMaterial({color:0xb0a08a,size:.09,transparent:true,opacity:0,depthWrite:false}));   // 平常看不見，寫了深度會在招牌上打洞
   scene.add(debrisPts);
+  M.debrisY=Float32Array.from({length:B},(_,i)=>ba[i*3+1]);       // 每次打擊都從原本的高度落下
+}
+/** 玩家（藥師，白袍）與腳下的圈 */
+function buildPlayer(){
   // 玩家（藥師，白袍）
   M.player=person(0xe6e1d4,false,{coat:true,exact:true,hair:0x1c1714,style:'short',lanyard:0xb87a2e,trouser:0x2f3a40});
   const ring=new THREE.Mesh(new THREE.RingGeometry(.5,.6,26),
@@ -1073,8 +1075,44 @@ function init3D(){
   ring.rotation.x=-Math.PI/2; ring.position.y=.05; M.player.add(ring);
   scene.add(M.player);
   addTorch(M.player);                                    // 離開檯燈範圍才拿出來
-  // 碎屑每次打擊都從原本的高度落下
-  M.debrisY=Float32Array.from({length:B},(_,i)=>ba[i*3+1]);
+}
+/* 開場建一次場景。順序不能調：建立時會抽畫面用的亂數，而且後面的會用到前面放進 M 的東西 */
+function init3D(){
+  const canvas=$('scene');
+  const small=MOBILE();
+  renderer=new THREE.WebGLRenderer({canvas,antialias:!small,powerPreference:'high-performance'});
+  // 畫質預算：地下室場景不需要 2x 像素比，陰影也只留一盞主燈與工作燈。
+  // 手機一開始就給比較低的像素比與較軟的陰影，寧可從頭就順，不要跑三秒才降級。
+  M.basePR=Math.min(window.devicePixelRatio||1, small?1.25:1.6);
+  renderer.setPixelRatio(M.basePR);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type= small?THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  // 陰影貼圖不必每幀重畫：場景幾乎全是靜態的，由 render3D 依畫質等級決定多久更新一次
+  renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
+  if (renderer.outputEncoding!==undefined) renderer.outputEncoding=THREE.sRGBEncoding;
+  if (THREE.ACESFilmicToneMapping!==undefined){
+    renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12; }
+  scene=new THREE.Scene();
+  skipDarkLights();
+  scene.background=new THREE.Color(0x06080a);
+  scene.fog=new THREE.FogExp2(0x06080a,0.030);
+  cam=new THREE.PerspectiveCamera(46,1,.5,200);              // 近裁切面不能太近：深度的精度幾乎都花在鏡頭前面那一小段
+  buildRoom();
+  buildEntrance(small);
+  buildPharmacy(small);
+  buildStores(small);
+  buildWard();
+  buildCrew();
+  dressStation(small);
+  dressWalls(small);
+  dressCrowd(small);
+  dressMedical(small);
+  buildLights(small);
+  buildClutter();
+  buildCeilingLights();
+  buildEmergencyLights();
+  buildAir(small);
+  buildPlayer();
   initStrikeFx(small);
   buildNav(scene,new Set([M.player,M.consult,...M.sec,...M.npcs.map(n=>n.g)]));
   // 背包、紙箱每次擺的角度不同，偶爾會壓到隊員的站位：挪到旁邊最近的空位
