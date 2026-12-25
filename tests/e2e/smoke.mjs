@@ -179,6 +179,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
       const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'rx'), drug: d.id, dose: '1 顆 PO tid ×7 天份', flag: null }); S.running = false; j.drug = d; j.counting = true; j.cnt = { total: 0, strips: 0, loose: 0 }; S.sel = j.n; S.b = j; dirty.detail = true; uiClock = 0; flushUI(); panelAt = -1e9; });
     const plus = p3.locator('.tray-act [data-st="total"][data-v="1"]'), cnt = () => p3.evaluate(() => S.b.cnt.total);
     await plus.click(); expect(await cnt() === 1, `點一下撥 1 顆（${await cnt()}）`);
+    await p3.waitForFunction(() => !S.b.cnt.fresh && !dirty.detail);      // 剛放上去的動畫收掉時會重畫一次，等它畫完再按
     await plus.scrollIntoViewIfNeeded(); await plus.hover(); await p3.mouse.down(); await p3.waitForTimeout(4000); await p3.mouse.up(); await p3.waitForTimeout(60);
     const held = await cnt(); expect(held >= 4, `按住要連續撥（${held}）`); await p3.waitForTimeout(500); expect(await cnt() === held, '放開就停');
     await p3.evaluate(() => { document.activeElement.blur(); S.b = S.sel; }); await p3.keyboard.press('n'); expect(await p3.evaluate(() => S.sel !== S.b && selJob().status === 'pending'), 'N 換到下一件');
