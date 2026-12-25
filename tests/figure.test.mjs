@@ -107,3 +107,15 @@ test('會眨眼：平常眼皮不畫，每次只閉一下', () => {
     for (let i=0;i<3600;i++){ animate(p,1/60,{speed:0,time:i/60}); const v=p.userData.lid.visible; if (v){ n++; cur++; max=Math.max(max,cur); if (!was) t++; } else cur=0; was=v; } return JSON.stringify([n/3600,t,max/60]); })()`));
   assert.ok(times >= 8 && times <= 45, `一分鐘眨 ${times} 次`); assert.ok(shut < .12, `閉眼比例 ${shut}`); assert.ok(run < .2, `最長閉眼 ${run} 秒`);
 });
+
+test('穿白袍走路：大腿不會從布的前後穿出來', () => {
+  const g = open();
+  const out = JSON.parse(g.run(`(()=>{ const R=[]; for (const v of [1.15,1.7]){ const p=person(0xffffff,false,{coat:true,own:true,exact:true,style:'short'}), q=new THREE.Vector3(), ray=new THREE.Raycaster();
+    const cloth=p.userData.body; let rest; p.traverse(m=>{ if (m.isSkinnedMesh && m!==cloth) rest=m; }); cloth.material.side=THREE.DoubleSide; cloth.frustumCulled=false;
+    const P=rest.geometry.attributes.position, B=rest.geometry.attributes.skinIndex, ids=[]; for (let i=0;i<P.count;i++) if ([BONE.l1,BONE.l2].includes(B.getX(i)) && P.getY(i)>.60 && P.getY(i)<.86) ids.push(i);
+    let bad=0, all=0; for (let f=0;f<132;f++){ p.position.z+=v*.02; animate(p,.02); if (f<90 || f%5) continue; p.updateMatrixWorld(true); cloth.geometry.boundingSphere.radius=9;
+      for (const i of ids){ q.fromBufferAttribute(P,i); rest.boneTransform(i,q); q.applyMatrix4(rest.matrixWorld); if (q.y<.62) continue;
+        for (const d of [1,-1]){ ray.set(q,new THREE.Vector3(0,0,d)); all++; if (!ray.intersectObject(cloth).length) bad++; } } }
+    R.push([v,ids.length,bad/all]); } return JSON.stringify(R); })()`));
+  for (const [v, n, k] of out) { assert.ok(n > 10); assert.ok(k < .005, `每秒 ${v} 公尺：${(k * 100).toFixed(1)}% 的腿穿出布面`); }
+});

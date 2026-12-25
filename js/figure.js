@@ -114,7 +114,7 @@ function sculptPerson(col, kit, det){
   B.loft([[1.47,.060,.060],[1.52,.052,.054],[1.58,.051,.055,0,.004],[1.62,.054,.060,0,.006]], N(6,8,10), kit.ppe?col:skin, {bone:neckB,part:kit.ppe?own:0,open:3});
   /* 白袍下襬：跟著大腿擺，走路時腿才不會從布裡穿出來 */
   if (kit.coat){
-    const sway=(y,x)=>{ if (y>1) return waist(y); const w=Math.max(0,Math.min(.62,(1.0-y)*1.35))*Math.min(1,Math.abs(x)/.07); return [BONE.hip,x<0?BONE.l1:BONE.l2,w]; };
+    const sway=(y,x)=>{ if (y>1) return waist(y); const w=Math.max(0,Math.min(.80,(1.0-y)*1.9))*Math.min(1,Math.abs(x)/.07); return [BONE.hip,x<0?BONE.l1:BONE.l2,w]; };
     const HEM=[[.56,.196,.158],[.60,.197,.158],[.74,.188,.148],[.88,.178,.132],[1.0,.172,.126],[1.08,.156,.112],[1.13,.147,.104]];   // 腰以上收進上身，才不會像另外圍一條裙子
     B.loft(HEM, N(8,12,18),
       (t,y)=>Math.abs(t)<.10?shadeHex(col,.62):y<.58?shadeHex(col,.90):col, {bone:sway,part:own,e:2.3});
