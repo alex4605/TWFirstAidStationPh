@@ -563,3 +563,13 @@ test('閒聊不動用主亂數：字條排隊的快慢不能改變後面的事�
     const before = g.run('rng.at()'); g.run('tickChatter(1)'); return [before, g.run('rng.at()')]; };
   for (const busy of [true, false]) { const [a, b] = at(busy); assert.equal(a, b); }
 });
+
+test('剪藥排：整排最快、雙數一刀、單數要繞；剪剩的下一張可以先用', () => {
+  const g = open({ seed: 'CUT1' }), t = (strips, loose) => g.run(`packTime(a,{total:0,strips:${strips},loose:${loose}})`);
+  g.run(`S.fatigue=0; S.sup.label=true; const a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); drugById.ibu.have=drugById.ibu.book=200`);
+  assert.ok(t(2, 0) < t(1, 8) && t(1, 8) < t(1, 7), `${t(2, 0)} ${t(1, 8)} ${t(1, 7)}`);
+  const go = (s, l) => { g.run(`{ const j=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); j.cnt={strips:${s},loose:${l},total:0}; j.labelDone=true; submitCount(j,${s}*10+${l},${s},${l}); finish(); }`); return g.run('openLeft(drugById.ibu)'); };
+  assert.equal(go(1, 8), 2); assert.equal(g.run('cutKind(drugById.ibu,2)'), 'left'); assert.equal(go(0, 2), 0);
+  assert.equal(go(0, 7), 3); assert.equal(go(0, 8), 5, '3 顆剩的先用，再剪一排拿 5 顆');
+  assert.ok(g.run('packTime(a,{total:0,strips:1,loose:5})') < t(1, 7), '用剪剩的比較快');
+});

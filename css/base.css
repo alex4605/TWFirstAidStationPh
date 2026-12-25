@@ -440,3 +440,33 @@ details.ver summary{cursor:pointer;list-style:none;padding:9px 0 7px;font-weight
 details.ver summary::-webkit-details-marker{display:none}
 details.ver summary::before{content:"▸";display:inline-block;width:14px;color:var(--ink-faint)}
 details.ver[open] summary::before{content:"▾"}
+
+/* 數藥台的檯面 */
+.tray{background:#1a2023;border:1px solid var(--line-hi);box-shadow:inset 0 2px 8px rgba(0,0,0,.45);padding:12px;margin:8px 0}
+.tray-rows{display:grid;grid-template-columns:repeat(2,max-content);gap:7px 18px} .r5{display:flex;gap:5px}
+.pill{width:19px;height:19px;border-radius:50%;background:linear-gradient(90deg,transparent 46%,rgba(0,0,0,.2) 46% 54%,transparent 54%),var(--tint);box-shadow:0 2px 2px rgba(0,0,0,.5),inset -2px -2px 3px rgba(0,0,0,.18)}
+.vial{position:relative;display:block;width:15px;height:44px}
+.tray-rows.v{gap:10px 20px} .tray-rows.v .r5{gap:9px}
+.vial::before{content:"";position:absolute;inset:0;clip-path:polygon(34% 0,66% 0,70% 22%,62% 28%,100% 38%,100% 100%,0 100%,0 38%,38% 28%,30% 22%);background:linear-gradient(90deg,#d8ecef 0 18%,#8fb3bb 18% 82%,#6f959e 82%)}
+.vial s{position:absolute;left:0;right:0;top:56%;height:26%;background:var(--tint)}
+.vial.big{width:24px;height:42px}
+.vial.big::before{clip-path:polygon(22% 0,78% 0,78% 18%,70% 18%,70% 24%,100% 32%,100% 100%,0 100%,0 32%,30% 24%,30% 18%,22% 18%);background:linear-gradient(180deg,#b7bdbf 0 18%,#a9ccd3 18%)}
+.vial.neb{width:13px;height:42px} .vial.neb::before{clip-path:polygon(20% 0,80% 0,64% 24%,100% 34%,100% 88%,70% 100%,30% 100%,0 88%,0 34%,36% 24%);background:#c9dde0}
+.vial.bag{width:34px;height:52px} .vial.bag::before{clip-path:none;border-radius:5px 5px 9px 9px;background:linear-gradient(180deg,rgba(255,255,255,.35),#9fc3cc 30%,#86adb7)}
+.vial.bag s{top:30%;height:34%;left:5px;right:5px}
+.tray-strips{display:flex;flex-wrap:wrap;gap:8px}
+.tray .blister{gap:3px;padding:5px} .tray .blister i{width:12px;height:12px;background:var(--tint)}
+.tray-none{margin:2px 0;color:var(--ink-faint);font-size:12.5px}
+.tray-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.tray-act button{background:var(--panel-3);border:1px solid var(--line-hi);padding:6px 11px;color:var(--ink)}
+.tray-act button:hover:not(:disabled){border-color:var(--amber);color:var(--amber-hi)} .tray-act button:disabled{opacity:.4;cursor:default}
+.cutbox{margin-top:13px;padding-top:12px;border-top:1px dashed var(--line-hi)} .cutbox p{margin:7px 0 0;font-size:12.5px;color:var(--ink-dim)}
+.cutstrip{display:inline-grid;background:#9da4a6;border-radius:5px;padding:4px;max-width:100%}
+.cutstrip button{background:none;border:0;padding:5px;display:grid;place-items:center}
+.cutstrip i{width:20px;height:20px;border-radius:50%;background:var(--tint);opacity:.55;box-shadow:0 1px 0 rgba(0,0,0,.35);transition:transform .12s ease-out}
+.cutstrip button.on{background:#e6b45f} .cutstrip button.on i{opacity:1} .cutstrip button:hover:not(:disabled) i{transform:scale(1.12);opacity:1}
+.cutstrip button.gone i{background:transparent;box-shadow:inset 0 0 0 1px #5a6264;opacity:1}
+.packt{align-self:center;color:var(--ink-faint);font-size:12.5px}
+.tray .new{animation:settle .2s cubic-bezier(.2,.8,.3,1)} @keyframes settle{from{transform:translateY(-9px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.tray .new{animation:none}}
+html.narrow .cutstrip button{padding:7px 6px} html.narrow .tray-act button{padding:10px 13px}

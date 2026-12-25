@@ -162,10 +162,28 @@ function startWork(name, min, then, j){
 /** 你手上正在處理這一張：在配、在問、在數、在貼標籤 */
 const yours=j=>!!(j.counting || j.labeling || (S.task&&S.task.j===j) || (S.taskStack||[]).some(t=>t.j===j));
 
+/** 上次剪剩、還可以用的那一截有幾顆 */
+const openLeft = d => (S.cutLeft||{})[d.id]||0;
+/** 剪這幾顆要怎麼剪：從剪剩的拿、一刀直線、還是要繞轉角（排裝都是上下兩列，雙數才能一刀剪到底） */
+const cutKind = (d,n) => !n ? '' : openLeft(d)>=n ? 'left' : n%2 ? 'odd' : 'even';
+/** 數好之後裝袋要多久。c：數藥台上目前拿了多少 */
+function packTime(j, c){
+  const d=j.drug; let m;
+  if (vialOf(j)) m=c.total*T.vial;
+  else if (d.pk.type==='blister') m=c.strips*T.strip + ({left:T.cutLeft, even:T.cut, odd:T.cutOdd}[cutKind(d,c.loose)]||0);
+  else m=T.open+Math.ceil(c.total/5)*T.five;
+  if (S.fatigue>60) m*=1.25;
+  const h=activeWith('pack')||activeWith('dispense'); if (h) m*=h.briefed?.62:.78;
+  return m;
+}
+/** 剪開一排之後，剩下的那一截留在抽屜裡，下一張可以先用 */
+function useStrips(d, c){
+  const k=cutKind(d,c.loose); if (!k) return;
+  const L=S.cutLeft=S.cutLeft||{}; L[d.id]=(((openLeft(d)-c.loose)%d.pk.per)+d.pk.per)%d.pk.per;
+}
 function dispTime(j){
-  // 數藥與數支本身就是那件工作，數完即交付，不再空轉倒數。
-  // 只有「沒有空針要跑到別的區去找」這種實際上真的要走路的事，才留時間。
-  if (needsCount(j)) return (j.drug.f==='針劑' && !S.sup.sharp) ? 2 : 0;
+  // 數過的：數藥已經花了你真正的時間，這裡只算剪、裝、貼。沒有空針時還要跑到別的區去找。
+  if (needsCount(j)) return ((j.drug.f==='針劑' && !S.sup.sharp) ? 2 : 0) + (j.cnt?packTime(j,j.cnt):0);
   let m = j.drug.f==='藥水'?2.5 : 2;
   if (j.pat.child && j.drug.f!=='藥水') m += 2;
   if (j.ctrl) m += 2;
@@ -268,6 +286,8 @@ function doDispense(j, annotate, units){
   startWork(`調劑：${j.drug.n}`, dispTime(j)+(annotate?2:0), ()=>{
     if (short()) return;                      // 這幾分鐘裡，幫手把同一種藥拿走了
     takeStock(j.drug, n);
+    if (j.cnt && j.drug.pk && j.drug.pk.type==='blister') useStrips(j.drug, j.cnt);
+    sfx('done');
     j.status='done'; j.doneAt=S.t; j.annotated=!!annotate; S.dispensed++;
     j.pat.given.push({d:j.drug.id,t:S.t});
     if (j.flag && j.insisted && annotate){
