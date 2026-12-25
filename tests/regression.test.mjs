@@ -503,3 +503,11 @@ test('CBRNE 應變用掉的 Atropine，帳面也要扣', () => {
   g.run(`drugById.atr.have=drugById.atr.book=40; S.modalQ.length=0; var j=pushJob({kind:'cbr',title:'測試',zone:'triage',intro:'測試',steps:[{q:'一',opts:[{t:'對',v:'good',fb:''}]}]}); S.sel=j.n; S.contaminated=false; answerCbrne(j,0); finish()`);
   assert.equal(g.run('drugById.atr.have'), 22); assert.equal(g.run('drugById.atr.book'), 22);
 });
+
+test('架上已經空了（只是帳面還有）：先給第一劑、改用替代品項都不能給出不存在的藥', () => {
+  const g = open();
+  g.run(`var j=rx({}); S.sel=j.n; j.drug.have=0; j.drug.book=8; j.drug.counted=false; doPartial(j); finish()`);
+  assert.equal(g.run('j.status'), 'pending'); assert.equal(g.run('j.pat.given.some(x=>x.d===j.drug.id)'), false); assert.equal(g.run('j.drug.book'), 0, '帳面改成實際的零');
+  g.run(`var a=DRUGS.find(d=>d.id!=='pred'&&d.st!=='ctrl'); a.have=0; a.book=8; a.counted=false; var n=S.dispensed; doSubstitute(j,a.id,true,'測試'); finish()`);
+  assert.equal(g.run('j.status'), 'pending'); assert.equal(g.run('S.dispensed'), g.run('n')); assert.equal(g.run('a.book'), 0);
+});

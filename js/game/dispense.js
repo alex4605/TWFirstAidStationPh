@@ -180,6 +180,12 @@ function unitsOf(j){
 }
 /** 從架上拿走 n 個，帳面同時記下。誰配的都一樣 */
 function takeStock(d, n){ d.have=Math.max(0,d.have-n); d.book=Math.max(0,d.book-n); }
+/** 走到架子前才發現這一格是空的：帳面歸零 */
+function shelfEmpty(d){
+  if (d.have>0) return false;
+  log(`${drugShort(d)} 架上已經沒有了${d.counted?'':`，帳面卻還寫著 ${d.book}`}。`,'l-bad');
+  d.book=0; d.counted=true; dirty.stock=dirty.detail=true; return true;
+}
 /** 架上不夠配這一張：帳面改成實際數字，要多少記在工作單上。誰去拿的都一樣 */
 function foundShort(j, n){
   const d=j.drug, nm=drugShort(d);
@@ -392,6 +398,7 @@ function doSubstitute(j, altId, verbal, txt){
   const stock = seenQty(j.drug);
   const right = j.altD===altId;
   startWork(`替代品項與換算：#${num(j)} → ${drugShort(alt)}`, T.sub, ()=>{
+    if (shelfEmpty(alt)) return;
     j.status='done'; j.doneAt=S.t; j.subTo=alt.n; j.subOk=right;
     takeStock(alt,1);
     S.dispensed++; j.pat.given.push({d:altId,t:S.t});
@@ -427,6 +434,7 @@ function doSubstitute(j, altId, verbal, txt){
 function doPartial(j){
   const stock = seenQty(j.drug);
   startWork(`先給第一劑：#${num(j)}`, T.partial, ()=>{
+    if (j.drug.have<1){ foundShort(j,1); return; }
     j.partial=true; j.status='done'; j.doneAt=S.t; j.partialOnly=true;
     takeStock(j.drug,1);
     j.pat.given.push({d:j.drug.id,t:S.t});
