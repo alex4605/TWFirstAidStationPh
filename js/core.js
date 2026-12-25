@@ -27,6 +27,11 @@ const RUNKEY = SEED + (DAY>4 ? '/D'+DAY : '');
 const dayName = n => (['','','','','第四天','第五天','第六天','第七天','第八天','第九天','第十天'][n]) || `第 ${n} 天`;
 // 改了網址上的種子或天數就重開一場（要整個比對：「AB」不等於「ABC」）
 addEventListener('hashchange',()=>{ if (hashSeed()!==SEED || hashDay()!==DAY) location.reload(); });
+/* 系統設定「減少動態效果」的人：畫面不震、打擊的白閃壓到很淡、燈管不閃爍。新工作不閃一下。劇情與聲音不變。
+   放在這裡：沒有 WebGL 的人只有面板，也要看得到這個設定 */
+let CALM=false;
+{ const q=window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)');
+  if (q){ CALM=q.matches; if (q.addEventListener) q.addEventListener('change',e=>{ CALM=e.matches; }); } }
 const rng = (()=>{                       // mulberry32
   let h=1779033703^RUNKEY.length;
   for (let i=0;i<RUNKEY.length;i++){ h=Math.imul(h^RUNKEY.charCodeAt(i),3432918353); h=h<<13|h>>>19; }

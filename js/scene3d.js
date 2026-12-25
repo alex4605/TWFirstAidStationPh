@@ -678,10 +678,6 @@ function dressCrowd(small){
   leaner(-1.75,2.4,Math.PI/2); bottle(-1.4,2.9);
   if (!small){ leaner(4.6,2.2,-Math.PI/2,true); bag(4.55,1.5,0x5a4038); }
 }
-/* 系統設定「減少動態效果」的人：畫面不震、打擊的白閃壓到很淡、燈管不閃爍。劇情與聲音不變 */
-let CALM=false;
-{ const q=window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)');
-  if (q){ CALM=q.matches; if (q.addEventListener) q.addEventListener('change',e=>{ CALM=e.matches; }); } }
 const WORK_LIGHT=2.0;          // 調劑檯那盞燈的亮度。再亮，檯面跟白袍就會整片死白
 /** 會擋住鏡頭的東西登記起來，擋到你的時候變淡 */
 function occ(m){ m.material.transparent=false; m.userData.fade=1; M.occ.push(m); return m; }

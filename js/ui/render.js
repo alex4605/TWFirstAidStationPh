@@ -195,10 +195,20 @@ function renderQueue(){
   if (rebuilt) queueTimes=[...$('joblist').querySelectorAll('[data-age],[data-left]')].map(el=>{
     const left=el.dataset.left!=null, n=+(left?el.dataset.left:el.dataset.age);
     return {el, left, j:S.jobs.find(x=>x.n===n), m:null}; });
+  if (rebuilt) glowNew();
   tickQueueTimes();
 }
 /* 「等待 N 分」「剩 N 分」一直在變，單獨改字就好。以前寫在佇列的 HTML 裡，每秒整塊重建兩三次：
    按下與放開之間按鈕被換掉，那一下點擊就不見了，鍵盤的焦點也留不住。 */
+/* 剛進來的那幾列亮一下再暗掉。寫成動畫而不是 class：清單隨時會整塊重建，重建之後從剩下的時間接著播 */
+function glowNew(){
+  const now=performance.now(), MS=1500;
+  $('joblist').querySelectorAll('[data-j]').forEach(el=>{
+    const j=S.jobs.find(x=>x.n===+el.dataset.j); if (!j || j.status!=='pending') return;
+    if (j.shownAt==null) j.shownAt=now;
+    const age=now-j.shownAt; if (age>=MS || CALM || !el.animate) return;
+    el.animate([{boxShadow:'inset 0 0 0 200px rgba(224,160,72,.26)'},{boxShadow:'inset 0 0 0 200px rgba(224,160,72,0)'}],{duration:MS,easing:'ease-out'}).currentTime=age; });
+}
 let queueTimes=[];
 function tickQueueTimes(){
   for (const x of queueTimes){
