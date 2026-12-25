@@ -344,7 +344,7 @@ textarea{resize:vertical;min-height:52px;font-family:var(--mono);font-size:12.5p
   text-shadow:0 0 3px #06080a,0 1px 2px #06080a}
 #hud-help{left:14px;bottom:12px;line-height:1.85}
 #hud-help kbd{font-family:var(--mono);background:#1c2225;border:1px solid var(--line);padding:0 4px;color:var(--ink-dim)}
-#hud-place{right:14px;top:12px;text-align:right;line-height:1.85}
+#hud-place{right:14px;top:12px;text-align:right;line-height:1.7;padding:6px 10px;background:rgba(12,16,18,.72)}
 #hud-place b{color:var(--amber);font-weight:400}
 #hud-fridge{left:14px;top:12px;line-height:1.7;border:1px solid var(--line);
   background:rgba(14,18,20,.84);padding:7px 10px;font-variant-numeric:tabular-nums}
@@ -430,7 +430,7 @@ html.compact .drow{grid-template-columns:3px 1fr 70px}
 html.tight #main{position:relative}
 html.tight #stock:not(.closed){position:absolute;right:0;top:0;bottom:0;z-index:20;box-shadow:-14px 0 34px rgba(0,0,0,.65)}
 /* 3D 畫面很窄的時候，資訊只留最要緊的那幾行 */
-#stage.slim #hud-help,#stage.slim #fridge-sub{display:none}
+#stage.slim #hud-help,#stage.slim #fridge-sub{display:none} #stage.slim #hud-place{padding:4px 7px}
 
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
@@ -451,6 +451,8 @@ details.ver[open] summary::before{content:"▾"}
 .vial s{position:absolute;left:0;right:0;top:56%;height:26%;background:var(--tint)}
 .vial.big{width:24px;height:42px}
 .vial.big::before{clip-path:polygon(22% 0,78% 0,78% 18%,70% 18%,70% 24%,100% 32%,100% 100%,0 100%,0 32%,30% 24%,30% 18%,22% 18%);background:linear-gradient(180deg,#b7bdbf 0 18%,#a9ccd3 18%)}
+/* 玻璃瓶裝的粉末：矮胖、金屬蓋 */
+.vial.jar{width:20px;height:34px} .vial.jar::before{clip-path:polygon(20% 0,80% 0,80% 20%,72% 24%,100% 36%,100% 100%,0 100%,0 36%,28% 24%,20% 20%);background:linear-gradient(180deg,#c9a24e 0 9%,#b7bdbf 9% 21%,#a9ccd3 21%)}
 .vial.neb{width:13px;height:42px} .vial.neb::before{clip-path:polygon(20% 0,80% 0,64% 24%,100% 34%,100% 88%,70% 100%,30% 100%,0 88%,0 34%,36% 24%);background:#c9dde0}
 .vial.bag{width:34px;height:52px} .vial.bag::before{clip-path:none;border-radius:5px 5px 9px 9px;background:linear-gradient(180deg,rgba(255,255,255,.35),#9fc3cc 30%,#86adb7)}
 .vial.bag s{top:30%;height:34%;left:5px;right:5px}

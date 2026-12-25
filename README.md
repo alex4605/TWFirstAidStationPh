@@ -72,11 +72,13 @@ LICENSE               本專案授權條款（MIT）
 css/
   base.css            桌機版面與所有元件樣式
   narrow.css          手機／平板版面（由 JS 量測後掛上 html.narrow）
+  menu.css            主選單、設定、審題頁、文字大小
 vendor/
   three.min.js        three.js r128（MIT）
   three.LICENSE       three.js 授權條款
 js/
   core.js             亂數種子、共用小工具、場地分區
+  settings.js         玩家的設定：音量、時間流速、文字大小、畫質
   data/               遊戲內容（純資料，改題目改這裡）
     drugs.js          藥品、第四天庫存、作業時間、針劑規格
     people.js         病人、開立者、退回理由
@@ -100,18 +102,22 @@ js/
     loop.js           主迴圈與畫質自動調整
     ending.js         20:00 交班、夜間、AAR
     carry.js          接續下一天
+    save.js           值班中的存檔與讀檔
   ui/
     docs.js           開場簡報與設計文件
     rx-paper.js       六種處方箋格式
     render.js         各面板的繪製
+    review.js         審題與題目細節
+    menu.js           主選單、暫停選單、設定
   figure.js           人物模型（骨架、五官、裝備）與走路、做事的動作
   nav.js              場景裡的人怎麼走路：格子地圖、繞開桌椅病床
   props.js            場景裡的東西：藥架、調劑檯、病床、燈具、發電機、車
+  crew.js             場景裡的人怎麼來、怎麼走：窗口排隊、幫手、巡邏、你自己
   scene3d.js          three.js 三維場景：地面牆面、燈光、特效、鏡頭
   audio.js            聲音（WebAudio 即時合成，沒有音檔）
   main.js             對話框、版面判斷、事件繫結、啟動
 docs/                 給藥師審閱的題目稿（v1.10、v1.11 搜刮藥品與窗口一問）、臨床內容鎖、AI 協作防護說明
-tests/                自動測試：題庫結構、人物模型與走路、回歸、整班模擬、瀏覽器實測
+tests/                自動測試：題庫結構、人物模型與走路、回歸、存檔、整班模擬、瀏覽器實測
 tools/                靜態檢查、臨床內容鎖
 CLAUDE.md             給 AI 協作者的規矩
 ```

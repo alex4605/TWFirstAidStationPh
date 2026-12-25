@@ -81,3 +81,5 @@ html.narrow .rvmain{display:block;overflow:hidden} html.narrow :is(#rvlist,#rvbo
 html.narrow .sheet:not(.reading) #rvbody,html.narrow .sheet.reading #rvlist,html.narrow .sheet.reading .rvtop{display:none}
 html.narrow .modal.review .sheet>.btnrow:last-child{margin:0 -14px;padding:10px 14px}
 @media (prefers-reduced-motion:reduce){.mnav button{transition:none}}
+/* 手機上方那一列很擠：放在時鐘下面，不要把右邊的「⋯」擠出去 */
+html.narrow #readtag:not([hidden]){display:block;width:max-content;margin:2px 0 0;font-size:9.5px;line-height:1.3;padding:0 5px}

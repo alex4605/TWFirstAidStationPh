@@ -720,7 +720,7 @@ function buildRoom(){
   [[-9.5,-1.5],[-9.5,3.5],[-4.5,-1.5],[-4.5,3.5],[1,-1.5],[1,3.5],[7,-1.5],[7,3.5],[11.4,-1.5],[11.4,3.5]]
     .forEach(([x,z])=>{ const m=occ(box(.8,3.4,.8,0xffffff,{rough:.92,own:true}));
       m.material.map=PT||(PT=pillarTex()); m.position.set(x,1.7,z); scene.add(m);
-      aoDecal(x,z,2.0,2.0); });
+      const pad=aoDecal(x,z,2.0,2.0); pad.material=pad.material.clone(); m.userData.hang=[pad]; });      // 柱子淡掉的時候，腳下的影子跟著淡
   // 牆腳的暗：四面牆內側各一條
   aoDecal(-6.9,-9.0,13.2,.9,0,'strip'); aoDecal(8.2,-9.0,10.6,.9,0,'strip'); aoDecal(0,6.0,26.5,.9,Math.PI,'strip');
   aoDecal(-12.8,-1.5,16.5,.9,Math.PI/2,'strip'); aoDecal(12.8,-1.5,16.5,.9,-Math.PI/2,'strip');
@@ -1360,7 +1360,7 @@ function fadeOccluders(dt){
   const hit=new Set();
   const cs=Math.cos(player.yaw), sn=Math.sin(player.yaw), side=player.wide?3:1.5;
   for (const [lr,y,b] of SIGHT){ const ox=lr*side;
-    _rt.set(player.pos[0]+cs*ox-sn*b,y,player.pos[1]-sn*ox-cs*b);
+    _rt.set(M.player.position.x+cs*ox-sn*b,y,M.player.position.z-sn*ox-cs*b);
     _rv.subVectors(_rt,cam.position); const d=_rv.length(); _rv.divideScalar(d);
     _ray.set(cam.position,_rv); _ray.far=d-.35;
     _ray.intersectObjects(M.occ,false).forEach(h=>hit.add(h.object));
@@ -1372,7 +1372,7 @@ function fadeOccluders(dt){
     u.fade+= (want-u.fade)*k; if (Math.abs(u.fade-want)<.01) u.fade=want;
     const t=u.fade<.995;
     m.material.opacity=u.fade; m.material.transparent=t; m.material.depthWrite=!t;
-    (u.hang||[]).forEach(h=>{ h.material.opacity=u.fade; h.material.transparent=t||!!h.material.map; h.material.depthWrite=!t; });
+    (u.hang||[]).forEach(h=>{ h.material.opacity=u.fade; const soft=!!h.material.alphaMap; h.material.transparent=t||soft||!!h.material.map; h.material.depthWrite=!t&&!soft; });
   });
 }
 /* ---------- 空襲 ----------

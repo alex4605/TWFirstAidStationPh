@@ -584,7 +584,7 @@ function stepper(key, val, wide, slim){
 const TINT=['#efe8d6','#e6cfa8','#d9b3a6','#c9d2b4','#b9ccd6','#d8c4dc'];
 const tintOf=d=>TINT[[...d.id].reduce((a,c)=>a+c.charCodeAt(0),0)%TINT.length];
 const times=(n,f)=>Array.from({length:Math.min(n,120)},(_,i)=>f(i)).join('');
-const packHint=j=>{ const m=dispTime(j); return m<.05?'':`<span class="packt">裝好約 ${m<1?'不到 1':m.toFixed(m%1<.05?0:1)} 分</span>`; };
+const packHint=j=>{ const m=dispTime(j); return m<.05?'':`<span class="packt">裝好${m<1?"不到 1":"約 "+m.toFixed(m%1<.05?0:1)} 分</span>`; };
 /** 五個一列、兩列一組：看得出十位，不必一顆一顆點 */
 const rowsOf=(n,cell,cls)=>`<div class="tray-rows ${cls}">${times(Math.ceil(n/5),r=>`<span class="r5">${times(Math.min(5,n-r*5),i=>cell(r*5+i))}</span>`)}</div>`;
 const calcRow=(L,raw,pkg)=>S.fatigue>=EXHAUSTED
@@ -594,7 +594,7 @@ const countFoot=(j,go)=>`<div class="btnrow"><button class="pbtn" data-cmd="cntg
   <button class="gbtn" data-cmd="cntno">取消</button>${packHint(j)}</div>`;
 /** 數藥台：針劑／霧化／輸液數的是支數。最容易出事的不是算錯，是伸手就拿一支 */
 function vialPane(j,vl){
-  const d=j.drug, c=j.cnt, shape={輸液:'bag',霧化:'neb'}[d.f]||(d.vial.u==='mL'&&d.vial.a>=10?'big':'amp');
+  const d=j.drug, c=j.cnt, shape={輸液:'bag',霧化:'neb'}[d.f]||(d.vial.u==='mL'&&d.vial.a>=10?'big':/\/Vial/i.test(d.n)?'jar':'amp');
   return `<div class="note"><b>取藥。</b>處方寫的是<b>劑量</b>，不是支數——一支裝多少，要你自己看。</div>
     ${calcRow([['處方一次',vl.amt,vl.u],['一支裝',vl.per,vl.u],['次數',vl.days>0?`${vl.perDay}次 × ${vl.days}日`:(vl.doses>1?`${vl.doses} 次`:'單次')]], j.dose, d.n)}
     <div class="tray" style="--tint:${tintOf(d)}">
