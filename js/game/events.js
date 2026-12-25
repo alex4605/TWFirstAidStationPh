@@ -61,7 +61,7 @@ function fireEvent(id){
     const up=rnd(9,13); S.fridge=Math.max(S.fridge,up);
     log(`※ 冷藏庫門沒有關緊，目前 ${up.toFixed(1)}℃。`,'l-bad');
     evtChoice('冰箱門沒關緊', `冷藏庫 ${up.toFixed(1)}℃`,
-      `<p>不知道是誰拿東西之後沒把門壓到底。溫度已經到 <b>${up.toFixed(1)}℃</b>，不知道多久了。裡面是 Insulin ${drugById.ins.have} 支、破傷風類毒素、Oxytocin。</p>`
+      `<p>不知道是誰拿東西之後沒把門壓到底。溫度已經到 <b>${up.toFixed(1)}℃</b>，不知道多久了。裡面放的是 Insulin、破傷風類毒素、Oxytocin。</p>`
       +'<div class="note cold">脫離 2–8℃ 的時間長度決定效價，而「不知道多久」本身就是一個答案。</div>',
       [{t:'關門，記下發現時間與溫度，標示效價存疑並通報', s:'約 6 分鐘。',
         go:()=>{ mark('P5',true,'發現冷鏈脫離後完成記錄、標示與通報'); S.coldBreach++;
