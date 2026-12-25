@@ -76,3 +76,11 @@ test('審題頁：每一類都列得出來，每一題都有內容，搜尋與�
   assert.equal(g.run('reviewList().length'), 1); assert.match(g.run('reviewExport()'), /^【跨職類諮詢】.*\n意見：<b>劑量再確認/);
   assert.match(g.run('reviewCard(reviewList()[0])'), /&lt;b&gt;劑量/);
 });
+
+test('存檔時是暫停的，按「繼續值班」之後時間要走；清單上寫的是真的等了幾分鐘', () => {
+  const a = open('RESU');
+  a.run(`S.started=true; closeModal(false); S.autopause=false; S.t=100; pushJob(RAW_JOBS.find(x=>x.kind==='rx')); S.t=112; S.running=false; S.modalQ.length=0; if (!$('modal').hidden) closeModal(false); var ok=saveGame()`); assert.equal(a.run('ok'), true);
+  const g = open('RESU', a.store); g.dom.get('m-cont').onclick();
+  assert.equal(g.run('S.running'), false); assert.match(g.dom.get('sheet').innerHTML, /12 分/);
+  g.dom.get('p-go').onclick(); assert.equal(g.run('S.running'), true);
+});

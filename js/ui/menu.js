@@ -44,7 +44,16 @@ function resumeSave(s){
     reloadTo(newSeed(),4,'menu'); return; }
   closeModal(false);
   log(`接續 ${clock(S.t)} 的進度。`,'l-key');
-  openPause();
+  openResume();
+}
+/** 接回現場：隔了一段時間才回來，先想起來誰在等。按下去時間才開始走 */
+function openResume(){
+  const L=pending().slice().sort(byUrgency), top=L.slice(0,3);
+  openModal(`<h1>${dayName(DAY)} ${clock(S.t)}</h1>
+    <p class="mlede">${S.over?'白班已經結束。':L.length?`還有 ${L.length} 件在等。`:'佇列是空的，沒有人在等你。'}</p>
+    ${top.length?`<ul class="waitlist">${top.map(j=>`<li><b>${KN[j.kind][0]}</b><span>${ROW[j.kind](j).title}</span><em>${Math.max(0,Math.round(S.t-j.issued))} 分</em></li>`).join('')}${L.length>3?`<li><b></b><span>另外 ${L.length-3} 件</span></li>`:''}</ul>`:''}
+    <div class="btnrow"><button class="pbtn" id="p-go" data-esc>${S.over?'回到站內':'繼續值班'}</button></div>`,
+  ()=>{ $('p-go').onclick=()=>{ closeModal(); if (!S.over && $('modal').hidden) S.running=true; syncSpeed(); }; });
 }
 /** 值班中的選單：時間停著 */
 function openPause(){
