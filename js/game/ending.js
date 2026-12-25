@@ -234,6 +234,10 @@ const AAR={
       .sort((a,b)=>verdict(b)-verdict(a) || S.comp[b].bad-S.comp[a].bad)[0], got=tally.ok[0];
     if (missed.length) L.push(['bad',`${missed.length} 張有問題的處方流出去了`, missed.slice(0,3).map(j=>`#${num(j)} ${j.pat.nm}　${drugShort(j.drug)}：${REASON_N[j.flag]}`).join('<br>')]);
     if (worst){ const e=S.comp[worst].ev.filter(x=>!x.good).slice(-1)[0]; L.push(['warn',`下一班先顧這一項：${COMP[worst][0]}`, e?(/^\d\d:\d\d/.test(e.txt)?e.txt:`${e.t}　${e.txt}`):COMP[worst][1]]); }
+    const goal=todayGoal(), now=goal&&verdict(goal);
+    if (goal && now<3){ const was=CARRY.verdicts[goal], n=COMP[goal][0];
+      if (now===0) L.push(['ok',`昨天沒做好的，今天做到了：${n}`,`從「${VN[was]}」到「${VN[0]}」。`]);
+      else L.push(['warn',now<was?`比昨天好，還沒到位：${n}`:`連續兩天沒做好：${n}`,`昨天「${VN[was]}」，今天「${VN[now]}」。`]); }
     if (got) L.push(['ok',`有問題的 ${tally.all.length} 張裡，你處理對了 ${tally.ok.length} 張`, `例如 #${num(got)} ${got.pat.nm}　${drugShort(got.drug)}：${REASON_N[got.flag]}`]);
     return L.length?`<h2>先看這幾件</h2>${L.map(([c,t,x])=>`<div class="note ${c==='bad'?'':c}"${c==='bad'?' style="border-left-color:var(--bad)"':''}><b>${t}</b><br>${x}</div>`).join('')}<h2>今天的數字</h2>`:'';
   },

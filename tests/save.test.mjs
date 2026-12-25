@@ -5,7 +5,7 @@ import { loadGame } from './lib/game.mjs';
 import { playShift } from './lib/bot.mjs';
 
 const open = (seed, store) => loadGame({ seed, storage: store ? Object.fromEntries(store) : {} });
-const idle = '!S.over && !S.task && !(S.taskStack||[]).length && !S.modalQ.length && $("modal").hidden';
+const idle = '!S.over && !S.task && !S.parked && !(S.taskStack||[]).length && !S.modalQ.length && $("modal").hidden';
 /** 玩到某個時間之後的第一個空檔，存檔；回傳那一刻的存檔內容 */
 function playTo(seed, t) {
   const g = open(seed); let store = null;
@@ -36,6 +36,7 @@ test('手上的事做到一半時不存，也不會蓋掉上一份', () => {
   assert.equal(g.run('saveGame()'), true); const was = g.store.get('stillopen.save');
   g.run("S.t=50; startWork('測試',5,()=>{})");
   assert.equal(g.run('saveGame()'), false); assert.equal(g.store.get('stillopen.save'), was);
+  g.run('S.parked=S.task; S.task=null'); assert.equal(g.run('saveGame()'), false, '先放下的事也算做到一半'); assert.equal(g.store.get('stillopen.save'), was);
 });
 
 test('存檔壞掉、或是別的版本的，當作沒有存檔', () => {

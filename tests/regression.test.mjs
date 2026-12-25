@@ -725,3 +725,18 @@ test('授權「紀錄與文書」的幫手會自己去記冷藏溫度；沒有�
   const go = scope => { const g = open(); g.run(`S.jobs=[]; S.helpers=[{h:HELPERS[0],active:true,briefed:true,away:0,scope:${JSON.stringify(scope)}}]; queueTempRound(); var j=S.jobs[S.jobs.length-1]; j.due=S.t+999; for(let i=0;i<300;i++){ S.t+=.1; tickHelperWork(.1); S.helpers[0].away=0; }`); return g.run('j.status+"|"+(j.byHelper||"")+"|"+(S.tempLog||[]).length'); };
   assert.match(go(['record']), /^done\|.+\|1$/); assert.equal(go(['count']), 'pending||0');
 });
+
+test('諮詢先查手冊：花時間劃掉一個錯的，正解不會被劃掉，只能查一次', () => {
+  const g = open(); g.run('S.jobs=[]; S.pending=[]; S.started=true; closeModal(false)');
+  const r = g.run(`JSON.stringify(RAW_JOBS.concat(EXTRA_CONSULTS).filter(x=>x.opts&&(x.kind||'con')==='con').map(x=>{ const j=pushJob({...x,kind:'con'}); S.task=null; if(!canLook(j)) return 'no'; lookUp(j); const f=S.task.then, m=S.task.total; S.task=null; f(); return [j.opts[j.out].v,m===T.look,canLook(j),j.status].join(); }))`);
+  const L = JSON.parse(r); assert.ok(L.length > 10); for (const x of L) assert.match(x, /^(no|bad,true,false,pending)$/); assert.ok(L.filter(x => x !== 'no').length > L.length / 2);
+});
+
+test('昨天最弱的那一項是今天的目標，檢討報告說有沒有進步；舊存檔沒有這個欄位也不出錯', () => {
+  const g = open(); assert.equal(g.run('todayGoal()'), null);
+  g.run("CARRY={verdicts:{P1:0,P2:1,P5:2,P9:3}}"); assert.equal(g.run('todayGoal()'), 'P5');
+  g.run('for (const k in S.comp) S.comp[k]={good:0,bad:0,ev:[]}; S.comp.P5={good:5,bad:0,ev:[]}');
+  assert.match(g.run('AAR.first([],flaggedTally())'), /昨天沒做好的，今天做到了/);
+  g.run("S.comp.P5={good:0,bad:3,ev:[{t:'09:00',txt:'x'}]}"); assert.match(g.run('AAR.first([],flaggedTally())'), /連續兩天/);
+  g.run('CARRY={}'); assert.equal(g.run('todayGoal()'), null);
+});

@@ -546,6 +546,14 @@ function doReturn(j, reason, txt){
     dirty.q=dirty.detail=true;
   }, j);
 }
+/* 沒把握的時候先查，而不是用猜的：花幾分鐘，劃掉一個確定不對的。查完還是要自己選 */
+const canLook=j=>j.kind==='con' && j.status==='pending' && j.out==null && j.opts.length>2 && j.opts.some(o=>o.v==='bad');
+function lookUp(j){
+  if (!canLook(j)) return;
+  startWork('查手冊', T.look, ()=>{
+    j.out=j.opts.indexOf(keyedShuffle(j.opts.filter(o=>o.v==='bad'),'look|'+j.q)[0]);
+    log(`翻了手冊，${j.who} 問的這件事，有一個答案可以先排除。`); dirty.detail=true; }, j);
+}
 function answerConsult(j, i){
   const o = j.opts[i];
   startWork(`回覆 ${j.who} 的諮詢`, T.con, ()=>{

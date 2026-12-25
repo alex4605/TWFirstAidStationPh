@@ -218,6 +218,7 @@ function bindQueue(){
     if (cmd==='bgstart') startBg(c.dataset.bgid);
     if (cmd==='skip') skipAhead();
     if (cmd==='park') parkTask();
+    if (cmd==='look') lookUp(selJob());
     if (cmd==='unpark'){ unpark(); if (!S.running) setSpeed(S.speed||1); }
     if (cmd==='desk'){ S.sel=null; dirty.q=dirty.detail=dirty.stock=true; }
     if (cmd==='rest') startWork('短暫休息',T.rest,()=>{ S.fatigue=Math.max(0,S.fatigue-30);

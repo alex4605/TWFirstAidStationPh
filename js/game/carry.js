@@ -78,13 +78,19 @@ function morningAfter(){
       fx:'昨晚狀況變差，到現在還沒有好轉', doneAt:null}, cause:'rx'}});
   });
 }
+/** 昨天最弱的那一項能力，就是今天的目標。沒有（第一天、全部達成、舊存檔）就回傳 null */
+function todayGoal(){
+  const v=(CARRY&&CARRY.verdicts)||{}, L=Object.keys(COMP).filter(k=>v[k]===1||v[k]===2).sort((a,b)=>v[b]-v[a]);
+  return L[0]||null;
+}
 /* 開場簡報的「昨天」那一段 */
 function carryBriefHtml(){
   if (DAY<=4) return '';
   if (!CARRY) return `<div class="note warn">找不到${dayName(DAY-1)}的紀錄（換了裝置，或網站資料被清掉了）。今天從新的狀態開始。</div>`;
   const ev = CARRY.night ? CARRY.night.ev : [];
   const out = DRUGS.filter(d=>d.have<=0).map(d=>drugShort(d));
-  return `<h2>昨天留下來的</h2>
+  const goal=todayGoal();
+  return `${goal?`<div class="note"><b>今天先顧這一項：${COMP[goal][0]}</b><br>昨天是「${VN[CARRY.verdicts[goal]]}」。下班的檢討會看今天有沒有比較好。</div>`:''}<h2>昨天留下來的</h2>
     <div class="tblwrap"><table>
       ${ev.map(e=>`<tr><td style="white-space:nowrap">${e.t}</td><td class="verd ${e.ok==='ok'?'v0':e.ok==='mid'?'v1':'v2'}" style="text-align:left">${e.title}</td><td>${e.txt}</td></tr>`).join('')}
     </table></div>
