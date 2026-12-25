@@ -52,7 +52,7 @@ function labelSprite(text, sub, w){
     if (sub){ g.fillStyle='#6c7a76'; g.font='400 25px "JetBrains Mono",monospace'; g.fillText(sub,256,90); }
   });
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,opacity:.6}));
-  sp.scale.set(w||4,(w||4)/4,1); return sp;
+  sp.scale.set(w||4,(w||4)/4,1); sp.userData.tw=Math.min(1,text.length*46/512); return sp;       // tw：字實際佔了幾成寬
 }
 const TT={};
 function textTex(txt,bg,fg){
@@ -193,6 +193,14 @@ function glowTex(){
     gr.addColorStop(.5,'rgba(255,255,255,.12)'); gr.addColorStop(1,'rgba(255,255,255,0)');
     g.fillStyle=gr; g.fillRect(0,0,64,64); GLOWT=new THREE.CanvasTexture(c); }
   return GLOWT;
+}
+/** 燈打在地上的那一圈：中間平、邊緣慢慢沒掉。用實心圓片的話，地上會有一道硬邊 */
+let POOLT=null;
+function poolTex(){
+  if (!POOLT) POOLT=canvasTex(128,128,g=>{ const gr=g.createRadialGradient(64,64,0,64,64,64);
+    [[0,1],[.35,.86],[.6,.48],[.8,.16],[1,0]].forEach(([k,a])=>gr.addColorStop(k,`rgba(255,255,255,${a})`));
+    g.fillStyle=gr; g.fillRect(0,0,128,128); });
+  return POOLT;
 }
 function glowSprite(col,size,op){
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:col,transparent:true,opacity:op,
@@ -537,7 +545,7 @@ function dressMedical(small){
     if (pat){
       const pp=person(pat,true,{skin:SKIN[Math.floor(Math.random()*4)],trouser:0x39423f,lo:true});
       pp.position.set(0,.62,0); pp.rotation.y=Math.PI/2; g.add(pp);
-      const sh=softMesh(blanketGeo(.74,1.10,.30,2),0x9ba8a4,.95); sh.position.set(.42,.622,0); sh.rotation.y=Math.PI/2; sh.userData.life=1; g.add(sh);     // 被單蓋腿
+      const sh=softMesh(blanketGeo(.74,1.10,.30,2),0x9ba8a4,.95); sh.position.set(.42,.622,0); sh.rotation.y=Math.PI/2; sh.userData.life=1; g.add(sh); drape(sh,pp);     // 被單蓋腿
     }
     add(g); aoDecal(x,z,2.4,1.2,ry);
     return g;
@@ -633,7 +641,7 @@ function dressCrowd(small){
     pp.position.set(x,.04,z); pp.rotation.y=Math.PI/2; add(pp);
     const L=child?1.0:1.5;
     const bl=softMesh(blanketGeo(child?.55:.80,L,child?.22:.33,ci%4),BLK[ci%BLK.length],.97);
-    bl.position.set(x+L*.12,.03,z); bl.rotation.y=Math.PI/2+fxRnd(-.06,.06); bl.userData.life=1; add(bl);
+    bl.position.set(x+L*.12,.03,z); bl.rotation.y=Math.PI/2+fxRnd(-.06,.06); bl.userData.life=1; add(bl); drape(bl,pp);
     // 枕頭：捲起來的外套
     const pl=softMesh(softGeo(.30,.12,.36,3,10,4),0x5a574e); pl.position.set(x-(child?.62:.98),.08,z); add(pl);
   };
@@ -670,32 +678,11 @@ function dressCrowd(small){
   leaner(-1.75,2.4,Math.PI/2); bottle(-1.4,2.9);
   if (!small){ leaner(4.6,2.2,-Math.PI/2,true); bag(4.55,1.5,0x5a4038); }
 }
-/* 系統設定「減少動態效果」的人：畫面不震、打擊的白閃壓到很淡、燈管不閃爍。劇情與聲音不變 */
-let CALM=false;
-{ const q=window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)');
-  if (q){ CALM=q.matches; if (q.addEventListener) q.addEventListener('change',e=>{ CALM=e.matches; }); } }
 const WORK_LIGHT=2.0;          // 調劑檯那盞燈的亮度。再亮，檯面跟白袍就會整片死白
-function init3D(){
-  const canvas=$('scene');
-  const small=MOBILE();
-  renderer=new THREE.WebGLRenderer({canvas,antialias:!small,powerPreference:'high-performance'});
-  // 畫質預算：地下室場景不需要 2x 像素比，陰影也只留一盞主燈與工作燈。
-  // 手機一開始就給比較低的像素比與較軟的陰影，寧可從頭就順，不要跑三秒才降級。
-  M.basePR=Math.min(window.devicePixelRatio||1, small?1.25:1.6);
-  renderer.setPixelRatio(M.basePR);
-  renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type= small?THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-  // 陰影貼圖不必每幀重畫：場景幾乎全是靜態的，由 render3D 依畫質等級決定多久更新一次
-  renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
-  if (renderer.outputEncoding!==undefined) renderer.outputEncoding=THREE.sRGBEncoding;
-  if (THREE.ACESFilmicToneMapping!==undefined){
-    renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12; }
-  scene=new THREE.Scene();
-  skipDarkLights();
-  scene.background=new THREE.Color(0x06080a);
-  scene.fog=new THREE.FogExp2(0x06080a,0.030);
-  cam=new THREE.PerspectiveCamera(46,1,.5,200);              // 近裁切面不能太近：深度的精度幾乎都花在鏡頭前面那一小段
-
+/** 會擋住鏡頭的東西登記起來，擋到你的時候變淡 */
+function occ(m){ m.material.transparent=false; m.userData.fade=1; M.occ.push(m); return m; }
+/** 地坪、分區外框與名牌、四面牆、柱子 */
+function buildRoom(){
   // 地面：所有地坪共用一張水泥紋理，UV 依實際尺寸放大，紋理密度一致
   const conc=concreteTex(), crough=roughTex();
   const floor=new THREE.Mesh(worldUV(new THREE.PlaneGeometry(28,32),28,32,4),
@@ -722,7 +709,6 @@ function init3D(){
   /* 會擋住鏡頭的東西（柱子、外牆、架子背板）：各自一份材質，擋到你的時候變淡。 */
   M.occ=[];
   let PT=null;
-  const occ=m=>{ m.material.transparent=false; m.userData.fade=1; M.occ.push(m); return m; };
   const wall=(x,z,w,d,h,c)=>{const m=occ(box(w,h,d,c||0x161d20,{rough:1,own:true}));
     m.geometry=boxWorldUV(m.geometry.clone(),w,h,d,4); m.material.map=conc;
     m.position.set(x,h/2,z); scene.add(m); return m; };
@@ -738,9 +724,9 @@ function init3D(){
   // 牆腳的暗：四面牆內側各一條
   aoDecal(-6.9,-9.0,13.2,.9,0,'strip'); aoDecal(8.2,-9.0,10.6,.9,0,'strip'); aoDecal(0,6.0,26.5,.9,Math.PI,'strip');
   aoDecal(-12.8,-1.5,16.5,.9,Math.PI/2,'strip'); aoDecal(12.8,-1.5,16.5,.9,-Math.PI/2,'strip');
-
-  buildEntrance(small);
-
+}
+/** 調劑檯、管制櫃、領藥窗口與地上的排隊線 */
+function buildPharmacy(small){
   // 藥局
   const bench=box(4.4,.9,1.5,0x3a3226,{rough:.55,metal:.15});
   bench.position.set(BENCH[0],.45,BENCH[1]); scene.add(bench);
@@ -770,8 +756,8 @@ function init3D(){
     new THREE.MeshStandardMaterial({color:0xb8586b,emissive:0xb8586b,emissiveIntensity:1.3}));
   lock.position.set(BENCH[0]+2.6,1.05,BENCH[1]-1.58); scene.add(lock); M.lock=lock;
   // 調劑檯下的光暈：讓那盞燈真的在地上留下一圈
-  const pool=new THREE.Mesh(new THREE.CircleGeometry(3.4,40),
-    new THREE.MeshBasicMaterial({color:0xffcf8a,transparent:true,opacity:.075,depthWrite:false}));
+  const pool=new THREE.Mesh(new THREE.PlaneGeometry(9,9),
+    new THREE.MeshBasicMaterial({map:poolTex(),color:0xffcf8a,transparent:true,opacity:.11,depthWrite:false}));
   pool.rotation.x=-Math.PI/2; pool.position.set(BENCH[0],.02,BENCH[1]+.4); scene.add(pool); M.pool=pool;
   // 領藥窗口
   // 窗檯壓低到 1 公尺，來領藥的人才會露在檯面上方
@@ -791,7 +777,9 @@ function init3D(){
       new THREE.MeshBasicMaterial({color:0x4a4231,transparent:true,opacity:.55}));
     ln.rotation.x=-Math.PI/2; ln.position.set(-2.0+i*0.9,.025,WINDOW[1]); scene.add(ln);
   }
-
+}
+/** 冷藏庫、庫備層架、發電機、行政區白板 */
+function buildStores(small){
   // 庫備品區：冰箱
   const fr=box(1.2,2.0,1.0,0x2b3437,{rough:.4,metal:.35});
   fr.position.set(FRIDGE[0],1.0,FRIDGE[1]); scene.add(fr);
@@ -816,13 +804,16 @@ function init3D(){
   wb.position.set(-10.5,1.98,-9.40); scene.add(wb);
   [[0,.67,2.68,.045],[0,-.67,2.68,.045],[-1.32,0,.045,1.38],[1.32,0,.045,1.38]].forEach(([x,y,w,h])=>{ const f=box(w,h,.03,0x7f8a88,{rough:.4,metal:.4}); f.position.set(-10.5+x,1.98+y,-9.39); scene.add(f); });
   wallClock(-3.0,2.18,-9.40);
+}
+/** 留觀十床、點滴與氧氣鋼瓶 */
+function buildWard(){
   // 留觀 10 床＋病人
   for (let i=0;i<10;i++){
     const bx=6.3+(i%5)*1.6, bz=-2.4+Math.floor(i/5)*4.6;
-    wardBed(bx,bz,i,i<7);
+    const cover=wardBed(bx,bz,i,i<7);
     aoDecal(bx,bz,1.35,2.6);
     if (i<7){ const pp=person([0xb0453c,0xc09a3e,0x4a8a62][i%3],true,{skin:SKIN[i%SKIN.length],trouser:0x39423f,lo:true});
-      pp.position.set(bx,.42,bz); scene.add(pp); }
+      pp.position.set(bx,.42,bz); scene.add(pp); drape(cover,pp); }
     if (i<7){                                   // 點滴管：從袋子垂下來，繞一個弧，接到病人手上
       tube([bx+.62,1.40,bz-.69],[bx+.56,.92,bz-.60],.006,0xcfe3e0);
       tube([bx+.56,.92,bz-.60],[bx+.26,.58,bz-.16],.006,0xcfe3e0); }
@@ -833,6 +824,9 @@ function init3D(){
       new THREE.MeshStandardMaterial({color:0x2f6b4f,roughness:.5,metalness:.35}));
     c.position.set(x,.45,z); c.castShadow=true; scene.add(c);
   });
+}
+/** 候診的家屬、站長、檢傷護理師、走動的隊員、諮詢者、維安 */
+function buildCrew(){
   /* 折疊椅：跟著坐的人轉，靠背一定在背後 */
   const chair=(x,z,ry)=>{ const c=new THREE.Group(), m={rough:.7,metal:.3};
     const st=box(.46,.04,.42,0x34404a,{rough:.8}); st.position.set(0,.425,.02); c.add(st);
@@ -847,7 +841,7 @@ function init3D(){
     const sit = i<6;                       // 有椅子的就坐著，站著的是還在等叫號的
     const g=person(CIV[i%CIV.length], false,
       {trouser:[0x2b3236,0x33302a,0x2a2f38][i%3], skin:SKIN[i%SKIN.length],
-       cap: i===2?0x4a4238 : null, pack: i===5?0x4b4238 : null, sit, lo:true});
+       cap: i===2?0x4a4238 : null, pack: i===5?0x4b4238 : null, sit: sit && ['lap','lean','cross'][i%3], lo:true});
     g.position.set(x,0,z); g.rotation.y = sit ? (Math.PI*1.1+fxRnd(-.35,.35)) : fxRnd(0,6.2);
     scene.add(g);
     if (sit) chair(x,z,g.rotation.y);
@@ -907,12 +901,9 @@ function init3D(){
         transparent:true, depthTest:false}));
     tag.position.y=2.12; g.add(tag); g.userData.tag=tag;
     return g; });
-
-  dressStation(small);
-  dressWalls(small);
-  dressCrowd(small);
-  dressMedical(small);
-
+}
+/** 環境光、主燈、調劑檯的工作燈與光錐 */
+function buildLights(small){
   // 燈光
   /* 原本是一盞平的環境光（0.58），所有東西四面一樣亮，人看起來是剪紙。
      改成上冷下暗的半球光：頭肩亮、腳邊暗，形體出得來，整體亮度差不多。 */
@@ -936,18 +927,21 @@ function init3D(){
   {
     const cone=new THREE.Mesh(new THREE.CylinderGeometry(.34,1.50,2.05,24,1,true), beamMat(0xffce8a,.10));
     cone.position.set(BENCH[0],2.0,BENCH[1]+.2); scene.add(cone); M.cone=cone;
-    const pool=new THREE.Mesh(new THREE.CircleGeometry(1.7,26),
-      new THREE.MeshBasicMaterial({color:0xffd9a0, transparent:true, opacity:.075,
+    const pool=new THREE.Mesh(new THREE.PlaneGeometry(4.6,4.6),
+      new THREE.MeshBasicMaterial({map:poolTex(), color:0xffd9a0, transparent:true, opacity:.11,
         blending:THREE.AdditiveBlending, depthWrite:false, fog:false}));
     pool.rotation.x=-Math.PI/2; pool.position.set(BENCH[0],0.03,BENCH[1]+.2); scene.add(pool);
   }
+}
+/** 地下室不是空的：椅凳、補給推車、還沒拆的紙箱 */
+function buildClutter(){
   /* 現場的東西：地下室不是空的。有人搬進來的、還沒拆的、臨時湊出來的。 */
   {
     const P=[];
     const stool=(x,z,c)=>{ const g=new THREE.Group();
-      const top=new THREE.Mesh(new THREE.CylinderGeometry(.21,.21,.06,10),
+      const top=new THREE.Mesh(new THREE.CylinderGeometry(.21,.21,.06,24),
         new THREE.MeshStandardMaterial({color:c,roughness:.8})); top.position.y=.45; g.add(top);
-      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.45,7),
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.45,12),
         new THREE.MeshStandardMaterial({color:0x3a4448,roughness:.7,metalness:.3}));
       leg.position.y=.22; g.add(leg); g.position.set(x,0,z); g.castShadow=true; return g; };
     P.push(stool(BENCH[0]-1.0, BENCH[1]+2.0, 0x6b5a3e));
@@ -957,7 +951,7 @@ function init3D(){
     const deck=box(1.1,.06,.62,0x59636a); deck.position.y=.72; cart.add(deck);
     const deck2=box(1.06,.05,.58,0x4a5359); deck2.position.y=.36; cart.add(deck2);
     [[-.48,-.24],[.48,-.24],[-.48,.24],[.48,.24]].forEach(([x,z])=>{
-      const p=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.72,6),
+      const p=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.72,12),
         new THREE.MeshStandardMaterial({color:0x394247,metalness:.4,roughness:.6}));
       p.position.set(x,.36,z); cart.add(p); });
     [[-.3,.9,0x8a9aa0],[.28,.62,0xb0a184]].forEach(([x,h,c])=>{
@@ -969,7 +963,9 @@ function init3D(){
       carton(sz,sz*.78,sz*.84,c,x,z,fxRnd(-.5,.5)); });
     P.forEach(o=>{o.receiveShadow=true; scene.add(o);});
   }
-
+}
+/** 九盞天花板燈；其中一支快壞了 */
+function buildCeilingLights(){
   [[-10.5,-6.4,.5],[0,-6.6,.5],[5.5,-6.6,.42],[-5,3,.42],[2,2,.46],[9.5,1,.46],
    [1.5,4.6,.34],[10.5,4.0,.32],[-11,3.2,.3]].forEach(([x,z,i])=>{
     /* 照明範圍從 15 公尺收到 9.5：原本每一處地面同時被四五盞燈照到，整片一樣亮、
@@ -982,6 +978,9 @@ function init3D(){
   M.flick=M.lights[M.lights.length-1]; M.flick.userData.next=4;
   M.lights.forEach(l=>{ l.userData.home=l.position.clone(); });
   ceilingLamps();
+}
+/** 停電之後的照明：電池燈、蓄光帶、出口燈 */
+function buildEmergencyLights(){
   /* ── 緊急照明 ──────────────────────────────
      停電（打擊或柴油用罄）之後，發電機不會再起來，這一班剩下的時間都靠它：
      ・牆上的雙頭緊急照明燈（電池）：八組，燈頭朝下往外打出兩道光；
@@ -994,7 +993,7 @@ function init3D(){
   M.emg.stripMat=new THREE.MeshBasicMaterial({color:0x2c4436,transparent:true,opacity:.95});
   const beamG=new THREE.ConeGeometry(.85,2.3,18,1,true).translate(0,-1.15,0);
   [[-10.5,-9.45,0],[-5.6,-9.45,0],[-1.3,-9.45,0],[11,-9.45,0],[1.5,6.45,Math.PI],[9,6.45,Math.PI],
-   [-13.25,-1.5,Math.PI/2],[13.25,0,-Math.PI/2]].forEach(([x,z,ry])=>{
+   [-13.25,-.4,Math.PI/2],[13.25,0,-Math.PI/2]].forEach(([x,z,ry])=>{
     const L=new THREE.Group(); L.position.set(x,0,z); L.rotation.y=ry;
     const body=box(.4,.2,.11,0xc9cdc8,{rough:.5}); body.position.set(0,2.56,.06); L.add(body);
     const led=box(.04,.03,.02,0x3fd46a,{rough:.4,emissive:0x3fd46a,ei:1.2}); led.position.set(.13,2.6,.12); L.add(led);
@@ -1017,6 +1016,9 @@ function init3D(){
   M.emg.exit=[glowSprite(0x5fe08a,1.1,.28), glowSprite(0x5fe08a,.9,.28)];
   M.emg.exit[0].position.set(8.6,2.3,-9.3); M.emg.exit[1].position.set(GATE.x,2.74,GATE.z+.55);
   M.power={mode:'main',t:0};
+}
+/** 粉塵、光暈、打擊碎屑 */
+function buildAir(small){
   // 粉塵
   const dg=new THREE.BufferGeometry(); const N=260, a=new Float32Array(N*3);
   for (let i=0;i<N;i++){a[i*3]=fxRnd(-14,14); a[i*3+1]=fxRnd(.2,3.2); a[i*3+2]=fxRnd(-11,7);}
@@ -1058,6 +1060,10 @@ function init3D(){
   bg.setAttribute('position',new THREE.BufferAttribute(ba,3));
   debrisPts=new THREE.Points(bg,new THREE.PointsMaterial({color:0xb0a08a,size:.09,transparent:true,opacity:0,depthWrite:false}));   // 平常看不見，寫了深度會在招牌上打洞
   scene.add(debrisPts);
+  M.debrisY=Float32Array.from({length:B},(_,i)=>ba[i*3+1]);       // 每次打擊都從原本的高度落下
+}
+/** 玩家（藥師，白袍）與腳下的圈 */
+function buildPlayer(){
   // 玩家（藥師，白袍）
   M.player=person(0xe6e1d4,false,{coat:true,exact:true,hair:0x1c1714,style:'short',lanyard:0xb87a2e,trouser:0x2f3a40});
   const ring=new THREE.Mesh(new THREE.RingGeometry(.5,.6,26),
@@ -1065,8 +1071,44 @@ function init3D(){
   ring.rotation.x=-Math.PI/2; ring.position.y=.05; M.player.add(ring);
   scene.add(M.player);
   addTorch(M.player);                                    // 離開檯燈範圍才拿出來
-  // 碎屑每次打擊都從原本的高度落下
-  M.debrisY=Float32Array.from({length:B},(_,i)=>ba[i*3+1]);
+}
+/* 開場建一次場景。順序不能調：建立時會抽畫面用的亂數，而且後面的會用到前面放進 M 的東西 */
+function init3D(){
+  const canvas=$('scene');
+  const small=MOBILE();
+  renderer=new THREE.WebGLRenderer({canvas,antialias:!small,powerPreference:'high-performance'});
+  // 畫質預算：地下室場景不需要 2x 像素比，陰影也只留一盞主燈與工作燈。
+  // 手機一開始就給比較低的像素比與較軟的陰影，寧可從頭就順，不要跑三秒才降級。
+  M.basePR=Math.min(window.devicePixelRatio||1, small?1.25:1.6);
+  renderer.setPixelRatio(M.basePR);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type= small?THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  // 陰影貼圖不必每幀重畫：場景幾乎全是靜態的，由 render3D 依畫質等級決定多久更新一次
+  renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
+  if (renderer.outputEncoding!==undefined) renderer.outputEncoding=THREE.sRGBEncoding;
+  if (THREE.ACESFilmicToneMapping!==undefined){
+    renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12; }
+  scene=new THREE.Scene();
+  skipDarkLights();
+  scene.background=new THREE.Color(0x06080a);
+  scene.fog=new THREE.FogExp2(0x06080a,0.030);
+  cam=new THREE.PerspectiveCamera(46,1,.5,200);              // 近裁切面不能太近：深度的精度幾乎都花在鏡頭前面那一小段
+  buildRoom();
+  buildEntrance(small);
+  buildPharmacy(small);
+  buildStores(small);
+  buildWard();
+  buildCrew();
+  dressStation(small);
+  dressWalls(small);
+  dressCrowd(small);
+  dressMedical(small);
+  buildLights(small);
+  buildClutter();
+  buildCeilingLights();
+  buildEmergencyLights();
+  buildAir(small);
+  buildPlayer();
   initStrikeFx(small);
   buildNav(scene,new Set([M.player,M.consult,...M.sec,...M.npcs.map(n=>n.g)]));
   // 背包、紙箱每次擺的角度不同，偶爾會壓到隊員的站位：挪到旁邊最近的空位
@@ -1216,6 +1258,7 @@ function stepNpc(n,dt){
   if (n.going){
     if (!navWalk(n.g,n.poi,n.carry?1.15:1.45,dt)) return;
     n.going=false;                                   // 到了
+    n.stand=[0,1,n.role==='doc'||n.role==='lab'?2:1,3][Math.floor(Math.random()*4)];                      // 沒事做的時候手放哪裡；沒穿白袍的沒有大口袋
     n.stay = n.poi[3]===1 ? fxRnd(10,24) : fxRnd(8,16);
     if (n.poi[4]==='pick') n.carry=true;
     if (n.poi[4]==='drop') n.carry=false;
@@ -1408,7 +1451,7 @@ function strikeFx(){
   }
   siftDust(-10.6,-2.0,40); siftDust(BENCH[0],BENCH[1]-1.2,30);
 }
-function stepStrikeFx(dt,now){
+function stepStrikeFx(dt){
   if (!M.sift) return;
   if ((S.strikes||0)>M.lastStrikes){ M.lastStrikes=S.strikes; strikeFx(); }
   // 威脅升高時的落灰與震動
@@ -1733,7 +1776,8 @@ function stepGestures(con,dt){
   M.npcs.forEach(n=>{
     const still=!n.going;
     if (n.g.userData.carryBox) n.g.userData.carryBox.visible=!!n.carry;
-    animate(n.g,dt,{work:still && !!(n.poi && n.poi[3]===1) && !n.carry, carry:n.carry, look:still?lookMe(n.g,3.2):0}); });
+    // stand：停電時手上有手電筒，不換站姿
+    animate(n.g,dt,{work:still && !!(n.poi && n.poi[3]===1) && !n.carry, carry:n.carry, look:still?lookMe(n.g,3.2):0, stand:still&&M.power.mode==='main'?n.stand:0}); });
   M.helperNpcs.forEach((g,i)=>{ const r=S.helpers[i]; if (!g.visible||!r) return;
     const on=!!(r.job||r.chore) && !g.userData.walk.pts.length;
     animate(g,dt,{work:on, look:on?0:lookMe(g,2.6)}); });
@@ -1801,6 +1845,19 @@ function stepTorches(now){
   { const t=M.player.userData.torch; t.visible=emg && !S.atBench;
     if (t.visible){ t.rotation.y=Math.sin(now/1100)*.08; } }
 }
+/** 地上的區域名稱。近景已經有掛牌，大字收淡，才不會疊在白板和佈告上；
+    兩個名稱在畫面上重疊時，遠的那個讓開 */
+const labelBox=[];
+function stepLabels(dt){
+  const P=cam.projectionMatrix.elements, zoom=M.camS.zoom, labelV=M.labelV||(M.labelV=new THREE.Vector3()); labelBox.length=0;
+  for (const sp of M.labels){ const q=labelV.copy(sp.position).applyMatrix4(cam.matrixWorldInverse), far=Math.max(.1,-q.z), u=sp.userData;
+    u.far=q.z<0?far:1e9; u.x=q.x*P[0]/far; u.y=q.y*P[5]/far; u.w=sp.scale.x*u.tw/2*P[0]/far; u.h=sp.scale.y/2*P[5]/far; labelBox.push(u);
+    const d=Math.hypot(sp.position.x-player.pos[0],sp.position.z-player.pos[1]); u.op=zoom*.6+(1-zoom)*Math.max(0,Math.min(.34,(d-6)/14)); }
+  for (const sp of M.labels){ const u=sp.userData;
+    const under=labelBox.some(o=>o!==u && o.op>.01 && (o.far<u.far) && Math.abs(o.x-u.x)<(o.w+u.w)*.9 && Math.abs(o.y-u.y)<(o.h+u.h)*.8);
+    u.show=u.show==null?(under?0:1):u.show+((under?0:1)-u.show)*Math.min(1,dt*5);
+    sp.material.opacity=u.op*u.show; sp.visible=sp.material.opacity>.01; }
+}
 function render3D(dt){
   if (!renderer) return;
   if (M.resize){ M.resize=false; onResize(); }
@@ -1833,10 +1890,9 @@ function render3D(dt){
   M.lock.material.emissiveIntensity=1.0+Math.sin(now/700)*.35;
   if (dust) dust.rotation.y+=dt*0.012;
   stepDebris(dt);
-  M.labels.forEach(sp=>{ const d=Math.hypot(sp.position.x-player.pos[0],sp.position.z-player.pos[1]);
-    const z=M.camS.zoom; sp.material.opacity = z*.6+(1-z)*Math.max(0,Math.min(.34,(d-6)/14)); sp.visible=sp.material.opacity>.01; });     // 近景已經有掛牌，大字收淡，才不會疊在白板和佈告上
+  stepLabels(dt);
   M.lifeU.value=now/1000;
-  stepStrikeFx(dt,now);
+  stepStrikeFx(dt);
   if (typeof audioTick==='function') audioTick(dt,now);
   if (M.flash>.4 && !CALM) M.lights.forEach(l=>l.intensity+=M.flash*3);   // 打擊那一瞬，所有燈一起爆亮
   stepTorches(now);

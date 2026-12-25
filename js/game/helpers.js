@@ -14,7 +14,7 @@ function choreHelpers(){
     (x.scope.includes('count')||x.scope.includes('pack')));
 }
 function assignChore(rec, id){
-  if (!choreHelpers().includes(rec)) return;       // 按下去的時候，人可能已經走了或正在忙別的
+  if (!choreHelpers().includes(rec) || !bgOpen(id)) return;       // 按下去的時候，人可能已經走了、正在忙別的，或這件事已經有人在做
   const b=BGJOBS[id];
   const skilled = rec.h.ok.includes(id==='pack'?'pack':'count');
   rec.chore={id, remain:b.min*(rec.briefed?0.9:1.25), total:b.min, skilled};
@@ -22,7 +22,7 @@ function assignChore(rec, id){
   mark('P10', skilled, skilled
     ? `委派 ${rec.h.name} 獨立執行「${b.n}」（在其能力範圍內）`
     : `委派 ${rec.h.name} 執行「${b.n}」，但這超出其熟悉的範圍`);
-  dirty.helpers=dirty.bg=true;
+  dirty.helpers=dirty.bg=dirty.detail=true;
 }
 function tickChores(dt){
   for (const rec of S.helpers){
@@ -44,7 +44,7 @@ function tickChores(dt){
       if (id==='pack') S.packReady=true;
       mark('P10', true, `${rec.h.name} 獨立完成「${BGJOBS[id].n}」`);
     }
-    dirty.helpers=dirty.bg=dirty.stock=true;
+    dirty.helpers=dirty.bg=dirty.stock=dirty.detail=true;
   }
 }
 /* ---------- 6d-2. 日常對話 ----------
@@ -249,6 +249,7 @@ function availHelper(scope){
 function tickHelperEdu(dt){
   for (const rec of S.helpers){
     if (!rec.edu) continue;
+    if (yours(rec.edu.j)){ rec.edu.j.taken=null; rec.edu=null; dirty.q=dirty.helpers=true; continue; }      // 你自己來講了
     rec.edu.remain-=dt;
     if (rec.edu.remain>0 && rec.edu.j.status==='pending') continue;      // 你自己講完了，他就不用再講
     const j=rec.edu.j, name=rec.h.name, able=rec.h.ok.includes('edu');
@@ -284,7 +285,7 @@ function tickHelperWork(dt){
   // 有人被授權衛教，而佇列裡有衛教在等——他會自己接走
   const ed = availHelper('edu');
   if (ed){
-    const e = pending().find(j=>j.kind==='edu' && !j.taken);
+    const e = pending().find(j=>j.kind==='edu' && !j.taken && !yours(j));
     if (e){ e.taken=ed;
       ed.edu={j:e, remain: 5*(ed.h.ok.includes('edu')?(ed.briefed?1:1.2):1.5)};
       say(ed.h.name, `${e.pat.nm} 的用藥說明我去講，你先忙處方。`, 4400);
@@ -301,6 +302,7 @@ function tickHelperWork(dt){
   }
   const h=soloPharmacist(); if(!h||h.away||h.edu) return;
   h.job = h.job||null;
+  if (h.job && yours(h.job.j)){ h.job.j.taken=null; h.job=null; dirty.q=dirty.helpers=dirty.detail=true; }      // 你接手了
   if (h.job){
     h.job.remain-=dt;
     if (h.job.remain<=0 || h.job.j.status!=='pending'){ const j=h.job.j; h.job=null; finishHelperRx(h,j); }      // 你先處理掉了，就馬上放手
@@ -310,7 +312,7 @@ function tickHelperWork(dt){
   if (h.idle<4) return;
   // 他自己從佇列裡挑一張：不碰管制藥品、不碰 STAT（那些要你自己決定）
   // 他攔下來還給你的，等你決定，不再拿；上次去拿發現不夠的，補到貨之前也不再拿
-  const cand = pending().filter(j=>j.kind==='rx' && !j.ctrl && !j.stat && !j.taken && !j.raised && !(j.short && j.drug.have<j.short));
+  const cand = pending().filter(j=>j.kind==='rx' && !j.ctrl && !j.stat && !j.taken && !yours(j) && !j.raised && !(j.short && j.drug.have<j.short));
   if (!cand.length) return;
   const j=cand[0];
   j.taken=h; h.idle=0;
@@ -333,7 +335,7 @@ function finishHelperRx(h,j){
       // 有做作業簡介 → 他會停下來問你，而不是配出去
       j.raised=true; j.raisedBy=name;
       say(name, `這張你看一下——${j.why? j.why.split('。')[0]+'。':'我覺得有問題，我不敢配。'}`, 6800);
-      mark('P10', true, `${name} 攔下 #${j.n} 並回報你（作業簡介發揮作用）`);
+      mark('P10', true, `${name} 攔下 #${num(j)} 並回報你（作業簡介發揮作用）`);
       mark('P7', true, `幫手的疑義被完整傳達`);
       dirty.q=dirty.detail=true; return;
     }
@@ -342,8 +344,8 @@ function finishHelperRx(h,j){
     j.status='done'; j.doneAt=S.t; j.byHelper=name; S.dispensed++; harm(j,'helperRx');
     j.pat.given.push({d:j.drug.id,t:S.t});
     say(name, `#${num(j)} 配好了，我請人拿走了。`, 4200);
-    log(`※ 給藥事件：#${j.n} ${j.pat.nm} ${j.drug.n} — ${REASON_N[j.flag]}（${name} 獨立作業，未經作業簡介）`,'l-bad');
-    mark('P1', false, `#${j.n} 由 ${name} 獨立配發，問題未被攔截`);
+    log(`※ 給藥事件：#${num(j)} ${j.pat.nm} ${j.drug.n} — ${REASON_N[j.flag]}（${name} 獨立作業，未經作業簡介）`,'l-bad');
+    mark('P1', false, `#${num(j)} 由 ${name} 獨立配發，問題未被攔截`);
     mark('P10', false, `${name} 未接受作業簡介即獨立作業，${REASON_N[j.flag]} 未被發現`);
     startPickup(j); dirty.q=dirty.stock=dirty.detail=true; return;
   }
@@ -359,7 +361,7 @@ function finishHelperRx(h,j){
     mark('P10', false, `${name} 因不熟現行品項而取錯（未做作業簡介）`);
   } else {
     say(name, `#${num(j)} 好了。${h.briefed?'我照你說的位置拿的。':''}`, 3800);
-    mark('P1', true, `#${j.n} 由 ${name} 獨立完成調劑`);
+    mark('P1', true, `#${num(j)} 由 ${name} 獨立完成調劑`);
     mark('P10', true, `${name} 在授權範圍內獨立完成一張處方`);
   }
   startPickup(j);

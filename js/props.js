@@ -6,7 +6,7 @@
 const softGeo=(w,h,d,e,seg,rows)=>geo(`soft${w}|${h}|${d}|${e}|${seg}|${rows}`,()=>{
   e=e||4; seg=seg||12; rows=rows||5;
   const P=[], I=[], p=2/e, f=x=>Math.sign(x)*Math.pow(Math.abs(x),p);
-  for (let j=0;j<=rows;j++){ const a=(j/rows-.5)*Math.PI, y=f(Math.sin(a))*h/2, s=j===0||j===rows?.02:Math.pow(Math.cos(a),p);
+  for (let j=0;j<=rows;j++){ const a=(j/rows-.5)*Math.PI, y=f(Math.sin(a))*h/2, s=j===0||j===rows?0:Math.pow(Math.cos(a),p);
     for (let i=0;i<seg;i++){ const t=(i+.5)/seg*Math.PI*2; P.push(f(Math.sin(t))*w/2*s, y, f(Math.cos(t))*d/2*s); } }
   for (let j=0;j<rows;j++) for (let i=0;i<seg;i++){ const a=j*seg+i, b=j*seg+(i+1)%seg, c=a+seg, q=b+seg; I.push(a,b,c, b,q,c); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I);
@@ -22,6 +22,18 @@ const blanketGeo=(w,l,h,k)=>geo(`blk${w}|${l}|${h}|${k}`,()=>{
   for (let j=0;j<nz;j++) for (let i=0;i<nx;i++){ const a=j*(nx+1)+i, b=a+1, c=a+nx+1, d=c+1; I.push(a,c,b, b,c,d); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I);
   g.computeVertexNormals(); return g; });
+/** 讓毯子順著底下那個人的形狀蓋上去：每個頂點至少比附近的身體高一點，膝蓋、手、腳尖才不會刺出來。
+    兩個都要先擺好位置、掛在同一個群組或場景裡 */
+function drape(cloth, body){
+  cloth.geometry=cloth.geometry.clone(); cloth.updateWorldMatrix(true,false); body.updateWorldMatrix(true,true);
+  const inv=new THREE.Matrix4().copy(cloth.matrixWorld).invert(), m=new THREE.Matrix4(), v=new THREE.Vector3(), P=cloth.geometry.attributes.position, pts=[];
+  body.traverse(o=>{ if (!o.isMesh || o.geometry===GC.blob) return; const q=o.geometry.attributes.position; m.multiplyMatrices(inv,o.matrixWorld);
+    for (let i=0;i<q.count;i++){ v.fromBufferAttribute(q,i).applyMatrix4(m); pts.push(v.x,v.y,v.z); } });
+  for (let i=0;i<P.count;i++){ const x=P.getX(i), z=P.getZ(i); let y=P.getY(i);
+    for (let k=0;k<pts.length;k+=3){ const dx=pts[k]-x, dz=pts[k+2]-z; if (dx*dx+dz*dz<.0110 && pts[k+1]+.014>y) y=pts[k+1]+.014; }
+    P.setY(i,y); }
+  cloth.geometry.computeVertexNormals(); return cloth;
+}
 const softMesh=(g,color,rough,metal)=>{ const m=new THREE.Mesh(g,stdMat(color,rough==null?.9:rough,metal||0)); m.castShadow=m.receiveShadow=true; return m; };
 const rod=(r,h,color,o)=>{ o=o||{}; const m=new THREE.Mesh(geo(`rod${r}|${o.top==null?r:o.top}|${h}|${o.seg||8}|${o.open?1:0}`,
   ()=>new THREE.CylinderGeometry(o.top==null?r:o.top,r,h,o.seg||8,1,!!o.open)), o.mat||stdMat(color,o.rough==null?.6:o.rough,o.metal||0)); m.castShadow=m.receiveShadow=true; return m; };
@@ -174,12 +186,13 @@ function wardBed(x,z,i,patient){
     g.put(box(.76,h-.40,.02,0x97a29c,{rough:.7}),0,(h+.34)/2,e); });
   g.put(softMesh(softGeo(.80,.13,1.90,7,14,5),0x8d9994),0,.385,0);
   g.put(softMesh(softGeo(.48,.11,.30,3,12,5),0xb9bfb8),0,.49,-.76);
-  if (patient){ const b=softMesh(blanketGeo(.92,1.22,.31,i%3),[0x5f6b66,0x6b6458,0x58626b][i%3],.95); b.userData.life=1; g.put(b,0,.44,.38); }
+  if (patient){ const b=softMesh(blanketGeo(.92,1.22,.31,i%3),[0x5f6b66,0x6b6458,0x58626b][i%3],.95); b.userData.life=1; g.put(b,0,.44,.38); g.cover=b; }
   else g.put(softMesh(softGeo(.56,.12,.36,3.4,12,4),0x6f7a78),0,.50,.68);                      // 空床：毯子摺好放在床尾
   // 點滴架：五爪底座、掛勾、軟袋
   const px=.62, pz=-.70; g.put(rod(.012,1.62,0x9aa6a6,{metal:.6,rough:.3}),px,.83,pz); [0,1,2].forEach(k=>g.put(box(.30,.02,.022,0x59656a,m),px,.03,pz,[0,k*Math.PI/3,0]));
   g.put(box(.20,.014,.014,0x9aa6a6,m),px,1.63,pz);
   if (patient) g.put(softMesh(softGeo(.13,.21,.05,3.2,10,5),0xa9cfca,.35),px,1.50,pz+.01);
+  return g.cover;                                     // 有病人的床：被子，等病人躺好再順著身體蓋上去
 }
 
 /* ---------- 冷藏庫與管制藥品櫃的門面 ---------- */
@@ -307,8 +320,9 @@ function buildEntrance(small){
   buildUpper(small);
   // 天光：坡道頂端的一片天、順著坡道與引道灑下來、從門口照進檢傷區
   const T=spillTex(), mk=op=>new THREE.MeshBasicMaterial({map:T,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
-  M.day={sky:new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,fog:false}), out:mk(.5), inn:mk(.4), k:-1};
+  M.day={fire:new THREE.MeshBasicMaterial({map:fireTex(),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}), sky:new THREE.MeshBasicMaterial({map:skyTex(),color:0xffffff,transparent:true,fog:false}), out:mk(.5), inn:mk(.4), k:-1};
   const sky=new THREE.Mesh(new THREE.PlaneGeometry(8.4,3.4),M.day.sky); sky.position.set(3.6,2.9,-22.4); scene.add(sky);
+  { const f=new THREE.Mesh(sky.geometry,M.day.fire); f.position.set(3.6,2.9,-22.38); scene.add(f); }
   const lay=(px,py,pz,a,b,mat,tilt)=>{ const o=new THREE.Mesh(new THREE.PlaneGeometry(a,b),mat); o.rotation.x=-Math.PI/2+(tilt||0); o.position.set(px,py,pz); o.renderOrder=2; scene.add(o); return o; };
   lay(3.6,.92,-19.3,8.0,6.6,M.day.out,.262); lay(3.6,.035,-13.1,11,6.2,M.day.out);
   { const q=new THREE.Shape(); q.moveTo(-w*.44,0); q.lineTo(w*.44,0); q.lineTo(w*.80,-4.4); q.lineTo(-w*.80,-4.4);                                   // 照進來的那一塊：越往裡越寬、越淡
@@ -321,6 +335,17 @@ function buildEntrance(small){
   sign('車道口　出口','#0f1518','#7fbf8f',1.3,.34,x,2.72,z+.48,0); sign('急救站　FIRST AID','#5c1f1a','#f0dcc4',3.6,.5,x,3.05,z-.27,Math.PI);
   if (!small) [[-2.4,-15.3,.5],[-2.9,-14.6,.42]].forEach(([px,pz,q])=>carton(q,q*.8,q*.9,0x8a7a5e,px,pz,fxRnd(-.5,.5)));
 }
+/** 坡道頂端那一片天：靠近地面最亮、雲一條一條的、樓房的剪影、兩道煙。只有明暗，顏色由 stepDaylight 染上去。
+    fire 是另外一張：天黑之後遠處燒著的地方，加法混合。看得到的只有坡道上緣（v .12）往上一小條，東西都要畫在低處 */
+const skyline=()=>{ const r=mulberry(119), L=[]; for (let x=-4;x<260;){ const w=9+r()*17; L.push([x,w,.17+r()*.13,r()]); x+=w+(r()<.3?r()*9:0); } return L; };
+const skyTex=()=>canvasTex(256,128,c=>{ const Y=v=>128-v*128, g=c.createLinearGradient(0,128,0,0), r=mulberry(7);
+  [[0,'#fff'],[.16,'#fff'],[.34,'#c4c4c4'],[.7,'#8a8a8a'],[1,'#6a6a6a']].forEach(([t,f])=>g.addColorStop(t,f)); c.fillStyle=g; c.fillRect(0,0,256,128);
+  for (let i=0;i<26;i++){ c.fillStyle=`rgba(${i%3?'60,60,60':'255,255,255'},${.05+r()*.09})`; c.beginPath(); c.ellipse(r()*256,Y(.2+r()*.6),18+r()*46,1.2+r()*3.4,0,0,7); c.fill(); }
+  [[62,1],[176,.7]].forEach(([x,k])=>{ for (let i=0;i<30;i++){ const t=i/30; c.fillStyle=`rgba(38,38,38,${.20*k*(1-t*.75)})`; c.beginPath(); c.arc(x+t*t*44+Math.sin(i*1.7)*2.4,Y(.16+t*.62),2+t*11,0,7); c.fill(); } });
+  skyline().forEach(([x,w,h,q])=>{ c.fillStyle=q<.5?'#262626':'#343434'; c.fillRect(x,Y(h),w,128); if (q>.35) c.fillRect(x+w*.2,Y(h+.028),w*.24,5); if (q>.75){ c.fillRect(x+w*.7,Y(h+.06),1,9); } }); });
+const fireTex=()=>canvasTex(256,128,c=>{ const Y=v=>128-v*128; c.fillStyle='#000'; c.fillRect(0,0,256,128);
+  [[62,46,1],[176,30,.7]].forEach(([x,q,k])=>{ const g=c.createRadialGradient(x,Y(.17),0,x,Y(.17),q); g.addColorStop(0,`rgba(255,150,60,${.62*k})`); g.addColorStop(.35,`rgba(190,70,24,${.42*k})`); g.addColorStop(1,'rgba(90,20,0,0)'); c.fillStyle=g; c.fillRect(0,0,256,128); });
+  c.fillStyle='#000'; skyline().forEach(([x,w,h])=>c.fillRect(x,Y(h),w,128)); });
 /** 天光的顏色跟著遊戲裡的時間走。變了才寫進材質 */
 function stepDaylight(){
   const D=M.day; if (!D) return;
@@ -329,6 +354,7 @@ function stepDaylight(){
   const stops=[[8,.62,.72,.80,.75],[11,.80,.86,.88,1],[15.5,.82,.82,.76,.95],[17.3,.92,.50,.20,.80],[18.4,.42,.24,.30,.45],[19.3,.10,.14,.22,.18],[24,.08,.11,.18,.14]];
   let i=0; while (i<stops.length-2 && stops[i+1][0]<h) i++;
   const a=stops[i], b=stops[i+1], f=Math.max(0,Math.min(1,(h-a[0])/(b[0]-a[0]))), v=j=>a[j]+(b[j]-a[j])*f;
+  D.fire.opacity=Math.max(0,.62-v(4))*1.5*dim;                  // 天越黑，遠處的火光越看得出來
   { const q=.52*v(4)*dim; D.sky.color.setRGB(v(1)*q,v(2)*q,v(3)*q); }
   D.out.color.setRGB(v(1),v(2),v(3)); D.inn.color.copy(D.out.color); D.out.opacity=.42*v(4)*dim; D.inn.opacity=.30*v(4)*dim;
 }
@@ -339,15 +365,20 @@ function buildAmbulance(x,z,ry){
   g.put(side([[-2.30,.38],[-2.30,2.20],[-2.10,2.32],[.98,2.32],[1.22,2.16],[1.82,1.18],[2.42,1.02],[2.50,.80],[2.48,.38]],1.86,W,.35,.15),0,0,0);
   g.put(side([[1.10,1.24],[1.24,2.00],[1.32,2.00],[1.78,1.20]],1.72,0x10161a,.15,.3),.05,.02,0);                                                          // 擋風玻璃
   [-1,1].forEach(q=>{ g.put(box(.62,.52,.02,0x10161a,{rough:.15,metal:.3}),.72,1.62,q*.935); g.put(box(.90,.46,.02,0x1c2529,{rough:.2,metal:.3}),-1.0,1.74,q*.935);
-    g.put(box(4.6,.17,.015,0xb0352c,{rough:.5}),0,1.08,q*.936); g.put(box(4.6,.045,.015,0xb0352c,{rough:.5}),0,1.24,q*.936); g.put(box(.02,1.7,.012,0x8f9896),.22,1.30,q*.937);
+    g.put(box(4.28,.17,.015,0xb0352c,{rough:.5}),-.16,1.02,q*.936); g.put(box(4.02,.045,.015,0xb0352c,{rough:.5}),-.29,1.18,q*.936); g.put(box(.02,1.7,.012,0x8f9896),.22,1.30,q*.937);
     const t=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.30),new THREE.MeshStandardMaterial({map:textTex('救護車　119','#c3c9c6','#a02c24'),roughness:.5})); g.put(t,-1.0,.78,q*.945,[0,q>0?0:Math.PI,0]); });
   // 車尾：兩扇門、窗、把手、紅色尾燈
   [-.46,.46].forEach(q=>{ g.put(box(.02,1.72,.88,0xb9c0bd,m),-2.345,1.30,q); g.put(box(.02,.46,.62,0x1c2529,{rough:.2,metal:.3}),-2.36,1.78,q); g.put(box(.03,.16,.04,0x39444a),-2.37,1.12,q*.16); g.put(box(.03,.26,.10,0x8a2620,{rough:.3,emissive:0x3a0c0a}),-2.35,.72,q*1.86); });
   g.put(box(.30,.10,1.70,0x2a3236,{rough:.8}),-2.42,.42,0); g.put(box(.12,.20,1.80,0x2a3236,{rough:.8}),2.50,.48,0);
   [-.62,.62].forEach(q=>g.put(box(.04,.16,.30,0xdfe5e0,{rough:.2}),2.52,.84,q));
   [[-1.42,.82],[1.52,.82],[-1.42,-.82],[1.52,-.82]].forEach(([a,b])=>{ g.put(rod(.36,.22,0x14181a,{seg:18,rough:.9}),a,.36,b,[Math.PI/2,0,0]); g.put(rod(.20,.23,0x8a9296,{seg:12,rough:.35,metal:.6}),a,.36,b,[Math.PI/2,0,0]); });
+  [-1.42,1.52].forEach(a=>[-1,1].forEach(q=>{ const r=new THREE.Mesh(geo('arch',()=>new THREE.CircleGeometry(.46,24,0,Math.PI)),stdMat(0x1a2023,.9)); g.put(r,a,.36,q*.934,[0,q>0?0:Math.PI,0]); }));   // 輪拱
+  [-1,1].forEach(q=>{ g.put(box(.05,.04,.22,0x2a3236),1.30,1.34,q*1.02); g.put(box(.07,.30,.17,0x2a3236,{rough:.6}),1.30,1.46,q*1.12); g.put(box(.012,.24,.13,0x9fb0b4,{rough:.1,metal:.8}),1.26,1.46,q*1.12); });      // 後照鏡
   // 車頂的警示燈：慢慢一亮一暗
   M.siren=new THREE.MeshBasicMaterial({color:0xff4a3a,transparent:true}); g.put(new THREE.Mesh(new THREE.BoxGeometry(.24,.13,1.30),M.siren),1.02,2.46,0); g.put(box(.34,.05,1.40,0x2a3236),1.02,2.38,0);
+  // 警示燈照在地上的紅光：跟著燈一亮一暗
+  M.sirenGlow=new THREE.MeshBasicMaterial({map:poolTex(),color:0xff3a28,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+  const gl=new THREE.Mesh(new THREE.PlaneGeometry(9,9),M.sirenGlow); gl.rotation.x=-Math.PI/2; gl.position.set(x,.036,z); gl.renderOrder=2; gl.userData.nav=0; scene.add(gl);
   aoDecal(x,z,2.8,5.6);
 }
 
@@ -385,7 +416,7 @@ function ceilingLamps(){
     if (!bad){ const c=new THREE.Mesh(geo('halo',()=>new THREE.CylinderGeometry(.55,1.75,3.1,20,1,true)),M.haloMat); g.put(c,0,1.72,0); } });
 }
 function stepLamps(){
-  if (M.siren){ const q=.5+.5*Math.sin(performance.now()/420); M.siren.color.setRGB(.18+.82*q*q,.05+.16*q*q,.04+.12*q*q); }
+  if (M.siren){ const q=.5+.5*Math.sin(performance.now()/420); M.siren.color.setRGB(.18+.82*q*q,.05+.16*q*q,.04+.12*q*q); M.sirenGlow.opacity=.34*q*q; }
   if (!M.tube) return;
   const mode=M.power.mode, l0=M.lights[0], k=mode==='emg'?.05:Math.min(1.1,l0.intensity/l0.userData.base);
   M.tube.color.setRGB(.10+.80*k,.12+.86*k,.13+.87*k); M.haloMat.opacity=mode==='main'?.018*k:0;

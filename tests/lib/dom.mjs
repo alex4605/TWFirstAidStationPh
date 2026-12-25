@@ -78,7 +78,7 @@ export function makeDom(onHtml) {
       querySelector: s => all().find(k => matches(k, s)) || null,
       closest: s => (matches(el, s) ? el : null),
       contains: () => false,
-      addEventListener: (t, f) => (listeners[t] = listeners[t] || []).push(f),
+      addEventListener: (t, f, cap) => { const k = cap === true ? `${t}·先` : t; (listeners[k] = listeners[k] || []).push(f); },   // 捕獲階段的另外記
       removeEventListener() {},
       setAttribute(k, v) { attrs[k] = String(v); }, getAttribute: k => (k in attrs ? attrs[k] : null),
       insertAdjacentHTML(_, h) { onHtml(el.id, h); },
@@ -108,16 +108,19 @@ export function makeDom(onHtml) {
 
   /** 點一下：元素自己的 onclick，再依序交給上層的委派處理 */
   function click(el, containerId) {
-    const ev = { target: el, preventDefault() {}, stopPropagation() {} };
-    if (el.onclick) el.onclick(ev);
+    let halt = false;
+    const ev = { target: el, preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() { halt = true; } };
     const box = containerId && byId.get(containerId);
+    ((box && box.listeners['click·先']) || []).forEach(f => f(ev)); if (halt) return;
+    if (el.onclick) el.onclick(ev);
     ((box && box.listeners.click) || []).forEach(f => f(ev));
     (document.listeners.click || []).forEach(f => f(ev));
   }
   function change(el, containerId) {
-    const ev = { target: el };
+    let halt = false;
+    const ev = { target: el, preventDefault() {}, stopImmediatePropagation() { halt = true; } }, box = byId.get(containerId);
+    ((box && box.listeners['change·先']) || []).forEach(f => f(ev)); if (halt) return;
     if (el.onchange) el.onchange(ev);
-    const box = byId.get(containerId);
     ((box && box.listeners.change) || []).forEach(f => f(ev));
   }
   return { document, get: id => byId.get(id), mount, click, change };

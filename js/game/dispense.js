@@ -47,7 +47,8 @@ function pushJob(spec){
   } else if (j.kind==='crowd'){
     j.picked=[]; j.pts=j.pts.slice();
     log(`※ 領藥窗口：${j.title}`, 'l-bad');
-    say(j.who, j.intro.replace(/<[^>]+>/g,' ').split('。')[0]+'。', 6400);
+    const tx=j.intro.replace(/<[^>]+>/g,' '), first=t=>/^[^。？！]*[。？！]?/.exec(t)[0], q=/「([^「」]+)/.exec(tx);
+    if (q) say(j.who, first(q[1]), 6400); else narrate(first(tx), 6400);      // 引號裡的才是當事人說的話
   } else if (j.kind==='lang'){
     j.picked=[];
     j.pts=j.pts.slice();
@@ -97,38 +98,45 @@ const BGJOBS = {
 };
 /** 這一項雜事今天做完了沒有 */
 const bgDone = k => !!{count:S.counted, ice:S.iceReady, pack:S.packReady, tidy:S.tidy}[k];
+/** 這件雜事正在哪個幫手手上 */
+const bgBy = k => S.helpers.find(r=>r.active && r.chore && r.chore.id===k);
+/** 還可以開始做（或交出去）的雜事：沒做完、沒有人正在做 */
+const bgOpen = k => !bgDone(k) && !bgBy(k) && !(S.bg && S.bg.id===k);
 function startBg(id){
+  if (S.over || !bgOpen(id)) return;
+  if (S.bg) stopBg();
   const b=BGJOBS[id];
-  if (S.bg && S.bg.id===id) return;
   let mult=1;
-  const h=activeWith(id==='pack'?'pack':'count');
+  const h=choreHelpers().find(r=>r.scope.includes(id==='pack'?'pack':'count'));      // 手上有事的人幫不了你
   if (h) mult = h.briefed?0.55:0.75;
-  S.bg={id, name:b.n, remain:b.min*mult, total:b.min*mult, helper:h?h.h.name:null};
-  log(`開始空檔工作：${b.n}${h?`（${h.h.name}一起）`:''}`);
+  // 上次放下的時候做到哪裡，就從哪裡接著做
+  const left=(S.bgLeft||{})[id]||1; if (S.bgPaused && S.bgPaused.id===id) S.bgPaused=null;
+  S.bg={id, name:b.n, remain:b.min*mult*left, total:b.min*mult, helper:h?h.h.name:null};
+  log(`${left<1?'繼續':'開始'}空檔工作：${b.n}${h?`（${h.h.name}一起）`:''}`);
   if (!S.over && $('modal').hidden && !S.running){ S.running=true; syncSpeed(); }
-  dirty.bg=true;
+  dirty.bg=dirty.detail=true;
 }
 function stopBg(){ if(!S.bg) return; log(`暫停空檔工作：${S.bg.name}（已完成 ${Math.round((1-S.bg.remain/S.bg.total)*100)}%）`);
-  S.bgPaused=S.bg; S.bg=null; dirty.bg=true; }
+  (S.bgLeft=S.bgLeft||{})[S.bg.id]=S.bg.remain/S.bg.total; S.bgPaused=S.bg; S.bg=null; dirty.bg=dirty.detail=true; }
 function tickBg(dt){
   if (!S.bg) return;
   if (S.task) return;                       // 手上有正事就先放著
   S.bg.remain -= dt;
-  if (S.bg.remain<=0){ const b=BGJOBS[S.bg.id]; const hw=S.bg.helper; S.bg=null; S.bgPaused=null; b.done(hw); }
+  if (S.bg.remain<=0){ const b=BGJOBS[S.bg.id]; const hw=S.bg.helper; S.bg=null; b.done(hw); dirty.detail=true; }
   dirty.bg=true;
 }
 function renderBg(){
   const el=$('bgbar');
   if (!S.bg){
-    const p=S.bgPaused;
+    const p=S.bgPaused && bgOpen(S.bgPaused.id) ? S.bgPaused : null;
     put('bgbar', `<span class="bgl">空檔工作</span>
       <span class="bgt">${p?`${p.name}　已完成 ${Math.round((1-p.remain/p.total)*100)}%，尚未繼續`:'目前沒有。等人、等窗口、等回話的時候可以做這些：'}</span>
       <span class="bgb">${choreHelpers().map(r=>
         `<button class="sbtn hb" data-chore="${r.h.id}" title="把雜事交給 ${r.h.name} 獨立完成">交給 ${r.h.name}</button>`).join('')}
         ${Object.keys(BGJOBS).map(k=>{
-        const dn = bgDone(k);
-        return `<button class="sbtn" data-bg="${k}" ${dn?'disabled style="opacity:.35"':''}
-          title="${BGJOBS[k].hint}">${dn?'✓ ':''}${BGJOBS[k].n}</button>`;}).join('')}</span>`);
+        const dn = bgDone(k), by = !dn && bgBy(k);
+        return `<button class="sbtn" data-bg="${k}" ${bgOpen(k)?'':'disabled style="opacity:.35"'}
+          title="${BGJOBS[k].hint}">${dn?'✓ ':''}${BGJOBS[k].n}${by?`（${by.h.name}在做）`:''}</button>`;}).join('')}</span>`);
     el.className=''; return;
   }
   const pct=Math.max(0,Math.min(100,(1-S.bg.remain/S.bg.total)*100));
@@ -140,14 +148,19 @@ function renderBg(){
   el.className = S.task?'held':'run';
 }
 
-function startWork(name, min, then){
+/** j：這件事是在處理哪一張工作（幫手看了就不會同時去拿） */
+function startWork(name, min, then, j){
+  if (S.over) return;
   if (min<=0){ if (then) then(); dirty.detail=true; return; }   // 不佔時間的工作直接完成
   // 手上的事被突發事件打斷：先做插進來的，做完再回到原本那一件（不然原本那件的收尾——例如「回到藥局」——會消失）
   if (S.task){ (S.taskStack=S.taskStack||[]).push(S.task); log(`暫停「${S.task.n}」，先處理「${name}」。`); }
-  S.task={n:name,remain:min,total:min,then}; dirty.detail=true;
+  S.task={n:name,remain:min,total:min,then,j}; dirty.detail=true;
   // 你一旦動手，時間就要走。否則「新事件自動暫停」會讓進度條停在原地不動。
   if (!S.over && $('modal').hidden && !S.running){ S.running=true; syncSpeed(); }
 }
+
+/** 你手上正在處理這一張：在配、在問、在數、在貼標籤 */
+const yours=j=>!!(j.counting || j.labeling || (S.task&&S.task.j===j) || (S.taskStack||[]).some(t=>t.j===j));
 
 function dispTime(j){
   // 數藥與數支本身就是那件工作，數完即交付，不再空轉倒數。
@@ -177,6 +190,12 @@ function unitsOf(j){
 }
 /** 從架上拿走 n 個，帳面同時記下。誰配的都一樣 */
 function takeStock(d, n){ d.have=Math.max(0,d.have-n); d.book=Math.max(0,d.book-n); }
+/** 走到架子前才發現這一格是空的：帳面歸零 */
+function shelfEmpty(d){
+  if (d.have>0) return false;
+  log(`${drugShort(d)} 架上已經沒有了${d.counted?'':`，帳面卻還寫著 ${d.book}`}。`,'l-bad');
+  d.book=0; d.counted=true; dirty.stock=dirty.detail=true; return true;
+}
 /** 架上不夠配這一張：帳面改成實際數字，要多少記在工作單上。誰去拿的都一樣 */
 function foundShort(j, n){
   const d=j.drug, nm=drugShort(d);
@@ -184,7 +203,7 @@ function foundShort(j, n){
     // 帳面有、架上沒有——這就是不盤點的代價（同一張只記一次）
     log(`架上找不到那麼多 ${nm}。帳面是 ${d.book}，實際只有 ${d.have}。`,'l-bad');
     d.book = d.have; d.counted = true;
-    if (!j.short) mark('P4', false, `#${j.n} 調劑時才發現 ${nm} 帳面與實際不符`);
+    if (!j.short) mark('P4', false, `#${num(j)} 調劑時才發現 ${nm} 帳面與實際不符`);
   } else {
     // 早就知道架上有多少：這不是帳的問題，是真的不夠
     log(`架上只有 ${d.have} ${d.u} ${nm}，這張需要 ${n} ${d.u}。`,'l-warn');
@@ -198,12 +217,12 @@ function submitCount(j, total, strips, loose){
   const packRight = !blister || (strips*d.pk.per+loose===total && loose<d.pk.per);
   j.counted={total, strips, loose, want:sig.total, right, packRight};
   if (right && packRight){
-    mark('P2', true, `#${j.n} ${drugShort(d)} 數量正確（${sig.per}顆 × ${sig.perDay}次 × ${sig.days}日 = ${sig.total}）`);
+    mark('P2', true, `#${num(j)} ${drugShort(d)} 數量正確（${sig.per}顆 × ${sig.perDay}次 × ${sig.days}日 = ${sig.total}）`);
   } else if (!right){
-    mark('P2', false, `#${j.n} 數量錯誤：給了 ${total}，應為 ${sig.total}（${sig.per}顆 × ${sig.perDay}次 × ${sig.days}日）`);
+    mark('P2', false, `#${num(j)} 數量錯誤：給了 ${total}，應為 ${sig.total}（${sig.per}顆 × ${sig.perDay}次 × ${sig.days}日）`);
     log(`※ #${num(j)} ${drugShort(d)} 數量錯誤：${total} 顆，應為 ${sig.total} 顆。`,'l-bad');
   } else {
-    mark('P2', false, `#${j.n} 排裝換算錯誤：${strips} 排又 ${loose} 顆 ≠ ${total}`);
+    mark('P2', false, `#${num(j)} 排裝換算錯誤：${strips} 排又 ${loose} 顆 ≠ ${total}`);
     log(`※ #${num(j)} 排裝換算不符。`,'l-warn');
   }
   doDispense(j, j._annotate, total);
@@ -216,16 +235,16 @@ function submitVial(j, got, vl){
     + (vl.days>0?` × ${vl.perDay}次 × ${vl.days}日`:(vl.doses>1?` × ${vl.doses} 次`:''))
     + ` = ${vl.need} ${vl.unit}`;
   if (right){
-    mark('P2', true, `#${j.n} ${drugShort(d)} 取量正確（${how}）`);
+    mark('P2', true, `#${num(j)} ${drugShort(d)} 取量正確（${how}）`);
   } else {
-    mark('P2', false, `#${j.n} 取量錯誤：拿了 ${got} ${vl.unit}，應為 ${vl.need} ${vl.unit}（${how}）`);
+    mark('P2', false, `#${num(j)} 取量錯誤：拿了 ${got} ${vl.unit}，應為 ${vl.need} ${vl.unit}（${how}）`);
     if (got<vl.need){
       log(`※ #${num(j)} ${drugShort(d)} 只拿了 ${got} ${vl.unit}，`
         +`一支只有 ${vl.per}${vl.u}，處方要 ${vl.amt}${vl.u}——劑量不夠。`,'l-bad');
     } else {
       log(`※ #${num(j)} ${drugShort(d)} 多拿了 ${got-vl.need} ${vl.unit}。`
         +(d.st==='ctrl'?'管制藥品的數量必須與簿冊一致。':''),'l-warn');
-      if (d.st==='ctrl') mark('P3', false, `#${j.n} 管制藥品取出量與處方不符（多取 ${got-vl.need} ${vl.unit}）`);
+      if (d.st==='ctrl') mark('P3', false, `#${num(j)} 管制藥品取出量與處方不符（多取 ${got-vl.need} ${vl.unit}）`);
     }
   }
   doDispense(j, j._annotate, got);
@@ -236,41 +255,41 @@ function doDispense(j, annotate, units){
   if (needsCount(j) && !j.counted){ j._annotate=annotate; j.counting=true; dirty.detail=true;
     reveal('.counttop'); return; }
   const n = units || 1;
-  if (j.drug.have < n){
+  const short=()=>{ if (j.drug.have >= n) return false;
     if (!j.drug.counted) say('你', `${drugShort(j.drug)} 不夠。帳面跟實際對不起來。`, 4200);
-    foundShort(j, n);
-    j.counting=false; j.counted=null; j.cnt=null; return;
-  }
+    foundShort(j, n); j.counting=false; j.counted=null; j.cnt=null; dirty.detail=true; return true; };
+  if (short()) return;
   // 交付前的標籤核對（手寫或代貼的標籤）
   if (!j.labelDone && labelApplies(j)){ j.labeling={annotate, units}; j.label=makeLabel(j, units);
     dirty.detail=true; reveal('.f-label'); return; }
   if (j.ctrl && !j.ledger){ S.ctrlSkipped++;
-    mark('P3',false,`#${j.n} ${j.drug.n} 未完成逐筆登記即取出`);
+    mark('P3',false,`#${num(j)} ${j.drug.n} 未完成逐筆登記即取出`);
     log(`※ 管制藥品 ${j.drug.n} 未登記即取出。`,'l-bad'); }
   startWork(`調劑：${j.drug.n}`, dispTime(j)+(annotate?2:0), ()=>{
+    if (short()) return;                      // 這幾分鐘裡，幫手把同一種藥拿走了
     takeStock(j.drug, n);
     j.status='done'; j.doneAt=S.t; j.annotated=!!annotate; S.dispensed++;
     j.pat.given.push({d:j.drug.id,t:S.t});
     if (j.flag && j.insisted && annotate){
       // 你問了、對方堅持、你配了並且寫下來——這是藥師能做到的全部，責任已經移轉
-      mark('P1',true,`#${j.n} 已提出疑慮（${REASON_N[j.flag]}），開立者堅持原處方，配發並完整註記`);
-      mark('P7',true,`#${j.n} 疑慮、對方回覆與最終決定都留下了紀錄`);
+      mark('P1',true,`#${num(j)} 已提出疑慮（${REASON_N[j.flag]}），開立者堅持原處方，配發並完整註記`);
+      mark('P7',true,`#${num(j)} 疑慮、對方回覆與最終決定都留下了紀錄`);
       harm(j,'annotated');
       log(`#${num(j)} 依 ${j.by} 堅持配發，疑慮已註記。後果不在你這一端。`,'l-warn');
     } else if (j.flag){ harm(j,'rx');
-      mark('P1',false,`#${j.n} ${j.pat.nm}：${REASON_N[j.flag]} 未被攔截`
+      mark('P1',false,`#${num(j)} ${j.pat.nm}：${REASON_N[j.flag]} 未被攔截`
         + (j.insisted?'（你問過了，對方堅持——但你沒有把疑慮寫下來）':''));
-      if (['dose','route','ped','sig'].includes(j.flag)) mark('P2',false,`#${j.n} 劑型或劑量問題流出藥局`);
-      log(`※ 給藥事件：#${j.n} ${j.pat.nm} ${j.drug.n} — ${REASON_N[j.flag]}`,'l-bad');
+      if (['dose','route','ped','sig'].includes(j.flag)) mark('P2',false,`#${num(j)} 劑型或劑量問題流出藥局`);
+      log(`※ 給藥事件：#${num(j)} ${j.pat.nm} ${j.drug.n} — ${REASON_N[j.flag]}`,'l-bad');
     } else {
-      mark('P1',true,`#${j.n} ${j.drug.n} 核對後調劑`);
-      if (j.pat.child) mark('P2',true,`#${j.n} 兒童劑型處理正確`);
+      mark('P1',true,`#${num(j)} ${j.drug.n} 核對後調劑`);
+      if (j.pat.child) mark('P2',true,`#${num(j)} 兒童劑型處理正確`);
       log(`完成調劑 #${num(j)} ${j.pat.nm} ${j.drug.n}`,'l-ok');
     }
     // 沒有辨識就上架的外來品項：含量可能不是你以為的那個
     if (j.drug.unverified>0 && !j.flag && chance(.38)){
       harm(j,'unverified');
-      mark('P2', false, `#${j.n} 取到未經辨識的外來品項，含量與本站慣用規格不同`);
+      mark('P2', false, `#${num(j)} 取到未經辨識的外來品項，含量與本站慣用規格不同`);
       mark('P4', false, `未辨識即上架的後果出現在 ${j.pat.nm} 身上`);
       log(`※ #${num(j)} 這一支是外援送來的，含量跟我們慣用的不一樣——`
         +`而沒有人比對過。`,'l-bad');
@@ -294,17 +313,17 @@ function doDispense(j, annotate, units){
         const what = risky ? '把外觀相近的品項拿錯' : '拿到同名不同劑量的品項';
         log(`※ ${hp.h.name} 在協助調劑時${what}，你在交付前沒有再核對一次。`,'l-bad');
         mark('P10', false, `${hp.h.name} 協助調劑時發生錯誤（${risky?'超出授權範圍':hp.briefed?'已做作業簡介，仍須交付前再核對':'未完成作業簡介'}）`);
-        mark('P1', false, `#${j.n} 經幫手之手的品項未於交付前再核對`);
+        mark('P1', false, `#${num(j)} 經幫手之手的品項未於交付前再核對`);
       }
     }
-    if (j.cold && S.fridge>8) mark('P5',false,`#${j.n} 於冷鏈異常期間仍配發冷藏品項`);
+    if (j.cold && S.fridge>8) mark('P5',false,`#${num(j)} 於冷鏈異常期間仍配發冷藏品項`);
     if (j.ctrl && j.ledger){ S.ctrlLedger.push({t:clock(S.t),d:j.drug.n,p:j.pat.nm,dual:j.dual});
-      mark('P3',true,`#${j.n} ${j.drug.n} 已逐筆登記${j.dual?'、雙人核對':'（無雙人核對）'}`); }
+      mark('P3',true,`#${num(j)} ${j.drug.n} 已逐筆登記${j.dual?'、雙人核對':'（無雙人核對）'}`); }
     if (needsBedside(j)) queueBedside(j);     // 高警訊藥品：要走到床邊再核對一次
     if (j.labelBad) harm(j,'label');          // 標籤寫錯，病人照標籤吃
     else maybeWindowQ(j);                     // 來拿藥的人多問一句
     dirty.q=dirty.stock=dirty.detail=true;
-  });
+  }, j);
 }
 /** 這張處方是不是帶著問題流出去了。換對了品項、或缺貨時先給一劑，都不算 */
 const leaked = j => j.kind==='rx' && !!j.flag && j.status==='done' && !j.subOk && !(j.partialOnly && j.flag==='stock');
@@ -346,9 +365,9 @@ function doAsk(j, reason){
     } else if (hit){
       if (chance(.7)){
         j.askRes={v:'fix', txt:`${j.by}：「……你講得對，是我寫錯了。我改一張給你。」`};
-        mark('P1', true, `#${j.n} 主動向開立者確認並促成更正（${REASON_N[j.flag]}）`);
-        if (exact) mark('P7', true, `#${j.n} 以確認代替退回，沒有把給藥流程整個中斷`);
-        else mark('P7', false, `#${j.n} 你問的是「${REASON_N[reason]}」，實際切點是「${REASON_N[j.flag]}」——是開立者自己看出來的`);
+        mark('P1', true, `#${num(j)} 主動向開立者確認並促成更正（${REASON_N[j.flag]}）`);
+        if (exact) mark('P7', true, `#${num(j)} 以確認代替退回，沒有把給藥流程整個中斷`);
+        else mark('P7', false, `#${num(j)} 你問的是「${REASON_N[reason]}」，實際切點是「${REASON_N[j.flag]}」——是開立者自己看出來的`);
         S.blocked++; j.caught=true; j.status='returned'; j.doneAt=S.t; j.viaAsk=true;
         j.reason=reason; j.txt='經電話／當面確認後，由開立者自行更正。';
         S.decisions.push({t:clock(S.t),rx:j.n,pat:j.pat.nm,drug:j.drug.n,
@@ -360,7 +379,7 @@ function doAsk(j, reason){
         j.askRes={v:'hold', txt:`${j.by}：「我知道你的顧慮，但我還是要這樣開。」`
           +`<br><span style="color:var(--ink-faint)">他堅持。你可以照配並把疑慮寫下來，也可以正式退回——兩條路都要留下紀錄。</span>`};
         j.insisted=true;
-        mark('P7', true, `#${j.n} 已向開立者提出疑慮（對方仍堅持原處方）`);
+        mark('P7', true, `#${num(j)} 已向開立者提出疑慮（對方仍堅持原處方）`);
         log(`${j.by} 堅持 #${num(j)} 原樣開立。`,'l-warn');
       }
     } else {
@@ -370,7 +389,7 @@ function doAsk(j, reason){
       log(`${j.by} 回覆 #${num(j)}：你問的那一點沒有問題。`,'l-key');
     }
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 /* 你開始看出規律：今天有問題的處方，幾乎都是同一批人開的。 */
 function noticePattern(who){
@@ -389,63 +408,65 @@ function doSubstitute(j, altId, verbal, txt){
   const stock = seenQty(j.drug);
   const right = j.altD===altId;
   startWork(`替代品項與換算：#${num(j)} → ${drugShort(alt)}`, T.sub, ()=>{
+    if (shelfEmpty(alt)) return;
     j.status='done'; j.doneAt=S.t; j.subTo=alt.n; j.subOk=right;
-    alt.have=Math.max(0,alt.have-1); alt.book=Math.max(0,alt.book-1);
+    takeStock(alt,1);
     S.dispensed++; j.pat.given.push({d:altId,t:S.t});
     if (!verbal){
-      mark('P3',false,`#${j.n} 未取得口頭醫囑即更換品項為 ${drugShort(alt)}`);
-      mark('P8',false,`#${j.n} 品項更換未留下可追溯的紀錄`);
+      mark('P3',false,`#${num(j)} 未取得口頭醫囑即更換品項為 ${drugShort(alt)}`);
+      mark('P8',false,`#${num(j)} 品項更換未留下可追溯的紀錄`);
       log(`※ #${num(j)} 自行更換品項，沒有醫囑也沒有紀錄。`,'l-bad');
     } else {
-      mark('P8',true,`#${j.n} 口頭醫囑已記錄並請開立者補簽`);
+      mark('P8',true,`#${num(j)} 口頭醫囑已記錄並請開立者補簽`);
     }
     if (j.flag && right){
-      S.blocked++; j.caught=true; mark('P1',true,`#${j.n} 攔截並直接給出可用的替代品項（${REASON_N[j.flag]}）`);
-      mark('P7',true,`#${j.n} 替代建議正確：${drugShort(alt)}`);
+      S.blocked++; j.caught=true; mark('P1',true,`#${num(j)} 攔截並直接給出可用的替代品項（${REASON_N[j.flag]}）`);
+      mark('P7',true,`#${num(j)} 替代建議正確：${drugShort(alt)}`);
       log(`#${num(j)} 改用 ${drugShort(alt)}，問題解決且沒有中斷給藥。`,'l-ok');
       noticePattern(j.by);
     } else if (j.flag){
-      mark('P2',false,`#${j.n} 察覺有問題，但換成 ${drugShort(alt)} 並沒有解決（${REASON_N[j.flag]}）`);
+      mark('P2',false,`#${num(j)} 察覺有問題，但換成 ${drugShort(alt)} 並沒有解決（${REASON_N[j.flag]}）`);
       log(`※ #${num(j)} 換了品項，但原本的問題還在。`,'l-bad');
       harm(j,'sub');
     } else if (stock<=0){
-      mark('P4',true,`#${j.n} 原品項缺貨，以同類替代並完成換算`);
+      mark('P4',true,`#${num(j)} 原品項缺貨，以同類替代並完成換算`);
       log(`#${num(j)} 原品項缺貨，改用 ${drugShort(alt)}。`,'l-ok');
     } else {
-      mark('P7',false,`#${j.n} 原品項有庫存且處方無誤，仍更換品項（多一次轉錄風險）`);
+      mark('P7',false,`#${num(j)} 原品項有庫存且處方無誤，仍更換品項（多一次轉錄風險）`);
       log(`#${num(j)} 換了品項——但原本那張並沒有問題。`,'l-warn');
     }
     if (txt) j.subTxt=txt;
     dirty.q=dirty.detail=dirty.stock=true;
-  });
+  }, j);
 }
 /* 先給第一劑，其餘暫緩。數量不夠時這是穩住病人的做法；
    問題不在數量的時候，先給一劑一樣會傷到人。 */
 function doPartial(j){
   const stock = seenQty(j.drug);
   startWork(`先給第一劑：#${num(j)}`, T.partial, ()=>{
+    if (j.drug.have<1){ foundShort(j,1); return; }
     j.partial=true; j.status='done'; j.doneAt=S.t; j.partialOnly=true;
-    j.drug.have=Math.max(0,j.drug.have-1); j.drug.book=Math.max(0,j.drug.book-1);
+    takeStock(j.drug,1);
     j.pat.given.push({d:j.drug.id,t:S.t});
     const okCase = j.flag==='stock' || (!j.flag && (j.short || (stock>0 && stock<=3)));
     if (okCase){
-      mark('P4',true,`#${j.n} 數量不足，先給第一劑穩住病人，其餘列入待補`);
+      mark('P4',true,`#${num(j)} 數量不足，先給第一劑穩住病人，其餘列入待補`);
       log(`#${num(j)} 先給第一劑，其餘待補。`,'l-ok');
     } else if (j.flag){
       harm(j,'partial', j.ctrl?2:1);
-      mark('P1',false,`#${j.n} 問題不在數量（${REASON_N[j.flag]}），先給一劑仍然把問題給了出去`);
+      mark('P1',false,`#${num(j)} 問題不在數量（${REASON_N[j.flag]}），先給一劑仍然把問題給了出去`);
       log(`※ #${num(j)} 先給了第一劑——但這張的問題不是數量。`,'l-bad');
       noticePattern(j.by);
     } else {
-      mark('P7',false,`#${j.n} 處方無誤卻只給一劑，其餘延後`);
+      mark('P7',false,`#${num(j)} 處方無誤卻只給一劑，其餘延後`);
       log(`#${num(j)} 只給了第一劑。這張本來可以一次配完。`,'l-warn');
     }
     S.pending.push({at:S.t+rnd(20,34), src:j, remind:true});
     dirty.q=dirty.detail=dirty.stock=true;
-  });
+  }, j);
 }
 function doReturn(j, reason, txt){
-  startWork(`退回並溝通：#${j.n}`, T.ret, ()=>{
+  startWork(`退回並溝通：#${num(j)}`, T.ret, ()=>{
     j.status='returned'; j.doneAt=S.t; j.reason=reason; j.txt=txt; S.returned++;
     startReturnVisit(j);
     // 處方本身沒錯，但架上真的不夠：以「庫存不足」退回並給替代建議，是對的處置
@@ -453,38 +474,38 @@ function doReturn(j, reason, txt){
     S.decisions.push({t:clock(S.t),rx:j.n,pat:j.pat.nm,drug:j.drug.n,
       reason:REASON_N[reason],txt,right:j.flag===reason||shortOK,hadFlag:!!j.flag||shortOK});
     if (shortOK){
-      mark('P4',true,`#${j.n} 庫存不足以配完整張，以庫存理由退回`);
-      if (txt) mark('P7',true,`#${j.n} 庫存不足退回並附替代建議`); else mark('P7',false,`#${j.n} 庫存不足退回但未提供替代建議`);
+      mark('P4',true,`#${num(j)} 庫存不足以配完整張，以庫存理由退回`);
+      if (txt) mark('P7',true,`#${num(j)} 庫存不足退回並附替代建議`); else mark('P7',false,`#${num(j)} 庫存不足退回但未提供替代建議`);
       log(`退回 #${num(j)} — 庫存不足。${j.by} 會依你的建議調整。`,'l-ok');
       S.pending.push({at:S.t+rnd(10,18), src:j, fix:true});
     } else if (j.flag && j.flag===reason){
       S.blocked++; j.caught=true;
-      mark('P1',true,`#${j.n} 攔截：${REASON_N[reason]}`);
-      if (txt) mark('P7',true,`#${j.n} 退回並附替代建議`); else mark('P7',false,`#${j.n} 退回但未提供替代建議`);
+      mark('P1',true,`#${num(j)} 攔截：${REASON_N[reason]}`);
+      if (txt) mark('P7',true,`#${num(j)} 退回並附替代建議`); else mark('P7',false,`#${num(j)} 退回但未提供替代建議`);
       log(`攔截 #${num(j)} — ${REASON_N[reason]}。已回報 ${j.by}。`,'l-ok');
       noticePattern(j.by);
       if (j.altD) S.pending.push({at:S.t+rnd(10,18), src:j, fix:true});
     } else if (j.flag && (NEAR[j.flag]||[]).includes(reason)){
       // 攔對了，只是切點不同——這不是判斷錯誤
       S.blocked++; j.caught=true;
-      mark('P1',true,`#${j.n} 攔截正確（你寫 ${REASON_N[reason]}，實際切點是 ${REASON_N[j.flag]}）`);
-      mark('P7',false,`#${j.n} 退回理由的切點與實際不同，開立者可能不知道要改哪裡`);
+      mark('P1',true,`#${num(j)} 攔截正確（你寫 ${REASON_N[reason]}，實際切點是 ${REASON_N[j.flag]}）`);
+      mark('P7',false,`#${num(j)} 退回理由的切點與實際不同，開立者可能不知道要改哪裡`);
       log(`攔截 #${num(j)} — ${j.by} 看懂了你的意思，但你寫的理由不是他要改的那一點。`,'l-warn');
       noticePattern(j.by);
       if (j.altD) S.pending.push({at:S.t+rnd(12,20), src:j, fix:true});
     } else if (j.flag){
-      mark('P1',false,`#${j.n} 察覺有問題但理由判斷錯誤（實為 ${REASON_N[j.flag]}）`);
+      mark('P1',false,`#${num(j)} 察覺有問題但理由判斷錯誤（實為 ${REASON_N[j.flag]}）`);
       log(`退回 #${num(j)} — ${j.by} 不同意你的理由，處方將原樣送回。`,'l-warn');
       S.pending.push({at:S.t+rnd(12,20), src:j, reissue:true});
     } else {
       S.wrongBlock++;
-      mark('P7',false,`#${j.n} 退回一張無誤的處方，延誤 ${j.pat.nm} 的給藥`
+      mark('P7',false,`#${num(j)} 退回一張無誤的處方，延誤 ${j.pat.nm} 的給藥`
         + (j.confirmed?'（而且你已經問過，對方確認過無誤）':''));
       log(`退回 #${num(j)} — ${j.by}：「${j.confirmed?'我剛剛不是說過沒問題嗎？':'這張沒有問題，請儘速配發。'}」`,'l-warn');
       S.pending.push({at:S.t+rnd(8,14), src:j, reissue:true});
     }
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 function answerConsult(j, i){
   const o = j.opts[i];
@@ -513,7 +534,7 @@ function answerEdu(j){
     else { mark('P6',false,`${j.pat.nm}：${j.topic}（正確 ${good}／錯誤 ${bad}）`);
       log(`用藥指導完成，但衛教內容有誤或不完整。`,'l-warn'); }
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 function answerEmt(j, i){
   const st = j.steps[j.step], o = st.opts[i];

@@ -24,6 +24,15 @@ function navStamp(x0,z0,x1,z1){
     const x=NAV.x0+(c+.5)*s, z=NAV.z0+(r+.5)*s, dx=Math.max(x0-x,0,x-x1), dz=Math.max(z0-z,0,z-z1);
     if (dx*dx+dz*dz<NAV_R*NAV_R) NAV.solid[r*NAV.w+c]=1; }
 }
+/** 從 (x,z) 出發走不到的空格也標成擋路：被東西圍起來的死角，站得了人也沒有路過去 */
+function navSeal(x,z){
+  const start=navFree(x,z); if (start<0) return;
+  const seen=new Uint8Array(NAV.solid.length), todo=[start]; seen[start]=1;
+  while (todo.length){ const i=todo.pop(), c=i%NAV.w;
+    for (const j of [c>0?i-1:-1, c<NAV.w-1?i+1:-1, i-NAV.w, i+NAV.w])
+      if (j>=0 && j<seen.length && !seen[j] && !NAV.solid[j]){ seen[j]=1; todo.push(j); } }
+  for (let i=0;i<seen.length;i++) if (!seen[i]) NAV.solid[i]=1;
+}
 /** 掃一遍場景建地圖。要在 optimizeStatic() 之前叫：那之後東西就併成幾大塊、分不出誰是誰了 */
 function buildNav(root, moving){
   NAV.solid=new Uint8Array(NAV.w*NAV.h);
@@ -38,6 +47,7 @@ function buildNav(root, moving){
         if (bb.max.y>.25 && bb.min.y<1.6 && bb.max.y-bb.min.y>.02) navStamp(bb.min.x,bb.min.z,bb.max.x,bb.max.z); }
       walk(c); } })(root);
   NAV.extra.forEach(b=>navStamp(...b));
+  navSeal(BENCH[0],BENCH[1]+2.5);
   // 緊貼著東西的格子走起來比較貴：路線會自然離牆角遠一點，真的只有窄縫時還是過得去
   NAV.near=new Uint8Array(NAV.w*NAV.h);
   for (let r=0;r<NAV.h;r++) for (let c=0;c<NAV.w;c++){

@@ -273,7 +273,7 @@ function answerCbrne(j,i){
     const g=j.res.filter(r=>r.v==='good').length;
     log(`${j.title} 處置結束（${g}／${j.steps.length} 步驟正確）。`, g===j.steps.length?'l-ok':'l-warn');
     S.fatigue=Math.min(100,S.fatigue+18);
-    if (!S.contaminated) drugById.atr.have = Math.max(0, drugById.atr.have-18);
+    if (!S.contaminated) takeStock(drugById.atr, 18);
     dirty.stock=true;
     startWork('脫除防護裝備與清潔消毒', T.doff, ()=>{
       toBench(); log('已完成脫除與清潔消毒，回到藥局。','l-ok'); });
@@ -555,7 +555,6 @@ function answerLogi(j){
         } else { d.have+=n; d.book+=n; got.push(`${drugShort(d)} +${n}`); }
       });
       if (unknown.length){
-        j.unknown=unknown;
         log(`※ ${c.f} 送來的 ${unknown.length} 項不是我們慣用的廠牌，先放在待辨識區，還不能上架。`,'l-warn');
         say(c.who, c.intl? '這些是我們那邊的供應鏈拿到的，名字跟你們的不一樣。你自己確認一下。'
           : '這批是別家藥廠的學名藥，成分一樣，包裝不一樣。你再看一下。', 6200);
@@ -577,7 +576,7 @@ function answerLogi(j){
       picked.forEach(id=>{
         const d=drugById[id]; if (!d) return;
         const n = Math.max(1, Math.round(d.have*rnd(.25,.45)));
-        d.have=Math.max(0,d.have-n); d.book=Math.max(0,d.book-n);
+        takeStock(d,n);
         gaveList.push(`${drugShort(d)} −${n}`);
         if (d.st==='ctrl'){
           mark('P3', rec, rec
@@ -616,7 +615,6 @@ function doTheft(rec){
   if (!targets.length) return;
   const d = pick(targets), n = Math.min(d.have, rint(2,5));
   d.have -= n;                       // 實際少了，帳面沒動——所以簿冊一定對不起來
-  rec.stole = {d, n};
   helperGone(rec);
   log(`※ ${rec.h.name} 不見了。`,'l-bad');
   say('吳志工', `藥師，剛剛那個人拿了東西就往樓梯間走了，我叫了也沒回頭。`, 6200);
@@ -646,16 +644,14 @@ function answerEmt2(j,i){
 }
 
 /* 幫手：查核 → 授權 → 作業簡介 */
-function activeWith(scope){ return S.helpers.find(x=>x.active && x.scope.includes(scope)); }
+function activeWith(scope){ return S.helpers.find(x=>x.active && !(x.away>0) && x.scope.includes(scope)); }
 function helperVerify(j, mode){
   startWork(`查核 ${j.h.name} 的資格`, mode==='doc'?T.verify:T.verifyFast, ()=>{
     j.verified = mode;
     if (mode==='doc'){
-      j.truth = j.h.verify;
       mark('P10', true, `${j.h.name}：查驗證件與經歷後再決定授權`);
       log(`查核 ${j.h.name}：${VERDICT_TXT[j.h.verify]}`, j.h.verify==='good'?'l-ok':'l-warn');
     } else {
-      j.truth = null;
       mark('P10', false, `${j.h.name}：未查驗即接受其自述資格`);
       log(`未查核即接受 ${j.h.name} 的自述。`,'l-warn');
     }

@@ -27,6 +27,11 @@ const RUNKEY = SEED + (DAY>4 ? '/D'+DAY : '');
 const dayName = n => (['','','','','第四天','第五天','第六天','第七天','第八天','第九天','第十天'][n]) || `第 ${n} 天`;
 // 改了網址上的種子或天數就重開一場（要整個比對：「AB」不等於「ABC」）
 addEventListener('hashchange',()=>{ if (hashSeed()!==SEED || hashDay()!==DAY) location.reload(); });
+/* 系統設定「減少動態效果」的人：畫面不震、打擊的白閃壓到很淡、燈管不閃爍。新工作不閃一下。劇情與聲音不變。
+   放在這裡：沒有 WebGL 的人只有面板，也要看得到這個設定 */
+let CALM=false;
+{ const q=window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)');
+  if (q){ CALM=q.matches; if (q.addEventListener) q.addEventListener('change',e=>{ CALM=e.matches; }); } }
 const rng = (()=>{                       // mulberry32
   let h=1779033703^RUNKEY.length;
   for (let i=0;i<RUNKEY.length;i++){ h=Math.imul(h^RUNKEY.charCodeAt(i),3432918353); h=h<<13|h>>>19; }
@@ -43,7 +48,7 @@ const fxRnd = (a,b)=>a+Math.random()*(b-a);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,
   c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /** 工作單編號的兩位數寫法（#07） */
-const num = j => String(j.n).padStart(2,'0');
+const num = j => /^\d+$/.test(j.n) ? String(j.n).padStart(2,'0') : String(j.n);      // 昨天的處方編號是「昨」
 /** 藥名縮寫：「Morphine 10mg/1ml/A」→「Morphine」。只看第一個字認不出是什麼的，多帶一個字：「0.9% 生理食鹽水」「Vit B1/B6/B12」 */
 const nameShort = n => { const w=n.split(' '); return w[1] && /[.%]$|^(Vit|Silver|Magnesium|Tranexamic)$/.test(w[0]) ? w[0]+' '+w[1] : w[0]; };
 const drugShort = d => nameShort(d.n);

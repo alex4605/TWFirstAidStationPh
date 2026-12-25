@@ -61,3 +61,42 @@ test('走路時著地的那隻腳要定在地上，不能像溜冰一樣滑', ()
       return sum/n; };`);
   for (const v of [.8, 1.1, 1.4, 2, 3.2]) { const s = g.run(`slip(${v})`); assert.ok(s < .2, `每秒 ${v} 公尺時，腳滑了路程的 ${Math.round(s * 100)}%`); }
 });
+
+test('站著沒事做的姿勢：手不會穿進身體裡，走起來就放下', () => {
+  const g = open();
+  g.run(`const p=person(0x8899aa,false,{exact:true,coat:true}), L=p.userData.limbs, hand=e=>{ p.updateMatrixWorld(true); return new THREE.Vector3(0,-.32,0).applyMatrix4(L[e].matrixWorld); };
+    const hold=(st,n)=>{ for(let i=0;i<n;i++) animate(p,.05,{stand:st}); };`);
+  g.run('hold(1,90)');
+  for (const e of ['e1', 'e2']) { const [x, y, z] = g.run(`hand('${e}').toArray()`); assert.ok(z > .11 && z < .3 && y > 1 && y < 1.35, `抱胸：${e} 在 ${[x, y, z].map(v => v.toFixed(2))}`); }
+  assert.ok(g.run(`hand('e1').x`) > g.run(`hand('e2').x`), '兩隻手要交叉');
+  g.run('hold(2,140)'); for (const [e, s] of [['e1', -1], ['e2', 1]]) { const [x, y] = g.run(`hand('${e}').toArray()`); near(x * s, .11, .05, '口袋左右'); near(y, .80, .09, '口袋高度'); }
+  g.run('for(let i=0;i<40;i++){ p.position.z+=1.45*.05; animate(p,.05,{stand:0}); }');
+  assert.ok(Math.abs(g.run('L.e1.rotation.z')) < .02, '走路時手要放下來');
+});
+
+test('頭皮不會從頭髮、帽子裡刺出來（精簡版的面數少，最容易發生）', () => {
+  const g = open();
+  const poke = (kit, front = false) => g.run(`(()=>{ const p=person(0x8899aa,false,{exact:true,hair:0x00ff00,skin:0xff0000,${kit}}); p.updateMatrixWorld(true);
+    const R=new THREE.Raycaster(), o=new THREE.Vector3(), d=new THREE.Vector3(0,-1,0), f=new THREE.Vector3(0,0,-1), ms=[]; p.traverse(m=>{ if(m.isMesh&&m.geometry!==GC.blob) ms.push(m); }); let bad=0,n=0;
+    ms.forEach(m=>{ m.material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}); });
+    for(let x=-.06;x<=.061;x+=.01) for(let z=-.08;z<=.05;z+=.01){ R.set(o.set(x,2.2,z),d); const h=R.intersectObjects(ms)[0]; if(!h) continue; n++; const c=h.object.geometry.attributes.color; if(c.getX(h.face.a)>.5&&c.getY(h.face.a)<.2) bad++; }
+    if (${front}) for(let x=-.09;x<=.091;x+=.01) for(let y=HEADY+.09;y<HEADY+.14;y+=.01){ R.set(o.set(x,y,2),f); const h=R.intersectObjects(ms)[0]; if(!h) continue; n++; const c=h.object.geometry.attributes.color; if(c.getX(h.face.a)>.5&&c.getY(h.face.a)<.2) bad++; } return [bad,n]; })()`);
+  for (const lo of ['true', 'false']) for (const k of ["style:'short'", "style:'bob'", "style:'bun'", "style:'tail'", 'cap:0x0000ff', 'bonnet:0x0000ff', 'helmet:0x0000ff', 'ppe:true']) {
+    const [bad, n] = poke(`lo:${lo},${k}`); assert.ok(n > 100, '量得到頭頂'); assert.equal(bad, 0, `lo:${lo} ${k} 有 ${bad}／${n} 處露出頭皮`);
+  }
+  // 戴帽子的人，頭髮也不能從帽頂穿出來（把髮色換成要找的紅色）
+  for (const lo of ['true', 'false']) for (const st of ['short', 'bob', 'bun', 'tail', 'thin']) {
+    const [bad] = poke(`lo:${lo},cap:0x0000ff,style:'${st}',hair:0xff0000,skin:0x00ff00`, true); assert.equal(bad, 0, `lo:${lo} ${st} 有 ${bad} 處頭髮穿出帽子`);
+  }
+});
+
+test('毯子蓋得住底下的人：膝蓋、手、腳尖不會從布裡刺出來', () => {
+  const g = open();
+  const n = g.run(`(()=>{ const R=new THREE.Raycaster(), o=new THREE.Vector3(), d=new THREE.Vector3(0,-1,0), DS=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}); let bad=0, n=0;
+    for (const [child,w,L,h] of [[0,.80,1.5,.33],[.6,.55,1,.22]]) for (let k=0;k<4;k++){
+      const p=person(0x5d6a72,true,{child,lo:true}), b=new THREE.Mesh(blanketGeo(w,L,h,k),DS); p.position.y=.04; b.position.set(0,.03,L*.12); drape(b,p); b.updateMatrixWorld(true);
+      const ms=[]; p.traverse(m=>{ if(m.isMesh){ m.material=DS; ms.push(m); } });
+      for(let x=-w/2+.03;x<w/2-.03;x+=.04) for(let z=L*-.38+.12;z<L*.62-.04;z+=.04){ R.set(o.set(x,3,z),d); const a=R.intersectObjects(ms)[0], c=R.intersectObject(b)[0]; if(!a) continue; n++; if(!c||a.point.y>c.point.y) bad++; } }
+    return [bad,n]; })()`);
+  assert.ok(n[1] > 500, '量得到身體'); assert.equal(n[0], 0, `${n[0]}／${n[1]} 處刺出來`);
+});

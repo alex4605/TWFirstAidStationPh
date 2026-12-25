@@ -82,11 +82,11 @@ function answerFollowUp(j, i){
     j.status='done'; j.doneAt=S.t; j.picked=i;
     const k = j.fuType==='stock' ? 'P4' : j.fuType==='ctrl' ? 'P3' : 'P7';
     const nm=j.src.pat.nm;
-    if (o.v==='good'){ mark(k,true,`#${j.src.n} 出事之後：${j.fuType==='clin'?'停藥、請醫師評估、如實記錄並告知':'如實處理並留下紀錄'}`);
+    if (o.v==='good'){ mark(k,true,`#${num(j.src)} 出事之後：${j.fuType==='clin'?'停藥、請醫師評估、如實記錄並告知':'如實處理並留下紀錄'}`);
       log(`#${num(j.src)} 的後續：${nm} 已處理，經過寫進紀錄。`,'l-ok'); }
-    else if (o.v==='mid'){ mark(k,false,`#${j.src.n} 出事之後：處置對了，但紀錄沒有跟上`);
+    else if (o.v==='mid'){ mark(k,false,`#${num(j.src)} 出事之後：處置對了，但紀錄沒有跟上`);
       log(`#${num(j.src)} 的後續：處置了，紀錄還沒寫。`,'l-warn'); }
-    else { mark(k,false,`#${j.src.n} 出事之後：${j.fuType==='clin'?'沒有停藥評估或隱匿了藥的關聯':'紀錄不實或把缺口轉嫁出去'}`);
+    else { mark(k,false,`#${num(j.src)} 出事之後：${j.fuType==='clin'?'沒有停藥評估或隱匿了藥的關聯':'紀錄不實或把缺口轉嫁出去'}`);
       if (j.fuType==='clin') j.src.pat.harm++;
       log(`※ #${num(j.src)} 的後續沒有處理好。`,'l-bad'); }
     dirty.q=dirty.detail=true;

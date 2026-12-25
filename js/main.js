@@ -3,7 +3,7 @@
 
 /* ---------- 14. 對話框與繫結 ---------- */
 function openModal(html,mount){
-  $('sheet').innerHTML=html; $('modal').hidden=false;
+  $('sheet').innerHTML=html; $('modal').hidden=false; modalAt=performance.now();
   S.wasRunning=S.running; S.running=false; syncSpeed();
   if (mount) mount();
   // 背後的畫面在對話框開著時不能被 Tab 走到；關掉之後焦點回到原本的地方
@@ -12,7 +12,10 @@ function openModal(html,mount){
   if (h) sh.setAttribute('aria-label',h.textContent);
   sh.scrollTop=0; sh.focus({preventScroll:true});
 }
-let modalFrom=null;
+let modalFrom=null, modalAt=-1e9;
+/** 對話框會自己跳出來，也會一個接一個。剛出現的 0.4 秒內不收點擊：那一下是要點別的東西，或是連點的第二下。
+    看的是手指按下的時間，不是程式處理到的時間，慢的機器才不會漏掉 */
+function tooSoon(e){ if (S.t>0 && e.isTrusted && e.timeStamp-modalAt<400){ e.preventDefault(); e.stopImmediatePropagation(); } }
 function closeModal(resume){
   $('modal').hidden=true; $('app').inert=false;
   if (modalFrom && modalFrom.isConnected) modalFrom.focus({preventScroll:true});
@@ -74,7 +77,8 @@ function renderTabs(){
     st.textContent=out?out:''; st.style.color=out?'var(--bad-tx)':''; }
   document.body.classList.toggle('busy', !!S.task);
 }
-function bind(){
+/** 頂列的按鈕 */
+function bindTopbar(){
   document.body.dataset.tab='work';
   $('tabs').addEventListener('click',e=>{
     const t=e.target.closest('[data-tab]'); if(!t) return; setTab(t.dataset.tab); });
@@ -89,12 +93,12 @@ function bind(){
   $('seedv').textContent=SEED;
   $('btn-seed').onclick=()=>{
     const url=location.href.split('#')[0]+'#seed='+SEED;   // file:// 的 origin 是 "null"，不能拿來拼網址
-    if (navigator.clipboard) navigator.clipboard.writeText(url).catch(()=>{});
-    log(`本場種子 ${SEED}。同一個種子會生出同一批幫手與同一組事件——連結已複製，可讓整班跑同一場。`,'l-key');
+    const tell=ok=>log(`本場種子 ${SEED}。同一個種子會生出同一批幫手與同一組事件——${ok?'連結已複製':`這個瀏覽器不讓網頁複製，請自己在網址後面加上 #seed=${SEED}`}，可讓整班跑同一場。`,'l-key');
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(()=>tell(true),()=>tell(false)); else tell(false);
     narrate(`種子 ${SEED}。這一場的人與事，換一個種子就不一樣了。`);
   };
   $('btn-doc').onclick=openDoc;
-  $('btn-aar').onclick=()=>{ if(!S.over) openHandover(); else endGame(); };
+  $('btn-aar').onclick=()=>{ if(S.over) endGame(); else askEndEarly(); };
   $('btn-auto').onclick=()=>{ S.autopause=!S.autopause;
     $('btn-auto').setAttribute('aria-pressed',S.autopause?'true':'false');
     log(S.autopause?'新事件自動暫停：開':'新事件自動暫停：關'); };
@@ -103,7 +107,9 @@ function bind(){
     if (S.task && !atPlace('pharm')) return;
     toBench();
     log('回到調劑檯。'); };
-  // 藥品架側欄
+}
+/** 藥品架側欄 */
+function bindShelf(){
   $('stock-rail').onclick=()=>{ setShelf(!shelfUI.collapsed); onResize(); };
   $('stock-find').oninput=e=>{ shelfUI.q=e.target.value; dirty.stock=true; };
   $('stock-all').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=true); dirty.stock=true; };
@@ -112,8 +118,13 @@ function bind(){
   $('shelf').addEventListener('click',e=>{
     const g=e.target.closest('[data-grp]'); if(!g) return;
     shelfUI.open[g.dataset.grp]=!shelfUI.open[g.dataset.grp]; dirty.stock=true; uiClock=0; flushUI(); });
+}
+/** 右欄的處置面板與對話框 */
+function bindDetail(){
   // 右欄的勾選框統一由這一個委派處理。面板重繪不會影響它，
   // 也就不會再發生「重繪把剛勾好的狀態吃掉」這種事。
+  $('modal').addEventListener('click',tooSoon,true);
+  ['click','change'].forEach(t=>$('detail').addEventListener(t,dropStale,true));   // 過期的面板：先擋下來
   $('detail').addEventListener('change', e=>{
     const t=e.target, j=selJob(); if (!j) return;
     const mark=(el,on)=>{ const l=el.closest('.chk')||el.closest('.scopeitem'); if(l) l.classList.toggle('on',on); };
@@ -146,6 +157,9 @@ function bind(){
       j.dual=t.checked; mark(t,t.checked); return;
     }
   });
+}
+/** 佇列、篩選與站內走動 */
+function bindQueue(){
   $('qfilter').addEventListener('click',e=>{
     const f=e.target.closest('[data-qf]'); if(!f) return;
     if (f.dataset.qf==='__pend') qFilter.pendOnly=!qFilter.pendOnly;
@@ -165,11 +179,14 @@ function bind(){
     if (cmd==='rest') startWork('短暫休息',T.rest,()=>{ S.fatigue=Math.max(0,S.fatigue-30);
       log('短暫休息結束。','l-ok'); narrate('你坐了十分鐘。腰還是痠，但視野清楚了一點。'); });
   });
+}
+/** 空檔工作列與交辦給幫手 */
+function bindChores(){
   $('bgbar').addEventListener('click',e=>{
     const ch=e.target.closest('[data-chore]');
     if (ch){
       const rec=S.helpers.find(r=>r.h.id===ch.dataset.chore); if(!rec) return;
-      const avail=Object.keys(BGJOBS).filter(k=>!bgDone(k));
+      const avail=Object.keys(BGJOBS).filter(bgOpen);
       openModal(`<h1>交辦給 ${rec.h.name}</h1>
         <p class="kicker">${rec.h.skill}　·　授權範圍：${rec.scope.map(x=>SCOPES[x].n).join('、')||'無'}
           ${rec.briefed?'　·　已完成作業簡介':'　·　<b>未做作業簡介</b>'}</p>
@@ -191,6 +208,9 @@ function bind(){
     if (b.dataset.bg==='stop') stopBg(); else startBg(b.dataset.bg);
     dirty.bg=true; uiClock=0; flushUI();
   });
+}
+/** 鍵盤、方向鈕與離開頁面 */
+function bindKeys(){
   const MOVE_KEYS=['w','a','s','d','q','e'];
   const typing=el=>!!el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable);
   const kd=(e,v)=>{ const k=(e.key||'').toLowerCase();
@@ -205,6 +225,8 @@ function bind(){
     if (k===' ' && e.target.tagName!=='BUTTON'){ setSpeed(S.running?0:(S.speed||1)); e.preventDefault(); } };
   window.addEventListener('keydown',e=>kd(e,true));
   window.addEventListener('keyup',e=>kd(e,false));
+  // 班上到一半沒有存檔：不小心重新整理或關掉分頁時，讓瀏覽器先問一次
+  window.addEventListener('beforeunload',e=>{ if (S.t>1 && !S.over){ e.preventDefault(); e.returnValue=''; } });
   // 視窗失焦時收不到 keyup：把按住的方向鍵全部放開
   window.addEventListener('blur',()=>{ for (const k in player.keys) player.keys[k]=false; });
   // 對話框點一下就換下一句（給讀得快的人；讀得慢的人就讓它自己走）
@@ -216,6 +238,7 @@ function bind(){
     b.addEventListener('pointerleave',off); b.addEventListener('pointercancel',off);
   });
 }
+function bind(){ bindTopbar(); bindShelf(); bindDetail(); bindQueue(); bindChores(); bindKeys(); }
 function start(){
   layoutClass();
   // 第四天了，耗材不是只有藥會少。哪幾樣短缺由種子決定；接續的日子則帶著昨天的狀態開站
