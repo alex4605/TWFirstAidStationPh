@@ -620,3 +620,27 @@ test('檢討報告最上面先講重點：漏出去的、下一班先顧哪一�
   for (const t of ['1 張有問題的處方流出去了', '沒有登記簿冊', '2 張裡，你處理對了 1 張']) assert.ok(g.run('f').includes(t), t);
   g.run(`S.jobs=[]; for (const k in S.comp) S.comp[k]={good:1,bad:0,ev:[]}`); assert.equal(g.run('AAR.first([],flaggedTally())'), '', '沒有事就不佔版面');
 });
+
+test('五對的途徑認得中文寫的「霧化」「外用」', () => {
+  const g = open();
+  for (const [dose, via] of [['0.5 mg 霧化 q6h', '霧化'], ['薄塗 外用 bid', '外用'], ['1 g IV q8h', 'IV'], ['500 mg PO tid', 'PO']])
+    assert.equal(g.run(`viaOf(${JSON.stringify(dose)})`), via, dose);
+});
+
+test('複選題做完：標籤照題目種類寫，漏掉的另外列，不把答對的再列一次', () => {
+  const g = open();
+  g.run(`var j=pushJob({...CROWD_CASES[0],kind:'crowd'}); j.picked=[j.pts.findIndex(p=>p.ok), j.pts.findIndex(p=>!p.ok)]; j.status='done'; j.doneAt=S.t; j.score=[1,1,1]; S.sel=j.n; renderDetail()`);
+  const html = g.dom.get('detail').innerHTML, hit = g.run('j.pts[j.picked[0]].t'), miss = g.run('j.pts.filter((p,i)=>p.ok&&!j.picked.includes(i)).map(p=>p.t)');
+  assert.match(html, /以藥物處理情緒/); assert.doesNotMatch(html, /身分推測/);
+  assert.equal(html.split(hit).length - 1, 1, '答對的只列一次'); for (const t of miss) assert.ok(html.includes(t), t);
+});
+
+test('單選與步驟題答錯時，寫出題庫裡審過的正解；答對就不寫', () => {
+  const g = open();
+  g.run(`var j=pushJob({...RAW_JOBS.find(x=>x.kind==='con')}), ok=j.opts.findIndex(o=>o.v==='good'); j.status='done'; j.doneAt=S.t; S.sel=j.n; j.picked=j.opts.findIndex(o=>o.v==='bad'); renderDetail()`);
+  const html = () => g.dom.get('detail').innerHTML;
+  assert.ok(html().includes('比較好的做法') && html().includes(g.run('j.opts[ok].t')));
+  g.run('j.picked=ok; renderDetail()'); assert.ok(!html().includes('比較好的做法'));
+  g.run(`var e=pushJob({...RAW_JOBS.concat(JOBS).find(x=>x.kind==='emt')}); e.step=1; var bad=e.steps[0].opts.find(o=>o.v==='bad'); e.res=[{...bad,q:e.steps[0].q}]; e.status='done'; e.doneAt=S.t; S.sel=e.n; renderDetail()`);
+  assert.ok(html().includes(g.run("e.steps[0].opts.find(o=>o.v==='good').t")));
+});

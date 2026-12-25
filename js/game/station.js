@@ -340,7 +340,7 @@ function renderCrowd(j){
       站內有人被授權「領藥窗口秩序與叫號」——這一件他接得住。</div>`:''),
     hint:`先處理人，再處理事。<b>情緒不是用藥的適應症</b>，但把資訊講清楚、把空間讓出來、
       把該記的記下來，都是你的業務。<br>選出你要採取的做法（至少 ${j.need} 項）。`,
-    doneLabel:'適當的處理', badLabel:'不適當的處理', go:'開始處理',
+    worst:'以藥物處理情緒', doneLabel:'適當的處理', badLabel:'不適當的處理', go:'開始處理',
     submit:answerCrowd});
 }
 

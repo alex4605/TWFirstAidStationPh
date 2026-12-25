@@ -479,3 +479,9 @@ details.ver[open] summary::before{content:"▾"}
 html.narrow .cutstrip button{padding:7px 6px} html.narrow .tray-act button{padding:10px 13px}
 .cntfoot{margin-bottom:16px}
 .tray-act button,.stp button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cntfoot .sm{align-self:center;font-size:12.5px;color:var(--ink-faint)}
+/* 清單很長的單子：送出鈕釘在底部 */
+.cntfoot.stick{position:sticky;bottom:0;z-index:4;padding:10px 0;background:var(--panel);border-top:1px solid var(--line-hi)}
+.acts+.note{margin-top:10px}
+.better{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line-hi);color:var(--ink)} .better b{display:block;color:var(--ok);font-size:12px}
+.step i.on{background:var(--warn)} .step i.good{background:var(--ok)} .step i.bad{background:var(--bad)}

@@ -219,13 +219,13 @@ const AAR={
   consults:()=>doneJobs('con').map(j=>{
     const o=j.opts[j.picked];
     return `<tr><td>${clock(j.doneAt)}</td><td>${j.who}</td>
-      <td>${o.t}<br><span class="sm">${o.fb}</span></td>
+      <td>${o.t}<br><span class="sm">${o.fb}</span>${better(j.opts,o)}</td>
       <td class="verd ${byV(o.v,'v0','v1','v2')}">${byV(o.v,'正確','不完整','錯誤')}</td></tr>`;
   }).join(''),
   emt:()=>doneJobs('emt').map(j=>
     `<div class="note emt"><b>${clock(j.doneAt)}　${j.title}</b><br>` +
-    j.res.map(r=>`${byV(r.v,'✓','△','✗')}　${r.t}<br>
-      <span class="sm">${r.fb}</span>`).join('<br>') + '</div>').join(''),
+    j.res.map((r,i)=>`${byV(r.v,'✓','△','✗')}　${r.t}<br>
+      <span class="sm">${r.fb}</span>${better(j.steps[i].opts,r)}`).join('<br>') + '</div>').join(''),
   teaching:()=>doneJobs('edu').map(j=>
     `<tr><td>${clock(j.doneAt)}</td><td>${j.pat.nm}</td><td>${j.topic}
        ${j.byHelper?`<br><span class="sm">由 ${j.byHelper} 執行</span>`:''}</td>
@@ -250,7 +250,7 @@ const AAR={
   cbrne:()=>{ const cbrJ=doneJobs('cbr')[0];
     return cbrJ ? `<p><b>${cbrJ.title}</b></p>` +
       (S.contaminated?'<div class="note" style="border-left-color:var(--bad)"><b>急救站曾遭污染。</b>未除污即進站，後果不只是那三名傷患。</div>':'') +
-      resNotes(cbrJ.res) : ''; },
+      resNotes(cbrJ.res,cbrJ.steps) : ''; },
   supplies:()=>doneJobs('logi').map(j=>
     `<tr><td>${clock(j.doneAt)}</td><td>${j.c.f}<br><span class="sm">${j.mode==='give'?'補給到站':'前來徵調'}</span></td>
      <td>${j.mode==='give'?((j.got&&j.got.length)?j.got.join('、'):'未提出任何需求')

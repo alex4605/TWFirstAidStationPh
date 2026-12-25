@@ -323,6 +323,8 @@ function drawDetail(){
 
 /* 諮詢與 EMT-2 求援共用同一種版型：情境 → 單選 → 回饋。
    以前是兩份幾乎一樣的程式碼，現在只有一份。 */
+/** 沒選到最好的那一個時，寫出題庫裡審過的正解。這裡只引用，不另外寫內容 */
+const better=(opts,o)=>{ const g=o.v!=='good' && opts.find(x=>x.v==='good'); return g?`<div class="better"><b>比較好的做法</b>${g.t}</div>`:''; };
 function renderChoiceJob(j, cfg){
   const done=j.status==='done';
   let h=`<div class="pane"><h2>${cfg.title}</h2><div class="sub">${cfg.sub}</div>
@@ -331,7 +333,7 @@ function renderChoiceJob(j, cfg){
     const o=j.opts[j.picked];
     h+=`<div class="note ${byV(o.v,'ok','warn','')}"
       style="${o.v==='bad'?'border-left-color:var(--bad)':''}">
-      <b>${cfg.doneLabel}</b><br>${o.t}<br><br>${o.fb}</div></div>`;
+      <b>${cfg.doneLabel}</b><br>${o.t}<br><br>${o.fb}${better(j.opts,o)}</div></div>`;
     put('detail',h); return;
   }
   h+=`<div class="acts">${j.opts.map((o,i)=>
@@ -373,13 +375,13 @@ function renderChecklistJob(j, cfg){
     <div class="paper" data-t="${cfg.paper}">${cfg.rows}</div>
     ${cfg.pre||''}`;
   if (done){
-    const bad=j.score[1], extra=cfg.doneExtra?cfg.doneExtra(j):'';
+    const bad=j.score[1], miss=j.pts.filter((p,i)=>p.ok && !j.picked.includes(i)), extra=cfg.doneExtra?cfg.doneExtra(j):'';
     h+=`<div class="note ${passed(j)?'ok':'warn'}"
       style="${(j.score[2]||0)?'border-left-color:var(--bad)':''}">
       ${cfg.doneLabel||'正確做法'} <b>${j.score[0]}</b>　${cfg.badLabel||'錯誤做法'} <b>${bad}</b>${
-        (j.score[2]||0)?`　·　<b style="color:var(--bad-tx)">其中 ${j.score[2]} 項涉及身分推測</b>`:''}<br>
+        (j.score[2]||0)?`　·　<b style="color:var(--bad-tx)">其中 ${j.score[2]} 項${cfg.worst}</b>`:''}<br>
       ${j.picked.map(i=>`${j.pts[i].ok?'✓':'✗'} ${j.pts[i].t}`).join('<br>')}</div>
-      <div class="note">完整的正確做法：<br>${j.pts.filter(p=>p.ok).map(p=>'・'+p.t).join('<br>')}</div>${extra}</div>`;
+      ${miss.length?`<div class="note">你沒有提到：<br>${miss.map(p=>'・'+p.t).join('<br>')}</div>`:''}${extra}</div>`;
     put('detail',h); return;
   }
   h+=`<div class="note">${cfg.hint}</div>
@@ -441,7 +443,7 @@ function renderLang(j){
     hint:`這一題從頭到尾都在你的桌子上。語言不通不會改變你要回答的三個問題：
       <b>對方吃過什麼、對什麼過敏、你能不能安全地給出下一劑。</b><br>
       選出你要採取的做法（至少 ${j.need} 項）。`,
-    doneLabel:'正確做法', badLabel:'不當做法', go:'開始',
+    doneLabel:'正確做法', badLabel:'不當做法', worst:'涉及身分推測', go:'開始',
     doneExtra:jj=>jj.coda?`<div class="note" style="border-left-color:var(--amber)">${jj.coda}</div>`:'',
     submit:answerLang});
 }
@@ -503,12 +505,13 @@ function renderLogi(j){
     <div class="field"><label>${give?'你的請求理由與數量依據':'同意或拒絕的理由'}</label>
       <textarea id="lg-why" placeholder="${give?'例：Insulin 全站剩 2 支，站內有 2 名胰島素依賴者與 1 名高血鉀，請求補 10 支。'
         :'例：TXA 可調出三分之一；Morphine 為本站最主要的強效止痛，且今日已有 1 名重傷，無法調出。'}">${j.why||''}</textarea></div>
-    <div class="btnrow"><button class="pbtn" data-cmd="lggo">${give?'提出請求':'回覆對方'}</button></div></div>`;
+    <div class="btnrow cntfoot stick"><button class="pbtn" data-cmd="lggo">${give?'提出請求':'回覆對方'}</button><span class="sm">已勾 ${j.picked.length} 項${j.why?'':'　·　還沒寫理由'}</span></div></div>`;
   if (put('detail',h)){
     // j 是單一真相來源：勾選狀態由 onchange 維護，送出時不要再從 DOM 回讀覆蓋
     $('detail').querySelector('[data-cmd="lggo"]').onclick=()=>{
       const w=$('lg-why'); if (w) j.why=esc((w.value||'').trim());
       answerLogi(j); };
+    $('lg-why').oninput=e=>{ j.why=esc(e.target.value); }; $('lg-why').onchange=()=>{ dirty.detail=true; };       // 邊打邊存：勾品項會整塊重畫
     const lb=$('detail').querySelector('[data-cmd="lglist"]');
     if (lb) lb.onclick=()=>{
       const w=$('lg-why'); if (w) j.why=esc((w.value||'').trim());
@@ -659,13 +662,15 @@ function bindCount(j,total,submit){
   q('cntgo').onclick=()=>{ const n=total(); if (n<=0) return; j.counting=false; submit(n); };
   q('cntno').onclick=()=>{ j.counting=false; j.cnt=null; dirty.detail=true; };
 }
+/** 用法裡的給藥途徑。中文前後沒有 \b 那種字界，要分開認 */
+const viaOf=dose=>(dose.match(/\b(?:PO|IV|IM|SC|NG|neb)\b|霧化|外用/i)||['—'])[0];
 function renderRx(j){
   const p=j.pat, age=Math.round(S.t-j.issued);
   const stock=seenQty(j.drug), sure=j.drug.counted;
   const given=p.given.filter(g=>g.d===j.drug.id).length, pend=j.status==='pending';
   const five=[['對病人',p.nm],['對藥品',rxShort(j)],
     ['對劑量',(j.dose.match(/[\d.]+\s*(mg|IU|g|mL|µg)/i)||['？'])[0]],
-    ['對途徑',(j.dose.match(/\b(PO|IV|IM|SC|NG|neb|霧化|外用)\b/i)||['—'])[0]],
+    ['對途徑',viaOf(j.dose)],
     ['對時間',(j.dose.match(/\b(qd|bid|tid|qid|q\d+h|stat|hs|prn)\b/i)||['—'])[0]]];
   let h=`<div class="pane"><h2>處方 #${num(j)}</h2>
     <div class="sub">${j.by} 開立於 ${clock(j.issued)}${pend?`　·　已等待 ${age} 分鐘`:`　·　${j.status==='done'?'已調劑':'已退回'}`}</div>
@@ -801,24 +806,24 @@ function renderRxActions(j,h,stock){
   }
 }
 /** 逐步處置（EMT-2、CBRNE）每一步選了什麼、為什麼；AAR 也用同一份 */
-const resNotes = res => res.map(r=>`<div class="note ${byV(r.v,'ok','warn','')}"
+const resNotes = (res,steps) => res.map((r,i)=>`<div class="note ${byV(r.v,'ok','warn','')}"
       style="${r.v==='bad'?'border-left-color:var(--bad)':''}"><b>${r.q}</b><br>
-      ${byV(r.v,'✓','△','✗')} ${r.t}<br><br>${r.fb}</div>`).join('');
+      ${byV(r.v,'✓','△','✗')} ${r.t}<br><br>${r.fb}${better(steps[i].opts,r)}</div>`).join('');
 function renderEmt(j){
   const done=j.status==='done';
   const isCbr = j.kind==='cbr';
   let h=`<div class="pane"><h2>${j.title}</h2>
     <div class="sub">${isCbr?'CBRNE 應變':'EMT-2 現場處置'}　·　${zoneById[j.zone]?zoneById[j.zone].name:''}　·　${clock(j.issued)}</div>
     <div class="note emt" ${isCbr?'style="border-left-color:var(--k-cbr)"':''}>${j.intro}</div>
-    <div class="step">${j.steps.map((_,i)=>`<i class="${i<j.step?'on':''}"></i>`).join('')}
+    <div class="step">${j.steps.map((_,i)=>`<i class="${j.res[i]?byV(j.res[i].v,'on good','on','on bad'):''}"></i>`).join('')}
       <span>步驟 ${Math.min(j.step+1,j.steps.length)} ／ ${j.steps.length}</span></div>`;
   if (done){
-    h+=resNotes(j.res)+'</div>';
+    h+=resNotes(j.res,j.steps)+'</div>';
     put('detail',h); return;
   }
   const st=j.steps[j.step];
   const prev=j.res.length?`<div class="note ${j.res[j.res.length-1].v==='good'?'ok':'warn'}"
-    style="${j.res[j.res.length-1].v==='bad'?'border-left-color:var(--bad)':''}">${j.res[j.res.length-1].fb}</div>`:'';
+    style="${j.res[j.res.length-1].v==='bad'?'border-left-color:var(--bad)':''}">${j.res[j.res.length-1].fb}${better(j.steps[j.res.length-1].opts,j.res[j.res.length-1])}</div>`:'';
   h+=prev+`<div class="paper" data-t="現場"><div class="prow"><span>狀況</span><b>${st.q}</b></div></div>
     <div class="acts">${st.opts.map((o,i)=>`<button class="opt" data-emt="${i}"><b>${o.t}</b></button>`).join('')}</div>
     ${isCbr
