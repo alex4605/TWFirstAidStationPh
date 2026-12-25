@@ -153,3 +153,8 @@ html.narrow.short #hud-fridge{max-width:calc(100% - 138px)}      /* 旁邊是地
 html.narrow.short #hud-place{max-width:118px}
 /* 數藥台比畫面高：交付鈕釘在底部，數到哪裡都按得到 */
 html.narrow .cntfoot{position:sticky;bottom:0;z-index:4;margin:12px -12px 14px;padding:9px 12px;background:var(--panel);border-top:1px solid var(--line-hi);border-bottom:1px solid var(--line)}
+/* 矮的手機：看處方、選答案時，畫面留給字。有人說話時資訊板先讓開 */
+html.narrow.low:not(.short) body[data-tab="act"] #main{grid-template-rows:96px minmax(0,1fr)}
+html.narrow.low:not(.short) body[data-tab="act"] #stage{min-height:96px}
+html.narrow.low:not(.short) body[data-tab="act"] #stage:has(#speech:not([hidden])) .hud{display:none}
+html.narrow.low:not(.short) body[data-tab="act"] #hud-place{display:none}      /* 方向鍵佔了那一角 */
