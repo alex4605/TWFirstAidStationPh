@@ -353,7 +353,7 @@ function renderIdn(j){
   let h=`<div class="pane"><h2>待辨識：${j.items.length} 項</h2>
     <div class="sub">${j.from}　·　${j.who}　·　${clock(j.issued)}</div>
     <div class="paper" data-t="待辨識">
-      ${j.items.map(it=>`<div class="prow"><span>${nameShort(it.name)}</span>
+      ${j.items.map(it=>`<div class="prow idn"><span>${nameShort(it.name)}</span>
         <b>${it.brand}<br><span style="color:var(--ink-faint);font-weight:400;font-size:12px">${it.note}　·　${it.n} 單位</span></b></div>`).join('')}
     </div>`;
   if (done){

@@ -644,3 +644,9 @@ test('單選與步驟題答錯時，寫出題庫裡審過的正解；答對就�
   g.run(`var e=pushJob({...RAW_JOBS.concat(JOBS).find(x=>x.kind==='emt')}); e.step=1; var bad=e.steps[0].opts.find(o=>o.v==='bad'); e.res=[{...bad,q:e.steps[0].q}]; e.status='done'; e.doneAt=S.t; S.sel=e.n; renderDetail()`);
   assert.ok(html().includes(g.run("e.steps[0].opts.find(o=>o.v==='good').t")));
 });
+
+test('退回處方要自己選理由，不會替玩家先選好第一項', () => {
+  const g = open(); g.run('var j=rx({}); S.sel=j.n; renderDetail()');
+  assert.equal(g.run('j.form.reason'), ''); assert.match(g.dom.get('detail').innerHTML, /id="retgo" disabled/);
+  g.run("j.form.reason='inter'; dirty.detail=true; renderDetail()"); assert.doesNotMatch(g.dom.get('detail').innerHTML, /id="retgo" disabled/);
+});

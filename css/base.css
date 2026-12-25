@@ -485,3 +485,5 @@ html.narrow .cutstrip button{padding:7px 6px} html.narrow .tray-act button{paddi
 .acts+.note{margin-top:10px}
 .better{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line-hi);color:var(--ink)} .better b{display:block;color:var(--ok);font-size:12px}
 .step i.on{background:var(--warn)} .step i.good{background:var(--ok)} .step i.bad{background:var(--bad)}
+html.narrow .scav-o{display:grid;grid-template-columns:1fr 1fr} html.narrow .scav-o .chk:first-child:nth-last-child(3){grid-column:1/-1}
+.prow.idn{grid-template-columns:104px 1fr}

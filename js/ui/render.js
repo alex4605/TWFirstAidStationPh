@@ -689,7 +689,7 @@ function renderRx(j){
       <div class="kv"><span>過敏史</span><b class="${p.allergy?'alert':''}">${p.allergy||'無紀錄'}</b></div>
       <div class="kv"><span>長期用藥</span><b>${p.hx.length?p.hx.join('、'):'無紀錄'}</b></div>${
         p.asked ? `<div class="kv"><span>${p.child?'家屬說':'病人說'}</span><b class="${p.ask.length?'told':''}">${p.ask.length?p.ask.join('<br>'):'沒有其他在吃的藥，也沒有特別要說的'}</b></div>`
-        : `<div class="kv"><span>詢問</span><b><button class="sbtn" data-cmd="askpt">問${p.child?'家屬':'病人'}（${T.askPt} 分鐘）</button>
+        : j.status!=='pending' ? '' : `<div class="kv"><span>詢問</span><b><button class="sbtn" data-cmd="askpt">問${p.child?'家屬':'病人'}（${T.askPt} 分鐘）</button>
             <small style="display:block;color:var(--ink-faint)">紀錄上只有已知的事。在吃什麼、上次幾點吃、有沒有在餵母奶——沒問過的不會寫在這裡。</small></b></div>`}
       <div class="kv"><span>本站已給</span><b>${p.given.length?p.given.map(g=>drugShort(drugById[g.d])+' '+clock(g.t)).join('、'):'尚未給藥'}</b></div>
       <div class="kv"><span>已衛教</span><b>${p.educated.length?p.educated.join('、'):'無'}</b></div>${
@@ -743,7 +743,7 @@ function renderRxActions(j,h,stock){
   if (shortNow) h+=`<div class="note warn"><b>架上只有 ${j.drug.have} ${j.drug.u}，這張需要 ${j.short} ${j.drug.u}。</b>
     整張配不出來。可以先給第一劑、改用替代品項，或以「庫存不足」退回並附上建議。</div>`;
   // 展開哪一格、寫到一半的字都記在 j 上：面板隨時可能重繪，不能讓寫好的退回理由不見
-  const F=j.form=j.form||{open:'', ask:'', reason:REASONS[0].id, sub:'', vo:false, retTxt:'', subTxt:''};
+  const F=j.form=j.form||{open:'', ask:'', reason:'', sub:'', vo:false, retTxt:'', subTxt:''};
   h+=`<div class="acts">
     ${!S.atBench?walkBtn('pharm','走回調劑檯'):''}
     ${j.ctrl?`<label class="chk ${j.ledger?'on':''}"><input type="checkbox" id="cl-led" ${j.ledger?'checked':''}>
@@ -780,10 +780,10 @@ function renderRxActions(j,h,stock){
       <div class="btnrow" style="margin-top:9px"><button class="pbtn" id="subgo">確認替代</button>
         <button class="gbtn" id="subno">取消</button></div></div>
     <div class="field" id="retbox" ${F.open==='ret'?'':'hidden'}><label>退回理由</label>
-      <select id="retreason">${REASONS.map(x=>`<option value="${x.id}" ${F.reason===x.id?'selected':''}>${x.n}　—　${x.d}</option>`).join('')}</select>
+      <select id="retreason"><option value="">先選一項——哪裡有問題</option>${REASONS.map(x=>`<option value="${x.id}" ${F.reason===x.id?'selected':''}>${x.n}　—　${x.d}</option>`).join('')}</select>
       <label style="margin-top:9px">替代建議</label>
       <textarea id="rettxt" placeholder="例：建議改用 Acetaminophen 120mg/5mL 兒童藥水，20kg 依 10–15 mg/kg 給 8–12 mL。">${esc(F.retTxt)}</textarea>
-      <div class="btnrow" style="margin-top:9px"><button class="pbtn" id="retgo">確認退回</button>
+      <div class="btnrow" style="margin-top:9px"><button class="pbtn" id="retgo" ${F.reason?'':'disabled style="opacity:.4"'}>確認退回</button>
         <button class="gbtn" id="retno">取消</button></div></div></div>`;
   if (put('detail',h)){
     const q=c=>$('detail').querySelector(`[data-cmd="${c}"]`);
@@ -797,12 +797,13 @@ function renderRxActions(j,h,stock){
     q('subs').onclick=()=>show('sub'); $('subno').onclick=()=>show('');
     q('ret').onclick=()=>show('ret');  $('retno').onclick=()=>show('');
     const keep=(id,k,ev)=>{ $(id)[ev]=()=>{ F[k]=$(id).type==='checkbox'?$(id).checked:$(id).value; }; };
-    $('askreason').onchange=()=>{ F.ask=$('askreason').value; const b=$('askgo'); b.disabled=!F.ask; b.style.opacity=F.ask?'1':'.4'; };
+    const need=(sel,k,go)=>{ $(sel).onchange=()=>{ F[k]=$(sel).value; const b=$(go); b.disabled=!F[k]; b.style.opacity=F[k]?'1':'.4'; }; };      // 說不出哪裡有問題，就送不出去
+    need('askreason','ask','askgo'); need('retreason','reason','retgo');
     keep('subsel','sub','onchange'); keep('sub-vo','vo','onchange'); keep('subtxt','subTxt','oninput');
-    keep('retreason','reason','onchange'); keep('rettxt','retTxt','oninput');
+    keep('rettxt','retTxt','oninput');
     $('askgo').onclick=()=>{ const r=$('askreason').value; if (!r) return; F.open=''; doAsk(j, r); };
     $('subgo').onclick=()=>doSubstitute(j, $('subsel').value, $('sub-vo').checked, esc($('subtxt').value.trim()));
-    $('retgo').onclick=()=>doReturn(j, $('retreason').value, esc($('rettxt').value.trim()));
+    $('retgo').onclick=()=>$('retreason').value && doReturn(j, $('retreason').value, esc($('rettxt').value.trim()));
   }
 }
 /** 逐步處置（EMT-2、CBRNE）每一步選了什麼、為什麼；AAR 也用同一份 */
