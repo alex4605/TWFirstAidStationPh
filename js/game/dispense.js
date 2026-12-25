@@ -6,7 +6,7 @@ function pending(){ return S.jobs.filter(j=>j.status==='pending'); }
 /** 右欄正在看的那一件工作 */
 function selJob(){ return S.jobs.find(j=>j.n===S.sel); }
 /** 人回到調劑檯前面，面向藥架 */
-function toBench(){ player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; }
+function toBench(){ M.chase=true; player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; }
 function pushJob(spec){
   const j = {...spec, n:S.nextN++, issued:S.t, status:'pending'};
   // 打亂選項順序（每張工作單一份，不改到題庫本身）

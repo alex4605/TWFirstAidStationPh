@@ -201,7 +201,7 @@ function tickPickups(dt){
     const k=S.pickups[i];
     const tgt = k.phase==='leave' ? k.home : W;
     const dx=tgt[0]-k.pos[0], dz=tgt[1]-k.pos[1], d=Math.hypot(dx,dz);
-    if (d>0.25){ const s=Math.min(d,34*dt); k.pos[0]+=dx/d*s; k.pos[1]+=dz/d*s; }
+    if (d>0.25){ const s=Math.min(d,5.5*dt); k.pos[0]+=dx/d*s; k.pos[1]+=dz/d*s; }
     else if (k.phase==='walk'){
       k.phase='wait'; k.t=0;
       if (!k.said){ k.said=true;

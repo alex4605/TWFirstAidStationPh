@@ -109,19 +109,6 @@ function navPath(a,b){
   out.push(end); return out;
 }
 
-/** 照進度走：u 從 0 到 1，回傳 [x, z, 面向]。路線記在 memo 上，起點或終點變了才重算 */
-function navAlong(memo,a,b,u){
-  let m=memo.nav;
-  if (!m || m.ax!==a[0] || m.az!==a[1] || m.bx!==b[0] || m.bz!==b[1]){
-    const s=navBlocked(a[0],a[1])?navFree(a[0],a[1]):-1, a0=s<0?[a[0],a[1]]:navAt(s);       // 起點在床上或柱子裡：從旁邊站得了人的地方出發
-    const pts=[a0,...navPath(a0,b)]; let len=0;
-    const at=pts.map((p,i)=>len+=i?Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1]):0);
-    m=memo.nav={ax:a[0],az:a[1],bx:b[0],bz:b[1],pts,at,len,out:[0,0,0]}; }
-  const d=Math.max(0,Math.min(1,u))*m.len; let i=1; while (i<m.pts.length-1 && m.at[i]<d) i++;
-  const p=m.pts[i-1], q=m.pts[i], seg=m.at[i]-m.at[i-1], f=seg?(d-m.at[i-1])/seg:0;
-  m.out[0]=p[0]+(q[0]-p[0])*f; m.out[1]=p[1]+(q[1]-p[1])*f; m.out[2]=Math.atan2(q[0]-p[0],q[1]-p[1]);
-  return m.out;
-}
 /** 自己走：一步一步往 to 去，邊走邊轉身。到了回傳 true */
 function navWalk(g,to,speed,dt){
   const w=g.userData.walk||(g.userData.walk={x:NaN,z:NaN,pts:null}), p=g.position;

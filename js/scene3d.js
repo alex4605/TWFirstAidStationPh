@@ -885,11 +885,6 @@ function buildCrew(){
   M.npcs.filter(n=>n.role==='vol').forEach(n=>{
     const bx=box(.42,.3,.32,0x8a7a5e,{rough:.9}); bx.position.set(0,1.04,.38); bx.visible=false;
     n.g.add(bx); n.g.userData.carryBox=bx; });
-  // 諮詢者：需要時才出現在領藥窗口
-  M.consult=person(0xd9a06b,false,{own:true}); M.consult.position.set(WINDOW[0]+.4,0,WINDOW[1]);
-  M.consult.visible=false; scene.add(M.consult);
-  { const bx=box(.44,.32,.34,0x8a7a5e,{rough:.9}); bx.position.set(0,1.04,.38); bx.visible=false;   // 搜刮回來的那一箱
-    M.consult.add(bx); M.consult.userData.carryBox=bx; }
   // 維安：每一種先做一個，藏起來。有人經過的時候才出現
   M.sec = SECURITY.map(sp=>{
     const k=sp.kit;
@@ -1110,7 +1105,7 @@ function init3D(){
   buildAir(small);
   buildPlayer();
   initStrikeFx(small);
-  buildNav(scene,new Set([M.player,M.consult,...M.sec,...M.npcs.map(n=>n.g)]));
+  buildNav(scene,new Set([M.player,...M.sec,...M.npcs.map(n=>n.g)]));
   // 背包、紙箱每次擺的角度不同，偶爾會壓到隊員的站位：挪到旁邊最近的空位
   Object.values(POI).forEach(L=>L.forEach(a=>{ if (!navBlocked(a[0],a[1])) return;
     const i=navFree(a[0],a[1]); if (i>=0) [a[0],a[1]]=navAt(i); }));
@@ -1144,14 +1139,14 @@ function skipDarkLights(){
 function optimizeStatic(){
   const keep=new Set(), dyn=new Set();
   const K=o=>{ if (o && o.isObject3D) keep.add(o); };
-  [M.player,M.consult,M.bench,M.lock,M.genLed,M.pool,M.cone,M.work,M.winLight,M.fglow,dust,debrisPts,M.motes]
+  [M.player,M.bench,M.lock,M.genLed,M.pool,M.cone,M.work,M.winLight,M.fglow,dust,debrisPts,M.motes]
     .forEach(K);
   Object.values(M.glows||{}).forEach(K);
   if (M.emg) [...M.emg.glows,...M.emg.exit].forEach(K);
   [M.baskets,M.labels,M.occ,M.sec,M.lights,...M.occ.map(m=>m.userData.hang)].forEach(a=>(a||[]).forEach(K));
   [M.sift,M.burst,M.rubble,M.shelfIM,M.clock.g].forEach(K);
   M.npcs.forEach(n=>K(n.g));
-  [M.player,M.consult,M.clock.g,dust,M.motes,...M.sec,...M.npcs.map(n=>n.g)].forEach(o=>dyn.add(o));
+  [M.player,M.clock.g,dust,M.motes,...M.sec,...M.npcs.map(n=>n.g)].forEach(o=>dyn.add(o));
   scene.updateMatrixWorld(true);
   /* 分組：沒有貼圖的實心材質不管顏色、粗糙度、金屬度、自發光，全部烘進頂點，
      整個地下室的箱子、桌腳、管線、椅子就只剩幾個網格（投影的、不投影的、會呼吸的）。
@@ -1235,9 +1230,9 @@ const spotTaken=(p,me)=>M.npcs.some(o=>o!==me && Math.hypot(o.poi[0]-p[0],o.poi[
    用法：step() 前後包起來，路線永遠從沒挪過的位置算 */
 const GAP=.5, BODIES=[];
 function listBodies(){
-  BODIES.length=0; BODIES.push(M.player); if (M.consult.visible) BODIES.push(M.consult);
+  BODIES.length=0; BODIES.push(M.player);
   for (const n of M.npcs) BODIES.push(n.g);
-  for (const L of [M.helperNpcs,M.pk,M.sec]) for (const g of L||[]) if (g.visible) BODIES.push(g);
+  for (const L of [M.helperNpcs,M.bodies,M.sec]) for (const g of L||[]) if (g.visible) BODIES.push(g);
 }
 function giveWay(g,dt,step){
   const p=g.position, o=g.userData.off||(g.userData.off=[0,0]); p.x-=o[0]; p.z-=o[1];
@@ -1254,10 +1249,12 @@ function giveWay(g,dt,step){
   o[0]+=ex*k; o[1]+=ez*k; p.x+=o[0]; p.z+=o[1];
 }
 function stepNpc(n,dt){
+  if (n.errand) return;                              // 正在窗口找你
   if (n.pauseT>0){ n.pauseT-=dt; return; }          // 剛斷電：站在原地
   if (n.going){
     if (!navWalk(n.g,n.poi,n.carry?1.15:1.45,dt)) return;
     n.going=false;                                   // 到了
+    if (n.g.userData.bag) n.g.userData.bag.visible=false;
     n.stand=[0,1,n.role==='doc'||n.role==='lab'?2:1,3][Math.floor(Math.random()*4)];                      // 沒事做的時候手放哪裡；沒穿白袍的沒有大口袋
     n.stay = n.poi[3]===1 ? fxRnd(10,24) : fxRnd(8,16);
     if (n.poi[4]==='pick') n.carry=true;
@@ -1614,13 +1611,15 @@ function drawFridge(){
 }
 function stepPlayer(dt){
   walkStep();                                   // 走路的作業進行中：人照進度往目的地走
+  player.move=false;
   const k=(S.task&&S.task.walk)?{}:player.keys;
   if (k.q) player.yaw+=dt*1.5;
   if (k.e) player.yaw-=dt*1.5;
   let mx=0,mz=0;
   if (k.w) mz+=1; if (k.s) mz-=1; if (k.a) mx-=1; if (k.d) mx+=1;
   if (mx||mz){ const l=Math.hypot(mx,mz); mx/=l; mz/=l;
-    const sp=4.8*dt, cs=Math.cos(player.yaw), sn=Math.sin(player.yaw);
+    player.move=true; player.face=Math.atan2(mx*Math.cos(player.yaw)+mz*Math.sin(player.yaw), mz*Math.cos(player.yaw)-mx*Math.sin(player.yaw));
+    const sp=3.9*dt, cs=Math.cos(player.yaw), sn=Math.sin(player.yaw);
     const nx=Math.max(-13,Math.min(13,player.pos[0]+(mx*cs+mz*sn)*sp)), nz=Math.max(-13.2,Math.min(6.2,player.pos[1]+(mz*cs-mx*sn)*sp));
     // 撞到桌子、床、柱子就貼著邊滑過去；本來就站在裡面（被放到床邊之類的）時隨便走，才出得來
     const stuck=navBlocked(player.pos[0],player.pos[1]);
@@ -1666,89 +1665,6 @@ function stepPlayer(dt){
 }
 /* ---------- 每一格畫面 ----------
    render3D 依序叫下面這些步驟。這裡只把遊戲狀態畫出來，不改劇情、不抽主亂數。 */
-/** 諮詢者、前來幫忙的民眾、窗口前的人：站在領藥窗口。吼的人在動，悲傷的人不動，發抖的人在抖 */
-function stepWindowPerson(con,now){
-  M.consult.visible=!!con; if (!con) return;
-  const col = con.kind==='help' ? con.h.col
-    : con.kind==='crowd' ? 0xd97f8a
-    : con.kind==='lang' ? 0xd9a06b
-    : con.kind==='scav' ? 0x6f8a5f
-    : (ROLECOL[ROLEKEY[con.role]||'out']);
-  M.consult.userData.body.material.color.setHex(col);
-  M.consult.rotation.y=-Math.PI/2;
-  M.consult.userData.carryBox.visible=con.kind==='scav';
-  if (con.kind==='crowd'){
-    const id=con.id;
-    if (id==='shout'||id==='surge'||id==='argue'){
-      M.consult.rotation.y=-Math.PI/2+Math.sin(now/170)*0.20;
-      M.consult.position.y=Math.abs(Math.sin(now/210))*0.035;
-    } else if (id==='acute'){
-      M.consult.position.x=WINDOW[0]+.4+Math.sin(now/55)*0.012;
-      M.consult.position.y=0;
-    } else {                                  // 悲傷：完全不動
-      M.consult.position.set(WINDOW[0]+.4,0,WINDOW[1]);
-      M.consult.rotation.y=-Math.PI/2-0.25;
-    }
-  } else { M.consult.position.set(WINDOW[0]+.4,0,WINDOW[1]); M.consult.position.y=0; }
-}
-/** 已授權的幫手站進藥局裡 */
-function stepHelperFigures(dt,now){
-  M.helperNpcs = M.helperNpcs||[];
-  while (M.helperNpcs.length < S.helpers.length){
-    const i=M.helperNpcs.length, rec=S.helpers[i];
-    const g=person(rec.h.col);
-    g.position.set(BENCH[0]-2.2+i*1.5, 0, BENCH[1]+1.5);
-    g.rotation.y=Math.PI;
-    // 頭上的名牌：現場有誰、他在做什麼，抬頭就看得到
-    const tag=new THREE.Mesh(new THREE.PlaneGeometry(.86,.24),
-      new THREE.MeshBasicMaterial({map:textTex(rec.h.name,'#10161a','#'+rec.h.col.toString(16).padStart(6,'0')),
-        transparent:true, depthTest:false}));
-    tag.position.y=2.05; g.add(tag); g.userData.tag=tag;
-    scene.add(g); M.helperNpcs.push(g);
-  }
-  M.helperNpcs.forEach((g,i)=>{
-    const r=S.helpers[i];
-    if (!r || !r.active || r.away>0){          // 走了的人不會還站在那裡
-      g.visible=false; return; }
-    g.visible=true;
-    // 同一個位置有兩個人以上：往旁邊站，不要疊在一起
-    const at=helperSpot(r), w=g.userData.spot||(g.userData.spot=[0,0]);
-    let k=0; for (let o=0;o<i;o++){ const q=S.helpers[o]; if (q && q.active && !(q.away>0) && helperSpot(q)===at) k++; }
-    w[0]=at[0]-k*.72; w[1]=at[1];
-    giveWay(g,dt,()=>{ if (navWalk(g,w,(r.job||r.chore||r.edu)?2.0:1.3,dt)) turnTo(g,r.scope.includes('window')?Math.PI/2:Math.PI,dt*2); });   // 有事做的人走得快
-    g.position.y = Math.sin(now/700+i)*0.012
-      + ((r.job||r.chore) ? Math.abs(Math.sin(now/300+i))*0.02 : 0);
-    if (g.userData.tag) g.userData.tag.quaternion.copy(cam.quaternion);
-  });
-}
-/** 來領藥（或來理論）的人 */
-function stepPickupFigures(dt){
-  M.pk = M.pk||[]; M.pkEnd = M.pkEnd||[WINDOW[0]+.55,WINDOW[1]];
-  while (M.pk.length < S.pickups.length){
-    const g=person(0xa9d3de,false,{own:true}); g.visible=false; scene.add(g);
-    const mk=new THREE.Mesh(new THREE.PlaneGeometry(.62,.26),
-      new THREE.MeshBasicMaterial({map:textTex('領　藥','#1a1206','#f0b95c'),transparent:true,depthTest:false}));
-    mk.position.y=2.02; g.add(mk); g.userData.mk=mk;
-    const L=g.userData.limbs;                          // 藥袋：掛在右手上，領到藥之後才出現
-    const bag=new THREE.Mesh(geo('bag',()=>new THREE.BoxGeometry(.05,.22,.17)), stdMat(0xe8e4d8,.8));
-    bag.position.set(0,-.50,.02); bag.castShadow=true; bag.visible=false; L.e2.add(bag); g.userData.bag=bag;
-    M.pk.push(g);
-  }
-  M.pk.forEach((g,i)=>{
-    const k=S.pickups[i];
-    if (!k){ g.visible=false; return; }
-    g.visible=true;
-    const rk=SPEAK_COL[k.who]||'out';
-    g.userData.body.material.color.setHex(k.kind==='argue'?0xe6ece9:(ROLECOL[rk]||0xa9d3de));
-    // 走到窗口（或走回去）：進度由 tickPickups 決定，路線自己繞
-    const end=M.pkEnd, all=Math.hypot(k.home[0]-end[0],k.home[1]-end[1])||1;
-    const at=navAlong(g.userData,k.home,end,1-Math.hypot(k.pos[0]-end[0],k.pos[1]-end[1])/all);
-    g.position.set(at[0],0,at[1]);
-    if (k.phase==='wait') turnTo(g,-Math.PI/2,dt*9); else turnTo(g,at[2]+(k.phase==='leave'?Math.PI:0),dt*12);
-    g.userData.mk.visible = k.phase==='wait';
-    g.userData.mk.lookAt(cam.position);
-  });
-}
 /** 相機：不死黏在人身上。跟隨點、繞行角度、遠近三個量各自平滑追上，
     所以轉視角是繞著人轉一圈（不是穿過中間），按 V 拉遠拉近有過場 */
 function stepCamera(px,pz,dt){
@@ -1772,24 +1688,21 @@ function stepCamera(px,pz,dt){
   cam.lookAt(C.x+sn*look, mix(.05,.2), C.z+cs*look);        // 看低一點：牆上緣以上只是一片黑
 }
 /** 動作：走路、呼吸、手上在做事、抱東西。站著的人會看向走近的藥師，藥師會看向在窗口等的人 */
-function stepGestures(con,dt){
+function stepGestures(dt){
   const near=(g,r)=>Math.hypot(player.pos[0]-g.position.x,player.pos[1]-g.position.z)<r;
   const lookMe=(g,r)=>near(g,r)?lookAtXZ(g,player.pos[0],player.pos[1]):0;
-  const waiting=S.pickups.find(k=>k.phase==='wait');
+  const waiting=visitors.find(v=>v.here);
   animate(M.player,dt,{work:!!(S.task && !S.task.walk && S.atBench), slump:Math.max(0,Math.min(1,(S.fatigue-45)/45)),
-    look:S.task?0:waiting?lookAtXZ(M.player,waiting.pos[0],waiting.pos[1]):con?lookAtXZ(M.player,WINDOW[0],WINDOW[1]):0});
+    look:S.task?0:waiting?lookAtXZ(M.player,waiting.g.position.x,waiting.g.position.z):0});
   M.npcs.forEach(n=>{
-    const still=!n.going;
+    const still=!n.going && !n.errand;
     if (n.g.userData.carryBox) n.g.userData.carryBox.visible=!!n.carry;
     // stand：停電時手上有手電筒，不換站姿
     animate(n.g,dt,{work:still && !!(n.poi && n.poi[3]===1) && !n.carry, carry:n.carry, look:still?lookMe(n.g,3.2):0, stand:still&&M.power.mode==='main'?n.stand:0}); });
   M.helperNpcs.forEach((g,i)=>{ const r=S.helpers[i]; if (!g.visible||!r) return;
     const on=!!(r.job||r.chore) && !g.userData.walk.pts.length;
     animate(g,dt,{work:on, look:on?0:lookMe(g,2.6)}); });
-  M.pk.forEach(g=>{ if (g.visible) animate(g,dt); });
-  if (M.consult.visible) animate(M.consult,dt,{carry:con.kind==='scav'});
-  // 領到藥的人拎著白色藥袋走
-  M.pk.forEach((g,i)=>{ const k=S.pickups[i]; if (g.userData.bag) g.userData.bag.visible=!!k && k.kind==='take' && k.phase==='leave'; });
+  visitors.forEach(v=>{ if (!v.npc) animate(v.g,dt,{carry:v.box}); });
   M.sec.forEach(g=>{ if (g.visible) animate(g,dt); });
 }
 /** 讀數、燈與光暈：都跟著發電機、冷藏庫與油量走 */
@@ -1867,29 +1780,14 @@ function render3D(dt){
   if (!renderer) return;
   if (M.resize){ M.resize=false; onResize(); }
   const now=performance.now();
-  // 走路的作業：邏輯上是照時間直線前進，畫面上繞過床和柱子；鏡頭跟著畫面上的人
-  const tw=S.task && S.task.walk, at=tw && navAlong(M.player.userData,tw.from,tw.to,1-S.task.remain/S.task.total);
-  const px=at?at[0]:player.pos[0], pz=at?at[1]:player.pos[1];
-  M.player.position.set(px,0,pz);
-  if (at) turnTo(M.player,at[2],dt*10); else M.player.rotation.y=player.yaw;
-  // 隊員：各自有該去的地方、到了有事做
-  listBodies(); M.npcs.forEach(n=>giveWay(n.g,dt,()=>stepNpc(n,dt)));
-  // 一次走完佇列：數出待處理件數，順便找出第一個站在窗口的人（每幀都跑，不另外配置陣列）
-  let con=null, nPending=0;
-  for (const j of S.jobs){
-    if (j.status!=='pending') continue;
-    nPending++;
-    if (!con && (j.kind==='con'||j.kind==='help'||j.kind==='crowd'||j.kind==='lang'||j.kind==='scav')) con=j;
-  }
-  stepWindowPerson(con,now);
-  stepHelperFigures(dt,now);
-  stepPickupFigures(dt);
+  stepFigures(dt,now);                                    // 鏡頭跟著畫面上的人，不是跟著劇情裡的位置
+  const px=M.player.position.x, pz=M.player.position.z;
   // 處方籃高度＝佇列
-  const q=Math.min(10,nPending);
+  let q=0; for (const j of S.jobs) if (j.status==='pending' && ++q>=10) break;
   M.baskets.forEach((b,i)=>b.visible=i<q);
   stepCamera(px,pz,dt);
   fadeOccluders(dt);
-  stepGestures(con,dt);
+  stepGestures(dt);
   stepLights(dt,now);
   if (M.motes){ M.motes.rotation.y+=dt*.05; M.motes.material.opacity=S.genOn?.55:.12; }
   M.lock.material.emissiveIntensity=1.0+Math.sin(now/700)*.35;

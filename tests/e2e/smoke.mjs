@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from '../lib/game.mjs';
+import { walkers } from './walkers.mjs';
 
 let chromium;
 try { ({ chromium } = createRequire(import.meta.url)('playwright')); }
@@ -67,7 +68,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   // 窗口前每一種人都畫得出來；系統設定「減少動態效果」時，打擊的白閃要很淡、鏡頭不震
   if (c.gl) { await page.emulateMedia({ reducedMotion: 'reduce' }); await page.waitForFunction(() => CALM, null, { timeout: 8000 }).catch(() => {});       // 設定改變的通知要等下一格畫面
     const r = await page.evaluate(() => { const n = performance.now(), at = () => cam.position.toArray().map(v => v.toFixed(4)).join();
-      for (const con of [{ kind: 'help', h: HELPERS[0] }, { kind: 'lang' }, { kind: 'scav' }, { kind: 'con', role: '醫師' }, ...['shout', 'acute', 'grief'].map(id => ({ kind: 'crowd', id }))]) { stepWindowPerson(con, n); stepGestures(con, .016); }
+      stepFigures(.02, n);
       for (let i = 0; i < 40; i++) stepCamera(...player.pos, .1);
       const a = at(); strikeFx(); shake = 1; render3D(.02); const out = [CALM, +M.flashEl.style.opacity, a === at()]; M.flash = 0; M.haze = 0; shake = 0; return out; });
     expect(r[0] && r[1] <= .2 && r[2], `減少動態效果：白閃 ${r[1]}、鏡頭${r[2] ? '不動' : '還在震'}`);
@@ -157,6 +158,10 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   await snap('3-交班');
   const text = await page.evaluate(() => document.body.innerText);
   expect(!/undefined|NaN|\$\{|\[object/.test(text), '畫面上沒有 undefined／NaN／${');
+  // 另外開一頁：時間開到 ×8，每個人也要是走過來、走回去的，不會飛、不會憑空出現
+  if (c.gl && c.name === '桌機') {
+    const p2 = await (await browser.newContext(c.opt)).newPage(); await p2.route(/^https?:/, r => r.abort()); await p2.goto(URL_, { waitUntil: 'load' });
+    await p2.locator('#m-new').click(); await p2.locator('#start').click(); (await p2.evaluate(walkers)).slice(0, 6).forEach(m => errs.push('人物：' + m)); await p2.close(); }
   console.log(`${errs.length ? '✖' : '✔'} ${c.name}`); errs.slice(0, 8).forEach(e => console.log('    ' + e));
   bad += errs.length; await browser.close();
 }

@@ -75,7 +75,7 @@ function restoreSave(s){
   unpackState(s.nodes, known);
   player.yaw=R.yaw; CARRY=R.CARRY; rng.at(s.rng); lastSave=S.t;
   S.autopause=SET.autopause==='on'; S.running=false;
-  if (renderer) M.lastStrikes=S.strikes;               // 存檔之前的打擊不要再震一次
+  if (renderer){ M.lastStrikes=S.strikes; M.fresh=true; }               // 存檔之前的打擊不要再震一次
   SND.last.strikes=S.strikes;
   Object.keys(dirty).forEach(k=>dirty[k]=true); uiClock=-1e9; flushUI(); syncSpeed();
 }

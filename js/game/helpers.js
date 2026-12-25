@@ -118,21 +118,16 @@ function tickPatrol(dt){
   const P = S.patrol;
   if (P){
     P.t+=dt;
-    const g=M.sec && M.sec[P.k];            // 沒有 WebGL 時沒有人像，但巡邏與對話照常
     const tgt=PATROL_PATH[P.i];
     const dx=tgt[0]-P.pos[0], dz=tgt[1]-P.pos[1], d=Math.hypot(dx,dz);
     if (d<.3){
       P.i++;
       if (P.i>=PATROL_PATH.length){       // 走完就離開了
         log(`${P.sp.name} 走出車道口。`,'l-key');
-        if (g) g.visible=false; S.patrol=null; S.patrolIn=rnd(55,130); return; }
+        S.patrol=null; S.patrolIn=rnd(55,130); return; }
     } else {
       const sp=1.9*dt; P.pos[0]+=dx/d*Math.min(d,sp); P.pos[1]+=dz/d*Math.min(d,sp);
     }
-    if (g){ const a=P.i?PATROL_PATH[P.i-1]:PATROL_IN, b=PATROL_PATH[Math.min(P.i,PATROL_PATH.length-1)];     // 畫面上繞過桌子和柱子
-      const at=navAlong(g.userData,a,b,1-Math.hypot(b[0]-P.pos[0],b[1]-P.pos[1])/(Math.hypot(b[0]-a[0],b[1]-a[1])||1));
-      g.visible=true; g.position.set(at[0],0,at[1]); turnTo(g,at[2],dt*6);
-      if (g.userData.tag) g.userData.tag.quaternion.copy(cam.quaternion); }
     // 走近了會跟你講話
     P.cool=Math.max(0,(P.cool||0)-dt);
     if (!P.cool && Math.hypot(P.pos[0]-player.pos[0],P.pos[1]-player.pos[1])<2.6){
