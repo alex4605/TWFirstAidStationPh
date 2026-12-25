@@ -99,6 +99,7 @@ function renderHelpers(){
     const busy = !r.active ? `${clock(r.leftAt)} 離開　${r.h.leaveWhy||''}`
       : r.away>0 ? `暫時離開（約 ${Math.ceil(r.away)} 分）`
       : r.job ? `正在調劑 #${num(r.job.j)}（剩 ${Math.max(0,r.job.remain).toFixed(0)} 分）`
+      : r.temp ? '去看冷藏庫的溫度'
       : r.edu ? `正在做衛教：${r.edu.j.topic}（剩 ${Math.max(0,r.edu.remain).toFixed(0)} 分）`
       : r.chore ? `${BGJOBS[r.chore.id].n}（剩 ${Math.max(0,r.chore.remain).toFixed(0)} 分）` : null;
     const left = r.active && r.leaveAt<1e8 ? `　·　約待到 ${clock(r.leaveAt)}` : '';
@@ -320,6 +321,8 @@ function drawDetail(){
       <div class="note">剩餘 <b>${Math.max(0,S.task.remain).toFixed(1)}</b> 分鐘
         <div style="height:5px;background:#0c1012;border:1px solid var(--line);margin-top:8px">
           <i style="display:block;height:100%;width:${pct.toFixed(0)}%;background:var(--amber)"></i></div></div>
+      ${canPark()?`<div class="note warn parkn"><b>有 STAT 在等。</b>手上這件可以先放下，做到哪裡會記著，STAT 處理完再接回來。
+        <div class="btnrow"><button class="pbtn" data-cmd="park">先放下，處理 STAT</button></div></div>`:''}
       ${S.running?'<div class="note warn">每一項工作都要時間。趕，就是錯誤的來源。</div>'
         :`<div class="note warn"><b>時間是停的，作業不會前進。</b>
           <div class="btnrow" style="margin-top:8px"><button class="pbtn" data-cmd="resume">繼續</button></div></div>`}
@@ -331,6 +334,9 @@ function drawDetail(){
   }
   const j=selJob();
   if (!j){ put('detail', idlePane()); return; }
+  if (S.parked && S.parked.j===j){ put('detail',`<div class="pane"><h2>先放下的事</h2><div class="sub">${S.parked.n}</div>
+      <div class="note">做到一半，還要 <b>${S.parked.remain.toFixed(1)}</b> 分鐘。STAT 都處理完會自己接回來。
+        <div class="btnrow"><button class="pbtn" data-cmd="unpark">現在就接著做</button></div></div></div>`); return; }
   const draw=DETAIL[j.kind]; if (draw) draw(j);
 }
 

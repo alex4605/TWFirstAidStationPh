@@ -99,7 +99,7 @@ function stepHelperFigures(dt){
   M.fresh=false;
   M.helperNpcs.forEach((g,i)=>{
     const r=S.helpers[i], ud=g.userData; if (!r || ud.gone) return;
-    const w=ud.spot||(ud.spot=[0,0]), busy=r.job||r.chore||r.edu;
+    const w=ud.spot||(ud.spot=[0,0]), busy=r.job||r.chore||r.edu||r.temp;
     if (!r.active){                                              // 要走的人自己走出去
       if (navWalk(g,DOOR,WALK,dt)){ g.visible=false; ud.gone=true; } }
     else if (r.away>0) giveWay(g,dt,()=>navWalk(g,AWAY_AT[i%AWAY_AT.length],WALK,dt));
@@ -107,7 +107,7 @@ function stepHelperFigures(dt){
       const at=helperSpot(r); let k=0;                           // 同一個位置有兩個人以上：往旁邊站，不要疊在一起
       for (let o=0;o<i;o++){ const q=S.helpers[o]; if (q && q.active && !(q.away>0) && helperSpot(q)===at) k++; }
       w[0]=at[0]-k*.72; w[1]=at[1];
-      giveWay(g,dt,()=>{ if (navWalk(g,w,busy?HURRY:WALK,dt)) turnTo(g,r.scope.includes('window')?Math.PI/2:Math.PI,dt*2); }); }
+      giveWay(g,dt,()=>{ if (navWalk(g,w,busy?HURRY:WALK,dt)) turnTo(g,r.temp?-Math.PI/2:r.scope.includes('window')?Math.PI/2:Math.PI,dt*2); }); }
     if (ud.tag) ud.tag.quaternion.copy(cam.quaternion);
   });
 }

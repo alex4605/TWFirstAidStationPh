@@ -76,6 +76,13 @@ function tickRounds(){
     dirty.q=dirty.detail=true;
   }
 }
+/** 冷藏溫度寫進紀錄表。by：幫手代記時是誰 */
+function logTemp(j, by){
+  j.status='done'; j.doneAt=S.t; if (by) j.byHelper=by; (S.tempLog=S.tempLog||[]).push({t:clock(S.t), v:S.fridge});
+  mark('P5', true, `${clock(S.t)} 記錄冷藏溫度 ${S.fridge.toFixed(1)}℃${by?`（${by}代記）`:''}`);
+  log(`${by?by+'：':''}冷藏庫 ${S.fridge.toFixed(1)}℃，已寫進紀錄表。${S.fridge>8?'超出 2–8℃！':''}`, S.fridge>8?'l-bad':'l-cold');
+  dirty.q=dirty.detail=true;
+}
 function doWalkAction(j){
   if (j.sub==='bed'){
     startWork(`床邊核對：${j.src.pat.nm}`, T.bed, ()=>{
@@ -86,11 +93,7 @@ function doWalkAction(j){
       log(`和 ${j.who} 在床邊核對 #${num(s)}：病人、藥名、劑量、途徑、時間。`,'l-ok');
       dirty.q=dirty.detail=true; });
   } else {
-    startWork('記錄冷藏溫度', T.temp, ()=>{
-      j.status='done'; j.doneAt=S.t; (S.tempLog=S.tempLog||[]).push({t:clock(S.t), v:S.fridge});
-      mark('P5', true, `${clock(S.t)} 記錄冷藏溫度 ${S.fridge.toFixed(1)}℃`);
-      log(`冷藏庫 ${S.fridge.toFixed(1)}℃，已寫進紀錄表。${S.fridge>8?'超出 2–8℃！':''}`, S.fridge>8?'l-bad':'l-cold');
-      dirty.q=dirty.detail=true; });
+    startWork('記錄冷藏溫度', T.temp, ()=>logTemp(j));
   }
 }
 function renderWalk(j){
@@ -105,9 +108,10 @@ function renderWalk(j){
       ${j.who} 會等你 ${left} 分鐘；等不到，她會自己給。</div>`;
   else h+=`<div class="note cold">冷藏溫度要每兩小時有人到冷藏庫前看溫度計、寫進紀錄表。
       面板上的數字是電子讀數；紀錄表上的那一格，是之後所有人判斷這批藥能不能用的依據。</div>
-    ${S.tempLog&&S.tempLog.length?`<div class="note">已記錄：${S.tempLog.map(x=>x.t+' '+x.v.toFixed(1)+'℃').join('、')}</div>`:''}`;
+    ${S.tempLog&&S.tempLog.length?`<div class="note">已記錄：${S.tempLog.map(x=>x.t+' '+x.v.toFixed(1)+'℃').join('、')}</div>`:''}
+    ${j.status==='pending'&&!S.helpers.some(r=>r.active&&r.scope.includes('record'))?'<div class="note">走不開的話，授權「紀錄與文書」的幫手會替你去看。</div>':''}`;
   if (j.status!=='pending'){
-    h+=`<div class="note ${j.status==='done'?'ok':'warn'}">${j.status==='done'?'已完成。':'沒有做到——時間過了。'}</div></div>`;
+    h+=`<div class="note ${j.status==='done'?'ok':'warn'}">${j.status==='done'?(j.byHelper?j.byHelper+' 已經記好了。':'已完成。'):'沒有做到——時間過了。'}</div></div>`;
     put('detail',h); return;
   }
   h+=`<div class="acts">${here

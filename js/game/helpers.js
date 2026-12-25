@@ -187,6 +187,7 @@ const SPOTS = {
 function helperSpot(rec){
   if (rec.job) return SPOTS.work;
   if (rec.edu)  return SPOTS.window;
+  if (rec.temp) return SPOT.fridge;
   if (rec.chore) return rec.chore.id==='count'?SPOTS.shelf:SPOTS.bench;
   if (rec.scope.includes('window')) return SPOTS.window;
   if (rec.scope.includes('count')||rec.scope.includes('record')) return SPOTS.shelf;
@@ -239,7 +240,7 @@ function tickHelperLife(dt){
   }
 }
 function availHelper(scope){
-  return S.helpers.find(x=>x.active && !x.away && !x.job && !x.chore && !x.edu
+  return S.helpers.find(x=>x.active && !x.away && !x.job && !x.chore && !x.edu && !x.temp
     && x.scope.includes(scope));
 }
 /* 衛教可以交給人——但只有他真的做得來，衛教才算完成。
@@ -289,6 +290,13 @@ function tickHelperWork(dt){
       say(ed.h.name, `${e.pat.nm} 的用藥說明我去講，你先忙處方。`, 4400);
       dirty.q=dirty.helpers=true; }
   }
+  // 被授權「紀錄與文書」的人，會去把冷藏溫度寫下來——超過 8℃ 要怎麼辦，還是你決定
+  for (const r of S.helpers){ if (!r.temp) continue;
+    r.temp.remain-=dt; if (r.active && r.temp.remain>0 && r.temp.j.status==='pending') continue;
+    const j=r.temp.j; r.temp=null; dirty.q=dirty.helpers=true; if (r.active && j.status==='pending') logTemp(j,r.h.name); }
+  const rd = availHelper('record');
+  if (rd){ const j=pending().find(x=>x.kind==='walk' && x.sub==='temp' && S.t-x.issued>=8 && !yours(x) && !S.helpers.some(r=>r.temp&&r.temp.j===x));
+    if (j){ rd.temp={j, remain:T.temp+4}; say(rd.h.name, '冷藏庫的溫度我去看，寫好跟你說。', 4200); dirty.helpers=true; } }
   // 被授權「領藥窗口秩序」的人，會自己去把秩序拉住——但跟藥有關的決定仍然是你的
   const wd = availHelper('window');
   if (wd){
@@ -298,7 +306,7 @@ function tickHelperWork(dt){
       log(`${wd.h.name} 過去處理窗口的秩序（${c.title}）。`,'l-ok');
       dirty.q=dirty.detail=dirty.helpers=true; }
   }
-  const h=soloPharmacist(); if(!h||h.away||h.edu) return;
+  const h=soloPharmacist(); if(!h||h.away||h.edu||h.temp) return;
   h.job = h.job||null;
   if (h.job && yours(h.job.j)){ h.job.j.taken=null; h.job=null; dirty.q=dirty.helpers=dirty.detail=true; }      // 你接手了
   if (h.job){

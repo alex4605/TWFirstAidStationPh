@@ -217,6 +217,8 @@ function bindQueue(){
     const cmd=c.dataset.cmd;
     if (cmd==='bgstart') startBg(c.dataset.bgid);
     if (cmd==='skip') skipAhead();
+    if (cmd==='park') parkTask();
+    if (cmd==='unpark'){ unpark(); if (!S.running) setSpeed(S.speed||1); }
     if (cmd==='desk'){ S.sel=null; dirty.q=dirty.detail=dirty.stock=true; }
     if (cmd==='rest') startWork('短暫休息',T.rest,()=>{ S.fatigue=Math.max(0,S.fatigue-30);
       log('短暫休息結束。','l-ok'); narrate('你坐了十分鐘。腰還是痠，但視野清楚了一點。'); });

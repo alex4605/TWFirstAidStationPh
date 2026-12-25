@@ -710,3 +710,18 @@ test('空檔工作：攤開一張還沒處理的單子在看時，做得慢；�
   const g = open(); g.run("S.jobs=[]; S.sel=null; S.task=null; startBg('count'); var a=S.bg.remain; tickBg(3); var full=a-S.bg.remain; var j=rx({}); S.sel=j.n; a=S.bg.remain; tickBg(3); var slow=a-S.bg.remain; j.status='done'; a=S.bg.remain; tickBg(3); var after=a-S.bg.remain");
   assert.equal(g.run('full'), 3); assert.ok(g.run('slow') < 1.5 && g.run('slow') > 0); assert.ok(Math.abs(g.run('after') - 3) < 1e-9);
 });
+
+test('手上做到一半來了 STAT：可以先放下，STAT 處理完自動接回原來的進度', () => {
+  const g = open(); g.run(`S.jobs=[]; S.pending=[]; S.started=true; closeModal(false); var c=pushJob({...RAW_JOBS.find(x=>x.kind==='con')}), hit=0; startWork('回覆',9,()=>{ hit++; c.status='done'; },c); S.task.remain=6;`);
+  assert.equal(g.run('canPark()'), false, '沒有 STAT 就不用放下');
+  g.run('var s=rx({stat:true})'); assert.equal(g.run('canPark()'), true);
+  g.run('parkTask()'); assert.equal(g.run('!S.task && S.sel===s.n && S.parked.remain===6 && yours(c) && !canSave()'), true);
+  g.run('step(.1)'); assert.equal(g.run('!S.task'), true, 'STAT 還在，不會自己接回去');
+  g.run("s.status='done'; step(.1)"); assert.equal(g.run('S.task && S.task.j===c && !S.parked'), true, '接回原來那件');
+  g.run('for(let i=0;i<70;i++) step(.1)'); assert.equal(g.run('hit'), 1, '只收尾一次');
+});
+
+test('授權「紀錄與文書」的幫手會自己去記冷藏溫度；沒有這個人就還是你的事', () => {
+  const go = scope => { const g = open(); g.run(`S.jobs=[]; S.helpers=[{h:HELPERS[0],active:true,briefed:true,away:0,scope:${JSON.stringify(scope)}}]; queueTempRound(); var j=S.jobs[S.jobs.length-1]; j.due=S.t+999; for(let i=0;i<300;i++){ S.t+=.1; tickHelperWork(.1); S.helpers[0].away=0; }`); return g.run('j.status+"|"+(j.byHelper||"")+"|"+(S.tempLog||[]).length'); };
+  assert.match(go(['record']), /^done\|.+\|1$/); assert.equal(go(['count']), 'pending||0');
+});

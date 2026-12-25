@@ -163,8 +163,22 @@ function startWork(name, min, then, j){
   if (!S.over && $('modal').hidden && !S.running){ S.running=true; syncSpeed(); }
 }
 
+/* 先放下：手上是普通的事，又有 STAT 在等。放下的那件記得做到哪裡，STAT 都處理完自己接回來。
+   不能放下的：走路、不在藥局做的事、已經快做完的（省不到時間）、疏散這一類不是工作單的事。 */
+const statWaiting=()=>pending().some(j=>j.stat);
+const canPark=()=>!!S.task && !S.task.walk && !!S.task.j && !S.task.j.stat && !S.parked && S.task.remain>=2 && atPlace('pharm') && statWaiting();
+function parkTask(){
+  if (!canPark()) return;
+  S.parked=S.task; S.task=null; log(`先放下「${S.parked.n}」，去處理 STAT。`,'l-warn');
+  S.sel=pending().slice().sort(byUrgency).find(j=>j.stat).n;
+  dirty.q=dirty.detail=dirty.stock=dirty.bg=true;
+}
+function unpark(){
+  if (!S.parked || S.task || S.over) return;
+  S.task=S.parked; S.parked=null; log(`回到「${S.task.n}」。`); dirty.q=dirty.detail=true;
+}
 /** 你手上正在處理這一張：在配、在問、在數、在貼標籤 */
-const yours=j=>!!(j.counting || j.labeling || (S.task&&S.task.j===j) || (S.taskStack||[]).some(t=>t.j===j));
+const yours=j=>!!(j.counting || j.labeling || (S.parked&&S.parked.j===j) || (S.task&&S.task.j===j) || (S.taskStack||[]).some(t=>t.j===j));
 
 /** 上次剪剩、還可以用的那一截有幾顆 */
 const openLeft = d => (S.cutLeft||{})[d.id]||0;
@@ -545,7 +559,7 @@ function answerConsult(j, i){
       if (o.effect && FOLLOWUP[o.effect]) S.pending.push({at:S.t+rnd(20,30), follow:o.effect}); }
     if (j.needCount) mark('P4', S.counted && o.v==='good', S.counted?'能依盤點結果回答庫存評估':'未盤點即回答庫存評估');
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 function answerEdu(j){
   const good = j.picked.filter(i=>j.pts[i].ok).length;

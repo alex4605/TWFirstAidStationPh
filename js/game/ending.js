@@ -13,7 +13,7 @@ const WAKE = [
 /** 夜間三種過法在紀錄與 AAR 裡的寫法 */
 const NIGHT_N = {awake:'整夜自己守著',split:'分段睡 4 小時並設定叫醒條件',delegate:'完整交代後睡滿'};
 /** 20:00。手上的事放下來；之後不能再配藥（startWork、startBg 看 S.over），檢討報告上的數字才不會再變 */
-function clockOut(){ S.over=true; S.running=false; S.task=null; S.taskStack=[]; S.bg=null; dirty.detail=dirty.bg=true; }
+function clockOut(){ S.over=true; S.running=false; S.task=null; S.taskStack=[]; S.parked=null; S.bg=null; dirty.detail=dirty.bg=true; }
 /** 還沒到 20:00 就按「結束白班」：按下去就回不來了，先問一次 */
 function askEndEarly(){
   const q=pending().length;

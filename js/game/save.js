@@ -43,7 +43,7 @@ function unpackState(nodes, known){
     for (const k in n.o) o[k]=val(n.o[k]); });
   return made[0];
 }
-const canSave=()=>storeOK && S.started && !S.over && !S.task && !(S.taskStack||[]).length && !S.modalQ.length && $('modal').hidden;
+const canSave=()=>storeOK && S.started && !S.over && !S.task && !S.parked && !(S.taskStack||[]).length && !S.modalQ.length && $('modal').hidden;
 function saveGame(){
   if (!canSave()) return false;
   try {

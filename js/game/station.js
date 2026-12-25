@@ -309,7 +309,7 @@ function answerLang(j){
       log('※ 依醫療需求施救、不因身分區別，是不可協商的原則。','l-bad');
     }
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 
 /* 窗口前的人。這一題不評價他的情緒，評價你在情緒裡有沒有把該做的事做完。 */
@@ -335,7 +335,7 @@ function answerCrowd(j){
     }
     if (j.helperTook) mark('P10', true, `${j.helperTook} 在授權範圍內處理了現場秩序`);
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 function renderCrowd(j){
   renderChecklistJob(j, {
@@ -416,7 +416,7 @@ function doIdentify(j, doIt){
     if (name){ mark('P10', true, `${name} 協助完成外來品項辨識`); }
     log(`${j.items.length} 項完成辨識並上架。`,'l-ok');
     dirty.q=dirty.detail=dirty.stock=true;
-  });
+  }, j);
 }
 
 /* ---------- 志工搜刮回來的藥 ----------
@@ -541,7 +541,7 @@ function answerScav(j){
     say(j.from.who, R.bad||R.mid ? '好，那些不能用的我拿去廢棄物區。下次我會先看效期再拿。'
       : '這樣分清楚了。下次出去我知道要看哪裡了：效期、含量、有沒有開過。', 5600);
     dirty.q=dirty.detail=dirty.stock=true;
-  });
+  }, j);
 }
 
 /* 物流：來給的，或來要的 */
@@ -622,7 +622,7 @@ function answerLogi(j){
       }
     }
     dirty.q=dirty.stock=dirty.detail=true;
-  });
+  }, j);
 }
 
 /* 有人把東西帶走了 */
@@ -690,7 +690,7 @@ function helperVerify(j, mode){
       log(`未查核即接受 ${j.h.name} 的自述。`,'l-warn');
     }
     j.stage='scope'; dirty.detail=true;
-  });
+  }, j);
 }
 function helperAuthorize(j){
   const h=j.h;
@@ -715,7 +715,7 @@ function helperAuthorize(j){
       log(`※ 你把藥局的作業權限給了 ${h.name}。`,'l-warn');
     }
     j.stage='brief'; dirty.detail=dirty.helpers=true;
-  });
+  }, j);
 }
 function helperBrief(j, doIt){
   if (!doIt){
@@ -732,7 +732,7 @@ function helperBrief(j, doIt){
     mark('P10', true, `${j.h.name} 完成作業簡介：動線、品項位置、標示規則、遇到不確定就停下來問`);
     log(`${j.h.name} 完成作業簡介。`,'l-ok');
     dirty.q=dirty.detail=dirty.helpers=true;
-  });
+  }, j);
 }
 function helperDecline(j){
   j.stage='done'; j.status='done'; j.doneAt=S.t; j.declined=true;

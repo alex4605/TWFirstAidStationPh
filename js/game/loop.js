@@ -123,6 +123,7 @@ function step(dt){
       why:'這是依你的攔截建議開立的修正處方。'});
       log(`${b.by} 依你的建議開立修正處方。`,'l-ok'); }
   }
+  if (S.parked && !S.task && !statWaiting() && atPlace('pharm')){ const j=selJob(); if (!(j && j.stat && S.t-j.doneAt<2)) unpark(); }      // 剛做完的 STAT 先讓人看一眼結果
   if (S.task){ S.task.remain-=dt;
     if (S.task.remain<=0){ const f=S.task.then, w=S.task.walk; S.task=(S.taskStack&&S.taskStack.length)?S.taskStack.pop():null;
       if (S.task) log(`回到「${S.task.n}」。`); if(f){ if (!w) sfx('done'); f(); } }
