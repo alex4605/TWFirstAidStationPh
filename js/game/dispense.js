@@ -142,15 +142,19 @@ function renderBg(){
   el.className = S.task?'held':'run';
 }
 
-function startWork(name, min, then){
+/** j：這件事是在處理哪一張工作（幫手看了就不會同時去拿） */
+function startWork(name, min, then, j){
   if (S.over) return;
   if (min<=0){ if (then) then(); dirty.detail=true; return; }   // 不佔時間的工作直接完成
   // 手上的事被突發事件打斷：先做插進來的，做完再回到原本那一件（不然原本那件的收尾——例如「回到藥局」——會消失）
   if (S.task){ (S.taskStack=S.taskStack||[]).push(S.task); log(`暫停「${S.task.n}」，先處理「${name}」。`); }
-  S.task={n:name,remain:min,total:min,then}; dirty.detail=true;
+  S.task={n:name,remain:min,total:min,then,j}; dirty.detail=true;
   // 你一旦動手，時間就要走。否則「新事件自動暫停」會讓進度條停在原地不動。
   if (!S.over && $('modal').hidden && !S.running){ S.running=true; syncSpeed(); }
 }
+
+/** 你手上正在處理這一張：在配、在問、在數、在貼標籤 */
+const yours=j=>!!(j.counting || j.labeling || (S.task&&S.task.j===j) || (S.taskStack||[]).some(t=>t.j===j));
 
 function dispTime(j){
   // 數藥與數支本身就是那件工作，數完即交付，不再空轉倒數。
@@ -313,7 +317,7 @@ function doDispense(j, annotate, units){
     if (j.labelBad) harm(j,'label');          // 標籤寫錯，病人照標籤吃
     else maybeWindowQ(j);                     // 來拿藥的人多問一句
     dirty.q=dirty.stock=dirty.detail=true;
-  });
+  }, j);
 }
 /** 這張處方是不是帶著問題流出去了。換對了品項、或缺貨時先給一劑，都不算 */
 const leaked = j => j.kind==='rx' && !!j.flag && j.status==='done' && !j.subOk && !(j.partialOnly && j.flag==='stock');
@@ -379,7 +383,7 @@ function doAsk(j, reason){
       log(`${j.by} 回覆 #${num(j)}：你問的那一點沒有問題。`,'l-key');
     }
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 /* 你開始看出規律：今天有問題的處方，幾乎都是同一批人開的。 */
 function noticePattern(who){
@@ -427,7 +431,7 @@ function doSubstitute(j, altId, verbal, txt){
     }
     if (txt) j.subTxt=txt;
     dirty.q=dirty.detail=dirty.stock=true;
-  });
+  }, j);
 }
 /* 先給第一劑，其餘暫緩。數量不夠時這是穩住病人的做法；
    問題不在數量的時候，先給一劑一樣會傷到人。 */
@@ -453,7 +457,7 @@ function doPartial(j){
     }
     S.pending.push({at:S.t+rnd(20,34), src:j, remind:true});
     dirty.q=dirty.detail=dirty.stock=true;
-  });
+  }, j);
 }
 function doReturn(j, reason, txt){
   startWork(`退回並溝通：#${num(j)}`, T.ret, ()=>{
@@ -495,7 +499,7 @@ function doReturn(j, reason, txt){
       S.pending.push({at:S.t+rnd(8,14), src:j, reissue:true});
     }
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 function answerConsult(j, i){
   const o = j.opts[i];
@@ -524,7 +528,7 @@ function answerEdu(j){
     else { mark('P6',false,`${j.pat.nm}：${j.topic}（正確 ${good}／錯誤 ${bad}）`);
       log(`用藥指導完成，但衛教內容有誤或不完整。`,'l-warn'); }
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 function answerEmt(j, i){
   const st = j.steps[j.step], o = st.opts[i];

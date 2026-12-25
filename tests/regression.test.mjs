@@ -511,3 +511,16 @@ test('架上已經空了（只是帳面還有）：先給第一劑、改用替�
   g.run(`var a=DRUGS.find(d=>d.id!=='pred'&&d.st!=='ctrl'); a.have=0; a.book=8; a.counted=false; var n=S.dispensed; doSubstitute(j,a.id,true,'測試'); finish()`);
   assert.equal(g.run('j.status'), 'pending'); assert.equal(g.run('S.dispensed'), g.run('n')); assert.equal(g.run('a.book'), 0);
 });
+
+test('你正在處理的那一張，幫手不會同時拿去做完：不會配兩次、講兩次', () => {
+  const g = open();
+  g.run(`const hp=sc=>{ const r={h:{...HELPERS[0],verify:'good',ok:['dispense','edu'],risky:[]},scope:[sc],active:true,briefed:true,err:0,joinedAt:0,leaveAt:1e9,away:0,awayIn:1e9,chats:0,idle:99}; S.helpers=[r]; return r; };
+    var r=hp('dispense'), a=rx({}), b=rx({}); a.drug.have=a.drug.book=500; S.sel=a.n;
+    startWork('問醫師',9,()=>{},a); for(let i=0;i<4;i++) tickHelperWork(.05)`);
+  assert.equal(g.run('a.status'), 'pending', '你在問的那張他不能拿'); assert.equal(g.run('b.byHelper'), g.run('r.h.name'), '他去配下一張');
+  g.run(`S.task=null; a.status='returned'; var c=rx({d:DRUGS.find(d=>d.f==='藥水'&&d.st!=='ctrl').id,dose:'5 mL PO tid'}); c.drug.have=c.drug.book=50; r.idle=99; tickHelperWork(.05); tickHelperWork(.05)`);
+  assert.equal(g.run('c.taken===r'), true, '他先拿了'); g.run(`S.sel=c.n; c.labeling={}; for(let i=0;i<100;i++) tickHelperWork(.5)`);
+  assert.equal(g.run('c.status'), 'pending', '你接手之後他就放手'); assert.equal(g.run('!!c.taken'), false);
+  g.run(`r=hp('edu'); S.pat=0; var e=pushJob({kind:'edu',pid:2,topic:'測試',pts:[{t:'甲',ok:true}],need:1}); e.picked=[0]; answerEdu(e); for(let i=0;i<100;i++) tickHelperWork(.5)`);
+  assert.equal(g.run('e.status'), 'pending'); g.run('finish()'); assert.equal(g.run('e.byHelper||null'), null); assert.equal(g.run('e.pat.educated.filter(x=>x==="測試").length'), 1);
+});

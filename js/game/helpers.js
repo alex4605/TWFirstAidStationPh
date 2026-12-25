@@ -249,6 +249,7 @@ function availHelper(scope){
 function tickHelperEdu(dt){
   for (const rec of S.helpers){
     if (!rec.edu) continue;
+    if (yours(rec.edu.j)){ rec.edu.j.taken=null; rec.edu=null; dirty.q=dirty.helpers=true; continue; }      // 你自己來講了
     rec.edu.remain-=dt;
     if (rec.edu.remain>0 && rec.edu.j.status==='pending') continue;      // 你自己講完了，他就不用再講
     const j=rec.edu.j, name=rec.h.name, able=rec.h.ok.includes('edu');
@@ -284,7 +285,7 @@ function tickHelperWork(dt){
   // 有人被授權衛教，而佇列裡有衛教在等——他會自己接走
   const ed = availHelper('edu');
   if (ed){
-    const e = pending().find(j=>j.kind==='edu' && !j.taken);
+    const e = pending().find(j=>j.kind==='edu' && !j.taken && !yours(j));
     if (e){ e.taken=ed;
       ed.edu={j:e, remain: 5*(ed.h.ok.includes('edu')?(ed.briefed?1:1.2):1.5)};
       say(ed.h.name, `${e.pat.nm} 的用藥說明我去講，你先忙處方。`, 4400);
@@ -301,6 +302,7 @@ function tickHelperWork(dt){
   }
   const h=soloPharmacist(); if(!h||h.away||h.edu) return;
   h.job = h.job||null;
+  if (h.job && yours(h.job.j)){ h.job.j.taken=null; h.job=null; dirty.q=dirty.helpers=dirty.detail=true; }      // 你接手了
   if (h.job){
     h.job.remain-=dt;
     if (h.job.remain<=0 || h.job.j.status!=='pending'){ const j=h.job.j; h.job=null; finishHelperRx(h,j); }      // 你先處理掉了，就馬上放手
@@ -310,7 +312,7 @@ function tickHelperWork(dt){
   if (h.idle<4) return;
   // 他自己從佇列裡挑一張：不碰管制藥品、不碰 STAT（那些要你自己決定）
   // 他攔下來還給你的，等你決定，不再拿；上次去拿發現不夠的，補到貨之前也不再拿
-  const cand = pending().filter(j=>j.kind==='rx' && !j.ctrl && !j.stat && !j.taken && !j.raised && !(j.short && j.drug.have<j.short));
+  const cand = pending().filter(j=>j.kind==='rx' && !j.ctrl && !j.stat && !j.taken && !yours(j) && !j.raised && !(j.short && j.drug.have<j.short));
   if (!cand.length) return;
   const j=cand[0];
   j.taken=h; h.idle=0;
