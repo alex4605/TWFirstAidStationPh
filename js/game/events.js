@@ -18,7 +18,9 @@ function evtChoice(title, kicker, body, opts){
     ${opts.map((o,i)=>`<button class="opt" data-c="${i}"><b>${o.t}</b>${o.s?`<span>${o.s}</span>`:''}</button>`).join('')}
     <div class="btnrow"></div>`,
     ()=>{ shuffleOpts('evt|'+title); $('sheet').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-      const o=opts[+b.dataset.c]; closeModal(); o.go&&o.go(); }); }));
+      const o=opts[+b.dataset.c]; closeModal(); if (!o.go) return;
+      onMark=(good,txt)=>log(`${good?'✓':'✗'} ${txt}。`, good?'l-ok':'l-warn');
+      try { o.go(); } finally { onMark=null; } }); }));
 }
 function fireEvent(id){
   if (id==='mci'){

@@ -495,3 +495,4 @@ html.narrow .scav-o{display:grid;grid-template-columns:1fr 1fr} html.narrow .sca
 /* 有鍵盤的裝置：選項前面標號碼，按數字鍵就選 */
 @media(hover:hover) and (pointer:fine){#detail .pane{counter-reset:o} #detail .acts>:is(.opt,.act,.chk){counter-increment:o;position:relative;padding-left:30px}
   #detail .acts>:is(.opt,.act,.chk)::before{content:counter(o);position:absolute;left:11px;top:50%;transform:translateY(-50%);font:500 11px var(--mono);color:var(--ink-faint)}}
+.chk:has([data-eve])>span{flex:1} .evem{float:right;margin-left:10px;font:500 11.5px var(--mono);color:var(--amber)} .evehint{font-size:12.5px;color:var(--ink-faint);margin:0 0 8px} .chk:has(input:disabled){opacity:.45}

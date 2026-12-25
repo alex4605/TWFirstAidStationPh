@@ -682,3 +682,18 @@ test('佇列的先後：有人倒下與化災、STAT、快逾時的、然後先�
     {id:'old',kind:'con',issued:10},{id:'later',kind:'walk',issued:70,due:140},{id:'walk',kind:'walk',issued:70,due:108},{id:'stat',kind:'rx',stat:true,issued:90},{id:'cbr',kind:'cbr',issued:99}]
     .sort(byUrgency).map(x=>x.id).filter(x=>x!=='later').reverse().join()`), true);
 });
+
+test('交班：三樣都留要時間，白天先做好的不用再花；叫醒條件越多睡得越碎', () => {
+  const g = open();
+  assert.equal(g.run("eveCost().pack+eveCost().orders+eveCost().ctrl > eveLeft()"), true, '什麼都沒先做，三樣做不完');
+  g.run('S.packReady=S.tidy=true'); assert.equal(g.run("eveCost().pack+eveCost().orders+eveCost().ctrl <= eveLeft()"), true, '白天先做好就來得及');
+  const tired = w => { const h = open(); h.run(`S.fatigue=70; S.handover={pack:true,orders:true,ctrl:true,note:'x'}; runNight('split',${JSON.stringify(w)},null)`); return h.run('S.night.fatigue'); };
+  assert.ok(tired(['ctrl', 'ped', 'new', 'cold', 'doubt']) > tired(['ctrl']), '叫醒越多次越累');
+});
+
+test('突發事件選完，紀錄上看得到這個決定算好還是不好；沒遇到問題處方時不寫攔截率', () => {
+  const g = open(); g.run("fireEvent('comms')");
+  const b = [...g.dom.get('sheet').querySelectorAll('.opt')].find(x => x.dataset.c === '0'); g.run('S.modalQ.length=0'); b.onclick();
+  assert.match(g.run('S.log.map(x=>x.m).join("|")'), /✓ 通訊中斷期間建立待確認清單/);
+  assert.match(g.run('catchRate([],[])'), /—/); assert.equal(g.run('catchRate([1,2],[1])'), '50%');
+});

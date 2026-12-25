@@ -22,10 +22,14 @@ function askEndEarly(){
     <div class="btnrow"><button class="pbtn" id="keepon" data-esc>繼續值班</button><button class="gbtn" id="endnow">結束白班，進入交班</button></div>`,
     ()=>{ $('keepon').onclick=()=>closeModal(); $('endnow').onclick=()=>{ closeModal(false); openHandover(); }; });
 }
+/* 睡前還能做多少事。白天先分裝好、先歸檔的，晚上就不用再花時間——所以三樣都留得下來的，是白天有準備的人 */
+const eveCost=()=>({pack:S.packReady||activeWith('pack')?0:T.evePack, orders:T.eveOrders, ctrl:S.tidy?T.eveCtrlTidy:T.eveCtrl});
+const eveLeft=()=>S.fatigue>=EXHAUSTED?T.eveTired:T.eve;
 function openHandover(){
   clockOut(); S.modalQ.length=0;
   const q=pending().length;
   const nightHelper = S.helpers.find(x=>x.active && x.scope.includes('night'));
+  const cost=eveCost(), need=m=>m?`${m} 分鐘`:'<b style="color:var(--ok)">白天已經做好了</b>';
   const packHelper  = S.helpers.find(x=>x.active && x.scope.includes('pack'));
   openModal(`<h1>20:00</h1>
     <p class="kicker">依指引附表：夜班藥師編制 0 人 · 二班輪值 20:00–08:00</p>
@@ -45,15 +49,17 @@ function openHandover(){
       <span>把整夜交給現場與你授權的人。你明天才有判斷力——前提是你今天留下的東西夠清楚。</span></button>
 
     <h2>你留下什麼</h2>
-    <label class="chk"><input type="checkbox" id="h1" ${packHelper||S.packReady?'checked':''}>
-      <span><b>預先分裝備藥包並貼標</b>
+    <div class="note" id="eveleft"></div>
+    <label class="chk"><input type="checkbox" id="h1" data-eve="pack" ${cost.pack?'':'checked'}>
+      <span><b>預先分裝備藥包並貼標</b><em class="evem">${need(cost.pack)}</em>
       <small>留觀 10 床的常用口服藥依床號分裝、標示藥名劑量時間。${packHelper?`<b style="color:var(--ok)">${packHelper.h.name} 已完成大部分分裝。</b>`:''}</small></span></label>
-    <label class="chk"><input type="checkbox" id="h2"><span><b>書面給藥指示與禁忌一覽</b>
+    <label class="chk"><input type="checkbox" id="h2" data-eve="orders"><span><b>書面給藥指示與禁忌一覽</b><em class="evem">${need(cost.orders)}</em>
       <small>含兒童體重換算表、傷患06 Warfarin 禁 NSAID、傷患10 Penicillin 過敏、傷患09 鼻胃管不可磨粉之品項。</small></span></label>
-    <label class="chk"><input type="checkbox" id="h3"><span><b>管制藥品清點與交接簽章</b>
+    <label class="chk"><input type="checkbox" id="h3" data-eve="ctrl"><span><b>管制藥品清點與交接簽章</b><em class="evem">${need(cost.ctrl)}</em>
       <small>目前登記 ${S.ctrlLedger.length} 筆${S.ctrlSkipped?`，另有 ${S.ctrlSkipped} 次未登記即取出`:''}。</small></span></label>
 
     <h2>什麼事要把你叫起來</h2>
+    <p class="evehint">每一項都可能真的把你叫醒一次。勾得越多，夜裡越安全，你也越沒睡。</p>
     <div class="scopegrid" id="wakebox">${WAKE.map(w=>
       `<label class="scopeitem"><input type="checkbox" data-w="${w.id}"><span>${w.n}</span></label>`).join('')}</div>
     <div class="field"><label>給夜班的一句話</label>
@@ -61,7 +67,11 @@ function openHandover(){
     <div class="btnrow"><button class="pbtn" id="hdone" disabled style="opacity:.4">先選擇你今晚怎麼過</button></div>`,
     ()=>{
       let mode=null;
-      const sh=$('sheet');
+      const sh=$('sheet'), eve=[...sh.querySelectorAll('[data-eve]')], price=c=>cost[c.dataset.eve];
+      // 剩下的時間不夠做的，就勾不下去
+      const evening=()=>{ const left=eveLeft()-eve.reduce((s,c)=>s+(c.checked?price(c):0),0);
+        eve.forEach(c=>{ c.disabled=!c.checked && price(c)>left; });
+        $('eveleft').innerHTML=`睡前你大概還撐得住 <b>${eveLeft()} 分鐘</b>，還剩 <b>${left} 分鐘</b>。做不完的，今晚就沒有。`; };
       sh.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
         mode=b.dataset.m;
         sh.querySelectorAll('.opt').forEach(x=>x.classList.remove('good'));
@@ -70,13 +80,17 @@ function openHandover(){
       });
       sh.querySelectorAll('.chk').forEach(l=>{ const cb=l.querySelector('input');
         l.classList.toggle('on',cb.checked);
-        cb.onchange=()=>l.classList.toggle('on',cb.checked); });
-      sh.querySelectorAll('.scopeitem').forEach(l=>{ const cb=l.querySelector('input');
-        cb.onchange=()=>l.classList.toggle('on',cb.checked); });
+        cb.onchange=()=>{ l.classList.toggle('on',cb.checked); evening(); }; });
+      const wakes=[...sh.querySelectorAll('.scopeitem')].map(l=>({l,cb:l.querySelector('input')}));
+      wakes.forEach(({cb})=>{ cb.onchange=()=>{                    // 「不要叫我」跟其他條件不能同時成立
+        if (cb.checked) wakes.forEach(o=>{ if ((o.cb.dataset.w==='none')!==(cb.dataset.w==='none')) o.cb.checked=false; });
+        wakes.forEach(o=>o.l.classList.toggle('on',o.cb.checked)); }; });
+      evening();
       $('hdone').onclick=()=>{
         if (!mode) return;
         const wake=[...sh.querySelectorAll('[data-w]')].filter(c=>c.checked).map(c=>c.dataset.w);
-        S.handover={pack:$('h1').checked,orders:$('h2').checked,ctrl:$('h3').checked,note:esc($('hnote').value.trim())};
+        const did=c=>c.checked && !c.disabled;
+        S.handover={pack:did($('h1')),orders:did($('h2')),ctrl:did($('h3')),note:esc($('hnote').value.trim())};
         const n=[S.handover.pack,S.handover.orders,S.handover.ctrl].filter(Boolean).length;
         mark('P8', n>=2, `夜間準備完成 ${n}/3 項`);
         if (S.handover.note) mark('P8',true,'留下具體的夜間注意事項');
@@ -89,6 +103,7 @@ function openHandover(){
 function runNight(mode, wake, nh){
   const H=S.handover;
   const has = id => wake.includes(id) && mode!=='delegate';
+  let woken=0; const wakeFor=id=>has(id) && !!++woken;            // 真的被叫醒了幾次
   const helperOK = nh && nh.briefed && !nh.h.risky.includes('night');
   const helperBad = nh && nh.h.risky.includes('night');
   const ev=[];
@@ -105,7 +120,7 @@ function runNight(mode, wake, nh){
     push('22:40','留觀區 3 床需要口服止痛','bad','沒有備藥包也沒有書面指示。護理師在昏暗的藥局裡自己找藥、自己算劑量，其中一床的間隔給錯了。');
 
   // 01:15 兒童發燒
-  if (has('ped'))
+  if (wakeFor('ped'))
     push('01:15','傷患04（6 歲、20 kg）發燒','ok','你被叫醒。你自己換算體重、用 120mg/5mL 藥水給藥，然後回去睡。這是你今晚少數幾次完全正確的事。');
   else if (H.orders)
     push('01:15','傷患04（6 歲、20 kg）發燒','ok','你的書面指示上寫著「所有退燒止痛一律用藥水，成人錠不要動」，護理師照做了。你寫下來的那一行救了這一次。');
@@ -113,7 +128,7 @@ function runNight(mode, wake, nh){
     push('01:15','傷患04（6 歲、20 kg）發燒','bad','沒有人知道那個孩子不能用成人錠。半夜一點多，一整顆成人 500 mg 錠餵了下去——那是 25 mg/kg。');
 
   // 03:30 管制藥品
-  if (has('ctrl'))
+  if (wakeFor('ctrl'))
     push('03:30','傷患12 疼痛，需要管制藥品','ok','你被叫醒，親自開鎖、取藥、逐筆登記、請護理師共同核對，然後回床上。這正是你該被叫醒的事。');
   else if (H.ctrl && helperOK)
     push('03:30','傷患12 疼痛，需要管制藥品','mid',`${nh.h.name} 依交接簿冊完成登記，但雙人核對只有${nh.h.ta}一個人簽。帳對得起來，程序不完整。`);
@@ -125,12 +140,16 @@ function runNight(mode, wake, nh){
   // 04:50 冷鏈
   const coldRisk = !S.genOn || S.fuel<40 || S.fridge>6;
   if (coldRisk){
-    if (has('cold') || S.fridgeBackup || S.iceReady)
+    if (wakeFor('cold') || S.fridgeBackup || S.iceReady)
       push('04:50','冷藏庫溫度再次上升','ok','監測到了，也處理了。剩下的 Insulin 與疫苗保住。');
     else
       push('04:50','冷藏庫溫度再次上升','bad','沒有人被交代要看溫度。早上你走過去的時候，面板顯示 14.6℃，已經這樣好幾個小時了。');
   }
+  if (wakeFor('new'))
+    push('00:10','新收治一位傷患','mid','你被叫醒。護理師其實已經照常規處理好了，只是照你的交代讓你知道。你躺回去，花了一陣子才又睡著。');
   // 白天沒處理好的錯誤，晚上會再出現——這一段引用的是你實際犯的那一筆
+  if (wakeFor('doubt') && !unresolvedFollowUps().length)
+    push('02:20','有人對藥品有疑義','mid','護理師拿著一個藥袋來問你上面的字是不是「飯後」。是。你躺回去的時候已經快三點。');
   unresolvedFollowUps().slice(0,2).forEach((f,i)=>{
     const s=f.src, dn=rxShort(s);
     const watched = has('doubt') || (H.orders && H.note);
@@ -144,8 +163,9 @@ function runNight(mode, wake, nh){
   if (mode==='awake'){ fatigue=Math.min(100,S.fatigue+42);
     push('06:00','天亮','mid',`你一夜沒睡。所有事都經過你，所以幾乎沒有出錯——但你現在的判斷力比昨天差得多，而${dayName(DAY+1)}的白班還是只有你一個藥師。`);
     mark('P8', false, '整夜未休息，違反人員輪替原則，隔日作業風險升高'); }
-  else if (mode==='split'){ fatigue=Math.max(0,S.fatigue-18);
-    push('06:00','天亮','ok',`你睡了大約四個小時，被叫醒 ${ev.filter(e=>e.ok==='ok').length} 次。這是這幾天最接近正常的一晚。`);
+  else if (mode==='split'){ fatigue=Math.max(0,S.fatigue-28+woken*5);
+    push('06:00','天亮',woken>3?'mid':'ok',woken>3?`你被叫醒 ${woken} 次，每一次都只睡了半小時。站撐住了，你沒有真的休息到。`
+      :`你睡了大約四個小時，${woken?`被叫醒 ${woken} 次`:'沒有人來叫你'}。這是這幾天最接近正常的一晚。`);
     mark('P8', true, '採分段休息並設定明確的叫醒條件'); }
   else { fatigue=Math.max(0,S.fatigue-34);
     if (ev.filter(e=>e.ok==='bad').length>=2){
@@ -196,6 +216,8 @@ function settle(){
   else if (outs.length) log(`白班結束時已歸零：${outs.map(drugShort).join('、')}。`,'l-warn');
   if (S.scope) mark('P9',false,`${S.scope} 次選擇超出 EMT-2 執業範圍的處置`);
 }
+/** 有問題的處方攔下幾成。一張都沒遇到就沒有這個數字，不能寫 100% */
+const catchRate=(flagged,caught)=>flagged.length?Math.round(caught.length/flagged.length*100)+'%':'—';
 /** AAR 的表格：heads 用逗號分開；沒有內容就回傳空字串，由呼叫的人決定要說什麼 */
 const aarTable=(heads,rows)=>rows?`<div class="tblwrap"><table><tr>${heads.split(',').map(h=>`<th>${h}</th>`).join('')}</tr>${rows}</table></div>`:'';
 /** AAR 最上面的數字格：[標題, 數字]。一格一個，手機上自動折成幾排 */
@@ -312,7 +334,7 @@ function endGame(){
   const rxs = S.jobs.filter(j=>j.kind==='rx');
   const tally = flaggedTally(), flagged = tally.all;
   const caught = flagged.filter(j=>j.caught);      // 跟「正確攔截」那一欄同一個標準
-  const rate = flagged.length?Math.round(caught.length/flagged.length*100):100;
+  const rate = catchRate(flagged,caught);
   if (!S.settled){ S.settled=true; settle(); saveNextDay(); }     // AAR 可以重開，評核不能每開一次就多記一筆
 
   const rows = Object.keys(COMP).map(k=>{
@@ -349,7 +371,7 @@ function endGame(){
   openModal(`<h1>行動後檢討 AAR</h1>
     <p class="kicker">藥師（EMT-2）· ${dayName(DAY)}白班 08:00–20:00 · 第一類急救站</p>
     ${AAR.first(missed,tally)}
-    ${statTiles([['處方',rxs.length],['調劑',S.dispensed],['退回',S.returned],['正確攔截',S.blocked],['過度阻擋',S.wrongBlock],['給藥事件',S.errors],['攔截率',`<b>${rate}%</b>`]])}
+    ${statTiles([['處方',rxs.length],['調劑',S.dispensed],['退回',S.returned],['正確攔截',S.blocked],['過度阻擋',S.wrongBlock],['給藥事件',S.errors],['攔截率',`<b>${rate}</b>`]])}
     ${statTiles([['向開立者確認',rxs.filter(j=>j.asked).length],['促成更正',rxs.filter(j=>j.viaAsk).length],['替代品項',rxs.filter(j=>j.subTo).length],
       ['先給第一劑',rxs.filter(j=>j.partial).length],['諮詢正確',S.conGood],['諮詢錯誤',S.conBad],['衛教完整',S.eduGood]])}
     ${statTiles([['支援作業',`${S.assGood}／${S.assGood+S.assBad}`],['EMT 正確步驟',S.emtGood],['越權處置',S.scope],['打擊',S.strikes],
