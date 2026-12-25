@@ -72,6 +72,7 @@ html.narrow #bgbar::-webkit-scrollbar{height:0}
 /* 手機：做完的空檔工作不必佔一格 */
 html.narrow #bgbar button:disabled{display:none}
 html.narrow .bgl{display:none}
+html.narrow #bgbar i.lg{display:none} html.narrow #bgbar i.sm{display:inline}      /* 短名稱：四件一次看得到 */
 /* 空檔列：沒在做事的時候只留按鈕（說明文字在窄螢幕上會把按鈕擠出畫面）；
    真的在做事的時候，進度那一行才是需要看的，留給它整條寬度。 */
 html.narrow #bgbar:not(.run):not(.held) .bgt{display:none}
