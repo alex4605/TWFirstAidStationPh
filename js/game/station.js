@@ -615,7 +615,6 @@ function doTheft(rec){
   if (!targets.length) return;
   const d = pick(targets), n = Math.min(d.have, rint(2,5));
   d.have -= n;                       // 實際少了，帳面沒動——所以簿冊一定對不起來
-  rec.stole = {d, n};
   helperGone(rec);
   log(`※ ${rec.h.name} 不見了。`,'l-bad');
   say('吳志工', `藥師，剛剛那個人拿了東西就往樓梯間走了，我叫了也沒回頭。`, 6200);
@@ -645,7 +644,7 @@ function answerEmt2(j,i){
 }
 
 /* 幫手：查核 → 授權 → 作業簡介 */
-function activeWith(scope){ return S.helpers.find(x=>x.active && x.scope.includes(scope)); }
+function activeWith(scope){ return S.helpers.find(x=>x.active && !(x.away>0) && x.scope.includes(scope)); }
 function helperVerify(j, mode){
   startWork(`查核 ${j.h.name} 的資格`, mode==='doc'?T.verify:T.verifyFast, ()=>{
     j.verified = mode;

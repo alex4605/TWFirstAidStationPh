@@ -550,3 +550,10 @@ test('空檔工作：放下再做會接著做；幫手正在做的不能重複�
   g.run(`startBg('ice'); assignChore(S.helpers[1],'ice')`); assert.equal(g.run('!!S.helpers[1].chore'), false, '你自己正在做');
   g.run(`S.bg=null; S.helpers.pop(); startBg('tidy')`); assert.equal(g.run('S.bg.helper'), null, '正在盤點的人不會同時跟你一起做');
 });
+
+test('暫時離開的幫手不在你旁邊：不會幫你加快，也不會替你拿錯藥', () => {
+  const g = open();
+  g.run(`var r={h:HELPERS[0],scope:['dispense','draw','pack'],active:true,briefed:true,err:0,joinedAt:0,leaveAt:1e9,away:0,chats:0}; S.helpers=[r]`);
+  assert.equal(g.run(`activeWith('dispense')===r`), true); g.run('r.away=6');
+  assert.equal(g.run(`!!activeWith('dispense')||!!activeWith('draw')||!!activeWith('pack')`), false);
+});
