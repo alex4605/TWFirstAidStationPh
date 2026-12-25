@@ -776,3 +776,10 @@ test('檢討報告：昨天沒做好、今天也最弱的那一項只講一次',
   const g = open(); g.run("CARRY={verdicts:{P5:2}}; for (const k in S.comp) S.comp[k]={good:0,bad:0,ev:[]}; S.comp.P5={good:0,bad:3,ev:[{t:'09:00',txt:'冷藏溫度沒有記'}]}");
   const h = g.run('AAR.first([],flaggedTally())'); assert.equal(h.split(g.run('COMP.P5[0]')).length - 1, 1, h); assert.match(h, /連續兩天沒做好/); assert.match(h, /冷藏溫度沒有記/);
 });
+
+test('主選單的背景：機器畫得動就每一格都畫；畫一格要一秒的機器，大部分時間要留給按鈕', () => {
+  const run = cost => { const g = open(); g.run(`__n=0; render3D=()=>{ __n++; }; tuneQuality=()=>{}; document.body.classList.add('inmenu'); $('modal').hidden=false`);
+    let busy = 0, all = 0; for (let i = 0; i < 2000; i++) { const n = g.run('__n'); const ms = g.lastDrew ? cost : 16; g.frame(ms); all += ms; if (g.lastDrew) busy += ms; g.lastDrew = g.run('__n') > n; }
+    return { drawn: g.run('__n'), share: busy / all }; };
+  assert.ok(run(16).drawn > 1990, '快的機器背景要動得順'); const s = run(1000); assert.ok(s.share < .35, `慢的機器有 ${(s.share * 100).toFixed(0)}% 的時間在畫背景`); assert.ok(s.drawn > 3, '還是要畫');
+});

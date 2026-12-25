@@ -61,7 +61,7 @@ function readRate(raw){
 }
 function loop(now){
   requestAnimationFrame(loop);
-  const raw = Math.min(0.1,(now-last)/1000); last=now;
+  const took = now-last, raw = Math.min(0.1,took/1000); last=now;
   const slow = S.running && !S.over ? readRate(raw) : 1;
   const dt = S.running && !S.over ? raw*S.speed*PACE[SET.pace]*slow : 0;
   if ((slow<1)!==reading.shown){ reading.shown=slow<1; $('readtag').hidden=!reading.shown; }
@@ -72,11 +72,14 @@ function loop(now){
      這段時間的幀率不拿來判斷要不要降畫質。 */
   M.menu=document.body.classList.contains('inmenu');       // 每一格都要更新：開始值班之後，鏡頭要回到藥師背後
   const covered = !$('modal').hidden && !M.menu;           // 主選單的背景要動得順
-  if (!covered || now-lastDraw>=100){ render3D(covered ? Math.min(0.1,(now-lastDraw)/1000) : raw); lastDraw=now; }
+  /* 對話框或主選單開著時，要緊的是按鈕：上一格背景畫得慢，就多歇一會再畫，慢的機器才按得動 */
+  if (drew){ slowN = took>150 ? slowN+1 : 0; rest = slowN>1 ? Math.min(6000,took*4) : 0; }      // 第一格要編譯材質，本來就慢，不算
+  drew = $('modal').hidden || now-lastDraw>=Math.max(rest, covered?100:0);
+  if (drew){ render3D(covered ? Math.min(0.1,(now-lastDraw)/1000) : raw); lastDraw=now; }
   flushUI();
-  if (!covered) tuneQuality(raw);
+  if (!covered && !(M.menu && rest)) tuneQuality(raw);
 }
-let lastDraw=0;
+let lastDraw=0, rest=0, slowN=0, drew=false;           // rest：背景歇多久再畫（毫秒）；drew：上一格有沒有畫
 function step(dt){
   while (S.nextJob<JOBS.length && S.t>=JOBS[S.nextJob].t){
     const spec = JOBS[S.nextJob++];
