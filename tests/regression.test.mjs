@@ -1,7 +1,7 @@
 /* 每一個修過的 bug 一條測試。之後再修 bug，先在這裡寫一條會失敗的，再去改程式。 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGame } from './lib/game.mjs';
+import { loadGame, read, scriptList } from './lib/game.mjs';
 
 const open = (opt = {}) => {
   const g = loadGame({ seed: 'REG', ...opt });
@@ -478,4 +478,10 @@ test('窗口現場狀況：只有引號裡的話才算是當事人說的，旁�
   assert.match(log, /家屬：「我爸吃了藥，晚上就開始喘。」/); assert.doesNotMatch(log, /「「/);
   [log, sp] = say('一個男人對你喊：「為什麼他先領？我等到現在！」'); assert.match(sp, /家屬\/為什麼他先領？/);
   [log, sp] = say('她站在窗口前面。<b>手裡是一個藥袋。</b>'); assert.match(sp, /旁白\/她站在窗口前面。/); assert.doesNotMatch(log, /家屬：/);
+});
+
+test('處方編號到處寫法一樣（#04 不會變成 #4），昨天的處方寫「#昨」', () => {
+  const g = open();
+  assert.equal(g.run('num({n:4})'), '04'); assert.equal(g.run('num({n:104})'), '104'); assert.equal(g.run(`num({n:'昨'})`), '昨');
+  for (const f of scriptList().filter(f => !f.startsWith('vendor'))) assert.doesNotMatch(read(f), /#\$\{[a-zA-Z.]+\.n\}/, `${f} 直接印了編號，要用 num()`);
 });

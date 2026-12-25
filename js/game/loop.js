@@ -91,7 +91,7 @@ function step(dt){
     const b = c.src;
     if (c.reissue){ pushJob({kind:'rx',pid:b.pid,d:b.d,dose:b.dose,by:b.by,flag:b.flag,why:b.why,
       alt:b.alt,altD:b.altD,ctrl:b.ctrl,stat:b.stat,reissued:true});
-      log(`${b.by} 把處方 #${b.n} 原樣送回。`,'l-warn'); }
+      log(`${b.by} 把處方 #${num(b)} 原樣送回。`,'l-warn'); }
     else { pushJob({kind:'rx',pid:b.pid,d:b.altD||b.d,dose:'依你的建議修正',by:b.by,flag:null,corrected:true,
       why:'這是依你的攔截建議開立的修正處方。'});
       log(`${b.by} 依你的建議開立修正處方。`,'l-ok'); }
@@ -109,7 +109,7 @@ function step(dt){
     if (j.kind!=='rx') continue;
     const age = S.t-j.issued;
     if (j.stat && age>30 && !j.lateFlag){ j.lateFlag=true;
-      mark('P1',false,`#${j.n}（STAT）等待逾 30 分鐘`);
+      mark('P1',false,`#${num(j)}（STAT）等待逾 30 分鐘`);
       log(`#${num(j)} 為立即處方，已等待 ${Math.round(age)} 分鐘。`,'l-warn'); }
   }
   // 19:00：夜班的護理師開始問了

@@ -52,11 +52,11 @@ function labelDecide(j, fix){
   const go=()=>{ j.labelDone=true; j.labeling=null; doDispense(j, annotate, units); };
   if (!fix){
     if (L.err){ j.labelBad=true;
-      mark('P2', false, `#${j.n} 標籤的${LABEL_ERR[L.err]}寫錯了，沒有在交付前發現`); }
+      mark('P2', false, `#${num(j)} 標籤的${LABEL_ERR[L.err]}寫錯了，沒有在交付前發現`); }
     go(); return;
   }
   startWork(`重寫標籤：#${num(j)}`, 1, ()=>{
-    if (L.err){ mark('P2', true, `#${j.n} 交付前發現標籤的${LABEL_ERR[L.err]}寫錯，重寫`);
+    if (L.err){ mark('P2', true, `#${num(j)} 交付前發現標籤的${LABEL_ERR[L.err]}寫錯，重寫`);
       log(`#${num(j)} 標籤上的${LABEL_ERR[L.err]}寫錯了，已重寫。`,'l-ok'); }
     else log(`#${num(j)} 的標籤其實沒有錯。重寫了一次。`);
     go(); });

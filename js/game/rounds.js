@@ -65,7 +65,7 @@ function tickRounds(){
     j.status='missed'; j.doneAt=S.t;
     if (j.sub==='bed'){
       const s=j.src;
-      mark(s.ctrl?'P3':'P2', false, `#${s.n} ${drugShort(s.drug)}：給藥前沒有床邊核對${s.ctrl?'（雙人核對缺一人）':''}`);
+      mark(s.ctrl?'P3':'P2', false, `#${num(s)} ${drugShort(s.drug)}：給藥前沒有床邊核對${s.ctrl?'（雙人核對缺一人）':''}`);
       log(`${j.who} 沒等到你，自己給了 #${num(s)} ${drugShort(s.drug)}。床邊沒有第二個人核對。`,'l-warn');
     } else {
       mark('P5', false, `${clock(j.issued)} 那一次冷藏溫度沒有記錄`);
@@ -79,8 +79,8 @@ function doWalkAction(j){
     startWork(`床邊核對：${j.src.pat.nm}`, T.bed, ()=>{
       j.status='done'; j.doneAt=S.t; const s=j.src;
       if (s.ctrl){ s.dual=true; const e=S.ctrlLedger.find(x=>x.p===s.pat.nm && x.d===s.drug.n && !x.dual); if (e) e.dual=true;
-        mark('P3', true, `#${s.n} ${drugShort(s.drug)}：床邊雙人核對`); }
-      else mark('P2', true, `#${s.n} ${drugShort(s.drug)}：高警訊藥品床邊核對`);
+        mark('P3', true, `#${num(s)} ${drugShort(s.drug)}：床邊雙人核對`); }
+      else mark('P2', true, `#${num(s)} ${drugShort(s.drug)}：高警訊藥品床邊核對`);
       log(`和 ${j.who} 在床邊核對 #${num(s)}：病人、藥名、劑量、途徑、時間。`,'l-ok');
       dirty.q=dirty.detail=true; });
   } else {

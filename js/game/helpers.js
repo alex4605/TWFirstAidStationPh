@@ -333,7 +333,7 @@ function finishHelperRx(h,j){
       // 有做作業簡介 → 他會停下來問你，而不是配出去
       j.raised=true; j.raisedBy=name;
       say(name, `這張你看一下——${j.why? j.why.split('。')[0]+'。':'我覺得有問題，我不敢配。'}`, 6800);
-      mark('P10', true, `${name} 攔下 #${j.n} 並回報你（作業簡介發揮作用）`);
+      mark('P10', true, `${name} 攔下 #${num(j)} 並回報你（作業簡介發揮作用）`);
       mark('P7', true, `幫手的疑義被完整傳達`);
       dirty.q=dirty.detail=true; return;
     }
@@ -342,8 +342,8 @@ function finishHelperRx(h,j){
     j.status='done'; j.doneAt=S.t; j.byHelper=name; S.dispensed++; harm(j,'helperRx');
     j.pat.given.push({d:j.drug.id,t:S.t});
     say(name, `#${num(j)} 配好了，我請人拿走了。`, 4200);
-    log(`※ 給藥事件：#${j.n} ${j.pat.nm} ${j.drug.n} — ${REASON_N[j.flag]}（${name} 獨立作業，未經作業簡介）`,'l-bad');
-    mark('P1', false, `#${j.n} 由 ${name} 獨立配發，問題未被攔截`);
+    log(`※ 給藥事件：#${num(j)} ${j.pat.nm} ${j.drug.n} — ${REASON_N[j.flag]}（${name} 獨立作業，未經作業簡介）`,'l-bad');
+    mark('P1', false, `#${num(j)} 由 ${name} 獨立配發，問題未被攔截`);
     mark('P10', false, `${name} 未接受作業簡介即獨立作業，${REASON_N[j.flag]} 未被發現`);
     startPickup(j); dirty.q=dirty.stock=dirty.detail=true; return;
   }
@@ -359,7 +359,7 @@ function finishHelperRx(h,j){
     mark('P10', false, `${name} 因不熟現行品項而取錯（未做作業簡介）`);
   } else {
     say(name, `#${num(j)} 好了。${h.briefed?'我照你說的位置拿的。':''}`, 3800);
-    mark('P1', true, `#${j.n} 由 ${name} 獨立完成調劑`);
+    mark('P1', true, `#${num(j)} 由 ${name} 獨立完成調劑`);
     mark('P10', true, `${name} 在授權範圍內獨立完成一張處方`);
   }
   startPickup(j);
