@@ -22,8 +22,9 @@ function keepFocus(el){
 /* 手機的面板比螢幕長。換到下一個互動階段時要把控制項捲進視線——
    不然按了「調劑並交付」，數藥台開在畫面外，會以為什麼都沒發生。 */
 function reveal(sel, whole){                // whole：這一塊也要整個看得到，否則就捲到 sel
-  if (!MOBILE()) return;
+  if (!MOBILE() && !whole) return;
   uiClock=0; flushUI();
+  if (!MOBILE()){ const f=$('detail').querySelector('.cntfoot'); if (f) f.scrollIntoView({block:'nearest'}); return; }      // 桌機：按鈕在畫面外才捲
   requestAnimationFrame(()=>{
     const d=$('detail'), t=d&&d.querySelector(sel);
     if (!t) return;

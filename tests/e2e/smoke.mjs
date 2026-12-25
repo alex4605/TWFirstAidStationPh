@@ -189,6 +189,12 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await p3.evaluate(() => { S.task = null; S.modalQ.length = 0; fireEvent('comms'); modalAt = performance.now() + 5000; });
     await p3.keyboard.press('1'); expect(await p3.evaluate(() => !$('modal').hidden), '對話框剛跳出來，數字鍵不能算');
     await p3.evaluate(() => { modalAt = -1e9; }); await p3.keyboard.press('1'); expect(await p3.evaluate(() => $('modal').hidden), '對話框裡數字鍵也能選');
+    // 矮的桌機螢幕：按下調劑之後，「交付」那一列要看得到
+    if (c.name !== '手機') { await p3.setViewportSize({ width: 1280, height: 700 }); await p3.waitForTimeout(300);
+      await p3.evaluate(() => { S.task = null; S.modalQ.length = 0; closeModal(false); const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'rx' && !x.flag && x.d && drugById[x.d].pk && drugById[x.d].st !== 'ctrl') }); S.running = false;
+        j.drug.have = j.drug.book = 500; S.sel = j.n; $('detail').scrollTop = 0; dirty.detail = true; uiClock = 0; flushUI(); panelAt = -1e9; });
+      await p3.locator('[data-cmd="disp"]').click(); await p3.waitForTimeout(400);
+      expect(await p3.evaluate(() => document.querySelector('.cntfoot').getBoundingClientRect().bottom <= $('detail').getBoundingClientRect().bottom + 1), '矮螢幕數藥時，交付的按鈕在畫面外'); }
     // 小手機直拿、橫拿：按下調劑之後，藥盤要自己捲到看得到的地方，不能躲在「交付」後面
     if (c.name === '手機') for (const [width, height] of [[360, 640], [844, 390]]) {
       await p3.setViewportSize({ width, height }); await p3.waitForTimeout(300);

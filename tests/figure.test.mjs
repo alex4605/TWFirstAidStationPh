@@ -135,3 +135,12 @@ test('叉腰、抱胸：手搭在身體表面，不能埋進身體裡，也不�
     assert.ok(deep < .025, `${kit} 姿勢 ${st}：手埋進身體 ${(deep * 100).toFixed(1)} 公分`); assert.ok(gap < .05, `${kit} 姿勢 ${st}：手離身體 ${(gap * 100).toFixed(1)} 公分`);
   }
 });
+
+test('轉頭的時候，馬尾整束跟著頭走，不會有一截被肩膀扯住', () => {
+  const g = open();
+  const r = g.run(`(()=>{ const p=person(0xffffff,false,{coat:true,style:'tail',exact:true,hair:0x0000ff}), v=new THREE.Vector3(), out=[]; let n=0;
+    for (let i=0;i<120;i++) animate(p,1/30,{look:1.05}); p.updateMatrixWorld(true);
+    p.traverse(m=>{ if (!m.isSkinnedMesh) return; const A=m.geometry.attributes; for (let i=0;i<A.position.count;i++){ if (A.color.getZ(i)<.5||A.color.getX(i)>.1) continue; n++;
+      if (A.skinWeight.getX(i)<.999 || A.skinIndex.getX(i)!==BONE.head) out.push(A.position.getY(i).toFixed(2)); } }); return {n,out:out.length}; })()`);
+  assert.ok(r.n > 50, `沒有找到頭髮（${r.n}）`); assert.equal(r.out, 0);
+});
