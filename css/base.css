@@ -442,6 +442,10 @@ details.ver summary::-webkit-details-marker{display:none}
 details.ver summary::before{content:"▸";display:inline-block;width:14px;color:var(--ink-faint)}
 details.ver[open] summary::before{content:"▾"}
 
+/* 做完一件之後，固定在右欄底部的「接下一件」 */
+#nextbar{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line-hi);background:var(--panel-2);font-size:13px;color:var(--ink-dim)}
+#nextbar[hidden]{display:none} #nextbar button{flex:none;margin:0}
+#nextbar span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #nextbar b{color:var(--ink);font-weight:500}
 /* 數藥台的檯面 */
 .tray{background:#1a2023;border:1px solid var(--line-hi);box-shadow:inset 0 2px 8px rgba(0,0,0,.45);padding:12px;margin:8px 0}
 .tray-rows{display:grid;grid-template-columns:repeat(2,max-content);gap:7px 18px} .r5{display:flex;gap:5px}

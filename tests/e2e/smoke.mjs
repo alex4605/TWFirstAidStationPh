@@ -160,6 +160,16 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   await snap('3-交班');
   const text = await page.evaluate(() => document.body.innerText);
   expect(!/undefined|NaN|\$\{|\[object/.test(text), '畫面上沒有 undefined／NaN／${');
+  // 做完一件：底部可以直接接下一件；連點兩下時，第二下不能替玩家選了新單子的選項
+  { const p3 = await (await browser.newContext(c.opt)).newPage(); await p3.route(/^https?:/, r => r.abort()); await p3.goto(URL_, { waitUntil: 'load' });
+    await p3.locator('#m-new').click(); await p3.locator('#start').click();
+    await p3.evaluate(() => { S.running = false; const a = pushJob(RAW_JOBS.find(j => j.kind === 'con')), b = pushJob({ ...RAW_JOBS.find(j => j.kind === 'con'), title: 'b' }); S.running = false;
+      a.status = 'done'; a.doneAt = S.t; a.picked = 0; S.sel = a.n; S.b = b.n; if (MOBILE()) setTab('act'); dirty.q = dirty.detail = true; });
+    await p3.locator('#nextbar [data-j]').click();
+    expect(await p3.evaluate(() => S.sel === S.b), '「接下一件」要打開佇列裡的下一件');
+    const pickAt = async at => { await p3.evaluate(t => { uiClock = -1e9; dirty.detail = true; flushUI(); S.running = false; panelAt = t < 0 ? -1e9 : performance.now() + t; }, at); await p3.locator('#detail [data-choice]').first().click(); return p3.evaluate(() => !!S.task); };
+    expect(!await pickAt(5000), '面板剛換過來的那一下不能算數'); expect(await pickAt(-1), '之後點選項要有反應');
+    await p3.close(); }
   // 另外開一頁：時間開到 ×8，每個人也要是走過來、走回去的，不會飛、不會憑空出現
   if (c.gl && c.name === '桌機') {
     const p2 = await (await browser.newContext(c.opt)).newPage(); await p2.route(/^https?:/, r => r.abort()); await p2.goto(URL_, { waitUntil: 'load' });

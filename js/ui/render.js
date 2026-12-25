@@ -57,7 +57,7 @@ function flushUI(){
   if (dirty.log){ renderLog(); dirty.log=false; }
   if (dirty.speech){ renderSpeech(); dirty.speech=false; }
   if ((dirty.bg||S.bg)&&!held){ renderBg(); dirty.bg=false; }
-  renderTabs();
+  renderNext(); renderTabs();
 }
 function renderSpeech(){
   const el=$('speech');
@@ -154,6 +154,15 @@ const ROW={
       chips:j.status!=='done'?'':j.declined?chip('ret','已婉拒'):chip(sc.some(s=>j.h.risky.includes(s))?'err':'done',sc.length?'已授權':'未授權')}; },
   emt:stepRow('EMT-2 現場處置'), cbr:stepRow('CBRNE 應變'),
 };
+/** 佇列的順序：有人倒下、STAT、然後先來的先做 */
+const byUrgency=(a,b)=>(b.kind==='emt'?2:b.stat?1:0)-(a.kind==='emt'?2:a.stat?1:0) || a.issued-b.issued;
+/** 手上這一件做完了：直接接下一件，不必回佇列找。佇列空了就快轉，或回去做空檔工作 */
+function renderNext(){
+  const j=selJob(), on=!!j && j.status!=='pending' && !S.task && !S.over, bar=$('nextbar'); bar.hidden=!on; if (!on) return;
+  const n=pending().sort(byUrgency)[0];
+  put('nextbar', n ? `<button class="pbtn" data-j="${n.n}">接下一件</button><span><b>${KN[n.kind][0]} #${num(n)}</b> ${ROW[n.kind](n).title}</span>`
+    : `<button class="pbtn" data-cmd="skip" ${S.skip?'disabled':''}>${S.skip?'快轉中':'快轉到有人來'}</button><button class="gbtn" data-cmd="desk">做空檔工作</button>`);
+}
 function renderQueue(){
   // 過濾列：工作變多之後，你需要能只看某一類
   const counts={}; let pend=0;
@@ -175,8 +184,7 @@ function renderQueue(){
   }).sort((a,b)=>{
     const sa=a.status==='pending'?0:1, sb=b.status==='pending'?0:1;
     if (sa!==sb) return sa-sb;
-    if (sa===0) return (b.kind==='emt'?2:b.stat?1:0)-(a.kind==='emt'?2:a.stat?1:0) || a.issued-b.issued;
-    return b.doneAt-a.doneAt;
+    return sa===0 ? byUrgency(a,b) : b.doneAt-a.doneAt;
   });
   const p=pending().length;
   const q=$('qmeta'); q.textContent=`${p} 項待處理`; q.className=p>=4?'hot':'';
@@ -281,13 +289,15 @@ const DETAIL = {rx:renderRx, con:renderCon, edu:renderEdu, emt:renderEmt, cbr:re
 /* 面板隔 0.2 秒才重畫一次。這段空檔裡，畫面上的按鈕還是上一件工作、上一題的：
    連點兩下會替你回答還沒看到的下一題。所以記住「現在畫著的是哪一件的哪一步」，對不上就不收。 */
 const panelKey=()=>{ if (S.task) return 'task'; const j=selJob(); return j?`${j.n}|${j.step||0}|${j.status}`:''; };
-let panelOf='';
+let panelOf='', panelAt=-1e9;
 function dropStale(e){
-  if (panelOf===panelKey()) return;
-  e.preventDefault(); e.stopImmediatePropagation();
+  // 面板剛換成另一件（連點兩下、或新工作剛好這時候進來）：這一下是對著上一件按的，不能算在新的這件頭上
+  const fresh = e.type==='click' && e.isTrusted && e.timeStamp-panelAt<350, same = panelOf===panelKey();
+  if (same && !fresh) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (same) return;
   dirty.detail=true; uiClock=-1e9; flushUI();
 }
-function renderDetail(){ drawDetail(); panelOf=panelKey(); }
+function renderDetail(){ drawDetail(); const k=panelKey(); if (k!==panelOf){ panelOf=k; panelAt=performance.now(); } }
 function drawDetail(){
   if (S.over){ put('detail',`<div class="pane"><h2>這一班已經結束</h2><div class="sub">20:00　·　${dayName(DAY)}白班</div>
     <div class="note">今天的處方、諮詢與處置都整理在檢討報告裡。按上方的「檢討報告」可以再打開來看，或從那裡接續下一天。</div></div>`); return; }
