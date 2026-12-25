@@ -100,3 +100,10 @@ test('毯子蓋得住底下的人：膝蓋、手、腳尖不會從布裡刺出�
     return [bad,n]; })()`);
   assert.ok(n[1] > 500, '量得到身體'); assert.equal(n[0], 0, `${n[0]}／${n[1]} 處刺出來`);
 });
+
+test('會眨眼：平常眼皮不畫，每次只閉一下', () => {
+  const g = open();
+  const [shut, times, run] = JSON.parse(g.run(`(()=>{ const p=person(0x8899aa,false,{exact:true}); let n=0,t=0,was=false,cur=0,max=0;
+    for (let i=0;i<3600;i++){ animate(p,1/60,{speed:0,time:i/60}); const v=p.userData.lid.visible; if (v){ n++; cur++; max=Math.max(max,cur); if (!was) t++; } else cur=0; was=v; } return JSON.stringify([n/3600,t,max/60]); })()`));
+  assert.ok(times >= 8 && times <= 45, `一分鐘眨 ${times} 次`); assert.ok(shut < .12, `閉眼比例 ${shut}`); assert.ok(run < .2, `最長閉眼 ${run} 秒`);
+});

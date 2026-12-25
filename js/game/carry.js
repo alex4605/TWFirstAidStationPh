@@ -91,7 +91,7 @@ function carryBriefHtml(){
   const out = DRUGS.filter(d=>d.have<=0).map(d=>drugShort(d));
   const goal=todayGoal();
   return `${goal?`<div class="note"><b>今天先顧這一項：${COMP[goal][0]}</b><br>昨天是「${VN[CARRY.verdicts[goal]]}」。下班的檢討會看今天有沒有比較好。</div>`:''}<h2>昨天留下來的</h2>
-    <div class="tblwrap"><table>
+    <div class="tblwrap"><table class="stack">
       ${ev.map(e=>`<tr><td style="white-space:nowrap">${e.t}</td><td class="verd ${e.ok==='ok'?'v0':e.ok==='mid'?'v1':'v2'}" style="text-align:left">${e.title}</td><td>${e.txt}</td></tr>`).join('')}
     </table></div>
     <ul><li>今早疲勞 <b>${Math.round(S.fatigue)}／100</b>${S.fatigue>=TIRED?'——你一開始就累了，五對要自己核對。':''}</li>

@@ -153,8 +153,7 @@ function bindDetail(){
       if (t.checked&&k<0) j.picked.push(i); else if(!t.checked&&k>=0) j.picked.splice(k,1);
       mark(t,t.checked);
       const g=$('detail').querySelector('[data-cmd="ckgo"]');
-      if (g){ const ok=j.picked.length>=j.need;
-        g.disabled=!ok; g.style.opacity=ok?'1':'.4'; g.style.cursor=ok?'pointer':'not-allowed'; }
+      if (g){ g.disabled=!ckReady(j); g.parentNode.querySelector('.ckn').innerHTML=ckCount(j); }
       return;
     }
     if (t.dataset.sc!=null){

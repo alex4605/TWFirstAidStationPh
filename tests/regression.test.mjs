@@ -740,3 +740,9 @@ test('昨天最弱的那一項是今天的目標，檢討報告說有沒有進�
   g.run("S.comp.P5={good:0,bad:3,ev:[{t:'09:00',txt:'x'}]}"); assert.match(g.run('AAR.first([],flaggedTally())'), /連續兩天/);
   g.run('CARRY={}'); assert.equal(g.run('todayGoal()'), null);
 });
+
+test('用藥指導：還沒走到床邊，選夠了也不能送出', () => {
+  const g = open(); g.run("S.jobs=[]; var j=pushJob({...RAW_JOBS.find(x=>x.kind==='edu')}); j.picked=j.pts.map((_,i)=>i); var far=eduPlace(j)");
+  g.run("eduPlace=()=>'obs'"); assert.equal(g.run('ckReady(j)'), false); g.run('eduPlace=()=>null'); assert.equal(g.run('ckReady(j)'), true);
+  g.run('j.picked=[]'); assert.equal(g.run('ckReady(j)'), false); assert.match(g.run('ckCount(j)'), /還差 \d 項/);
+});

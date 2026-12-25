@@ -173,7 +173,7 @@ function sculptPerson(col, kit, det){
   const covered=kit.ppe||kit.helmet!=null||kit.bonnet!=null;
   [-1,1].forEach(s=>{
     if (!kit.ppe) B.loft([[H-.034,.006,.012,s*.101,-.004],[H-.010,.011,.021,s*.108,-.006],[H+.016,.010,.021,s*.110,-.010],[H+.030,.005,.011,s*.108,-.012]], N(4,5,7), shadeHex(skin,.92), hd);
-    const ex=s*.040, ey=.008, ez=faceZ(ex,ey);
+    const ex=s*.040, ey=.008, ez=faceZ(ex,ey); B.lid=[ex,H+ey,ez,shadeHex(skin,.90)];
     if (kit.asleep) B.block(.026,.005,.006, ex,H+ey-.004,ez+.001, shadeHex(skin,.45), hd);         // 閉著的眼睛
     else { if (!lo) B.loft([[H+ey-.010,.008,.004,ex,ez-.002],[H+ey,.017,.006,ex,ez-.002],[H+ey+.009,.010,.004,ex,ez-.002]], 7, 0xe8e6e0, hd);
       B.loft([[H+ey-.011,.004,.003,ex,ez+.001],[H+ey-.001,.0085,.006,ex,ez+.001],[H+ey+.009,.005,.003,ex,ez+.001]], N(4,5,7), 0x1a1512, hd); }
@@ -305,7 +305,12 @@ function person(col, lying, kit){
     if (kit.own){ add(0,personSkinMat()); g.userData.body=add(1,new THREE.MeshStandardMaterial({color:col,vertexColors:true,roughness:.66,skinning:true})); }
     else { B.I[0]=B.I[0].concat(B.I[1]); add(0,personSkinMat()); }
     bones.forEach((b,i)=>b.rotation.copy(hold[i])); bones[0].position.y=hy;
-    g.userData.limbs={ph:fxRnd(0,6),amt:0,look:0,t:fxRnd(0,20)}; Object.keys(BONE).forEach(k=>{ g.userData.limbs[k]=bones[BONE[k]]; });
+    // 眼皮：掛在頭上的一片，平常不畫，眨眼那一下才出現
+    const lid=new THREE.Mesh(geo('lids',()=>{ const [x,y,z]=B.lid, h=RIG[BONE.head], P=[], I=[];
+      [-1,1].forEach(e=>{ const q=new THREE.BoxGeometry(.040,.027,.017).translate(e*Math.abs(x),y-h[2],z-h[3]), n=P.length/3; P.push(...q.attributes.position.array); I.push(...Array.from(q.index.array,k=>k+n)); });
+      const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3)); q.setIndex(I); q.computeVertexNormals(); return q; }), stdMat(B.lid[3],.7));
+    lid.visible=false; bones[BONE.head].add(lid); g.userData.lid=lid;
+    g.userData.limbs={ph:fxRnd(0,6),amt:0,look:0,t:fxRnd(0,20),bl:fxRnd(1,5)}; Object.keys(BONE).forEach(k=>{ g.userData.limbs[k]=bones[BONE[k]]; });
   }
   if (kit.child) inner.scale.setScalar(kit.child);              // 小孩：整個人等比例縮小
   else if (!kit.exact){ const w=fxRnd(.94,1.09); inner.scale.set(w,fxRnd(.94,1.03),w); }      // 體型略有不同
@@ -371,6 +376,7 @@ function animate(g, dt, o){
   if (B){ const a=B*.35, h=Math.acos(Math.max(-1,Math.min(1,(.9-B*.4-.5*Math.cos(a))/.4))); L.hip.position.y-=B*.4; L.hip.position.z=.5*Math.sin(a)-.4*Math.sin(h);
     L.l1.rotation.x-=h; L.l2.rotation.x-=h; L.k1.rotation.x+=h+a; L.k2.rotation.x+=h+a; L.chest.rotation.x+=B*.85;
     for (const x of [L.a1,L.a2]) x.rotation.x+=B*-.72; for (const x of [L.e1,L.e2]) x.rotation.x+=B*.85; }
+  if (g.userData.lid){ L.bl-=dt; g.userData.lid.visible=L.bl<.13; if (L.bl<0) L.bl=fxRnd(0,1)<.15?.32:fxRnd(2,6.5); }      // 眨眼；偶爾連眨兩下
   L.head.rotation.set(-.03*A+W*.34+sl*.22-br*.006, L.look-L.chest.rotation.y-L.hip.rotation.y, -sw*.02);
 }
 /** 站著的人看向 (x,z)：回傳相對於身體的角度；在背後就不看 */

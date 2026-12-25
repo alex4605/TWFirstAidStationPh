@@ -388,6 +388,9 @@ function renderEmt2(j){
     submit:answerEmt2});
 }
 
+/** 複選題可不可以送出：選夠了，而且（用藥指導）人在病人旁邊 */
+const ckReady=j=>j.picked.length>=j.need && (j.kind!=='edu' || !eduPlace(j) || atPlace(eduPlace(j)));
+const ckCount=j=>`已選 <b>${j.picked.length}</b> 項${j.picked.length<j.need?`，還差 ${j.need-j.picked.length} 項`:''}`;
 function renderChecklistJob(j, cfg){
   const done=j.status==='done';
   let h=`<div class="pane"><h2>${cfg.title}</h2>
@@ -409,11 +412,11 @@ function renderChecklistJob(j, cfg){
       `<label class="chk ${j.picked.includes(i)?'on':''}"><input type="checkbox" data-ck="${i}" ${j.picked.includes(i)?'checked':''}>
         <span>${p.t}</span></label>`).join('')}</div>
     ${cfg.gate && !atPlace(cfg.gate) ? `<div class="note warn">${j.pat.nm} 在${placeName(cfg.gate)}。用藥指導要當面做——走到床邊，才能完成。</div><div class="acts">${walkBtn(cfg.gate)}</div>` : ''}
-    <div class="btnrow"><button class="pbtn" data-cmd="ckgo" ${j.picked.length>=j.need&&!(cfg.gate&&!atPlace(cfg.gate))?'':'disabled'}
-      style="${j.picked.length>=j.need&&!(cfg.gate&&!atPlace(cfg.gate))?'':'opacity:.4;cursor:not-allowed'}">${cfg.go}</button></div></div>`;
+    <div class="btnrow"><button class="pbtn" data-cmd="ckgo" ${ckReady(j)?'':'disabled'}>${cfg.go}</button>
+      <span class="ckn">${ckCount(j)}</span></div></div>`;
   if (put('detail',h)){
     $('detail').querySelector('[data-cmd="ckgo"]').onclick=()=>{
-      if (j.picked.length>=j.need && !(cfg.gate && !atPlace(cfg.gate))) cfg.submit(j); };
+      if (ckReady(j)) cfg.submit(j); };
   }
 }
 function renderEdu(j){
