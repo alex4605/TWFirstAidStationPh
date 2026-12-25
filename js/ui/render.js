@@ -21,14 +21,15 @@ function keepFocus(el){
 }
 /* 手機的面板比螢幕長。換到下一個互動階段時要把控制項捲進視線——
    不然按了「調劑並交付」，數藥台開在畫面外，會以為什麼都沒發生。 */
-function reveal(sel){
+function reveal(sel, whole){                // whole：這一塊也要整個看得到，否則就捲到 sel
   if (!MOBILE()) return;
   uiClock=0; flushUI();
   requestAnimationFrame(()=>{
     const d=$('detail'), t=d&&d.querySelector(sel);
     if (!t) return;
-    const dr=d.getBoundingClientRect(), tr=t.getBoundingClientRect();
-    if (tr.top < dr.top+8 || tr.bottom > dr.bottom-8) d.scrollTop += tr.top - dr.top - 10;
+    const dr=d.getBoundingClientRect(), tr=t.getBoundingClientRect(), w=whole&&d.querySelector(whole), foot=d.querySelector('.cntfoot');
+    const end=dr.bottom-(foot?foot.offsetHeight:0)-8;                  // 固定在底部的那一列會蓋住內容
+    if (tr.top < dr.top+8 || (w||t).getBoundingClientRect().bottom > end) d.scrollTop += tr.top - dr.top - 10;
   });
 }
 let uiClock=0, holdAt=0, holdN=0;            // holdN：按下之後過了幾格畫面

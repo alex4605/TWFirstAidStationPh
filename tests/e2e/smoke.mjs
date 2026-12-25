@@ -189,6 +189,14 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await p3.evaluate(() => { S.task = null; S.modalQ.length = 0; fireEvent('comms'); modalAt = performance.now() + 5000; });
     await p3.keyboard.press('1'); expect(await p3.evaluate(() => !$('modal').hidden), '對話框剛跳出來，數字鍵不能算');
     await p3.evaluate(() => { modalAt = -1e9; }); await p3.keyboard.press('1'); expect(await p3.evaluate(() => $('modal').hidden), '對話框裡數字鍵也能選');
+    // 小手機直拿、橫拿：按下調劑之後，藥盤要自己捲到看得到的地方，不能躲在「交付」後面
+    if (c.name === '手機') for (const [width, height] of [[360, 640], [844, 390]]) {
+      await p3.setViewportSize({ width, height }); await p3.waitForTimeout(300);
+      await p3.evaluate(() => { S.task = null; S.modalQ.length = 0; closeModal(false); const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'rx' && !x.flag && x.d === 'azi') || RAW_JOBS.find(x => x.kind === 'rx' && !x.flag && drugById[x.d].pk) }); S.running = false;
+        j.drug.have = j.drug.book = 500; S.sel = j.n; setTab('act'); $('detail').scrollTop = 0; dirty.detail = true; uiClock = 0; flushUI(); panelAt = -1e9; });
+      await p3.locator('[data-cmd="disp"]').click(); await p3.waitForTimeout(400);
+      const seen = await p3.evaluate(() => { const t = document.querySelector('.tray').getBoundingClientRect(), f = document.querySelector('.cntfoot').getBoundingClientRect(); return Math.min(t.bottom, f.top) - Math.max(t.top, $('detail').getBoundingClientRect().top); });
+      expect(seen >= 100, `${width}×${height} 數藥時藥盤只看得到 ${Math.round(seen)}px`); }
     await p3.close(); }
   // 另外開一頁：時間開到 ×8，每個人也要是走過來、走回去的，不會飛、不會憑空出現
   if (c.gl && c.name === '桌機') {

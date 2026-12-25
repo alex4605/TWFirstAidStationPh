@@ -91,6 +91,7 @@ function renderTabs(){
   if (st){ const out=DRUGS.filter(d=>seenQty(d)<=0).length;
     st.textContent=out?out:''; st.style.color=out?'var(--bad-tx)':''; }
   document.body.classList.toggle('busy', !!S.task);
+  { const j=selJob(); document.body.classList.toggle('counting', !S.task && !!j && !!j.counting && !j.labeling); }      // 數藥時，矮螢幕把高度讓給藥盤
 }
 /** 頂列的按鈕 */
 function bindTopbar(){

@@ -289,7 +289,7 @@ function doDispense(j, annotate, units){
   if (!inZone(player.pos,'pharm')){ log('調劑必須在藥局的獨立作業空間內完成。','l-warn'); return; }
   // 口服固體要先數藥
   if (needsCount(j) && !j.counted){ j._annotate=annotate; j.counting=true; j.cnt=j.cnt||{total:0,strips:0,loose:0}; dirty.detail=true;
-    reveal('.counttop'); return; }
+    reveal('.counttop','.tray'); return; }
   const n = units || 1;
   const short=()=>{ if (j.drug.have >= n) return false;
     if (!j.drug.counted) say('你', `${drugShort(j.drug)} 不夠。帳面跟實際對不起來。`, 4200);
