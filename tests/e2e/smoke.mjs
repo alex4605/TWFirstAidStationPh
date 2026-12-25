@@ -196,7 +196,10 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
         j.drug.have = j.drug.book = 500; S.sel = j.n; setTab('act'); $('detail').scrollTop = 0; dirty.detail = true; uiClock = 0; flushUI(); panelAt = -1e9; });
       await p3.locator('[data-cmd="disp"]').click(); await p3.waitForTimeout(400);
       const seen = await p3.evaluate(() => { const t = document.querySelector('.tray').getBoundingClientRect(), f = document.querySelector('.cntfoot').getBoundingClientRect(); return Math.min(t.bottom, f.top) - Math.max(t.top, $('detail').getBoundingClientRect().top); });
-      expect(seen >= 100, `${width}×${height} 數藥時藥盤只看得到 ${Math.round(seen)}px`); }
+      expect(seen >= 100, `${width}×${height} 數藥時藥盤只看得到 ${Math.round(seen)}px`);
+      expect(!await p3.locator('#bgbar').isVisible(), `${width}×${height} 數藥時空檔工作列要收起來`);
+      await p3.evaluate(() => { const j = selJob(); j.counting = false; j.status = 'done'; j.doneAt = S.t; dirty.detail = true; uiClock = 0; flushUI(); }); await p3.waitForTimeout(200);
+      expect(await p3.evaluate(() => $('detail').scrollTop < 5), '處方做完要看得到「已調劑」'); }
     await p3.close(); }
   // 另外開一頁：時間開到 ×8，每個人也要是走過來、走回去的，不會飛、不會憑空出現
   if (c.gl && c.name === '桌機') {

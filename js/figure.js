@@ -339,7 +339,7 @@ function strideAt(ph){
 const STAND=[null,
   k=>k>0?[-.30,.02,-1.42,1.12]:[-.44,.04,-1.36,1.18],      // 抱胸：一上一下疊著
   ()=>[.12,-.20,-.42,.60],                                  // 手插在白袍口袋
-  k=>k>0?[.14,-.56,-.06,1.32]:null];                        // 單手叉腰，另一隻垂著
+  k=>k>0?[.50,-.55,-1.70,.60]:null];                        // 單手叉腰，另一隻垂著
 function animate(g, dt, o){
   const L=g.userData.limbs; if (!L || !dt) return;
   o=o||{}; L.t+=dt;

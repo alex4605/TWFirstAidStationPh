@@ -119,3 +119,19 @@ test('穿白袍走路：大腿不會從布的前後穿出來', () => {
     R.push([v,ids.length,bad/all]); } return JSON.stringify(R); })()`));
   for (const [v, n, k] of out) { assert.ok(n > 10); assert.ok(k < .005, `每秒 ${v} 公尺：${(k * 100).toFixed(1)}% 的腿穿出布面`); }
 });
+
+test('叉腰、抱胸：手搭在身體表面，不能埋進身體裡，也不能懸空', () => {
+  const g = open();
+  for (const kit of ['{longSleeve:false}', '{coat:true}', '{vest:0x6f8a5f}']) for (const st of [1, 3]) {
+    const [deep, gap] = JSON.parse(g.run(`(()=>{ const p=person(0xffffff,false,{...${kit},own:true,exact:true,style:'short'}), q=new THREE.Vector3(), ray=new THREE.Raycaster(), body=p.userData.body, A=body.geometry.attributes;
+      for (let i=0;i<120;i++) animate(p,.03,{stand:${st}}); p.updateMatrixWorld(true);
+      const at=(m,i)=>{ q.fromBufferAttribute(m.geometry.attributes.position,i); m.boneTransform(i,q); return q.applyMatrix4(m.matrixWorld); };
+      const I=body.geometry.index.array, J=[], W=[]; for (let i=0;i<I.length;i+=3) if ([0,1,2].every(k=>[BONE.hip,BONE.chest,BONE.l1,BONE.l2].includes(A.skinIndex.getX(I[i+k])))) J.push(I[i],I[i+1],I[i+2]);
+      for (let i=0;i<A.position.count;i++) at(body,i).toArray(W,i*3);
+      const M=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({side:THREE.DoubleSide})); M.geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(W),3)); M.geometry.setIndex(J);
+      let deep=0, gap=9; p.traverse(m=>{ if (!m.isSkinnedMesh) return; const B=m.geometry.attributes.skinIndex; for (let i=0;i<B.count;i++){ if (B.getX(i)!==BONE.e1) continue; at(m,i); let d=9;
+        for (const r of [[0,0,1],[0,0,-1],[1,0,0],[-1,0,0]]){ ray.set(q,new THREE.Vector3(...r)); const h=ray.intersectObject(M); d=Math.min(d,h.length%2?h[0].distance:0); if (h.length) gap=Math.min(gap,h[0].distance); } deep=Math.max(deep,d); } });
+      return JSON.stringify([deep,gap]); })()`));
+    assert.ok(deep < .025, `${kit} 姿勢 ${st}：手埋進身體 ${(deep * 100).toFixed(1)} 公分`); assert.ok(gap < .05, `${kit} 姿勢 ${st}：手離身體 ${(gap * 100).toFixed(1)} 公分`);
+  }
+});

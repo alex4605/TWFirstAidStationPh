@@ -303,10 +303,12 @@ function dropStale(e){
   e.preventDefault(); e.stopImmediatePropagation(); if (same) return;
   dirty.detail=true; uiClock=-1e9; flushUI();
 }
-function renderDetail(){ drawDetail(); const k=panelKey(); if (k===panelOf) return;
-  const j=selJob(), justDone=j && (panelOf==='task' || panelOf.startsWith(j.n+'|')) && j.status==='done' && j.kind!=='rx';
+function renderDetail(){ drawDetail(); const k=panelKey(), j=selJob();
+  document.body.classList.toggle('counting', !S.task && !!j && !!j.counting && !j.labeling);      // 數藥時，矮螢幕把高度讓給藥盤
+  if (k===panelOf) return;
+  const rxDone=j && j.kind==='rx' && j.status!=='pending' && (panelOf==='task' || panelOf.startsWith(j.n+'|')), justDone=j && (panelOf==='task' || panelOf.startsWith(j.n+'|')) && j.status==='done' && j.kind!=='rx';
   panelOf=k; panelAt=performance.now();
-  if (justDone) showResult(); }
+  if (justDone) showResult(); else if (rxDone && MOBILE()) $('detail').scrollTop=0; }      // 處方做完，標題那行寫著結果
 /** 手機上，做完之後的結果常常在畫面外：捲過去，不用自己找 */
 function showResult(){
   if (!MOBILE()) return;
