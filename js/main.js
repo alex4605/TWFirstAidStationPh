@@ -21,7 +21,7 @@ function openModal(html,mount,look){
 function stageOnly(on){
   if (document.body.classList.contains('inmenu')===on) return;
   document.body.classList.toggle('inmenu',on);
-  if (renderer) onResize();
+  onResize();
 }
 let modalFrom=null, modalAt=-1e9;
 /** 對話框會自己跳出來，也會一個接一個。剛出現的 0.4 秒內不收點擊：那一下是要點別的東西，或是連點的第二下。
@@ -63,6 +63,7 @@ function layoutClass(){
   de.classList.toggle('land', narrow && (de.clientHeight||0) < vw);
   // 手機橫著拿：高度放不下上下兩塊，改成左右並排。直拿時鍵盤彈出來也會變矮，所以要夠寬才算
   de.classList.toggle('short', narrow && w>=560 && (de.clientHeight||0)<520);
+  de.classList.toggle('low', narrow && (de.clientHeight||0)<740);
   // 筆電寬度（1280–1560）：頂列會擠成兩行，把次要的字收起來
   de.classList.toggle('compact', !narrow && w<1560);
   // 平板橫放：藥品架先收起來，要看的時候再打開（剛變窄的那一次才收，不跟使用者搶）
@@ -81,7 +82,7 @@ function setTab(t){
   document.querySelectorAll('#tabs button').forEach(b=>
     b.setAttribute('aria-pressed', b.dataset.tab===t?'true':'false'));
   if (t==='log') $('log').scrollTop=1e9;      // 橫拿時紀錄平常收著，打開要停在最新的一筆
-  if (renderer) onResize();
+  onResize();
 }
 function renderTabs(){
   const p=pending().length;
@@ -259,6 +260,16 @@ function bindKeys(){
   });
 }
 function bind(){ bindTopbar(); bindShelf(); bindDetail(); bindQueue(); bindChores(); bindKeys(); }
+/** 視窗或宿主容器變動時重算斷點；斷點一變版面就換，3D 也要重新量一次。
+    不能寫在 3D 的初始化裡：沒有 WebGL 的手機轉向時一樣要換版面 */
+function watchLayout(){
+  const relayout=()=>{ const changed=layoutClass(); onResize(); if (changed) dirty.detail=dirty.q=true; };
+  window.addEventListener('resize',relayout);
+  window.addEventListener('orientationchange',()=>setTimeout(relayout,180));
+  [120,400,1200].forEach(ms=>setTimeout(relayout,ms));   // 宿主容器晚一點才定尺寸也接得住
+  if (window.ResizeObserver){ new ResizeObserver(relayout).observe(document.documentElement);
+    new ResizeObserver(()=>{ if (renderer) M.resize=true; else onResize(); }).observe($('stage')); }      // 收合藥品架時視窗沒變、舞台變了；留到下一格開頭才改尺寸，畫面不會閃一下空白
+}
 function start(){
   layoutClass();
   // 第四天了，耗材不是只有藥會少。哪幾樣短缺由種子決定；接續的日子則帶著昨天的狀態開站
@@ -269,10 +280,11 @@ function start(){
   try { init3D(); }
   catch(e){
     console.error(e); renderer=null;
-    const st=$('stage'); st.classList.add('no3d');
+    const st=$('stage'); st.classList.add('no3d'); document.documentElement.classList.add('no3d');
     $('scene').hidden=true;
     st.insertAdjacentHTML('afterbegin','<div class="no3d-note">這台裝置無法顯示站內 3D 場景。<br>調劑、諮詢與所有決策不受影響。</div>');
   }
+  watchLayout();
   bind(); syncSpeed();
   log('急救站設置參考指引（114 年衛部醫字第 1141669299 號）第一類急救站。');
   morningAfter();

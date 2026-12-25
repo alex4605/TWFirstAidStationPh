@@ -46,6 +46,10 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await page.locator('#' + back).click(); expect(await page.locator('#m-new').isVisible(), `從${n}回得到主選單`); }
   await page.locator('#m-new').click(); await snap('簡報');
   await page.locator('#start').click();
+  for (const w of c.gl ? [0] : [0, 360, 1024]) { if (w) { await page.setViewportSize({ width: w, height: 700 }); await page.waitForTimeout(250); }
+    expect(await page.evaluate(() => { const bar = $('topbar').getBoundingClientRect(), hit = (a, b) => a.width && b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, r = id => $(id).getBoundingClientRect();
+    return [...$('topbar').querySelectorAll('button')].every(b => { const q = b.getBoundingClientRect(); return !q.width || b.closest('#moreset') || q.right <= bar.right + 1; }) && !hit(r('hud-fridge'), r('hud-place')); }), `寬度 ${w || '預設'}：頂列按鈕沒有被切掉，冷藏庫與地點面板沒有疊在一起`); }
+  if (!c.gl) { await page.setViewportSize(c.opt.viewport); await page.waitForTimeout(250); }
   if (c.gl) { await twoFrames(); await twoFrames(); expect(await page.evaluate(() => { for (let i = 0; i < 40; i++) stepCamera(M.player.position.x, M.player.position.z, .05); const d = Math.hypot(cam.position.x - M.player.position.x, cam.position.z - M.player.position.z); return !M.menu && Math.abs(d - 8.5) < .6; }), '開始值班後鏡頭要在藥師背後，不能停在主選單的鏡位'); }
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => !!S.running && !document.getElementById('app').inert), '按下開始後時間開始走、畫面可以操作');

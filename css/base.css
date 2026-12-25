@@ -345,7 +345,7 @@ textarea{resize:vertical;min-height:52px;font-family:var(--mono);font-size:12.5p
   text-shadow:0 0 3px #06080a,0 1px 2px #06080a}
 #hud-help{left:14px;bottom:12px;line-height:1.85}
 #hud-help kbd{font-family:var(--mono);background:#1c2225;border:1px solid var(--line);padding:0 4px;color:var(--ink-dim)}
-#hud-place{right:14px;top:12px;text-align:right;line-height:1.7;padding:6px 10px;background:rgba(12,16,18,.72)}
+#hud-place{right:14px;top:12px;max-width:52%;text-align:right;line-height:1.7;padding:6px 10px;background:rgba(12,16,18,.72)}
 #hud-place b{color:var(--amber);font-weight:400}
 #hud-fridge{left:14px;top:12px;line-height:1.7;border:1px solid var(--line);
   background:rgba(14,18,20,.84);padding:7px 10px;font-variant-numeric:tabular-nums}
@@ -477,3 +477,4 @@ details.ver[open] summary::before{content:"▾"}
 .tray .new{animation:settle .2s cubic-bezier(.2,.8,.3,1)} @keyframes settle{from{transform:translateY(-9px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.tray .new{animation:none}}
 html.narrow .cutstrip button{padding:7px 6px} html.narrow .tray-act button{padding:10px 13px}
+.cntfoot{margin-bottom:16px}

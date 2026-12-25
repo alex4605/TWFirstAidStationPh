@@ -1,7 +1,7 @@
 /* 還開著 STILL OPEN — 主選單、班中選單、設定、審題 */
 /* 還沒開始值班：整個畫面都是站內場景 */
 body.inmenu #topbar,body.inmenu #tabs,body.inmenu #left,body.inmenu #right,body.inmenu #stock,body.inmenu #bgbar,body.inmenu #log,
-body.inmenu .hud,body.inmenu #dpad,body.inmenu #speech{display:none!important}
+body.inmenu .hud,body.inmenu .no3d-note,body.inmenu #dpad,body.inmenu #speech{display:none!important}
 body.inmenu #app{grid-template-rows:1fr!important} body.inmenu #main{display:block!important;height:100%}
 body.inmenu #stage{height:100%!important;position:absolute!important;inset:0}
 

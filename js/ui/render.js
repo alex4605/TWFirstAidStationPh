@@ -600,7 +600,7 @@ const rowsOf=(n,cell,cls)=>`<div class="tray-rows ${cls}">${times(Math.ceil(n/5)
 const calcRow=(L,raw,pkg)=>S.fatigue>=EXHAUSTED
   ? `<div class="counttop raw"><div class="pkg"><span>處方</span><b>${raw}</b></div><div class="pkg"><span>品項</span><b>${pkg}</b></div></div>`
   : `<div class="counttop">${L.map(([n,v,u])=>`<div><span>${n}</span><b>${v}</b>${u||''}</div>`).join('')}<div class="pkg"><span>品項</span><b>${pkg}</b></div></div>`;
-const countFoot=(j,go)=>`<div class="btnrow"><button class="pbtn" data-cmd="cntgo">${go}</button>
+const countFoot=(j,go)=>`<div class="btnrow cntfoot"><button class="pbtn" data-cmd="cntgo">${go}</button>
   <button class="gbtn" data-cmd="cntno">取消</button>${packHint(j)}</div>`;
 /** 數藥台：針劑／霧化／輸液數的是支數。最容易出事的不是算錯，是伸手就拿一支 */
 function vialPane(j,vl){
