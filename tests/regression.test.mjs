@@ -605,3 +605,18 @@ test('快轉到有人來：有新工作、對話框或自己改速度就停，�
   g.run(`S.jobs=[]; skipAhead(); openModal('<h1>x</h1>')`); assert.equal(g.run('S.speed'), 2); g.run('closeModal()');
   g.run('skipAhead(); setSpeed(4); rx({})'); assert.equal(g.run('S.speed'), 4, '自己改過的速度不會被改回去');
 });
+
+test('走回藥局之後面向藥架，不會背對調劑檯；之前手動走的方向不會留著', () => {
+  const g = open();
+  g.run(`player.pos=[9,1]; player.face=1.2; goTo('pharm'); walkStep(); finish(); walkStep()`);
+  assert.equal(g.run('S.task'), null); assert.ok(Math.abs(g.run('player.yaw') - Math.PI) < 1e-9); assert.equal(g.run('player.face'), null);
+  g.run('player.pos=[9,1]; player.face=1.2; toBench()'); assert.equal(g.run('player.face'), null);
+});
+
+test('檢討報告最上面先講重點：漏出去的、下一班先顧哪一項、處理對的一件', () => {
+  const g = open();
+  g.run(`var a=rx({flag:'dose'}); a.status='done'; a.doneAt=S.t; var b=rx({flag:'inter'}); b.status='returned'; b.caught=true; mark('P3',false,'沒有登記簿冊'); S.settled=true;
+    var f=AAR.first(S.jobs.filter(leaked),flaggedTally())`);
+  for (const t of ['1 張有問題的處方流出去了', '沒有登記簿冊', '2 張裡，你處理對了 1 張']) assert.ok(g.run('f').includes(t), t);
+  g.run(`S.jobs=[]; for (const k in S.comp) S.comp[k]={good:1,bad:0,ev:[]}`); assert.equal(g.run('AAR.first([],flaggedTally())'), '', '沒有事就不佔版面');
+});

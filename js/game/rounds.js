@@ -27,10 +27,12 @@ function walkMins(to){ const d=Math.hypot(to[0]-player.pos[0], to[1]-player.pos[
 const atPlace = id => id==='fridge'
   ? Math.hypot(player.pos[0]-SPOT.fridge[0], player.pos[1]-SPOT.fridge[1])<3.2
   : inZone(player.pos, id);
+const ARRIVE={pharm:Math.PI, fridge:-Math.PI/2};       // 到了要面向哪裡：藥架、冷藏庫的溫度計
 function goTo(id, then){
   if (atPlace(id)){ if (then) then(); return; }
   const to=spotOf(id), from=player.pos.slice(), m=walkMins(to);
-  startWork(`走到${placeName(id)}`, m, ()=>{ player.pos=to.slice(); dirty.detail=true; if (then) then(); });
+  player.face=null;                                    // 手動走的方向不要留著
+  startWork(`走到${placeName(id)}`, m, ()=>{ player.pos=to.slice(); if (ARRIVE[id]!=null) player.yaw=ARRIVE[id]; dirty.detail=true; if (then) then(); });
   S.task.walk={from, to};
 }
 /* 3D：走路的那幾分鐘，人真的在走 */

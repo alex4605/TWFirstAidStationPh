@@ -606,10 +606,11 @@ function stepCamera(px,pz,dt){
     const a=CALM?0:performance.now()/1000, sway=Math.sin(a*.07)*.32;
     const tall=cam.aspect<1;                             // 直拿的手機：選單在下半部，把藥局抬到上半部
     cam.position.set((tall?-3.4:-1.2)+Math.sin(a*.05)*.7, 2.9+Math.sin(a*.09)*.15, tall?3.4:.9);
-    cam.lookAt((tall?-5.2:-7.4)+sway, tall?-1.6:1.05, -6.6); C.x=px; C.z=pz; C.yaw=player.yaw; return; }
+    C.at=[(tall?-5.2:-7.4)+sway, tall?-1.6:1.05, -6.6]; cam.lookAt(...C.at); C.x=px; C.z=pz; C.yaw=player.yaw;
+    C.fly=CALM?0:1; C.from=cam.position.toArray(); return; }
   C.x+=(px-C.x)*ease(9); C.z+=(pz-C.z)*ease(9);
   let dyaw=player.yaw-C.yaw; dyaw=Math.atan2(Math.sin(dyaw),Math.cos(dyaw));
-  C.yaw+=dyaw*ease(7);
+  C.yaw+=Math.max(-2.4*dt,Math.min(2.4*dt,dyaw*ease(7)));     // 一秒最多轉 140 度左右：走回藥局要轉半圈，不能一下甩過去
   C.zoom+=((player.wide?1:0)-C.zoom)*ease(4.5);
   const zz=C.zoom*C.zoom*(3-2*C.zoom), mix=(a,b)=>a+(b-a)*zz;
   const cs=Math.cos(C.yaw), sn=Math.sin(C.yaw);
@@ -617,7 +618,11 @@ function stepCamera(px,pz,dt){
   let sx=0,sy=0;
   if (shake>0){ shake=Math.max(0,shake-dt*1.5); if (!CALM){ sx=fxRnd(-.25,.25)*shake; sy=fxRnd(-.2,.2)*shake; } }
   cam.position.set(C.x-sn*dist+sx, ht+sy, C.z-cs*dist);
-  cam.lookAt(C.x+sn*look, mix(.05,.2), C.z+cs*look);        // 看低一點：牆上緣以上只是一片黑
+  const at=[C.x+sn*look, mix(.05,.2), C.z+cs*look];
+  if (C.fly>0){                                          // 剛離開主選單：鏡頭從選單的位置滑到藥師背後
+    C.fly=Math.max(0,C.fly-dt/1.5); const f=C.fly*C.fly*(3-2*C.fly);
+    cam.position.set(...cam.position.toArray().map((v,i)=>v+(C.from[i]-v)*f)); at.forEach((v,i)=>{ at[i]=v+(C.at[i]-v)*f; }); }
+  cam.lookAt(...at);        // 看低一點：牆上緣以上只是一片黑
 }
 /** 動作：走路、呼吸、手上在做事、抱東西。站著的人會看向走近的藥師，藥師會看向在窗口等的人 */
 function stepGestures(dt){

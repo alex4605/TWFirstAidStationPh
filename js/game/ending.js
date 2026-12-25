@@ -203,6 +203,15 @@ const statTiles=L=>`<dl class="stat">${L.map(([n,v])=>`<div><dt>${n}</dt><dd>${v
 const doneJobs=kind=>S.jobs.filter(j=>j.kind===kind&&j.status==='done');
 /* 檢討報告的每一段怎麼寫：都是把今天做過的某一類工作排成表格列。沒有紀錄就回傳空字串 */
 const AAR={
+  /* 最上面先講重點：漏出去的、最弱的一項、做得好的一件。都是下面紀錄裡的事，只是先挑出來 */
+  first:(missed,tally)=>{
+    const L=[], worst=Object.keys(COMP).filter(k=>S.comp[k].bad && !(k==='P1'&&missed.length))
+      .sort((a,b)=>verdict(b)-verdict(a) || S.comp[b].bad-S.comp[a].bad)[0], got=tally.ok[0];
+    if (missed.length) L.push(['bad',`${missed.length} 張有問題的處方流出去了`, missed.slice(0,3).map(j=>`#${num(j)} ${j.pat.nm}　${drugShort(j.drug)}：${REASON_N[j.flag]}`).join('<br>')]);
+    if (worst){ const e=S.comp[worst].ev.filter(x=>!x.good).slice(-1)[0]; L.push(['warn',`下一班先顧這一項：${COMP[worst][0]}`, e?(/^\d\d:\d\d/.test(e.txt)?e.txt:`${e.t}　${e.txt}`):COMP[worst][1]]); }
+    if (got) L.push(['ok',`有問題的 ${tally.all.length} 張裡，你處理對了 ${tally.ok.length} 張`, `例如 #${num(got)} ${got.pat.nm}　${drugShort(got.drug)}：${REASON_N[got.flag]}`]);
+    return L.length?`<h2>先看這幾件</h2>${L.map(([c,t,x])=>`<div class="note ${c==='bad'?'':c}"${c==='bad'?' style="border-left-color:var(--bad)"':''}><b>${t}</b><br>${x}</div>`).join('')}<h2>今天的數字</h2>`:'';
+  },
   returned:()=>S.decisions.filter(d=>!d.cold).map(d=>`<tr><td>${d.t}</td>
     <td class="kw">#${String(d.rx).padStart(2,'0')} ${d.pat}</td>
     <td>${d.reason}<br><span class="sm">${d.txt||'（未附替代建議）'}</span></td>
@@ -339,6 +348,7 @@ function endGame(){
 
   openModal(`<h1>行動後檢討 AAR</h1>
     <p class="kicker">藥師（EMT-2）· ${dayName(DAY)}白班 08:00–20:00 · 第一類急救站</p>
+    ${AAR.first(missed,tally)}
     ${statTiles([['處方',rxs.length],['調劑',S.dispensed],['退回',S.returned],['正確攔截',S.blocked],['過度阻擋',S.wrongBlock],['給藥事件',S.errors],['攔截率',`<b>${rate}%</b>`]])}
     ${statTiles([['向開立者確認',rxs.filter(j=>j.asked).length],['促成更正',rxs.filter(j=>j.viaAsk).length],['替代品項',rxs.filter(j=>j.subTo).length],
       ['先給第一劑',rxs.filter(j=>j.partial).length],['諮詢正確',S.conGood],['諮詢錯誤',S.conBad],['衛教完整',S.eduGood]])}
