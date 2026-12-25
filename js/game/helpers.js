@@ -180,7 +180,7 @@ function tickChatter(dt){
    他們會走動、會被叫去別的地方、會累、會有自己的家人在別的區域。
    有人待到你下班，有人幫兩個小時就得走。人是來來去去的。 */
 const SPOTS = {
-  work:[BENCH[0]+1.9, BENCH[1]+1.2],
+  work:[BENCH[0]+.9, BENCH[1]+1.2],                 // 你跟窗口之間，兩邊都留一個人的寬度
   bench:[BENCH[0]-2.2, BENCH[1]+1.6], shelf:[BENCH[0]+1.2, BENCH[1]-1.32],
   window:[WINDOW[0]-1.2, WINDOW[1]+0.6],
 };

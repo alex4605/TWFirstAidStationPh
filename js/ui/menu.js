@@ -8,7 +8,7 @@ function openMenu(){
   openModal(`<h1>還開著</h1><p class="mlede">急救站藥師值班模擬。外面的路斷了，藥還有七天份，而你是唯一的藥師。</p>
     <nav class="mnav">
       <button id="m-new"><b>開始遊戲</b><span>${DAY>4?'重新從第四天':dayName(DAY)}早上八點開始，一班大約半小時</span></button>
-      <button id="m-cont" ${s?'':'disabled'}><b>繼續遊戲</b><span>${cont}</span></button>
+      <button id="m-cont" ${s?'class="on"':'disabled'}><b>繼續遊戲</b><span>${cont}</span></button>
       <button id="m-review"><b>審題與題目細節</b><span>每一題的正解與解說，可以寫意見</span></button>
       <button id="m-set"><b>設定與音效</b><span>音量、時間流速、文字大小、畫質</span></button>
     </nav>

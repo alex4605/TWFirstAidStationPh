@@ -203,7 +203,7 @@ function renderQueue(){
       ${j.status==='pending'?`<span class="age" data-age="${j.n}"></span>`:''}
     </button>`;
   }).join('') + (done.length>3?`<button class="qmore" data-qf="__done">${qFilter.done?'只看最近做完的三件':`還有 ${hide.length} 件做完的，打開來看`}</button>`:'') || `<div style="padding:14px;color:var(--ink-faint)">${
-    qFilter.kind==='all'&&!qFilter.pendOnly?'尚無工作項目。':'這個篩選下沒有項目。'}</div>`);
+    qFilter.kind==='all'&&!qFilter.pendOnly?`還沒有人送單子來。${Object.keys(BGJOBS).some(bgOpen)?'先從畫面下方挑一件空檔工作做，有單子進來會自動放下。':''}`:'這個篩選下沒有項目。'}</div>`);
   if (rebuilt) queueTimes=[...$('joblist').querySelectorAll('[data-age],[data-left]')].map(el=>{
     const left=el.dataset.left!=null, n=+(left?el.dataset.left:el.dataset.age);
     return {el, left, j:S.jobs.find(x=>x.n===n), m:null}; });
@@ -624,7 +624,7 @@ function vialPane(j,vl){
   return `<div class="note"><b>取藥。</b>處方寫的是<b>劑量</b>，不是支數——一支裝多少，要你自己看。</div>
     ${calcRow([['處方一次',vl.amt,vl.u],['一支裝',vl.per,vl.u],['次數',vl.days>0?`${vl.perDay}次 × ${vl.days}日`:(vl.doses>1?`${vl.doses} 次`:'單次')]], j.dose, d.n)}
     <div class="tray" style="--tint:${tintOf(d)}">
-      ${rowsOf(c.total,i=>`<i class="vial ${shape} ${c.fresh==='total'&&i>=c.from?'new':''}"><s></s></i>`,'v')}
+      ${rowsOf(c.total,i=>`<i class="vial ${shape} ${c.fresh==='total'&&i>=c.from?'new':''}"><s></s></i>`,c.total<=10?'v few':'v')}
       ${c.total?'':`<p class="tray-none">還沒有拿。</p>`}
       <div class="tray-act"><button data-st="total" data-v="1">從架上拿 1 ${vl.unit}</button><button data-st="total" data-v="-1" ${c.total?'':'disabled'}>放回 1 ${vl.unit}</button></div></div>
     <div class="cntrow">${stepper('total',c.total,true,true)}<span class="cu">${vl.unit}</span>

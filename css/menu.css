@@ -20,6 +20,7 @@ body.inmenu #stage{height:100%!important;position:absolute!important;inset:0}
 .mnav button:not(:disabled):is(:hover,:focus-visible){background:rgba(217,154,60,.13);padding-left:16px}
 .mnav button:not(:disabled):is(:hover,:focus-visible) b{color:var(--amber-hi)}
 .mnav button:not(:disabled):hover span{color:var(--ink-dim)}
+.mnav button.on b{color:var(--amber)} .mnav button.on{box-shadow:inset 2px 0 var(--amber);padding-left:14px}      /* 有存檔：下一步通常是接著玩 */
 .mnav button:disabled{cursor:default} .mnav button:disabled b{color:#6d7672}
 .mfoot{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:22px;font-size:13px;color:var(--ink-faint)}
 .mfoot button{background:none;border:0;padding:6px 0;color:var(--ink-dim);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-hi)}

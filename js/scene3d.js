@@ -655,7 +655,7 @@ function stepGestures(dt){
     animate(n.g,dt,{work:still && !!(n.poi && n.poi[3]===1) && !n.carry && !bend, care:!!n.poi && n.poi[5], carry:n.carry||bend>0, bend, look:still?lookMe(n.g,3.2):0, stand:still&&M.power.mode==='main'?n.stand:0}); });
   M.helperNpcs.forEach((g,i)=>{ const r=S.helpers[i]; if (!g.visible||!r) return;
     const on=!!(r.job||r.chore) && !g.userData.walk.pts.length;
-    animate(g,dt,{work:on, look:on?0:lookMe(g,2.6)}); });
+    animate(g,dt,{work:on, look:on?0:lookMe(g,2.6)}); holdMeds(g); });      // 配藥、分裝、盤點：手上真的有東西
   visitors.forEach(v=>{ if (v.npc) return; const bend=boxPose(v); animate(v.g,dt,{carry:v.carry||bend>0, bend}); });
   M.sec.forEach(g=>{ if (g.visible) animate(g,dt); });
 }

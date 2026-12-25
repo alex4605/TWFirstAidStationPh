@@ -455,6 +455,7 @@ details.ver[open] summary::before{content:"▾"}
 .tray-rows.v{gap:10px 20px} .tray-rows.v .r5{gap:9px}
 .vial::before{content:"";position:absolute;inset:0;clip-path:polygon(34% 0,66% 0,70% 22%,62% 28%,100% 38%,100% 100%,0 100%,0 38%,38% 28%,30% 22%);background:linear-gradient(90deg,#d8ecef 0 18%,#8fb3bb 18% 82%,#6f959e 82%)}
 .vial s{position:absolute;left:0;right:0;top:56%;height:26%;background:var(--tint)}
+.tray-rows.few .vial{zoom:1.45}
 .vial.big{width:24px;height:42px}
 .vial.big::before{clip-path:polygon(22% 0,78% 0,78% 18%,70% 18%,70% 24%,100% 32%,100% 100%,0 100%,0 32%,30% 24%,30% 18%,22% 18%);background:linear-gradient(180deg,#b7bdbf 0 18%,#a9ccd3 18%)}
 /* 玻璃瓶裝的粉末：矮胖、金屬蓋 */
