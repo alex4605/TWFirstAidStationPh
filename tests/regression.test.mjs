@@ -650,3 +650,8 @@ test('退回處方要自己選理由，不會替玩家先選好第一項', () =>
   assert.equal(g.run('j.form.reason'), ''); assert.match(g.dom.get('detail').innerHTML, /id="retgo" disabled/);
   g.run("j.form.reason='inter'; dirty.detail=true; renderDetail()"); assert.doesNotMatch(g.dom.get('detail').innerHTML, /id="retgo" disabled/);
 });
+
+test('不收的外來藥，圖上畫的排數跟文字寫的一樣', () => {
+  const g = open(); const n = i => g.run(`(x=>scavArt({per:x.per,total:x.n||0,tell:x.tell}).split(blisterSvg(x.per||1,x.per||1)).length-1)(SCAV_NO[${i}])`);
+  assert.deepEqual([n(0), n(1), n(2)], [2, 3, 0]);
+});

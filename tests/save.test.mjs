@@ -84,3 +84,17 @@ test('存檔時是暫停的，按「繼續值班」之後時間要走；清單�
   assert.equal(g.run('S.running'), false); assert.match(g.dom.get('sheet').innerHTML, /12 分/);
   g.dom.get('p-go').onclick(); assert.equal(g.run('S.running'), true);
 });
+
+test('題庫更新過之後讀舊存檔：藥品與傷患資料用目前這一版，庫存用存檔的', () => {
+  const { store } = playTo('SAV1', 90), s = JSON.parse(store.get('stillopen.save'));
+  const top = s.nodes[0].o, item = (k, id) => s.nodes[s.nodes[top[k].r].find(v => s.nodes[v.r].o.id === id).r].o;
+  // 假裝存檔是上一版留下的：藥名與過敏史寫的是舊的，而且那時候還沒有這一種藥
+  item('DRUGS', 'ibu').n = '舊的藥名'; item('DRUGS', 'ibu').have = 7; item('PATIENTS', 1).allergy = '舊的過敏史';
+  s.nodes[top.DRUGS.r] = s.nodes[top.DRUGS.r].filter(v => s.nodes[v.r].o.id !== 'vac_new' && s.nodes[v.r].o.id !== 'epi');
+  s.bank = 'old'; store.set('stillopen.save', JSON.stringify(s));
+  const g = open('SAV1', store), was = g.run('JSON.stringify([drugById.ibu.n,patById[1].allergy,DRUGS.length])');
+  g.dom.get('m-cont').onclick();
+  assert.equal(g.run('JSON.stringify([drugById.ibu.n,patById[1].allergy,DRUGS.length])'), was);
+  assert.equal(g.run('drugById.ibu.have'), 7); assert.equal(g.run('DRUGS.every(d=>d===drugById[d.id])'), true);
+  assert.match(g.dom.get('sheet').innerHTML, /題目更新過/);
+});

@@ -425,8 +425,9 @@ function blisterSvg(per,left){
 }
 /** 箱子裡實際的樣子：每一盒、每一散排、吃過的那一排都畫出來，可以照著數 */
 function scavArt(r){
-  const p=r.pack; if (!p) return r.per?blisterSvg(r.per,r.per):'';
-  const many=(n,html)=>Array.from({length:n||0},()=>html).join('');
+  const p=r.pack, many=(n,html)=>Array.from({length:n||0},()=>html).join('');
+  if (!p){ const all=r.per?many(r.total/r.per, blisterSvg(r.per,r.per)):'';            // 不收的那幾項沒有包裝明細：照總數畫
+    return all && /^盒裝/.test(r.tell||'') ? `<span class="carton"><b>1 盒</b>${all}</span>` : all; }
   if (p.sachet) return many(p.boxes, `<span class="carton"><b>${p.per} 包</b></span>`);
   return many(p.boxes, `<span class="carton"><b>1 盒</b>${many(p.perBox, blisterSvg(p.per,p.per))}</span>`)
     + many(p.loose, blisterSvg(p.per,p.per)) + (p.part?blisterSvg(p.per,p.part):'');

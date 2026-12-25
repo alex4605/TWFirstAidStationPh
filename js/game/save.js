@@ -8,6 +8,14 @@ const GO_KEY='stillopen.go';                                  // 重新載入之
 let lastSave=-1e9;
 const saveRoots=()=>({S,JOBS,DRUGS,PATIENTS,RX_STAT,S_MCI,CARRY,pos:player.pos,yaw:player.yaw});
 
+/* 審過的內容（藥名、規格、過敏史、診斷……）永遠用目前這一版的，不跟著存檔走：
+   題庫更正過以後，舊存檔不可以把更正前的寫法帶回來。存檔裡只有這些欄位算數 */
+const LIVE={DRUGS:['have','book','counted','unverified','mixed','spoiled'], PATIENTS:['given','harm','educated','asked','events']};
+/** 題目的指紋。已經派出去的工作單沒辦法半路換題，指紋不同時要告訴玩家 */
+const BANK=(()=>{ let h=0; for (const c of JSON.stringify([DRUGS,PATIENTS,RAW_JOBS,RX_CLEAN,RX_FLAGGED,RX_BAGS,EXTRA_CONSULTS,EXTRA_EDU,WINDOW_Q,
+  EMT_ASSIST,ASSISTS,EXTRA_ASSISTS,LANG_CASES,CROWD_CASES,CBRNE].map(x=>x===DRUGS||x===PATIENTS ? x.map(o=>staticOf(o,x===DRUGS?'DRUGS':'PATIENTS')) : x))) h=Math.imul(h,31)+c.charCodeAt(0)|0; return h; })();
+function staticOf(o,k){ return Object.fromEntries(Object.entries(o).filter(([f])=>!LIVE[k].includes(f))); }
+
 /* 狀態之間互相指來指去（工作單指向病人、幫手指向他正在配的那張），直接轉 JSON 會變成好幾份不同的東西。
    這裡把每個物件編號，欄位裡只記編號；同一個物件讀回來還是同一個。 */
 function packState(roots){
@@ -40,7 +48,7 @@ function saveGame(){
   if (!canSave()) return false;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_V, kind:'shift', seed:SEED, day:DAY, t:S.t, at:Date.now(),
-      left:pending().length, rng:rng.at(), nodes:packState(saveRoots())}));
+      bank:BANK, left:pending().length, rng:rng.at(), nodes:packState(saveRoots())}));
   } catch(e){ return false; }                        // 存不下（空間滿了）：不影響這一場
   lastSave=S.t; return true;
 }
@@ -67,12 +75,16 @@ function reloadTo(seed, day, go){
 function takeGo(){ try { const g=sessionStorage.getItem(GO_KEY); sessionStorage.removeItem(GO_KEY); return g; } catch(e){ return null; } }
 /** 把存檔裡的那一場放回來。種子與天數要跟現在載入的一樣（不一樣時由選單先重新載入） */
 function restoreSave(s){
+  const keep=['DRUGS','PATIENTS'].map(k=>{ const L=saveRoots()[k]; return {k, L, all:L.slice(), was:L.map(o=>staticOf(o,k))}; });
   const R=saveRoots(), top=s.nodes[0].o, known=new Map([[0,R]]), at=(i,o)=>{ if (o) known.set(i,o); };
   for (const k of ['S','JOBS','DRUGS','PATIENTS','RX_STAT','S_MCI','pos']) at(top[k].r,R[k]);
   // 藥與病人是用代號查的（drugById），所以要寫回原本那一個物件
   for (const k of ['DRUGS','PATIENTS']) s.nodes[top[k].r].forEach(v=>{
     at(v.r, R[k].find(x=>x.id===s.nodes[v.r].o.id)); });
   unpackState(s.nodes, known);
+  for (const {k,L,all,was} of keep){                                    // 內容換回目前這一版；清單也以目前這一版為準
+    all.forEach((o,i)=>{ for (const f in o) if (!LIVE[k].includes(f) && !(f in was[i])) delete o[f]; Object.assign(o,was[i]); });
+    L.length=0; L.push(...all); }
   player.yaw=R.yaw; CARRY=R.CARRY; rng.at(s.rng); lastSave=S.t;
   S.autopause=SET.autopause==='on'; S.running=false;
   if (renderer){ M.lastStrikes=S.strikes; M.fresh=true; }               // 存檔之前的打擊不要再震一次
