@@ -314,9 +314,9 @@ function dressStation(small){
       new THREE.MeshBasicMaterial({map:textTex('B2','#12181b','#6f7e78'),transparent:true}));
     add(m,-13.2,2.1,-1.5, Math.PI/2); }
   // 消防栓箱與滅火器
-  add(box(.5,.7,.26,0x8c3b32,{rough:.7}), -13.1,.9,-6.4);
-  if (!small) [[-13.05,-6.4],[13.05,2.2]].forEach(([x,z])=>
-    add(cyl(.09,.5,0x9c4038,10,.55,.2), x,.55,z));
+  add(box(.24,.7,.5,0x8c3b32,{rough:.7}), -13.13,1.05,-6.4);
+  if (!small) [[-13.05,-5.9],[13.05,2.2]].forEach(([x,z])=>
+    add(cyl(.09,.5,0x9c4038,10,.55,.2), x,.25,z));       // 站在地上，不是懸在箱子下面
   // 配電箱
   add(box(.62,.8,.24,0x39423f,{rough:.8,metal:.25}), -13.1,1.5,2.6);
   // 天花板通風管與灑水頭
@@ -1694,6 +1694,7 @@ function stepGestures(dt){
   const waiting=visitors.find(v=>v.here);
   animate(M.player,dt,{work:!!(S.task && !S.task.walk && S.atBench), slump:Math.max(0,Math.min(1,(S.fatigue-45)/45)),
     look:S.task?0:waiting?lookAtXZ(M.player,waiting.g.position.x,waiting.g.position.z):0});
+  holdMeds(M.player);
   M.npcs.forEach(n=>{
     const still=!n.going && !n.errand;
     if (n.g.userData.carryBox) n.g.userData.carryBox.visible=!!n.carry;

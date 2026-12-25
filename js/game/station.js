@@ -423,6 +423,14 @@ function blisterSvg(per,left){
   for (let i=0;i<per;i++) h+=`<i class="${i<left?'':'x'}"></i>`;
   return h+'</span>';
 }
+/** 箱子裡實際的樣子：每一盒、每一散排、吃過的那一排都畫出來，可以照著數 */
+function scavArt(r){
+  const p=r.pack; if (!p) return r.per?blisterSvg(r.per,r.per):'';
+  const many=(n,html)=>Array.from({length:n||0},()=>html).join('');
+  if (p.sachet) return many(p.boxes, `<span class="carton"><b>${p.per} 包</b></span>`);
+  return many(p.boxes, `<span class="carton"><b>1 盒</b>${many(p.perBox, blisterSvg(p.per,p.per))}</span>`)
+    + many(p.loose, blisterSvg(p.per,p.per)) + (p.part?blisterSvg(p.per,p.part):'');
+}
 const SCAV_MIN = j => { const helper=availHelper('count');
   return Math.round((T.scav + j.rows.length*T.scavRow) * (helper?.7:1)); };
 const SCAV_CH = {in:'併入庫存', sep:'另外標示存放', no:'不收'};
@@ -433,7 +441,7 @@ function renderScav(j){
     <div class="paper" data-t="一箱"><div class="prow"><span>${f.who}</span>
       <b style="color:var(--ink-dim);font-weight:400">「${f.say}」</b></div></div>`;
   const rowHead=(r,i)=>`<div class="scav-h"><b>${i+1}. ${r.name}</b>${r.maker?`<small>${r.maker}</small>`:''}</div>
-      <div class="scav-p">${r.per?`${blisterSvg(r.per,r.per)}${r.pack&&r.pack.part?blisterSvg(r.per,r.pack.part):''}`:''}
+      <div class="scav-p"><div class="scav-art">${scavArt(r)}</div>
         <span>${r.packTxt||''}${r.tell?(r.packTxt?'<br>':'')+r.tell:''}</span></div>`;
   if (done){
     const R=j.result;

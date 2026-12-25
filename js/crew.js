@@ -28,6 +28,17 @@ function giveBag(g){
   const bag=new THREE.Mesh(geo('bag',()=>new THREE.BoxGeometry(.05,.22,.17)), stdMat(0xe8e4d8,.8));
   bag.position.set(0,-.50,.02); bag.castShadow=true; bag.visible=false; g.userData.limbs.e2.add(bag); g.userData.bag=bag;
 }
+/** 調劑的時候手上真的有東西：左手藥罐，右手藥袋 */
+function holdMeds(g){
+  const u=g.userData, L=u.limbs; if (!L) return;
+  if (!u.meds){
+    const jar=new THREE.Group(), body=new THREE.Mesh(geo('jarB',()=>new THREE.CylinderGeometry(.034,.034,.085,12)),stdMat(0xb8742a,.35)),
+      cap=new THREE.Mesh(geo('jarC',()=>new THREE.CylinderGeometry(.037,.037,.022,12)),stdMat(0xe8e4d8,.7)),
+      bag=new THREE.Mesh(geo('medB',()=>new THREE.BoxGeometry(.12,.15,.012)),stdMat(0xe8e4d8,.8));
+    cap.position.y=.053; jar.add(body,cap); jar.position.set(0,-.33,.055); jar.rotation.x=1.5;
+    bag.position.set(0,-.34,.05); bag.rotation.x=1.2; L.e1.add(jar); L.e2.add(bag); u.meds=[jar,bag]; }
+  const on=L.w>.45; u.meds.forEach(m=>{ m.visible=on; });
+}
 const visitorCol=j=>j.kind==='help'?j.h.col : j.kind==='crowd'?0xd97f8a : j.kind==='lang'?0xd9a06b : j.kind==='scav'?0x6f8a5f : (ROLECOL[ROLEKEY[j.role]||'out']);
 const visitorWho=j=>j.kind==='scav'?j.from.who:j.who;
 /** 這個人出發了。隊員從他現在站的地方走過來；其他人從車道口進來。人手還沒空出來就回傳 false，下一格再試 */

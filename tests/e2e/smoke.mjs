@@ -38,6 +38,8 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   await snap('1-開場');
   expect(await page.locator('#m-new').isVisible(), '一開始要看到主選單');
   expect(await page.evaluate(() => document.getElementById('app').inert && document.activeElement.id === 'sheet'), '對話框開著時，焦點在對話框裡、背後按不到');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+  expect(await page.evaluate(() => document.activeElement.id === 'm-review'), '主選單可以用上下鍵走，沒有存檔時跳過「繼續遊戲」');
   for (const [id, back, n] of [['m-set', 'setback', '設定'], ['m-review', 'rvback', '審題']]) {
     await page.locator('#' + id).click(); await page.waitForTimeout(500); await snap('選單-' + n);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, `${n}頁沒有橫向溢出`);

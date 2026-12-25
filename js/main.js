@@ -232,6 +232,10 @@ function bindKeys(){
     const modalOpen=!$('modal').hidden;
     if (MOVE_KEYS.includes(k)){ if (!modalOpen){ player.keys[k]=true; e.preventDefault(); } return; }
     if (modalOpen && k==='escape'){ const x=$('sheet').querySelector('[data-esc]'); if (x) x.click(); return; }   // 只有「算了／關閉」那種可以用 Esc
+    if (modalOpen && (k==='arrowdown'||k==='arrowup')){           // 選單可以用上下鍵走
+      const L=[...$('sheet').querySelectorAll('.mnav button:not(:disabled)')]; if (!L.length) return;
+      const i=L.indexOf(document.activeElement), d=k==='arrowdown'?1:-1;
+      L[i<0?(d>0?0:L.length-1):(i+d+L.length)%L.length].focus(); e.preventDefault(); return; }
     if (modalOpen) return;                       // 對話框開著時，空白鍵不能讓背後的時間偷跑
     if (k==='escape' && S.started){ openPause(); return; }
     if (k==='v'){ player.wide=!player.wide; e.preventDefault(); }
