@@ -478,3 +478,4 @@ details.ver[open] summary::before{content:"▾"}
 @media (prefers-reduced-motion:reduce){.tray .new{animation:none}}
 html.narrow .cutstrip button{padding:7px 6px} html.narrow .tray-act button{padding:10px 13px}
 .cntfoot{margin-bottom:16px}
+.tray-act button,.stp button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

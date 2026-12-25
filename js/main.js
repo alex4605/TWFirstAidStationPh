@@ -170,6 +170,25 @@ function bindDetail(){
     }
   });
 }
+/** 數藥台的加減鈕按住會連續撥。每撥一次面板就重畫、按鈕換成新的，所以認的是「哪一顆」，不是那個元素 */
+function bindHold(){
+  let timer=0, held=-1e9;
+  const stop=()=>{ if (timer) clearTimeout(timer); timer=0; };
+  $('detail').addEventListener('pointerdown',e=>{
+    const b=e.target.closest('[data-st]'); if (!b || b.disabled || e.button>0) return;
+    const sel=`[data-st="${b.dataset.st}"][data-v="${b.dataset.v}"]`, of=S.sel; stop();
+    const again=()=>{ const x=$('detail').querySelector(sel); if (!x || x.disabled || S.sel!==of || !$('modal').hidden){ stop(); return; }
+      held=performance.now(); x.click(); timer=setTimeout(again,110); };
+    timer=setTimeout(again,420); });
+  ['pointerup','pointercancel','blur'].forEach(t=>window.addEventListener(t,stop));
+  // 放開的那一下不要再多算一次
+  $('detail').addEventListener('click',e=>{ if (e.isTrusted && e.target.closest('[data-st]') && performance.now()-held<250){ e.preventDefault(); e.stopPropagation(); } },true);
+}
+/** 換到下一件：急的在前，按一次換一件 */
+function nextJob(){
+  const L=pending().slice().sort(byUrgency); if (!L.length) return;
+  S.sel=L[(L.findIndex(j=>j.n===S.sel)+1)%L.length].n; dirty.q=dirty.detail=dirty.stock=true;
+}
 /** 佇列、篩選與站內走動 */
 function bindQueue(){
   $('qfilter').addEventListener('click',e=>{
@@ -240,6 +259,7 @@ function bindKeys(){
       L[i<0?(d>0?0:L.length-1):(i+d+L.length)%L.length].focus(); e.preventDefault(); return; }
     if (modalOpen) return;                       // 對話框開著時，空白鍵不能讓背後的時間偷跑
     if (k==='escape' && S.started){ openPause(); return; }
+    if (k==='n'){ nextJob(); return; }
     if (k==='v'){ player.wide=!player.wide; e.preventDefault(); }
     if (k===' ' && e.target.tagName!=='BUTTON'){ setSpeed(S.running?0:(S.speed||1)); e.preventDefault(); } };
   window.addEventListener('keydown',e=>kd(e,true));
@@ -259,7 +279,7 @@ function bindKeys(){
     b.addEventListener('pointerleave',off); b.addEventListener('pointercancel',off);
   });
 }
-function bind(){ bindTopbar(); bindShelf(); bindDetail(); bindQueue(); bindChores(); bindKeys(); }
+function bind(){ bindTopbar(); bindShelf(); bindDetail(); bindHold(); bindQueue(); bindChores(); bindKeys(); }
 /** 視窗或宿主容器變動時重算斷點；斷點一變版面就換，3D 也要重新量一次。
     不能寫在 3D 的初始化裡：沒有 WebGL 的手機轉向時一樣要換版面 */
 function watchLayout(){
