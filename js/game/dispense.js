@@ -98,39 +98,45 @@ const BGJOBS = {
 };
 /** 這一項雜事今天做完了沒有 */
 const bgDone = k => !!{count:S.counted, ice:S.iceReady, pack:S.packReady, tidy:S.tidy}[k];
+/** 這件雜事正在哪個幫手手上 */
+const bgBy = k => S.helpers.find(r=>r.active && r.chore && r.chore.id===k);
+/** 還可以開始做（或交出去）的雜事：沒做完、沒有人正在做 */
+const bgOpen = k => !bgDone(k) && !bgBy(k) && !(S.bg && S.bg.id===k);
 function startBg(id){
-  if (S.over) return;
+  if (S.over || !bgOpen(id)) return;
+  if (S.bg) stopBg();
   const b=BGJOBS[id];
-  if (S.bg && S.bg.id===id) return;
   let mult=1;
-  const h=activeWith(id==='pack'?'pack':'count');
+  const h=choreHelpers().find(r=>r.scope.includes(id==='pack'?'pack':'count'));      // 手上有事的人幫不了你
   if (h) mult = h.briefed?0.55:0.75;
-  S.bg={id, name:b.n, remain:b.min*mult, total:b.min*mult, helper:h?h.h.name:null};
-  log(`開始空檔工作：${b.n}${h?`（${h.h.name}一起）`:''}`);
+  // 上次放下的時候做到哪裡，就從哪裡接著做
+  const left=(S.bgLeft||{})[id]||1; if (S.bgPaused && S.bgPaused.id===id) S.bgPaused=null;
+  S.bg={id, name:b.n, remain:b.min*mult*left, total:b.min*mult, helper:h?h.h.name:null};
+  log(`${left<1?'繼續':'開始'}空檔工作：${b.n}${h?`（${h.h.name}一起）`:''}`);
   if (!S.over && $('modal').hidden && !S.running){ S.running=true; syncSpeed(); }
-  dirty.bg=true;
+  dirty.bg=dirty.detail=true;
 }
 function stopBg(){ if(!S.bg) return; log(`暫停空檔工作：${S.bg.name}（已完成 ${Math.round((1-S.bg.remain/S.bg.total)*100)}%）`);
-  S.bgPaused=S.bg; S.bg=null; dirty.bg=true; }
+  (S.bgLeft=S.bgLeft||{})[S.bg.id]=S.bg.remain/S.bg.total; S.bgPaused=S.bg; S.bg=null; dirty.bg=dirty.detail=true; }
 function tickBg(dt){
   if (!S.bg) return;
   if (S.task) return;                       // 手上有正事就先放著
   S.bg.remain -= dt;
-  if (S.bg.remain<=0){ const b=BGJOBS[S.bg.id]; const hw=S.bg.helper; S.bg=null; S.bgPaused=null; b.done(hw); }
+  if (S.bg.remain<=0){ const b=BGJOBS[S.bg.id]; const hw=S.bg.helper; S.bg=null; b.done(hw); dirty.detail=true; }
   dirty.bg=true;
 }
 function renderBg(){
   const el=$('bgbar');
   if (!S.bg){
-    const p=S.bgPaused;
+    const p=S.bgPaused && bgOpen(S.bgPaused.id) ? S.bgPaused : null;
     put('bgbar', `<span class="bgl">空檔工作</span>
       <span class="bgt">${p?`${p.name}　已完成 ${Math.round((1-p.remain/p.total)*100)}%，尚未繼續`:'目前沒有。等人、等窗口、等回話的時候可以做這些：'}</span>
       <span class="bgb">${choreHelpers().map(r=>
         `<button class="sbtn hb" data-chore="${r.h.id}" title="把雜事交給 ${r.h.name} 獨立完成">交給 ${r.h.name}</button>`).join('')}
         ${Object.keys(BGJOBS).map(k=>{
-        const dn = bgDone(k);
-        return `<button class="sbtn" data-bg="${k}" ${dn?'disabled style="opacity:.35"':''}
-          title="${BGJOBS[k].hint}">${dn?'✓ ':''}${BGJOBS[k].n}</button>`;}).join('')}</span>`);
+        const dn = bgDone(k), by = !dn && bgBy(k);
+        return `<button class="sbtn" data-bg="${k}" ${bgOpen(k)?'':'disabled style="opacity:.35"'}
+          title="${BGJOBS[k].hint}">${dn?'✓ ':''}${BGJOBS[k].n}${by?`（${by.h.name}在做）`:''}</button>`;}).join('')}</span>`);
     el.className=''; return;
   }
   const pct=Math.max(0,Math.min(100,(1-S.bg.remain/S.bg.total)*100));

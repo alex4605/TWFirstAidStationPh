@@ -538,3 +538,15 @@ test('被東西圍起來的死角不算站得了人的地方，路也不會穿�
   assert.equal(g.run('navBlocked(3,3)'), true); assert.equal(g.run('navBlocked(0,0)'), false);
   g.run(`var p=navAt(navFree(3,3)), a=[0,0], ok=true; for (const q of navPath(a,p)){ if (!navClear(a,q)) ok=false; a=q; }`); assert.equal(g.run('ok'), true);
 });
+
+test('空檔工作：放下再做會接著做；幫手正在做的不能重複交辦，也不能自己再開一份', () => {
+  const g = open();
+  g.run(`startBg('tidy'); S.bg.remain=2; stopBg(); startBg('tidy')`); assert.equal(g.run('S.bg.remain'), 2, '接著剩下的做');
+  g.run(`stopBg(); startBg('ice'); stopBg(); startBg('tidy')`); assert.equal(g.run('S.bg.id'), 'tidy');
+  g.run(`S.bg=null; S.bgPaused=null; var H=n=>({h:HELPERS[n],scope:['count'],active:true,briefed:true,err:0,joinedAt:0,leaveAt:1e9,away:0,chats:0}); S.helpers=[H(0),H(1)]; assignChore(S.helpers[0],'count')`);
+  assert.equal(g.run(`!!S.helpers[0].chore`), true);
+  g.run(`assignChore(S.helpers[1],'count')`); assert.equal(g.run('!!S.helpers[1].chore'), false, '已經有人在做');
+  g.run(`startBg('count')`); assert.equal(g.run('S.bg'), null);
+  g.run(`startBg('ice'); assignChore(S.helpers[1],'ice')`); assert.equal(g.run('!!S.helpers[1].chore'), false, '你自己正在做');
+  g.run(`S.bg=null; S.helpers.pop(); startBg('tidy')`); assert.equal(g.run('S.bg.helper'), null, '正在盤點的人不會同時跟你一起做');
+});

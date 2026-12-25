@@ -804,10 +804,10 @@ function idlePane(){
     <div class="acts">
       ${Object.keys(BGJOBS).map(k=>{
         const dn=bgDone(k);
-        return `<button class="act" data-cmd="bgstart" data-bgid="${k}" ${dn?'disabled':''}>
+        return `<button class="act" data-cmd="bgstart" data-bgid="${k}" ${bgOpen(k)?'':'disabled'}>
           <span class="an">${dn?'✓ ':''}${BGJOBS[k].n}
           <span class="aw">${BGJOBS[k].min} 分鐘・空檔工作，有事會自動放下</span></span>
-          <span class="ac">${dn?'已完成':'開始'}</span></button>`;}).join('')}
+          <span class="ac">${dn?'已完成':bgOpen(k)?((S.bgLeft||{})[k]<1?'繼續':'開始'):bgBy(k)?`${bgBy(k).h.name}在做`:'進行中'}</span></button>`;}).join('')}
       <button class="act" data-cmd="rest"><span class="an">短暫休息
         <span class="aw">${T.rest} 分鐘・疲勞 ${Math.round(S.fatigue)}／100。${TIRED} 以上五對要自己核對，${EXHAUSTED} 以上數藥台不幫你算</span></span><span class="ac">執行</span></button></div>
     <div class="note" style="margin-top:10px">空檔工作不必一口氣做完。你在等人、等窗口、等別人回話的時候它會繼續，

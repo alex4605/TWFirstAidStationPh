@@ -14,7 +14,7 @@ function choreHelpers(){
     (x.scope.includes('count')||x.scope.includes('pack')));
 }
 function assignChore(rec, id){
-  if (!choreHelpers().includes(rec)) return;       // 按下去的時候，人可能已經走了或正在忙別的
+  if (!choreHelpers().includes(rec) || !bgOpen(id)) return;       // 按下去的時候，人可能已經走了、正在忙別的，或這件事已經有人在做
   const b=BGJOBS[id];
   const skilled = rec.h.ok.includes(id==='pack'?'pack':'count');
   rec.chore={id, remain:b.min*(rec.briefed?0.9:1.25), total:b.min, skilled};
@@ -22,7 +22,7 @@ function assignChore(rec, id){
   mark('P10', skilled, skilled
     ? `委派 ${rec.h.name} 獨立執行「${b.n}」（在其能力範圍內）`
     : `委派 ${rec.h.name} 執行「${b.n}」，但這超出其熟悉的範圍`);
-  dirty.helpers=dirty.bg=true;
+  dirty.helpers=dirty.bg=dirty.detail=true;
 }
 function tickChores(dt){
   for (const rec of S.helpers){
@@ -44,7 +44,7 @@ function tickChores(dt){
       if (id==='pack') S.packReady=true;
       mark('P10', true, `${rec.h.name} 獨立完成「${BGJOBS[id].n}」`);
     }
-    dirty.helpers=dirty.bg=dirty.stock=true;
+    dirty.helpers=dirty.bg=dirty.stock=dirty.detail=true;
   }
 }
 /* ---------- 6d-2. 日常對話 ----------
