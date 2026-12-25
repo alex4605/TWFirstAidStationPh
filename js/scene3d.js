@@ -132,21 +132,21 @@ function optimizeStatic(){
 }
 /* ---------- 隊員的日常 ----------
    原本每個人每隔幾秒挑一個隨機點直直走過去，會穿過病床與柱子，走到了也沒事做。
-   現在每個職類有自己會去的地方（POI：[x, z, 到了面向哪, 1＝動手做事／0＝站著講話, 特殊]），
+   現在每個職類有自己會去的地方（POI：[x, z, 到了面向哪, 1＝動手做事／0＝站著講話, 特殊, 是不是在床邊]），
    怎麼走交給 js/nav.js：繞過桌子、病床與柱子。
    ・護理師：留觀床邊、診療床邊
    ・醫師：診療床、留觀床、檢傷桌
    ・志工：在庫備品區的架子拿物資，抱著箱子送到公共空間或檢傷（'pick'／'drop'）
    ・心理師：沿牆去看那些家庭，站著跟他們講話
    ・醫檢師、放射師：行政桌、冷藏庫、隔離帳篷、病床 */
-const BEDSPOT=i=>{ const bx=6.3+(i%5)*1.6, bz=-2.4+Math.floor(i/5)*4.6; return [bx-.66,bz-.25,Math.PI/2,1]; };
+const BEDSPOT=i=>{ const bx=6.3+(i%5)*1.6, bz=-2.4+Math.floor(i/5)*4.6; return [bx-.66,bz-.25,Math.PI/2,1,'',true]; };        // 最後一格：在床邊，要彎下身
 const POI={
-  nurse:[0,2,3,4,5,6].map(BEDSPOT).concat([[-6.6,-2.08,Math.PI,1],[-6.6,1.62,0,1],[4.3,-3.98,Math.PI,0]]),
-  doc:[[-6.6,-2.08,Math.PI,1],[-6.6,1.62,0,1],BEDSPOT(0),BEDSPOT(5),BEDSPOT(3),[-.4,-5.98,0,0],[-3.4,3.85,0,0]],
+  nurse:[0,2,3,4,5,6].map(BEDSPOT).concat([[-6.6,-2.08,Math.PI,1,'',true],[-6.6,1.62,0,1,'',true],[4.3,-3.98,Math.PI,0]]),
+  doc:[[-6.6,-2.08,Math.PI,1,'',true],[-6.6,1.62,0,1,'',true],BEDSPOT(0),BEDSPOT(5),BEDSPOT(3),[-.4,-5.98,0,0],[-3.4,3.85,0,0]],
   vol:[[-8.85,-8.45,Math.PI,1,'pick'],[1.87,4.3,0,1,'drop'],[-1.2,-4.3,Math.PI,1,'drop'],[-1.75,-8.75,Math.PI,1,'drop']],
   psy:[[.55,4.6,0,0],[2.5,4.95,0,0],[-.6,2.15,-Math.PI*.6,0],[5.5,4.9,0,0],[3.9,1.6,Math.PI/2,0]],
   lab:[[-12.15,-7.9,-Math.PI/2,1],[FRIDGE[0]+.95,FRIDGE[1],-Math.PI/2,1],[4.0,-5.0,Math.PI,1],BEDSPOT(4)],
-  rad:[[5.6,-5.45,Math.PI,0],BEDSPOT(2),BEDSPOT(6),[.85,-5.2,-Math.PI/2,0],[-6.6,1.62,0,1]],
+  rad:[[5.6,-5.45,Math.PI,0],BEDSPOT(2),BEDSPOT(6),[.85,-5.2,-Math.PI/2,0],[-6.6,1.62,0,1,'',true]],
 };
 /** 還沒有人站在那裡的位置（兩個人不會疊在同一個地方） */
 const spotTaken=(p,me)=>M.npcs.some(o=>o!==me && Math.hypot(o.poi[0]-p[0],o.poi[1]-p[1])<.5);
@@ -173,6 +173,23 @@ function giveWay(g,dt,step){
   const ex=-cs*want-o[0], ez=sn*want-o[1], d=Math.hypot(ex,ez), k=d?Math.min(1,1.6*dt/d):0;
   o[0]+=ex*k; o[1]+=ez*k; p.x+=o[0]; p.z+=o[1];
 }
+/** 搬箱子：彎到最低的那一刻，箱子才換手。放下的箱子留在地上，直到下一趟 */
+const LIFT=1.5;
+const bendOf=n=>n.lift>0 && n.lift<LIFT ? Math.sin(Math.PI*n.lift/LIFT)**.8 : 0;
+/** 箱子要放在空地上：正前方是櫃子或牆，就先轉到旁邊有空的那一側 */
+function liftFace(n){
+  const p=n.g.position, f=n.poi[2], r=BOX_REACH+.12;
+  return [0,Math.PI/2,-Math.PI/2,Math.PI].map(d=>f+d).find(a=>!navBlocked(p.x+Math.sin(a)*r,p.z+Math.cos(a)*r)) ?? f;
+}
+function startLift(n){ n.lift=LIFT+.9; n.liftTo=liftFace(n); }
+function liftBox(n,dt){
+  const was=n.lift, g=n.g, bx=g.userData.carryBox; n.lift-=dt;
+  if (was<=LIFT/2 || n.lift>LIFT/2) return;
+  const put=n.poi[4]==='drop'; n.carry=!put;
+  if (!bx) return;
+  const f=n.floorBox||(n.floorBox=bx.clone()); if (!f.parent) scene.add(f);
+  f.visible=put; f.position.set(g.position.x+Math.sin(g.rotation.y)*BOX_REACH,.16,g.position.z+Math.cos(g.rotation.y)*BOX_REACH); f.rotation.y=g.rotation.y;
+}
 function stepNpc(n,dt){
   if (n.errand) return;                              // 正在窗口找你
   if (n.pauseT>0){ n.pauseT-=dt; return; }          // 剛斷電：站在原地
@@ -182,13 +199,14 @@ function stepNpc(n,dt){
     if (n.g.userData.bag) n.g.userData.bag.visible=false;
     n.stand=[0,1,n.role==='doc'||n.role==='lab'?2:1,3][Math.floor(Math.random()*4)];                      // 沒事做的時候手放哪裡；沒穿白袍的沒有大口袋
     n.stay = n.poi[3]===1 ? fxRnd(10,24) : fxRnd(8,16);
-    if (n.poi[4]==='pick') n.carry=true;
-    if (n.poi[4]==='drop') n.carry=false;
+    if (n.poi[4]==='drop' && n.carry){ startLift(n); n.stay=fxRnd(5,10); }      // 先轉過去站好，再彎腰放下
     return;
   }
+  turnTo(n.g,n.lift>0?n.liftTo:n.poi[2],dt*(n.lift>0?5:3));      // 站定了：慢慢轉向要面對的方向
+  if (n.lift>0){ liftBox(n,dt); return; }
   n.stay-=dt;
-  turnTo(n.g,n.poi[2],dt*3);                         // 站定了：慢慢轉向要面對的方向
   if (n.stay>0) return;
+  if (n.poi[4]==='pick' && !n.carry){ startLift(n); return; }      // 挑好了，搬起來就走
   // 志工：手上有東西就送出去，沒有就回架子拿
   const list=POI[n.role]||POI.nurse;
   let opts=list.filter(p=>p!==n.poi);
@@ -625,9 +643,10 @@ function stepGestures(dt){
   holdMeds(M.player);
   M.npcs.forEach(n=>{
     const still=!n.going && !n.errand;
-    if (n.g.userData.carryBox) n.g.userData.carryBox.visible=!!n.carry;
+    const bend=still?bendOf(n):0, bx=n.g.userData.carryBox;
+    if (bx){ bx.visible=!!n.carry; bx.position.y=1.04-.88*bend; bx.position.z=.38+(BOX_REACH-.38)*bend; }
     // stand：停電時手上有手電筒，不換站姿
-    animate(n.g,dt,{work:still && !!(n.poi && n.poi[3]===1) && !n.carry, carry:n.carry, look:still?lookMe(n.g,3.2):0, stand:still&&M.power.mode==='main'?n.stand:0}); });
+    animate(n.g,dt,{work:still && !!(n.poi && n.poi[3]===1) && !n.carry && !bend, care:!!n.poi && n.poi[5], carry:n.carry||bend>0, bend, look:still?lookMe(n.g,3.2):0, stand:still&&M.power.mode==='main'?n.stand:0}); });
   M.helperNpcs.forEach((g,i)=>{ const r=S.helpers[i]; if (!g.visible||!r) return;
     const on=!!(r.job||r.chore) && !g.userData.walk.pts.length;
     animate(g,dt,{work:on, look:on?0:lookMe(g,2.6)}); });

@@ -216,6 +216,9 @@ function settle(){
   else if (outs.length) log(`白班結束時已歸零：${outs.map(drugShort).join('、')}。`,'l-warn');
   if (S.scope) mark('P9',false,`${S.scope} 次選擇超出 EMT-2 執業範圍的處置`);
 }
+/** AAR 的一段明細：標題寫得出有幾筆，點開才看內容 */
+const fold=(title,html,n,open)=>{ const k=n||(html.match(/<tr>/g)||[]).length-1;
+  return `<details class="ver aarf"${open?' open':''}><summary>${title}${k>0?`<em>${k}</em>`:''}</summary>${html}</details>`; };
 /** 有問題的處方攔下幾成。一張都沒遇到就沒有這個數字，不能寫 100% */
 const catchRate=(flagged,caught)=>flagged.length?Math.round(caught.length/flagged.length*100)+'%':'—';
 /** AAR 的表格：heads 用逗號分開；沒有內容就回傳空字串，由呼叫的人決定要說什麼 */
@@ -283,11 +286,10 @@ const AAR={
      <td class="verd ${j.score[2]?'v2':(passed(j)?'v0':'v1')}">
        ${j.score[2]?'涉及身分推測':(passed(j)?'完整':'不完整')}
        <br><span class="sm">正確 ${j.score[0]}／不當 ${j.score[1]}</span></td></tr>`).join(''),
-  night:()=>S.night ? `<h2>夜間（無藥師編制）</h2>
-    <div class="note">你的選擇：<b>${NIGHT_N[S.night.mode]}</b>　·
+  night:()=>S.night ? fold('夜間（無藥師編制）',`    <div class="note">你的選擇：<b>${NIGHT_N[S.night.mode]}</b>　·
       叫醒條件：${S.night.wake.length&&S.night.mode!=='delegate'?S.night.wake.map(w=>WAKE.find(x=>x.id===w).n).join('、'):'未設定'}</div>
     ${S.night.ev.map(e=>`<div class="note ${e.ok==='ok'?'ok':e.ok==='mid'?'warn':''}"
-      style="${e.ok==='bad'?'border-left-color:var(--bad)':''}"><b>${e.t}　${e.title}</b><br>${e.txt}</div>`).join('')}` : '',
+      style="${e.ok==='bad'?'border-left-color:var(--bad)':''}"><b>${e.t}　${e.title}</b><br>${e.txt}</div>`).join('')}`) : '',
   cold:()=>S.decisions.filter(d=>d.cold).map(d=>
     `<div class="note cold"><b>${d.t}　冷鏈處置</b><br>${d.choice}<br>${d.txt||'（未記錄理由）'}</div>`).join(''),
   prescribers:rxs=>PRESCRIBERS.map(d=>{
@@ -353,7 +355,7 @@ function endGame(){
 
   const coldDec=AAR.cold();
   /* 沒有紀錄的項目不各佔一段：集中成最後一行 */
-  const none=[], sect=(title,html)=>html?`<h2>${title}</h2>${html}`:(none.push(title),'');
+  const none=[], sect=(title,html)=>html?fold(title,html):(none.push(title),'');
   const sections=[
     sect('跨職類諮詢',aarTable('時間,來源,你的回覆,判定',AAR.consults())),
     sect('用藥衛教',aarTable('時間,對象,主題,判定',AAR.teaching())),
@@ -379,30 +381,30 @@ function endGame(){
     ${statTiles([['前來協助',S.jobs.filter(j=>j.kind==='help').length],['你授權',S.helpers.length],['完成作業簡介',S.briefed],['超出範圍的授權',S.overAuth]])}
     <h2>能力矩陣</h2><div class="cmat">${rows}</div>
     <p style="margin-top:9px;color:var(--ink-faint);font-size:12.5px">不給總分。這份表的用途是帶討論，不是排名。</p>
-    <h2>今天的處方是誰開的</h2>
-    ${aarTable('開立者,本職,張數,有問題,你攔下',AAR.prescribers(rxs))}
+    <div class="foldbar"><h2>明細</h2><button class="gbtn" id="foldall">全部展開</button></div>
+    ${fold('今天的處方是誰開的',`${aarTable('開立者,本職,張數,有問題,你攔下',AAR.prescribers(rxs))}
     <div class="note">今天 <b>${rxs.length}</b> 張處方裡有 <b>${rxs.filter(j=>j.flag).length}</b> 張帶著問題——
       這不是「醫師很會開錯」，而是${dayName(DAY)}的班表上，有幾個人正在做他平常不做的事。
       ${PRESCRIBERS.filter(d=>rxs.some(j=>j.by===d.n&&j.flag)).map(d=>
         `<br><br><b>${d.n}</b>（${d.sp}）：${d.tell}`).join('')}
       <br><br><span style="color:var(--ink-faint)">這一欄不是用來檢討醫師的。是用來說明一件事：
-      把人放到他不熟的位置上，錯誤會落在可以預測的那幾格裡——知道會落在哪幾格，正是藥師站在這裡的理由。</span></div>
-    <h2>帶著問題流出藥局的處方</h2>${aarTable('處方,品項,問題',missRows)||'<p>沒有帶著問題流出藥局的處方。</p>'}
-    <h2>錯誤之後</h2>${aarTable('時間,誰來找你,發生什麼,你的處理',AAR.followUps())||'<p>今天沒有錯誤回來找你。</p>'}
-    <h2>退回決策回放</h2>${aarTable('時間,處方,你的理由,判定',AAR.returned())||'<p>本場未退回任何處方。</p>'}
+      把人放到他不熟的位置上，錯誤會落在可以預測的那幾格裡——知道會落在哪幾格，正是藥師站在這裡的理由。</span></div>`)}
+    ${missRows?fold('帶著問題流出藥局的處方',aarTable('處方,品項,問題',missRows),missed.length,true):'<p>沒有帶著問題流出藥局的處方。</p>'}
+    ${sect('錯誤之後',aarTable('時間,誰來找你,發生什麼,你的處理',AAR.followUps()))}
+    ${sect('退回決策回放',aarTable('時間,處方,你的理由,判定',AAR.returned()))}
     ${sections}
-    ${none.length?`<h2>這一場沒有紀錄的項目</h2><p>${none.join('、')}——沒有遇到，或你沒有處理。</p>`:''}
     ${AAR.night()}
-    ${coldDec?'<h2>冷鏈決策</h2>'+coldDec:''}
-    <h2>庫存結算</h2>${aarTable('品項,七日儲備,剩餘',AAR.stock())}
-    <h2>交班</h2>
-    <div class="note">備藥包 ${S.handover.pack?'✓':'✗'}　書面給藥指示 ${S.handover.orders?'✓':'✗'}　管制藥品交接 ${S.handover.ctrl?'✓':'✗'}
-      ${S.handover.note?`<br><br>給夜班的一句話：<br><b>${S.handover.note}</b>`:'<br><br>沒有留下任何書面交代。夜班沒有藥師。'}</div>
-    <h2>本場紀錄</h2>
-    <div style="max-height:170px;overflow:auto;font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);background:#0e1214;padding:9px;border:1px solid var(--line)">
-      ${S.log.map(l=>`${l.t}　${l.m}`).join('<br>')}</div>
+    ${coldDec?fold('冷鏈決策',coldDec):''}
+    ${fold('庫存結算',aarTable('品項,七日儲備,剩餘',AAR.stock()))}
+    ${fold('交班',`<div class="note">備藥包 ${S.handover.pack?'✓':'✗'}　書面給藥指示 ${S.handover.orders?'✓':'✗'}　管制藥品交接 ${S.handover.ctrl?'✓':'✗'}
+      ${S.handover.note?`<br><br>給夜班的一句話：<br><b>${S.handover.note}</b>`:'<br><br>沒有留下任何書面交代。夜班沒有藥師。'}</div>`)}
+    ${fold('本場紀錄',`<div style="max-height:170px;overflow:auto;font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);background:#0e1214;padding:9px;border:1px solid var(--line)">
+      ${S.log.map(l=>`${l.t}　${l.m}`).join('<br>')}</div>`)}
+    ${none.length?`<p class="evehint" style="margin-top:12px">這一場沒有紀錄的項目：${none.join('、')}——沒有遇到，或你沒有處理。</p>`:''}
     <div class="btnrow">${storeOK?`<button class="pbtn" id="nextday">接續${dayName(DAY+1)}</button>`:''}<button class="${storeOK?'gbtn':'pbtn'}" id="again">再跑一場</button>
       <button class="gbtn" id="tomenu">回主選單</button><button class="gbtn" id="closeaar">關閉</button></div>`,
-    ()=>{ if ($('nextday')) $('nextday').onclick=goNextDay;
+    ()=>{ const all=[...$('sheet').querySelectorAll('details')], b=$('foldall');
+      b.onclick=()=>{ const open=!all.every(d=>d.open); all.forEach(d=>{ d.open=open; }); b.textContent=open?'全部收起':'全部展開'; };
+      if ($('nextday')) $('nextday').onclick=goNextDay;
       $('again').onclick=()=>reloadTo(newSeed(),4,'new'); $('tomenu').onclick=openMenu; $('closeaar').onclick=()=>closeModal(false); });
 }

@@ -620,7 +620,7 @@ function buildCrew(){
     // 一開始就站在自己該在的某個位置上（不是隨便一點：那樣第一趟可能直接穿過柱子）
     const L0=POI[r]||POI.nurse, st=L0.map((_,k)=>L0[(i+k)%L0.length]).find(q=>!spotTaken(q))||L0[0];
     g.position.set(st[0],0,st[1]); g.rotation.y=st[2];
-    M.npcs.push({g,name,role:r,poi:st,going:false,stay:fxRnd(2,14),cool:fxRnd(0,40),carry:st[4]==='pick'});
+    M.npcs.push({g,name,role:r,poi:st,going:false,stay:fxRnd(2,14),cool:fxRnd(0,40),carry:st[4]==='drop'});
   });
   M.npcs.forEach(n=>addTorch(n.g));
   // 志工搬的那一箱物資：兩手抱在胸前，平常藏起來

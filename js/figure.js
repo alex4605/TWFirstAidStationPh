@@ -321,7 +321,9 @@ function person(col, lying, kit){
 /* ---------- 動作 ----------
    走路的擺動看這一幀實際移動了多少，不用另外記誰在走。
    站著的人會呼吸、換重心；o.look 是想看的方向（相對於身體，弧度），脖子慢慢轉過去。
-   o.work 是手上在做事（調劑、包紮），o.carry 是抱著箱子，o.slump 是累了駝下來多少。 */
+   o.work 是手上在做事（調劑、包紮），o.carry 是抱著箱子，o.slump 是累了駝下來多少，o.bend 是蹲下去搬東西（0–1），
+   o.care 是在床邊：彎下身，手碰得到病人。 */
+const BOX_REACH=.48;                                              // 箱子放在地上時離腳多遠
 /** 走一圈裡大腿往前的角度：前半圈腳在地上（腳的位置隨時間等速往後），後半圈盪回前面。
     步幅 .383 公尺＝半圈 π 除以每公尺 4.1 弧度再除以 2；.92 是腿長 */
 function strideAt(ph){
@@ -342,6 +344,7 @@ function animate(g, dt, o){
   const v=Math.max(go, dy>.35?Math.min(.5,dy*.28):0);
   L.amt+=(Math.min(1,v/1.4)-L.amt)*Math.min(1,dt*8); if (L.amt<.004) L.amt=0;
   L.w=(L.w||0)+((o.work&&L.amt<.2?1:0)-(L.w||0))*Math.min(1,dt*5);
+  L.v=(L.v||0)+((o.care?1:0)-(L.v||0))*Math.min(1,dt*3); const V=L.v*L.w;
   L.c=(L.c||0)+((o.carry?1:0)-(L.c||0))*Math.min(1,dt*7);
   if (o.stand && !L.i) L.st=o.stand;                             // 換姿勢要先把手放下來
   L.i=(L.i||0)+((o.stand&&o.stand===L.st&&L.amt<.1&&!o.work&&!o.carry?1:0)-(L.i||0))*Math.min(1,dt*3.2); if (L.i<.01) L.i=0;
@@ -353,16 +356,21 @@ function animate(g, dt, o){
   L.k1.rotation.x=.04+(.12+.78*Math.max(0,-c))*A; L.k2.rotation.x=.04+(.12+.78*Math.max(0,c))*A;
   L.hip.position.y=RIG[0][2]-.045*A*s*s-.004*(1-A); L.hip.position.x=sw*.012; L.hip.rotation.z=-sw*.018; L.l1.rotation.z=L.l2.rotation.z=sw*.018;
   L.hip.rotation.y=-s*.10*A;
-  L.chest.rotation.set(.05*A+br*.010+W*.15+sl*.16+C*-.05, s*.17*A+W*Math.sin(t*1.9)*.03, sw*.012);
+  L.chest.rotation.set(.05*A+br*.010+W*.15+V*.33+sl*.16+C*-.05, s*.17*A+W*Math.sin(t*1.9)*.03, sw*.012);
   // 手臂：走路對側擺動 → 做事時在檯面上動 → 抱東西時托住，三種姿勢依比例混合
   const arm=(a,e,k,ph)=>{
-    const wx=-.62+Math.sin(t*4.6+ph)*.09, we=-1.00+Math.sin(t*5.3+ph*1.7)*.16;
+    const wx=-.62-V*.40+Math.sin(t*(4.6-V*2.4)+ph)*.09, we=-1.00+V*.78+Math.sin(t*(5.3-V*2.8)+ph*1.7)*.16;
     const x=(-.04-k*s*.42*A)*(1-W)+wx*W, ex=(REST_E-(.28+k*s*.22)*A)*(1-W)+we*W, z=-k*(REST_Z+.02*br*.3)*(1-W)+k*.10*W;
     a.rotation.x=x*(1-C)-.42*C; e.rotation.x=ex*(1-C)-1.10*C; a.rotation.z=z*(1-C)-k*.03*C; e.rotation.y=k*.34*W*(1-C);
     const q=L.i&&STAND[L.st](k), I=q?L.i*L.i*(3-2*L.i):0;
     if (q){ a.rotation.x+=(q[0]-a.rotation.x)*I; a.rotation.z+=(k*q[1]-a.rotation.z)*I; e.rotation.x+=(q[2]+br*.012-e.rotation.x)*I; }
     e.rotation.z=q?k*q[3]*I:0; };
   arm(L.a1,L.e1,1,0); arm(L.a2,L.e2,-1,1.9);
+  // 蹲下去搬：屁股往下往後、背往前、手伸直往下。大腿 .40、小腿 .50 公尺，角度照高度算，腳掌才會留在原地
+  const B=o.bend||0; L.hip.position.z=0;
+  if (B){ const a=B*.35, h=Math.acos(Math.max(-1,Math.min(1,(.9-B*.4-.5*Math.cos(a))/.4))); L.hip.position.y-=B*.4; L.hip.position.z=.5*Math.sin(a)-.4*Math.sin(h);
+    L.l1.rotation.x-=h; L.l2.rotation.x-=h; L.k1.rotation.x+=h+a; L.k2.rotation.x+=h+a; L.chest.rotation.x+=B*.85;
+    for (const x of [L.a1,L.a2]) x.rotation.x+=B*-.72; for (const x of [L.e1,L.e2]) x.rotation.x+=B*.85; }
   L.head.rotation.set(-.03*A+W*.34+sl*.22-br*.006, L.look-L.chest.rotation.y-L.hip.rotation.y, -sw*.02);
 }
 /** 站著的人看向 (x,z)：回傳相對於身體的角度；在背後就不看 */

@@ -186,6 +186,9 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await p3.evaluate(() => { S.task = null; const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'con') }); S.running = false; S.sel = j.n; S.b = j; dirty.detail = true; uiClock = 0; flushUI(); panelAt = performance.now() + 5000; });
     await p3.keyboard.press('2'); expect(await p3.evaluate(() => S.b.picked == null && !S.task), '面板剛換，數字鍵不能算');
     await p3.evaluate(() => { panelAt = -1e9; }); await p3.keyboard.press('2'); expect(await p3.evaluate(() => S.b.picked === 1 || !!S.task), '數字鍵 2 選第二個');
+    await p3.evaluate(() => { S.task = null; S.modalQ.length = 0; fireEvent('comms'); modalAt = performance.now() + 5000; });
+    await p3.keyboard.press('1'); expect(await p3.evaluate(() => !$('modal').hidden), '對話框剛跳出來，數字鍵不能算');
+    await p3.evaluate(() => { modalAt = -1e9; }); await p3.keyboard.press('1'); expect(await p3.evaluate(() => $('modal').hidden), '對話框裡數字鍵也能選');
     await p3.close(); }
   // 另外開一頁：時間開到 ×8，每個人也要是走過來、走回去的，不會飛、不會憑空出現
   if (c.gl && c.name === '桌機') {

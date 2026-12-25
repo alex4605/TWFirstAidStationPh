@@ -697,3 +697,11 @@ test('突發事件選完，紀錄上看得到這個決定算好還是不好；�
   assert.match(g.run('S.log.map(x=>x.m).join("|")'), /✓ 通訊中斷期間建立待確認清單/);
   assert.match(g.run('catchRate([],[])'), /—/); assert.equal(g.run('catchRate([1,2],[1])'), '50%');
 });
+
+test('志工搬箱子：彎到最低才換手，放下的箱子留在地上', () => {
+  const g = open(); g.run(`var bx={position:{y:1,z:.38,set(x,y,z){this.x=x;this.y=y;this.z=z;}},rotation:{y:0},visible:true,parent:1,clone(){return {...bx,position:{...bx.position},rotation:{y:0}};}};
+    var n={g:{position:{x:0,z:0},rotation:{y:0},userData:{carryBox:bx}},poi:[0,0,0,1,'drop'],carry:true,lift:LIFT};
+    var seen=[]; while(n.lift>0){ liftBox(n,.05); seen.push([bendOf(n),n.carry]); }`);
+  const seen = g.run('seen'), at = seen.findIndex(x => !x[1]);
+  assert.ok(at > 0 && seen[at][0] > .95, '換手的時候是蹲著的'); assert.equal(g.run('n.floorBox.visible && n.floorBox.position.y<.3'), true);
+});

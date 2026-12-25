@@ -185,11 +185,12 @@ function bindHold(){
   $('detail').addEventListener('click',e=>{ if (e.isTrusted && e.target.closest('[data-st]') && performance.now()-held<250){ e.preventDefault(); e.stopPropagation(); } },true);
 }
 /** 面板剛換成別件的那一瞬間不收鍵盤：那一下是對著上一件按的 */
-const settled=()=>performance.now()-panelAt>=350;
+const settled=(at=performance.now())=>at-panelAt>=350;
 /** 數字鍵：選第幾個選項（畫面上有標號碼） */
-function pickNth(n){
+function pickNth(n,at){
+  if (!$('modal').hidden){ const b=[...$('sheet').querySelectorAll('.opt')][n-1]; if (b && !b.disabled && at-modalAt>=400) b.click(); return; }
   const el=[...$('detail').querySelectorAll('.acts>.opt,.acts>.act,.acts>.chk')][n-1];
-  if (el && !el.disabled && !S.task && settled()) el.click();
+  if (el && !el.disabled && !S.task && settled(at)) el.click();
 }
 /** 換到下一件：急的在前，按一次換一件 */
 function nextJob(){
@@ -265,11 +266,12 @@ function bindKeys(){
       const L=[...$('sheet').querySelectorAll('.mnav button:not(:disabled)')]; if (!L.length) return;
       const i=L.indexOf(document.activeElement), d=k==='arrowdown'?1:-1;
       L[i<0?(d>0?0:L.length-1):(i+d+L.length)%L.length].focus(); e.preventDefault(); return; }
+    if (modalOpen && /^[1-9]$/.test(k)){ pickNth(+k,e.timeStamp); return; }
     if (modalOpen) return;                       // 對話框開著時，空白鍵不能讓背後的時間偷跑
     if (k==='escape' && S.started){ openPause(); return; }
     if (k==='n'){ nextJob(); return; }
-    if (/^[1-9]$/.test(k)){ pickNth(+k); return; }
-    if (k==='enter' && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)){ const b=$('detail').querySelector('.pbtn:not(:disabled)'); if (b && !S.task && settled()) b.click(); return; }
+    if (/^[1-9]$/.test(k)){ pickNth(+k,e.timeStamp); return; }
+    if (k==='enter' && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)){ const b=$('detail').querySelector('.pbtn:not(:disabled)'); if (b && !S.task && settled(e.timeStamp)) b.click(); return; }
     if (k==='v'){ player.wide=!player.wide; e.preventDefault(); }
     if (k===' ' && e.target.tagName!=='BUTTON'){ setSpeed(S.running?0:(S.speed||1)); e.preventDefault(); } };
   window.addEventListener('keydown',e=>kd(e,true));
