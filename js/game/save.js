@@ -1,0 +1,81 @@
+"use strict";
+/* 還開著 STILL OPEN — 班中自動存檔
+   手上沒有正在做的事、也沒有對話框的時候，每隔幾分鐘把整場的狀態寫進這台瀏覽器。
+   不在「事情做到一半」存：那時候的狀態帶著還沒執行的收尾，存不下來。所以繼續遊戲會回到最近的一個空檔。
+   只留一份。存的是資料，不是畫面；畫面載入後照資料重畫。 */
+const SAVE_KEY='stillopen.save', SAVE_V=1, SAVE_EVERY=2;      // 每 2 遊戲分鐘
+const GO_KEY='stillopen.go';                                  // 重新載入之後要直接做什麼（不經過選單）
+let lastSave=-1e9;
+const saveRoots=()=>({S,JOBS,DRUGS,PATIENTS,RX_STAT,S_MCI,CARRY,pos:player.pos,yaw:player.yaw});
+
+/* 狀態之間互相指來指去（工作單指向病人、幫手指向他正在配的那張），直接轉 JSON 會變成好幾份不同的東西。
+   這裡把每個物件編號，欄位裡只記編號；同一個物件讀回來還是同一個。 */
+function packState(roots){
+  const ids=new Map(), nodes=[];
+  const val=v=>{
+    if (typeof v==='function') throw new Error('存檔裡不能有函式');
+    if (v===undefined) return {u:1};
+    if (typeof v==='number' && !Number.isFinite(v)) return {n:String(v)};
+    return v && typeof v==='object' ? {r:ref(v)} : v; };
+  const ref=o=>{
+    if (ids.has(o)) return ids.get(o);
+    const i=nodes.length; ids.set(o,i); nodes.push(null);
+    nodes[i]=Array.isArray(o) ? o.map(val) : {o:Object.fromEntries(Object.entries(o).map(([k,v])=>[k,val(v)]))};
+    return i; };
+  ref(roots);
+  return nodes;
+}
+/** known：編號 → 遊戲裡本來就有的那個物件。讀回來的欄位寫進它，不另外生一個 */
+function unpackState(nodes, known){
+  const made=nodes.map((n,i)=>known.get(i)||(Array.isArray(n)?[]:{}));
+  const val=v=>v && typeof v==='object' ? ('r' in v ? made[v.r] : 'n' in v ? Number(v.n) : undefined) : v;
+  nodes.forEach((n,i)=>{ const o=made[i];
+    if (Array.isArray(n)){ o.length=0; n.forEach(v=>o.push(val(v))); return; }
+    for (const k in o) if (!(k in n.o)) delete o[k];
+    for (const k in n.o) o[k]=val(n.o[k]); });
+  return made[0];
+}
+const canSave=()=>storeOK && S.started && !S.over && !S.task && !(S.taskStack||[]).length && !S.modalQ.length && $('modal').hidden;
+function saveGame(){
+  if (!canSave()) return false;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_V, kind:'shift', seed:SEED, day:DAY, t:S.t, at:Date.now(),
+      left:pending().length, rng:rng.at(), nodes:packState(saveRoots())}));
+  } catch(e){ return false; }                        // 存不下（空間滿了）：不影響這一場
+  lastSave=S.t; return true;
+}
+function autoSave(){ if (S.t-lastSave>=SAVE_EVERY) saveGame(); }
+/** 白班結束：接下來可以繼續的是「明天早上」 */
+function saveNextDay(){
+  if (!storeOK) return;
+  try { localStorage.setItem(CARRY_KEY(DAY+1), JSON.stringify(buildCarry()));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_V, kind:'next', seed:SEED, day:DAY+1, t:0, at:Date.now()})); } catch(e){ /* 存不了就只能重來 */ }
+}
+function readSave(){
+  let s=null; try { s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); } catch(e){ return null; }
+  const ok=s && s.v===SAVE_V && /^[A-Za-z0-9_-]{1,16}$/.test(s.seed) && Number.isInteger(s.day) && s.day>=4 && s.day<=30
+    && (s.kind==='next' || (s.kind==='shift' && Number.isFinite(s.t) && Number.isInteger(s.rng) && Array.isArray(s.nodes) && s.nodes.length>9));
+  return ok ? s : null;
+}
+/** 換一場：帶著種子與天數重新載入。go：載入後直接做什麼 */
+function reloadTo(seed, day, go){
+  try { sessionStorage.setItem(GO_KEY,go); } catch(e){ /* 記不住就停在選單 */ }
+  S.leaving=true;
+  const h=`#seed=${seed}${day>4?'&day='+day:''}`;
+  if (location.hash===h) location.reload(); else location.hash=h;      // 網址變了，core.js 會重新載入
+}
+function takeGo(){ try { const g=sessionStorage.getItem(GO_KEY); sessionStorage.removeItem(GO_KEY); return g; } catch(e){ return null; } }
+/** 把存檔裡的那一場放回來。種子與天數要跟現在載入的一樣（不一樣時由選單先重新載入） */
+function restoreSave(s){
+  const R=saveRoots(), top=s.nodes[0].o, known=new Map([[0,R]]), at=(i,o)=>{ if (o) known.set(i,o); };
+  for (const k of ['S','JOBS','DRUGS','PATIENTS','RX_STAT','S_MCI','pos']) at(top[k].r,R[k]);
+  // 藥與病人是用代號查的（drugById），所以要寫回原本那一個物件
+  for (const k of ['DRUGS','PATIENTS']) s.nodes[top[k].r].forEach(v=>{
+    at(v.r, R[k].find(x=>x.id===s.nodes[v.r].o.id)); });
+  unpackState(s.nodes, known);
+  player.yaw=R.yaw; CARRY=R.CARRY; rng.at(s.rng); lastSave=S.t;
+  S.autopause=SET.autopause==='on'; S.running=false;
+  if (renderer) M.lastStrikes=S.strikes;               // 存檔之前的打擊不要再震一次
+  SND.last.strikes=S.strikes;
+  Object.keys(dirty).forEach(k=>dirty[k]=true); uiClock=-1e9; flushUI(); syncSpeed();
+}

@@ -35,8 +35,13 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   const snap = async n => shots && page.screenshot({ path: path.join(shots, `${c.name}-${n}.png`) });
   const expect = (ok, what) => { if (!ok) errs.push('預期不符：' + what); };
   await snap('1-開場');
-  expect(await page.locator('#modal').isVisible(), '一開始要看到開場簡報');
+  expect(await page.locator('#m-new').isVisible(), '一開始要看到主選單');
   expect(await page.evaluate(() => document.getElementById('app').inert && document.activeElement.id === 'sheet'), '對話框開著時，焦點在對話框裡、背後按不到');
+  for (const [id, back, n] of [['m-set', 'setback', '設定'], ['m-review', 'rvback', '審題']]) {
+    await page.locator('#' + id).click(); await page.waitForTimeout(500); await snap('選單-' + n);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, `${n}頁沒有橫向溢出`);
+    await page.locator('#' + back).click(); expect(await page.locator('#m-new').isVisible(), `從${n}回得到主選單`); }
+  await page.locator('#m-new').click(); await snap('簡報');
   await page.locator('#start').click();
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => !!S.running && !document.getElementById('app').inert), '按下開始後時間開始走、畫面可以操作');
@@ -110,7 +115,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   // 真的按下去、還沒放開時佇列剛好要重畫：那一下點擊不能不見
   await page.evaluate(() => { setTab('work'); setSpeed(0); queueTempRound(); S.sel = null; dirty.q = true; uiClock = -1e9; flushUI(); });
   const job = page.locator('#joblist .job').first(), want = await job.getAttribute('data-j');
-  await page.locator('#btn-auto').focus();
+  await page.locator('#btn-bench').focus();
   await job.hover(); await page.mouse.down();
   await page.evaluate(() => { queueTempRound(); S.sel = null; uiClock = -1e9; flushUI(); });
   await page.mouse.up();

@@ -304,7 +304,7 @@ function endGame(){
   const tally = flaggedTally(), flagged = tally.all;
   const caught = flagged.filter(j=>j.caught);      // 跟「正確攔截」那一欄同一個標準
   const rate = flagged.length?Math.round(caught.length/flagged.length*100):100;
-  if (!S.settled){ S.settled=true; settle(); }     // AAR 可以重開，評核不能每開一次就多記一筆
+  if (!S.settled){ S.settled=true; settle(); saveNextDay(); }     // AAR 可以重開，評核不能每開一次就多記一筆
 
   const rows = Object.keys(COMP).map(k=>{
     const v=verdict(k), e=S.comp[k];
@@ -370,7 +370,7 @@ function endGame(){
     <div style="max-height:170px;overflow:auto;font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);background:#0e1214;padding:9px;border:1px solid var(--line)">
       ${S.log.map(l=>`${l.t}　${l.m}`).join('<br>')}</div>
     <div class="btnrow">${storeOK?`<button class="pbtn" id="nextday">接續${dayName(DAY+1)}</button>`:''}<button class="${storeOK?'gbtn':'pbtn'}" id="again">再跑一場</button>
-      <button class="gbtn" id="closeaar">關閉</button></div>`,
+      <button class="gbtn" id="tomenu">回主選單</button><button class="gbtn" id="closeaar">關閉</button></div>`,
     ()=>{ if ($('nextday')) $('nextday').onclick=goNextDay;
-      $('again').onclick=()=>{ if (DAY>4){ location.hash=`#seed=${SEED}`; } location.reload(); }; $('closeaar').onclick=()=>closeModal(false); });
+      $('again').onclick=()=>reloadTo(newSeed(),4,'new'); $('tomenu').onclick=openMenu; $('closeaar').onclick=()=>closeModal(false); });
 }

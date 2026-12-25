@@ -11,12 +11,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/narrow.css">
+<link rel="stylesheet" href="css/menu.css">
 </head>
 <body>
 <div id="app">
   <div id="topbar">
     <div class="brand"><b>還開著</b><span>STILL OPEN</span><i>藥師・EMT-2</i></div>
-    <div class="clock"><small id="dayname">第四天</small><span id="clock">08:00</span></div>
+    <div class="clock"><small id="dayname">第四天</small><span id="clock">08:00</span><i id="readtag" hidden title="第一次打開的工作單：先讓你看完，時鐘走得慢（設定裡可以改）">讀單</i></div>
     <div class="spd" role="group" aria-label="時間速度">
       <button id="sp0" aria-pressed="false" aria-label="暫停" title="暫停（空白鍵）">▮▮</button><button id="sp1" aria-pressed="true">×1</button>
       <button id="sp2" aria-pressed="false">×2</button><button id="sp4" aria-pressed="false">×4</button>
@@ -32,10 +33,9 @@
     <span id="moreset">
       <button class="tbtn seed" id="btn-seed" title="這一場的亂數種子。同一個種子會生出完全相同的幫手、事件與時序——教官可以讓整班跑同一場。點一下複製連結。">種子 <b id="seedv">—</b></button>
       <button class="tbtn" id="btn-snd" aria-pressed="true" title="聲音（M 鍵）">聲音 <b>開</b></button>
-      <button class="tbtn" id="btn-auto" aria-pressed="true"><span class="lg">新事件</span>自動暫停</button>
-      <button class="tbtn" id="btn-doc">設計文件<span class="lg"> v1.11</span></button>
       <button class="tbtn" id="btn-aar">結束白班<span class="lg">（20:00）</span></button>
     </span>
+    <button class="tbtn" id="btn-menu" title="選單（Esc）">選單</button>
   </div>
   <nav id="tabs" aria-label="分頁">
     <button data-tab="work" aria-pressed="true">工作<b id="tb-work">0</b></button>
@@ -87,6 +87,7 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="js/core.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/data/drugs.js"></script>
 <script src="js/data/people.js"></script>
 <script src="js/data/jobs.js"></script>
@@ -108,6 +109,7 @@
 <script src="js/game/loop.js"></script>
 <script src="js/game/ending.js"></script>
 <script src="js/game/carry.js"></script>
+<script src="js/game/save.js"></script>
 <script src="js/ui/docs.js"></script>
 <script src="js/figure.js"></script>
 <script src="js/nav.js"></script>
@@ -116,6 +118,8 @@
 <script src="js/audio.js"></script>
 <script src="js/ui/rx-paper.js"></script>
 <script src="js/ui/render.js"></script>
+<script src="js/ui/review.js"></script>
+<script src="js/ui/menu.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

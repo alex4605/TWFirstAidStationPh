@@ -222,7 +222,7 @@ function tickPickups(dt){
 }
 /** 換下一句；沒有下一句就收起來 */
 function nextSpeech(){
-  if (speech.q.length){ speech.cur=speech.q.shift(); speech.until=performance.now()+speech.cur.ms; dirty.speech=true; }
+  if (speech.q.length){ speech.cur=speech.q.shift(); speech.until=performance.now()+speech.cur.ms*SPEECH_MS[SET.speech]; dirty.speech=true; }
   else if (speech.cur){ speech.cur=null; dirty.speech=true; }
 }
 

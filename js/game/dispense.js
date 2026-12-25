@@ -68,7 +68,7 @@ function pushJob(spec){
     j.stage='meet'; j.scope=[]; j.verified=null; j.briefed=false;
     log(`避難民眾 ${j.h.name} 走到領藥窗口：「${j.h.say.slice(0,18)}…」`, 'l-key');
   }
-  S.jobs.push(j);
+  S.jobs.push(j); sfx(j.stat||j.kind==='emt'||j.kind==='cbr'?'stat':'call');
   if (S.sel==null || pending().length===1) S.sel = j.n;
   if (S.autopause && S.running && (j.kind==='emt' || j.kind==='emt2' || j.kind==='cbr' || j.kind==='help' || j.kind==='logi' || j.kind==='lang' || j.stat || j.kind==='con' || j.kind==='fu')){
     S.running = false; syncSpeed();

@@ -48,6 +48,7 @@ const EVENING_CART = {id:'a7', title:'夜班急救車補藥與交接', who:'周�
    {t:'放一兩支 Morphine 進車裡，夜班找不到你時先用',ok:false},
    {t:'今晚先不上封條，夜班拿東西比較快',ok:false},
    {t:'缺的品項寫在白板上，明天早上再一起補',ok:false}]};
+const RAW_JOBS = JOBS.slice();            // 編排之前的固定題目：審題頁要看得到沒被抽到的那些
 const SCENARIO = (()=>{
   const raw = JOBS.splice(0, JOBS.length);
   /* 處方池 ＝ 原本的敘事處方 ＋ 補充題庫。

@@ -1754,6 +1754,11 @@ function stepPickupFigures(dt){
 function stepCamera(px,pz,dt){
   const C=M.camS||(M.camS={x:px,z:pz,yaw:player.yaw,zoom:player.wide?1:0});
   const ease=r=>1-Math.exp(-dt*r);
+  if (M.menu){                                           // 主選單的背景：從候診區慢慢看向還亮著的藥局
+    const a=CALM?0:performance.now()/1000, sway=Math.sin(a*.07)*.32;
+    const tall=cam.aspect<1;                             // 直拿的手機：選單在下半部，把藥局抬到上半部
+    cam.position.set((tall?-3.4:-1.2)+Math.sin(a*.05)*.7, 2.9+Math.sin(a*.09)*.15, tall?3.4:.9);
+    cam.lookAt((tall?-5.2:-7.4)+sway, tall?-1.6:1.05, -6.6); C.x=px; C.z=pz; C.yaw=player.yaw; return; }
   C.x+=(px-C.x)*ease(9); C.z+=(pz-C.z)*ease(9);
   let dyaw=player.yaw-C.yaw; dyaw=Math.atan2(Math.sin(dyaw),Math.cos(dyaw));
   C.yaw+=dyaw*ease(7);

@@ -24,9 +24,7 @@ function buildCarry(){
 }
 function goNextDay(){
   if (!storeOK) return;
-  try { localStorage.setItem(CARRY_KEY(DAY+1), JSON.stringify(buildCarry())); } catch(e){ return; }
-  location.hash = `#seed=${SEED}&day=${DAY+1}`;
-  location.reload();
+  saveNextDay(); reloadTo(SEED, DAY+1, 'new');
 }
 
 /* 早上開站前：把昨天帶過來 */

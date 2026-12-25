@@ -1,0 +1,83 @@
+/* 還開著 STILL OPEN — 主選單、班中選單、設定、審題 */
+/* 還沒開始值班：整個畫面都是站內場景 */
+body.inmenu #topbar,body.inmenu #tabs,body.inmenu #left,body.inmenu #right,body.inmenu #stock,body.inmenu #bgbar,body.inmenu #log,
+body.inmenu .hud,body.inmenu #dpad,body.inmenu #speech{display:none!important}
+body.inmenu #app{grid-template-rows:1fr!important} body.inmenu #main{display:block!important;height:100%}
+body.inmenu #stage{height:100%!important;position:absolute!important;inset:0}
+
+/* 主選單：字在左邊，右邊留給站裡的燈 */
+.modal.menu{display:flex;align-items:stretch;justify-content:flex-start;padding:0;
+  background:linear-gradient(90deg,rgba(6,8,9,.95) 0,rgba(6,8,9,.84) min(480px,46%),rgba(6,8,9,.16) 76%,transparent)}
+.modal.menu .sheet{background:none;border:0;max-width:520px;max-height:none;padding:clamp(24px,5vw,64px);display:flex;flex-direction:column;justify-content:center}
+.modal.menu h1{font-size:clamp(46px,7vw,76px);line-height:1.1;letter-spacing:.1em;margin:0}
+.sheet .mlede{font-size:15px;line-height:1.8;color:var(--ink-dim);margin:14px 0 30px;max-width:30em}
+.mnav{display:flex;flex-direction:column}
+.mnav button{display:block;text-align:left;background:none;border:0;border-top:1px solid rgba(255,255,255,.09);padding:14px 4px;
+  transition:padding .18s ease-out,background-color .18s ease-out}
+.mnav button:last-child{border-bottom:1px solid rgba(255,255,255,.09)}
+.mnav b{display:block;font-family:var(--serif);font-size:20px;font-weight:600;letter-spacing:.06em;color:var(--ink)}
+.mnav span{display:block;font-size:13px;color:var(--ink-faint);margin-top:2px;line-height:1.55}
+.mnav button:not(:disabled):is(:hover,:focus-visible){background:rgba(217,154,60,.13);padding-left:16px}
+.mnav button:not(:disabled):is(:hover,:focus-visible) b{color:var(--amber-hi)}
+.mnav button:not(:disabled):hover span{color:var(--ink-dim)}
+.mnav button:disabled{cursor:default} .mnav button:disabled b{color:#6d7672}
+.mfoot{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:22px;font-size:13px;color:var(--ink-faint)}
+.mfoot button{background:none;border:0;padding:6px 0;color:var(--ink-dim);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-hi)}
+.mfoot button:hover{color:var(--amber-hi)}
+.mfoot input{width:128px;background:rgba(10,13,14,.8);border:1px solid var(--line-hi);color:var(--amber-hi);font:700 13px var(--mono);letter-spacing:.1em;padding:6px 8px;margin-left:6px}
+/* 班中選單 */
+.modal.pause{background:rgba(4,6,7,.72)} .modal.pause .sheet{max-width:460px}
+.modal.pause .mlede{margin:6px 0 20px}
+
+/* 一排互斥的選項 */
+.seg{display:inline-flex;border:1px solid var(--line-hi);flex:none}
+.seg button{background:transparent;border:0;border-left:1px solid var(--line);padding:7px 13px;color:var(--ink-dim);white-space:nowrap}
+.seg button:first-child{border-left:0} .seg button:hover{color:var(--amber-hi)}
+.seg button[aria-pressed="true"]{background:var(--amber);color:#181004;font-weight:700}
+.modal.set .sheet{max-width:680px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px 22px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.setrow b{display:block;font-size:14px;font-weight:500} .setrow>div:first-child{flex:1 1 200px}
+.setrow>div:first-child span{font-size:12.5px;color:var(--ink-faint)}
+.setv{display:flex;align-items:center;gap:12px} .setv input{width:200px;height:28px;accent-color:var(--amber)}
+.setv output{font:600 13px var(--mono);width:2.4em;text-align:right;color:var(--ink-dim)}
+.sheet .setfoot{color:var(--ink-faint);font-size:12.5px;margin-top:18px}
+
+/* 審題：左邊清單，右邊一題 */
+.modal.review .sheet{max-width:1180px;height:88vh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+.rvtop p{margin:2px 0 12px} .rvbar{display:flex;gap:10px;flex-wrap:wrap}
+.rvbar input{flex:1 1 220px;background:#0e1214;border:1px solid var(--line-hi);color:var(--ink);padding:8px 11px;font:inherit}
+.rvcats{display:flex;flex-wrap:wrap;gap:2px 14px;margin:10px 0 12px}
+.rvcats button{background:none;border:0;border-bottom:2px solid transparent;padding:5px 1px;color:var(--ink-dim)}
+.rvcats button b{font:500 11.5px var(--mono);color:var(--ink-faint)} .rvcats button:hover{color:var(--amber-hi)}
+.rvcats button[aria-pressed="true"]{color:var(--amber-hi);border-color:var(--amber)}
+.rvmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(230px,340px) 1fr;border-top:1px solid var(--line)}
+#rvlist,#rvbody{overflow-y:auto;min-height:0} #rvlist{border-right:1px solid var(--line)}
+#rvbody{padding:2px 4px 24px 24px} #rvbody:focus{outline:none}
+#rvlist button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 12px 9px 6px}
+#rvlist button b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;font-size:13px;line-height:1.5}
+#rvlist button span{font-size:12px;color:var(--ink-faint)} #rvlist button.bad span,.sheet .rvtag.bad{color:var(--bad-tx)}
+#rvlist button.noted b::after{content:"　已寫意見";color:var(--amber-hi);font-size:12px}
+#rvlist button:hover{background:var(--panel-2)} #rvlist button[aria-pressed="true"]{background:#2a2316} #rvlist button[aria-pressed="true"] b{color:var(--amber-hi)}
+#rvbody h2{font-size:18px;letter-spacing:.02em;color:var(--ink);border:0;margin:18px 0 6px;line-height:1.5} #rvbody h3{font-size:14px;margin:22px 0 4px;color:var(--ink)}
+.sheet .rvtag{margin:0 0 12px;color:var(--ink-faint)} .rvnone{padding:18px 8px}
+.rvans{list-style:none;padding:0;margin:14px 0} .rvans li{display:grid;grid-template-columns:5.2em 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line);max-width:none}
+.rvans li>.verd{font-size:12.5px;text-align:left;word-break:normal} .rvans li b{font-weight:500} .rvans li p{margin:4px 0 0}
+.modal.review .sheet>.btnrow:last-child{position:static;margin:0 -32px}
+
+/* 時鐘旁邊：讀單中 */
+#readtag{font:500 11px var(--sans);letter-spacing:.06em;color:#0f1a1c;background:var(--cold);padding:1px 6px;margin-left:8px;vertical-align:3px}
+
+/* 文字大小：只放大有字的區塊，3D 不動 */
+html[data-text="big"] :is(#left .scroll,#right .scroll,#stock .stockbody,#log,#bgbar,.modal:not(.menu) .sheet,#speech){zoom:1.12}
+html[data-text="huge"] :is(#left .scroll,#right .scroll,#stock .stockbody,#log,#bgbar,.modal:not(.menu) .sheet,#speech){zoom:1.25}
+
+html.narrow .modal.menu{background:linear-gradient(0deg,rgba(6,8,9,.96) 0,rgba(6,8,9,.84) 60%,rgba(6,8,9,.1) 78%,transparent)}
+html.narrow .modal.menu .sheet{max-width:none;max-height:100%;justify-content:flex-end;padding:20px 22px max(20px,env(safe-area-inset-bottom));min-height:100%}
+html.narrow .sheet .mlede{margin:8px 0 18px;font-size:14px}
+html.narrow.short .modal.menu .sheet{justify-content:flex-start} html.narrow.short .mnav{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
+html.narrow .setv{width:100%} html.narrow .setv input{flex:1}
+html.narrow .modal.review{padding:0} html.narrow .modal.review .sheet{height:100%;max-height:none;padding:14px 14px 0;border:0}
+html.narrow .rvmain{display:block;overflow:hidden} html.narrow :is(#rvlist,#rvbody){height:100%;border:0;padding-left:0}
+html.narrow .sheet:not(.reading) #rvbody,html.narrow .sheet.reading #rvlist,html.narrow .sheet.reading .rvtop{display:none}
+html.narrow .modal.review .sheet>.btnrow:last-child{margin:0 -14px;padding:10px 14px}
+@media (prefers-reduced-motion:reduce){.mnav button{transition:none}}

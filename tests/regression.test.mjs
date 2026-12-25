@@ -557,3 +557,9 @@ test('暫時離開的幫手不在你旁邊：不會幫你加快，也不會替�
   assert.equal(g.run(`activeWith('dispense')===r`), true); g.run('r.away=6');
   assert.equal(g.run(`!!activeWith('dispense')||!!activeWith('draw')||!!activeWith('pack')`), false);
 });
+
+test('閒聊不動用主亂數：字條排隊的快慢不能改變後面的事件', () => {
+  const at = busy => { const g = open({ seed: 'CHAT1' }); g.run(`S.started=true; S.chatIn=.01; speech.q.length=0; ${busy ? "speech.q.push({},{},{})" : ''}`);
+    const before = g.run('rng.at()'); g.run('tickChatter(1)'); return [before, g.run('rng.at()')]; };
+  for (const busy of [true, false]) { const [a, b] = at(busy); assert.equal(a, b); }
+});

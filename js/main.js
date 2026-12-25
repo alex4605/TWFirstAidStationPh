@@ -2,9 +2,13 @@
 /* 還開著 STILL OPEN — 對話框、版面、事件繫結與啟動 */
 
 /* ---------- 14. 對話框與繫結 ---------- */
-function openModal(html,mount){
+/** look：這個對話框長什麼樣（menu、pause、set、review；一般的不給） */
+function openModal(html,mount,look){
+  const first=$('modal').hidden;
+  $('sheet').className='sheet'; $('modal').className='modal '+(look||'');
   $('sheet').innerHTML=html; $('modal').hidden=false; modalAt=performance.now();
-  S.wasRunning=S.running; S.running=false; syncSpeed();
+  if (first){ S.wasRunning=S.running; S.running=false; syncSpeed(); }      // 從一個對話框換到另一個（選單→設定）：記得的是最前面那一次
+  stageOnly(!S.started);
   if (mount) mount();
   // 背後的畫面在對話框開著時不能被 Tab 走到；關掉之後焦點回到原本的地方
   const sh=$('sheet'), h=sh.querySelector('h1');
@@ -12,12 +16,18 @@ function openModal(html,mount){
   if (h) sh.setAttribute('aria-label',h.textContent);
   sh.scrollTop=0; sh.focus({preventScroll:true});
 }
+/** 還沒開始值班：整個畫面都是站內場景，面板先不出現 */
+function stageOnly(on){
+  if (document.body.classList.contains('inmenu')===on) return;
+  document.body.classList.toggle('inmenu',on);
+  if (renderer) onResize();
+}
 let modalFrom=null, modalAt=-1e9;
 /** 對話框會自己跳出來，也會一個接一個。剛出現的 0.4 秒內不收點擊：那一下是要點別的東西，或是連點的第二下。
     看的是手指按下的時間，不是程式處理到的時間，慢的機器才不會漏掉 */
 function tooSoon(e){ if (S.t>0 && e.isTrusted && e.timeStamp-modalAt<400){ e.preventDefault(); e.stopImmediatePropagation(); } }
 function closeModal(resume){
-  $('modal').hidden=true; $('app').inert=false;
+  $('modal').hidden=true; $('app').inert=false; stageOnly(!S.started);
   if (modalFrom && modalFrom.isConnected) modalFrom.focus({preventScroll:true});
   if (resume!==false && S.wasRunning && !S.over) S.running=true;
   syncSpeed();
@@ -97,11 +107,8 @@ function bindTopbar(){
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(()=>tell(true),()=>tell(false)); else tell(false);
     narrate(`種子 ${SEED}。這一場的人與事，換一個種子就不一樣了。`);
   };
-  $('btn-doc').onclick=openDoc;
+  $('btn-menu').onclick=openPause;
   $('btn-aar').onclick=()=>{ if(S.over) endGame(); else askEndEarly(); };
-  $('btn-auto').onclick=()=>{ S.autopause=!S.autopause;
-    $('btn-auto').setAttribute('aria-pressed',S.autopause?'true':'false');
-    log(S.autopause?'新事件自動暫停：開':'新事件自動暫停：關'); };
   $('btn-bench').onclick=()=>{ player.wide=false;
     if (!S.task && !atPlace('pharm')){ goTo('pharm'); return; }   // 走回去要時間
     if (S.task && !atPlace('pharm')) return;
@@ -221,12 +228,15 @@ function bindKeys(){
     if (MOVE_KEYS.includes(k)){ if (!modalOpen){ player.keys[k]=true; e.preventDefault(); } return; }
     if (modalOpen && k==='escape'){ const x=$('sheet').querySelector('[data-esc]'); if (x) x.click(); return; }   // 只有「算了／關閉」那種可以用 Esc
     if (modalOpen) return;                       // 對話框開著時，空白鍵不能讓背後的時間偷跑
+    if (k==='escape' && S.started){ openPause(); return; }
     if (k==='v'){ player.wide=!player.wide; e.preventDefault(); }
     if (k===' ' && e.target.tagName!=='BUTTON'){ setSpeed(S.running?0:(S.speed||1)); e.preventDefault(); } };
   window.addEventListener('keydown',e=>kd(e,true));
   window.addEventListener('keyup',e=>kd(e,false));
-  // 班上到一半沒有存檔：不小心重新整理或關掉分頁時，讓瀏覽器先問一次
-  window.addEventListener('beforeunload',e=>{ if (S.t>1 && !S.over){ e.preventDefault(); e.returnValue=''; } });
+  // 離開前先存。存不了（手上的事做到一半、瀏覽器不給存）又離上次存檔太遠時，讓瀏覽器先問一次
+  window.addEventListener('beforeunload',e=>{ if (S.leaving || S.over || S.t<=1 || saveGame() || S.t-lastSave<8) return;
+    e.preventDefault(); e.returnValue=''; });
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden) saveGame(); });      // 手機切走之後可能就被收掉了
   // 視窗失焦時收不到 keyup：把按住的方向鍵全部放開
   window.addEventListener('blur',()=>{ for (const k in player.keys) player.keys[k]=false; });
   // 對話框點一下就換下一句（給讀得快的人；讀得慢的人就讓它自己走）
@@ -258,7 +268,9 @@ function start(){
   morningAfter();
   Object.keys(SUP_SHORT).forEach(k=>{ if (!S.sup[k]) log('※ '+SUP_SHORT[k],'l-warn'); });
   renderTop(); renderQueue(); renderHelpers(); renderShelf(); renderDetail(); renderLog();
-  openBrief();
+  applySettings();
+  const go=takeGo(), save=go==='resume' && readSave();
+  if (save) resumeSave(save); else if (go==='new') openBrief(); else openMenu();
   // 第一格 3D 要編譯所有材質，慢的機器要好幾秒：先讓開場的文字畫出來，再開始算
   requestAnimationFrame(()=>setTimeout(()=>requestAnimationFrame(loop),30));
 }

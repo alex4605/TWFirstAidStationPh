@@ -17,15 +17,17 @@ function sndInit(){
   if (SND.ctx) { if (SND.ctx.state==='suspended') SND.ctx.resume().catch(()=>{}); return; }
   const AC=window.AudioContext||window.webkitAudioContext; if (!AC) return;
   let c; try { c=SND.ctx=new AC(); } catch(e){ return; }
-  const master=SND.master=c.createGain(); master.gain.value=SND.on?.6:0;
+  const master=SND.master=c.createGain(); master.gain.value=SND.on?SET.vol/100:0;
   const comp=c.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=4;
   master.connect(comp); comp.connect(c.destination);
   // 兩秒的白噪音，所有「沙沙」「轟」的底
   const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate), d=nb.getChannelData(0);
   for (let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
   SND.noise=nb;
+  const amb=SND.ambBus=c.createGain(), sfx=SND.sfxBus=c.createGain();      // 設定裡分開調的兩路
+  amb.gain.value=SET.amb/100; sfx.gain.value=SET.sfx/100; amb.connect(master); sfx.connect(master);
   const noiseSrc=()=>{ const s=c.createBufferSource(); s.buffer=nb; s.loop=true; s.start(); return s; };
-  const gain=(v,to)=>{ const g=c.createGain(); g.gain.value=v; g.connect(to||master); return g; };
+  const gain=(v,to)=>{ const g=c.createGain(); g.gain.value=v; g.connect(to||amb); return g; };
   const L=SND.L;
   // 發電機：兩個鋸齒波疊一個八度，過低通，再用 6 Hz 的起伏做出引擎的「突突」
   L.gen=gain(0);
@@ -67,14 +69,14 @@ const sndT=()=>SND.ctx.currentTime;
 function ramp(param,v,tc){ param.setTargetAtTime(v,sndT(),tc||.25); }
 
 /** 一次性的聲音：噪音或振盪器，經濾波，套一個起音—衰減的包絡 */
-function sndBurst({noise=true,freq=60,type='sine',f0,f1,fType='lowpass',fFrom=1200,fTo=150,dur=1,vol=.5,delay=0,pan=0}){
+function sndBurst({noise=true,freq=60,type='sine',f0,f1,fType='lowpass',fFrom=1200,fTo=150,dur=1,vol=.5,delay=0,pan=0,bus}){
   const c=SND.ctx; if (!c) return;
   const t=sndT()+delay;
   const g=c.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.008);
   g.gain.exponentialRampToValueAtTime(.0005,t+dur);
   let out=g;
   if (pan && c.createStereoPanner){ const p=c.createStereoPanner(); p.pan.value=pan; g.connect(p); out=p; }
-  out.connect(SND.master);
+  out.connect(bus||SND.master);
   const f=c.createBiquadFilter(); f.type=fType; f.frequency.setValueAtTime(fFrom,t);
   f.frequency.exponentialRampToValueAtTime(Math.max(20,fTo),t+dur*.8); f.connect(g);
   let src;
@@ -136,8 +138,28 @@ function sndSet(on){
   const b=document.getElementById('btn-snd');
   if (b){ b.setAttribute('aria-pressed',String(on)); b.querySelector('b').textContent=on?'開':'關'; }
   if (on) sndInit();
-  if (SND.master) SND.master.gain.setTargetAtTime(on?.6:0,SND.ctx.currentTime,.08);
+  sndLevels();
 }
+/** 設定裡的三個音量 */
+function sndLevels(){
+  if (!SND.master) return;
+  const to=(g,v)=>g.gain.setTargetAtTime(v,SND.ctx.currentTime,.05);
+  to(SND.master, SND.on?SET.vol/100:0); to(SND.ambBus, SET.amb/100); to(SND.sfxBus, SET.sfx/100);
+}
+/* 操作音：很短、很小聲，讓手上的事有「做到了」的回應 */
+const SFX={
+  pill: ()=>[{noise:false,type:'triangle',f0:1500+Math.random()*500,f1:700,dur:.05,vol:.10,fFrom:5000,fTo:2500}],       // 藥片落在盤上
+  strip:()=>[{fType:'bandpass',fFrom:4200,fTo:2600,dur:.09,vol:.10},{fType:'highpass',fFrom:5200,fTo:4000,dur:.05,vol:.06,delay:.05}],   // 鋁箔
+  cut:  ()=>[{fType:'highpass',fFrom:3000,fTo:5200,dur:.07,vol:.16},{fType:'highpass',fFrom:4800,fTo:2800,dur:.05,vol:.13,delay:.09}],   // 剪刀開、合
+  vial: ()=>[{noise:false,f0:2900+Math.random()*400,f1:2500,dur:.16,vol:.06,fFrom:8000,fTo:5000},{noise:false,f0:4700,f1:4400,dur:.08,vol:.03,fFrom:9000,fTo:6000}],
+  bag:  ()=>[{fFrom:900,fTo:300,dur:.16,vol:.18}],
+  back: ()=>[{noise:false,type:'triangle',f0:520,f1:330,dur:.07,vol:.08,fFrom:2500,fTo:900}],
+  done: ()=>[{noise:false,type:'triangle',f0:660,f1:655,dur:.16,vol:.10,fFrom:4000,fTo:2000},{noise:false,type:'triangle',f0:880,f1:875,dur:.24,vol:.09,delay:.09,fFrom:4000,fTo:2000}],
+  call: ()=>[{noise:false,type:'sine',f0:740,f1:735,dur:.18,vol:.08,fFrom:4000,fTo:2000}],
+  stat: ()=>[0,.16].map(delay=>({noise:false,type:'square',f0:980,f1:975,dur:.09,vol:.05,delay,fFrom:3000,fTo:1800})),
+  ui:   ()=>[{noise:false,type:'triangle',f0:420,f1:380,dur:.04,vol:.07,fFrom:2500,fTo:1200}],
+};
+function sfx(name){ if (SND.ctx && SND.on && SND.ctx.state==='running') SFX[name]().forEach(x=>sndBurst({...x,bus:SND.sfxBus})); }
 (function bindSound(){
   const start=()=>{ if (SND.on) sndInit(); };
   addEventListener('pointerdown',start,{passive:true});

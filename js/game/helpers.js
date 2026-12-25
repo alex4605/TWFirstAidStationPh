@@ -109,8 +109,7 @@ const CHAT = [
  {w:'p', c:s=>s.t>420, t:['今天晚上還會有人在這裡嗎？','你什麼時候休息？',
    '我孫子說這裡很像地下室的醫院。他還不知道這就是醫院。']},
 ];
-const CHAT_WHO = {n:()=>pick(NURSES), d:()=>pick(PRESCRIBERS.filter(x=>/醫師/.test(x.n))).n, a:()=>'站長',
-  p:()=>pick(['家屬','家屬','家屬'])};
+const CHAT_WHO = {n:from=>from(NURSES), d:from=>from(PRESCRIBERS.filter(x=>/醫師/.test(x.n))).n, a:()=>'站長', p:()=>'家屬'};
 /* 巡邏：每隔一段時間有人從車道口進來，沿著公共空間走一圈再出去。
    稀有機會是盟軍——迷彩不一樣，語言也不一樣。 */
 const PATROL_IN = [3.0,-15.4];             // 坡道底下：從車道口外面走進來
@@ -159,12 +158,16 @@ function tickPatrol(dt){
   log(`車道口有人進來：${SECURITY[k].name}（${SECURITY[k].tag}）。`,'l-key');
   if (SECURITY[k].lang) narrate(`他的迷彩樣式你不太認得。臂章也不是國軍的。`,5000);
 }
+/* 閒聊不能抽主亂數：要不要插話看的是字條還排著幾句，那是真實時間，每台機器不一樣——
+   抽了的話，同一個種子後面的事件就會跟著不一樣。這裡用第幾次閒聊決定。 */
 function tickChatter(dt){
-  S.chatIn=(S.chatIn||rnd(25,45))-dt;
+  const r=k=>keyedRand(`chat${S.chatN||0}${k}`), from=(k,a)=>a[Math.floor(r(k)*a.length)];
+  S.chatIn=(S.chatIn||25+20*r('t'))-dt;
   if (S.chatIn>0) return;
-  S.chatIn = rnd(16,38);
+  S.chatN=(S.chatN||0)+1;
+  S.chatIn = 16+22*r('t');
   if (speech.q.length>2) return;                 // 已經排了兩句以上就不插隊
-  if (S.task && chance(.5)) return;
+  if (S.task && r('busy')<.5) return;
   S.chatSaid = S.chatSaid || {};
   const helpers=S.helpers.filter(r=>r.active && !r.away);
   const pool=[];
@@ -174,8 +177,8 @@ function tickChatter(dt){
     g.t.forEach(t=>{ if(!S.chatSaid[t]) pool.push({w:g.w,t}); });
   });
   if (!pool.length) return;
-  const c=pick(pool); S.chatSaid[c.t]=1;
-  const who = c.w==='h' ? pick(helpers).h.name : CHAT_WHO[c.w]();
+  const c=from('say',pool); S.chatSaid[c.t]=1;
+  const who = c.w==='h' ? from('who',helpers).h.name : CHAT_WHO[c.w](a=>from('who',a));
   say(who, c.t, 4600);
 }
 /* ---------- 6e. 幫手也是人 ----------
