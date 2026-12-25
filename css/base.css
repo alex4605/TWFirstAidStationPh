@@ -492,3 +492,6 @@ html.narrow .scav-o{display:grid;grid-template-columns:1fr 1fr} html.narrow .sca
 .qmore{display:block;width:100%;padding:10px 11px;text-align:left;font-size:12px;color:var(--ink-faint);background:none;border:0} .qmore:hover{color:var(--amber-hi)}
 /* 用手指按的裝置（含橫放的平板）：小按鈕要夠大 */
 @media(pointer:coarse){.stp button{min-width:42px;min-height:42px} .stp input{min-height:42px} .tray-act button,.sbtn,.qf{min-height:38px}}
+/* 有鍵盤的裝置：選項前面標號碼，按數字鍵就選 */
+@media(hover:hover) and (pointer:fine){#detail .pane{counter-reset:o} #detail .acts>:is(.opt,.act,.chk){counter-increment:o;position:relative;padding-left:30px}
+  #detail .acts>:is(.opt,.act,.chk)::before{content:counter(o);position:absolute;left:11px;top:50%;transform:translateY(-50%);font:500 11px var(--mono);color:var(--ink-faint)}}

@@ -154,8 +154,9 @@ const ROW={
       chips:j.status!=='done'?'':j.declined?chip('ret','已婉拒'):chip(sc.some(s=>j.h.risky.includes(s))?'err':'done',sc.length?'已授權':'未授權')}; },
   emt:stepRow('EMT-2 現場處置'), cbr:stepRow('CBRNE 應變'),
 };
-/** 佇列的順序：有人倒下、STAT、然後先來的先做 */
-const byUrgency=(a,b)=>(b.kind==='emt'?2:b.stat?1:0)-(a.kind==='emt'?2:a.stat?1:0) || a.issued-b.issued;
+/** 佇列的順序：有人倒下與化災、STAT、十分鐘內就要逾時的、然後先來的先做 */
+const urgency=j=>j.kind==='emt'||j.kind==='cbr' ? 3 : j.stat ? 2 : j.due!=null && j.due-S.t<10 ? 1 : 0;
+const byUrgency=(a,b)=>urgency(b)-urgency(a) || a.issued-b.issued;
 /** 手上這一件做完了：直接接下一件，不必回佇列找。佇列空了就快轉，或回去做空檔工作 */
 function renderNext(){
   const j=selJob(), on=!!j && j.status!=='pending' && !S.task && !S.over, bar=$('nextbar'); bar.hidden=!on; if (!on) return;
@@ -226,7 +227,7 @@ function tickQueueTimes(){
     const m=Math.max(0,Math.round(x.left ? x.j.due-S.t : S.t-x.j.issued));
     if (m===x.m) continue;
     x.m=m; x.el.textContent=`${x.left?'剩':'等待'} ${m} 分`;
-    if (!x.left) x.el.classList.toggle('late',m>25);
+    x.el.classList.toggle('late', x.left ? m<10 : m>(x.j.stat?15:25));      // STAT 等到 30 分就算延誤，要早一點變色
   }
 }
 const shelfUI = {open:{}, q:'', lowOnly:false, collapsed:false};

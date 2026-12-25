@@ -182,6 +182,10 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await plus.scrollIntoViewIfNeeded(); await plus.hover(); await p3.mouse.down(); await p3.waitForTimeout(4000); await p3.mouse.up(); await p3.waitForTimeout(60);
     const held = await cnt(); expect(held >= 4, `按住要連續撥（${held}）`); await p3.waitForTimeout(500); expect(await cnt() === held, '放開就停');
     await p3.evaluate(() => { document.activeElement.blur(); S.b = S.sel; }); await p3.keyboard.press('n'); expect(await p3.evaluate(() => S.sel !== S.b && selJob().status === 'pending'), 'N 換到下一件');
+    // 數字鍵選答案：剛換過來的那一下不算，之後才算
+    await p3.evaluate(() => { S.task = null; const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'con') }); S.running = false; S.sel = j.n; S.b = j; dirty.detail = true; uiClock = 0; flushUI(); panelAt = performance.now() + 5000; });
+    await p3.keyboard.press('2'); expect(await p3.evaluate(() => S.b.picked == null && !S.task), '面板剛換，數字鍵不能算');
+    await p3.evaluate(() => { panelAt = -1e9; }); await p3.keyboard.press('2'); expect(await p3.evaluate(() => S.b.picked === 1 || !!S.task), '數字鍵 2 選第二個');
     await p3.close(); }
   // 另外開一頁：時間開到 ×8，每個人也要是走過來、走回去的，不會飛、不會憑空出現
   if (c.gl && c.name === '桌機') {

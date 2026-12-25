@@ -184,6 +184,13 @@ function bindHold(){
   // 放開的那一下不要再多算一次
   $('detail').addEventListener('click',e=>{ if (e.isTrusted && e.target.closest('[data-st]') && performance.now()-held<250){ e.preventDefault(); e.stopPropagation(); } },true);
 }
+/** 面板剛換成別件的那一瞬間不收鍵盤：那一下是對著上一件按的 */
+const settled=()=>performance.now()-panelAt>=350;
+/** 數字鍵：選第幾個選項（畫面上有標號碼） */
+function pickNth(n){
+  const el=[...$('detail').querySelectorAll('.acts>.opt,.acts>.act,.acts>.chk')][n-1];
+  if (el && !el.disabled && !S.task && settled()) el.click();
+}
 /** 換到下一件：急的在前，按一次換一件 */
 function nextJob(){
   const L=pending().slice().sort(byUrgency); if (!L.length) return;
@@ -261,6 +268,8 @@ function bindKeys(){
     if (modalOpen) return;                       // 對話框開著時，空白鍵不能讓背後的時間偷跑
     if (k==='escape' && S.started){ openPause(); return; }
     if (k==='n'){ nextJob(); return; }
+    if (/^[1-9]$/.test(k)){ pickNth(+k); return; }
+    if (k==='enter' && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)){ const b=$('detail').querySelector('.pbtn:not(:disabled)'); if (b && !S.task && settled()) b.click(); return; }
     if (k==='v'){ player.wide=!player.wide; e.preventDefault(); }
     if (k===' ' && e.target.tagName!=='BUTTON'){ setSpeed(S.running?0:(S.speed||1)); e.preventDefault(); } };
   window.addEventListener('keydown',e=>kd(e,true));

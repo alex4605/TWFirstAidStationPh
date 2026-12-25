@@ -676,3 +676,9 @@ test('一顆都還沒拿的時候，交付鈕是不能按的', () => {
   assert.match(h(0), /data-cmd="cntgo" disabled/); assert.doesNotMatch(h(3), /cntgo" disabled/);
   assert.doesNotMatch(g.run("j.cnt={total:0,strips:1,loose:0}; countFoot(j,'交付')"), /cntgo" disabled/);
 });
+
+test('佇列的先後：有人倒下與化災、STAT、快逾時的、然後先來先做', () => {
+  const g = open(); assert.equal(g.run(`S.t=100; ['old','walk','stat','cbr'].join()===[
+    {id:'old',kind:'con',issued:10},{id:'later',kind:'walk',issued:70,due:140},{id:'walk',kind:'walk',issued:70,due:108},{id:'stat',kind:'rx',stat:true,issued:90},{id:'cbr',kind:'cbr',issued:99}]
+    .sort(byUrgency).map(x=>x.id).filter(x=>x!=='later').reverse().join()`), true);
+});
