@@ -299,7 +299,7 @@ function doDispense(j, annotate, units){
   if (short()) return;
   // 交付前的標籤核對（手寫或代貼的標籤）
   if (!j.labelDone && labelApplies(j)){ j.labeling={annotate, units}; j.label=makeLabel(j, units);
-    dirty.detail=true; reveal('.f-label'); return; }
+    dirty.detail=true; reveal('.matchpair','.f-label'); return; }
   if (secondLook(j, annotate)) return;
   if (j.ctrl && !j.ledger){ S.ctrlSkipped++;
     mark('P3',false,`#${num(j)} ${j.drug.n} 未完成逐筆登記即取出`);

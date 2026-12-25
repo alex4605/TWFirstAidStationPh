@@ -765,3 +765,14 @@ test('對白要對得上發生過的事：沒退過的醫師不會說「我改�
   const line = c => g.run(`pickupLine({drug:DRUGS.find(d=>d.f==='藥水'),dose:'x',pat:PATIENTS.find(p=>!!p.child===${c})},'蘇護理師')`);
   assert.match(line(true), /兒童藥水/); assert.doesNotMatch(line(false), /兒童/);
 });
+
+test('走近時的招呼也要對得上：剛開站不會說「站到現在」，還沒交付不會說藥袋上的字', () => {
+  const g = open(); g.run("S.jobs=[]; S.t=3; S.dispensed=0"); const has = (n, re) => g.run(`(()=>{ const said=[]; for (let i=0;i<9;i++){ const t=greetLine('${n}',said); if (!t) break; said.push(t); } return said.join('|'); })()`).match(re);
+  assert.equal(has('張醫師', /站到現在/), null); assert.equal(has('李護理師', /藥袋上的字|書面指示/), null); assert.equal(has('蘇護理師', /我抄的那張/), null);
+  g.run('S.t=400; S.dispensed=3'); assert.ok(has('張醫師', /站到現在/)); assert.ok(has('李護理師', /藥袋上的字/));
+  g.run("pushJob({...RAW_JOBS.find(x=>x.kind==='rx'),by:'蘇護理師'})"); assert.ok(has('蘇護理師', /我抄的那張/));
+});
+test('檢討報告：昨天沒做好、今天也最弱的那一項只講一次', () => {
+  const g = open(); g.run("CARRY={verdicts:{P5:2}}; for (const k in S.comp) S.comp[k]={good:0,bad:0,ev:[]}; S.comp.P5={good:0,bad:3,ev:[{t:'09:00',txt:'冷藏溫度沒有記'}]}");
+  const h = g.run('AAR.first([],flaggedTally())'); assert.equal(h.split(g.run('COMP.P5[0]')).length - 1, 1, h); assert.match(h, /連續兩天沒做好/); assert.match(h, /冷藏溫度沒有記/);
+});

@@ -304,7 +304,7 @@ function dropStale(e){
   dirty.detail=true; uiClock=-1e9; flushUI();
 }
 function renderDetail(){ drawDetail(); const k=panelKey(), j=selJob();
-  document.body.classList.toggle('counting', !S.task && !!j && !!j.counting && !j.labeling);      // 數藥時，矮螢幕把高度讓給藥盤
+  document.body.classList.toggle('counting', !S.task && !!j && !!(j.counting||j.labeling));      // 數藥、核對標籤時，矮螢幕把高度讓出來
   if (k===panelOf) return;
   const rxDone=j && j.kind==='rx' && j.status!=='pending' && (panelOf==='task' || panelOf.startsWith(j.n+'|')), justDone=j && (panelOf==='task' || panelOf.startsWith(j.n+'|')) && j.status==='done' && j.kind!=='rx';
   panelOf=k; panelAt=performance.now();
@@ -702,7 +702,9 @@ function renderRx(j){
     ['對時間',(j.dose.match(/\b(qd|bid|tid|qid|q\d+h|stat|hs|prn)\b/i)||['—'])[0]]];
   let h=`<div class="pane"><h2>處方 #${num(j)}</h2>
     <div class="sub">${j.by} 開立於 ${clock(j.issued)}${pend?`　·　已等待 ${age} 分鐘`:`　·　${j.status==='done'?'已調劑':'已退回'}`}</div>
-    ${rxPaper(j)}
+`;
+  // 核對標籤：標籤跟處方箋擺在一起，其他的先收起來
+  h+=pend && j.labeling ? labelPane(j) : `${rxPaper(j)}
     ${pend && samePatientPending(j).length ? `<div class="note">同一位病人還有 ${samePatientPending(j).map(x=>`<button class="sbtn" data-j="${x.n}">#${num(x)} ${rxShort(x)}</button>`).join(' ')} 在等。
       一起配、一起交付，第二張起每張省 1 分鐘——也一起看它們有沒有互相打架。</div>` : ''}
     ${S.fatigue>=TIRED ? `<div class="note warn tired"><b>你累了。</b>五對不會自己跳出來——對著處方箋和病人紀錄，自己一格一格核對。${S.fatigue>=EXHAUSTED?'<br>數藥台也不會幫你算了。':''}</div>`
@@ -750,8 +752,7 @@ function renderRx(j){
   }
   // 交付前的標籤核對
   if (j.labeling){
-    h+=labelPane(j)+'</div>';
-    if (put('detail',h)){ const q=c=>$('detail').querySelector(`[data-cmd="${c}"]`);
+    if (put('detail',h+'</div>')){ const q=c=>$('detail').querySelector(`[data-cmd="${c}"]`);
       q('lbok').onclick=()=>labelDecide(j,false); q('lbfix').onclick=()=>labelDecide(j,true); }
     return;
   }

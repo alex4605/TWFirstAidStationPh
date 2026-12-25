@@ -166,6 +166,10 @@ const GREETS = {
 };
 /* 有些話要真的發生過才說得出口 */
 const GREET_IF=[
+  [/從八點站到現在/, ()=>S.t>240],
+  [/藥袋上的字/, ()=>S.dispensed>0],
+  [/那張書面指示/, ()=>DAY>4],                                   // 書面指示是前一晚交班時寫的
+  [/我抄的那張/, ()=>pending().some(j=>j.kind==='rx' && j.by==='蘇護理師')],
   [/那張 Ipratropium/, ()=>pending().some(j=>j.kind==='rx' && j.by==='何醫師' && j.drug.id==='ipra')],
   [/退我的那張|那張攔下來/, ()=>S.jobs.some(j=>j.status==='returned' && j.by==='陳醫師')],
   [/那支冷藏的/, ()=>S.jobs.some(j=>j.cold && j.status==='done')],

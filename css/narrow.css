@@ -160,6 +160,10 @@ html.narrow.low:not(.short) body[data-tab="act"] #stage:has(#speech:not([hidden]
 html.narrow.low:not(.short) body[data-tab="act"] #hud-place{display:none}      /* 方向鍵佔了那一角 */
 /* 數藥的時候，矮螢幕的高度都給藥盤：空檔列收起來，算式每格一行 */
 html.narrow:is(.low,.short) body.counting[data-tab="act"] #bgbar{display:none}
+/* 核對標籤：兩張紙要同時看得到。橫拿時並排，直拿時上下緊接 */
+html.narrow .matchpair .paper{margin-bottom:8px;padding-bottom:6px}
+html.narrow.short .matchpair{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+html.narrow .matchpair~.cntfoot{flex-wrap:nowrap} html.narrow .matchpair~.cntfoot button{padding-left:10px;padding-right:10px;white-space:nowrap}
 html.narrow:is(.low,.short) .counttop>div{padding:4px 8px} html.narrow:is(.low,.short) .counttop span{display:inline;margin-right:6px}
 html.narrow:is(.low,.short) .counttop b{font-size:14px} html.narrow:is(.low,.short) .counttop .pkg b{font-size:12.5px}
 html.narrow:is(.low,.short) .cntfoot{padding:6px 12px;margin-bottom:0}
