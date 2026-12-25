@@ -524,3 +524,17 @@ test('你正在處理的那一張，幫手不會同時拿去做完：不會配�
   g.run(`r=hp('edu'); S.pat=0; var e=pushJob({kind:'edu',pid:2,topic:'測試',pts:[{t:'甲',ok:true}],need:1}); e.picked=[0]; answerEdu(e); for(let i=0;i<100;i++) tickHelperWork(.5)`);
   assert.equal(g.run('e.status'), 'pending'); g.run('finish()'); assert.equal(g.run('e.byHelper||null'), null); assert.equal(g.run('e.pat.educated.filter(x=>x==="測試").length'), 1);
 });
+
+test('排進班表的突發事件都有對應的內容，不會靜靜地什麼都沒發生', () => {
+  const ids = [...open().run(`EVT_POOL.map(e=>e.id).concat(JOBS.filter(j=>j.kind==='evt').map(j=>j.id),'mci','shortage')`)];
+  for (const id of new Set(ids)) { const g = open(); const n = g.run('S.log.length'); g.run(`fireEvent('${id}')`); assert.ok(g.run(`!$('modal').hidden || S.log.length>${n}`), id); }
+});
+
+test('被東西圍起來的死角不算站得了人的地方，路也不會穿過去', () => {
+  const g = open();
+  g.run(`NAV.solid=new Uint8Array(NAV.w*NAV.h); NAV.near=new Uint8Array(NAV.w*NAV.h); const at=[3,3], b=(x0,z0,x1,z1)=>navStamp(at[0]+x0,at[1]+z0,at[0]+x1,at[1]+z1);
+    b(-1,-1,1,-.9); b(-1,.9,1,1); b(-1,-1,-.9,1); b(.9,-1,1,1)`);
+  assert.equal(g.run('navBlocked(3,3)'), false); g.run('navSeal(0,0)');
+  assert.equal(g.run('navBlocked(3,3)'), true); assert.equal(g.run('navBlocked(0,0)'), false);
+  g.run(`var p=navAt(navFree(3,3)), a=[0,0], ok=true; for (const q of navPath(a,p)){ if (!navClear(a,q)) ok=false; a=q; }`); assert.equal(g.run('ok'), true);
+});
