@@ -53,7 +53,7 @@ export function loadGame({ seed = 'TEST01', day, until, storage = {}, noThree = 
   vm.runInContext('Math.random=__rand', sandbox);
   for (const f of scriptList()) {
     if (noThree && f.startsWith('vendor/')) continue;
-    if (noThree && f === 'js/scene3d.js') {   // 瀏覽器會記一筆錯誤然後繼續載下一支
+    if (noThree && f.startsWith('js/scene')) {   // 瀏覽器會記一筆錯誤然後繼續載下一支
       try { scriptOf(f).runInContext(sandbox); } catch { /* 預期中的 ReferenceError: THREE */ }
       continue;
     }

@@ -70,7 +70,8 @@ function loop(now){
   stepPlayer(raw);
   /* 對話框蓋住場景時（簡報、事件、AAR），場景只是背景：降到約 10fps 就好，手機會省很多電。
      這段時間的幀率不拿來判斷要不要降畫質。 */
-  const covered = !$('modal').hidden && !(M.menu=document.body.classList.contains('inmenu'));   // 主選單的背景要動得順
+  M.menu=document.body.classList.contains('inmenu');       // 每一格都要更新：開始值班之後，鏡頭要回到藥師背後
+  const covered = !$('modal').hidden && !M.menu;           // 主選單的背景要動得順
   if (!covered || now-lastDraw>=100){ render3D(covered ? Math.min(0.1,(now-lastDraw)/1000) : raw); lastDraw=now; }
   flushUI();
   if (!covered) tuneQuality(raw);

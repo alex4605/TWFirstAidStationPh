@@ -46,6 +46,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await page.locator('#' + back).click(); expect(await page.locator('#m-new').isVisible(), `從${n}回得到主選單`); }
   await page.locator('#m-new').click(); await snap('簡報');
   await page.locator('#start').click();
+  if (c.gl) { await twoFrames(); await twoFrames(); expect(await page.evaluate(() => { for (let i = 0; i < 40; i++) stepCamera(M.player.position.x, M.player.position.z, .05); const d = Math.hypot(cam.position.x - M.player.position.x, cam.position.z - M.player.position.z); return !M.menu && Math.abs(d - 8.5) < .6; }), '開始值班後鏡頭要在藥師背後，不能停在主選單的鏡位'); }
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => !!S.running && !document.getElementById('app').inert), '按下開始後時間開始走、畫面可以操作');
   // 場景裡的人：該站的地方站得了人，走過去的每一段都不會穿過東西
