@@ -290,7 +290,6 @@ textarea{resize:vertical;min-height:52px;font-family:var(--mono);font-size:12.5p
 .counttop .pkg{grid-column:1/-1;text-align:left;padding:5px 8px}
 .counttop .pkg b{font-size:13px;color:var(--ink)}
 .cntrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.cl{font-size:11.5px;color:var(--ink-faint);flex:none}
 .cu{font-size:11.5px;color:var(--ink-faint)}
 .stp{display:inline-flex;align-items:stretch;border:1px solid var(--line);background:var(--panel-2)}
 .stp button{background:transparent;border:0;border-right:1px solid var(--line);

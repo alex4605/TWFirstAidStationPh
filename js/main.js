@@ -7,6 +7,7 @@ function openModal(html,mount,look){
   const first=$('modal').hidden;
   $('sheet').className='sheet'; $('modal').className='modal '+(look||'');
   $('sheet').innerHTML=html; $('modal').hidden=false; modalAt=performance.now();
+  endSkip();
   if (first){ S.wasRunning=S.running; S.running=false; syncSpeed(); }      // 從一個對話框換到另一個（選單→設定）：記得的是最前面那一次
   stageOnly(!S.started);
   if (mount) mount();
@@ -38,7 +39,10 @@ function syncSpeed(){
   for (const id in map) $(id).setAttribute('aria-pressed',
     (S.running?(S.speed===map[id]&&map[id]!==0):id==='sp0')?'true':'false');
 }
-function setSpeed(v){ if(v===0) S.running=false; else { S.speed=v; if(!S.over) S.running=true; } syncSpeed(); }
+/** 沒事的時候快轉到有人來。S.skip 記著原本的速度；一有工作、對話框，或玩家自己改了速度，就停 */
+function skipAhead(){ if (S.over || pending().length || S.task) return; const was=S.speed||1; setSpeed(8); S.skip=was; dirty.detail=true; }
+function endSkip(){ if (!S.skip) return; S.speed=S.skip; S.skip=null; syncSpeed(); dirty.detail=true; }
+function setSpeed(v){ S.skip=null; if(v===0) S.running=false; else { S.speed=v; if(!S.over) S.running=true; } syncSpeed(); }
 /* 版面斷點：由 layoutClass() 實際量出來，不靠 media query——
    宿主給的版面視窗寬度可能跟螢幕差好幾倍，media query 會整個不成立。 */
 const MOBILE = ()=>document.documentElement.classList.contains('narrow');
@@ -183,6 +187,7 @@ function bindQueue(){
     const c=e.target.closest('[data-cmd]'); if (!c) return;
     const cmd=c.dataset.cmd;
     if (cmd==='bgstart') startBg(c.dataset.bgid);
+    if (cmd==='skip') skipAhead();
     if (cmd==='rest') startWork('短暫休息',T.rest,()=>{ S.fatigue=Math.max(0,S.fatigue-30);
       log('短暫休息結束。','l-ok'); narrate('你坐了十分鐘。腰還是痠，但視野清楚了一點。'); });
   });

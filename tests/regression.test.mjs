@@ -597,3 +597,11 @@ test('處方核對的幫手：有能力的人會在交付前叫住你一次，�
   const g = open(); g.run(`S.helpers=[{h:{...HELPERS[0],ok:['check']},scope:['check'],active:true,briefed:true,away:0}]; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.drug.have=a.drug.book=500; a.labelDone=true; a.cnt={total:18,strips:1,loose:8}; a.counted={total:18,right:true}; doDispense(a,false,18)`);
   assert.ok(g.run('S.task'), '沒有問題的處方不會被叫住');
 });
+
+test('快轉到有人來：有新工作、對話框或自己改速度就停，回到原本的速度；有事時不能快轉', () => {
+  const g = open();
+  g.run(`S.jobs=[]; S.task=null; setSpeed(2); skipAhead()`); assert.equal(g.run('S.speed'), 8); assert.equal(g.run('S.running'), true);
+  g.run('rx({})'); assert.equal(g.run('S.speed'), 2); g.run('skipAhead()'); assert.equal(g.run('S.speed'), 2, '佇列有東西');
+  g.run(`S.jobs=[]; skipAhead(); openModal('<h1>x</h1>')`); assert.equal(g.run('S.speed'), 2); g.run('closeModal()');
+  g.run('skipAhead(); setSpeed(4); rx({})'); assert.equal(g.run('S.speed'), 4, '自己改過的速度不會被改回去');
+});
