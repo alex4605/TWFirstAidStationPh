@@ -273,7 +273,7 @@ function answerCbrne(j,i){
     const g=j.res.filter(r=>r.v==='good').length;
     log(`${j.title} 處置結束（${g}／${j.steps.length} 步驟正確）。`, g===j.steps.length?'l-ok':'l-warn');
     S.fatigue=Math.min(100,S.fatigue+18);
-    if (!S.contaminated) drugById.atr.have = Math.max(0, drugById.atr.have-18);
+    if (!S.contaminated) takeStock(drugById.atr, 18);
     dirty.stock=true;
     startWork('脫除防護裝備與清潔消毒', T.doff, ()=>{
       toBench(); log('已完成脫除與清潔消毒，回到藥局。','l-ok'); });
@@ -576,7 +576,7 @@ function answerLogi(j){
       picked.forEach(id=>{
         const d=drugById[id]; if (!d) return;
         const n = Math.max(1, Math.round(d.have*rnd(.25,.45)));
-        d.have=Math.max(0,d.have-n); d.book=Math.max(0,d.book-n);
+        takeStock(d,n);
         gaveList.push(`${drugShort(d)} −${n}`);
         if (d.st==='ctrl'){
           mark('P3', rec, rec

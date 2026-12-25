@@ -393,7 +393,7 @@ function doSubstitute(j, altId, verbal, txt){
   const right = j.altD===altId;
   startWork(`替代品項與換算：#${num(j)} → ${drugShort(alt)}`, T.sub, ()=>{
     j.status='done'; j.doneAt=S.t; j.subTo=alt.n; j.subOk=right;
-    alt.have=Math.max(0,alt.have-1); alt.book=Math.max(0,alt.book-1);
+    takeStock(alt,1);
     S.dispensed++; j.pat.given.push({d:altId,t:S.t});
     if (!verbal){
       mark('P3',false,`#${num(j)} 未取得口頭醫囑即更換品項為 ${drugShort(alt)}`);
@@ -428,7 +428,7 @@ function doPartial(j){
   const stock = seenQty(j.drug);
   startWork(`先給第一劑：#${num(j)}`, T.partial, ()=>{
     j.partial=true; j.status='done'; j.doneAt=S.t; j.partialOnly=true;
-    j.drug.have=Math.max(0,j.drug.have-1); j.drug.book=Math.max(0,j.drug.book-1);
+    takeStock(j.drug,1);
     j.pat.given.push({d:j.drug.id,t:S.t});
     const okCase = j.flag==='stock' || (!j.flag && (j.short || (stock>0 && stock<=3)));
     if (okCase){

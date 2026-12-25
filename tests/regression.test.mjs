@@ -492,3 +492,14 @@ test('你配到一半，幫手把同一種藥拿光：不能憑空多配出一�
   assert.equal(g.run('j.status'), 'pending'); assert.equal(g.run('S.dispensed'), g.run('n')); assert.equal(g.run('j.drug.have'), 5, '架上剩的不能動');
   assert.ok(g.run('j.short') > 0, '工作單上要記下差多少');
 });
+
+test('盤過的藥，接續到隔天時帳面從你看到的實際數量開始，不會跳回更早的數字', () => {
+  const g = open();
+  g.run(`var d=drugById.oxy; d.have=3; d.book=7; d.counted=true; var u=drugById.pred; u.have=5; u.book=9; u.counted=false; var c=buildCarry()`);
+  assert.equal(g.run('c.drugs.oxy[1]'), 3); assert.equal(g.run('c.drugs.pred[1]'), 9, '沒盤過的，帳面照舊不準');
+});
+test('CBRNE 應變用掉的 Atropine，帳面也要扣', () => {
+  const g = open();
+  g.run(`drugById.atr.have=drugById.atr.book=40; S.modalQ.length=0; var j=pushJob({kind:'cbr',title:'測試',zone:'triage',intro:'測試',steps:[{q:'一',opts:[{t:'對',v:'good',fb:''}]}]}); S.sel=j.n; S.contaminated=false; answerCbrne(j,0); finish()`);
+  assert.equal(g.run('drugById.atr.have'), 22); assert.equal(g.run('drugById.atr.book'), 22);
+});
