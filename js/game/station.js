@@ -181,7 +181,7 @@ function pickupLine(j,who){
   if (j.cold) return `這支要冷藏對吧？我用保冷袋裝，${z}那邊馬上打。`;
   switch (d.f){
     case '針劑': return `${drugShort(d)} ${dose}。我複誦一次：${p.nm}、${dose}。我拿去${z}。`;
-    case '藥水': return `兒童藥水。量器有附嗎？${p.nm} ${p.wt} 公斤，我照你寫的量給。`;
+    case '藥水': return !p.child ? `喝的這個給我，${p.nm} 的對吧？我照你寫的量給。` : `兒童藥水。量器有附嗎？${p.nm} ${p.wt} 公斤，我照你寫的量給。`;
     case '霧化': return `霧化的，我直接接上去。${p.nm}，${dose}。`;
     case '輸液': return `${drugShort(d)}，我先掛上，跑完再過來拿。`;
     case '外用': return `外用的，${p.nm} 那邊我來換藥。`;

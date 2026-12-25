@@ -174,9 +174,11 @@ function parkTask(){
   dirty.q=dirty.detail=dirty.stock=dirty.bg=true;
 }
 function unpark(){
-  if (!S.parked || S.task || S.over) return;
+  if (!S.parked || S.task || S.over || !atPlace('pharm')) return;      // 放下的都是在藥局裡做的事
   S.task=S.parked; S.parked=null; log(`回到「${S.task.n}」。`); dirty.q=dirty.detail=true;
 }
+/** 玩家自己按「接回來」：不在藥局就先走回去 */
+function resumeParked(){ if (S.parked && !S.task && !S.over) goTo('pharm', unpark); }
 /** 你手上正在處理這一張：在配、在問、在數、在貼標籤 */
 const yours=j=>!!(j.counting || j.labeling || (S.parked&&S.parked.j===j) || (S.task&&S.task.j===j) || (S.taskStack||[]).some(t=>t.j===j));
 

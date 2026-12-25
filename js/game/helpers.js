@@ -110,6 +110,13 @@ const CHAT = [
    '我孫子說這裡很像地下室的醫院。他還不知道這就是醫院。']},
 ];
 const CHAT_WHO = {n:from=>from(NURSES), d:from=>from(PRESCRIBERS.filter(x=>/醫師/.test(x.n))).n, a:()=>'站長', p:()=>'家屬'};
+/* 有些話要真的發生過才說得出口；改單的話只有被退過的那位醫師會說 */
+const backTo=()=>PRESCRIBERS.filter(p=>S.jobs.some(j=>j.kind==='rx' && j.status==='returned' && j.by===p.n));
+const CHAT_IF=[
+  [/剛剛那張我改了/, ()=>backTo().some(p=>/醫師/.test(p.n))],
+  [/給藥指示我貼/, ()=>S.jobs.some(j=>j.kind==='edu' && j.status==='done')],
+  [/這個要冰的/, ()=>S.jobs.some(j=>j.cold && j.status==='done')],
+  [/備藥包你做了嗎/, ()=>!S.packReady]];
 /* 巡邏：每隔一段時間有人從車道口進來，沿著公共空間走一圈再出去。
    稀有機會是盟軍——迷彩不一樣，語言也不一樣。 */
 const PATROL_IN = [3.0,-15.4];             // 坡道底下：從車道口外面走進來
@@ -169,11 +176,11 @@ function tickChatter(dt){
   CHAT.forEach(g=>{
     if (g.w==='h' && !helpers.length) return;
     if (!g.c(S)) return;
-    g.t.forEach(t=>{ if(!S.chatSaid[t]) pool.push({w:g.w,t}); });
+    g.t.forEach(t=>{ if(!S.chatSaid[t] && !CHAT_IF.some(([re,ok])=>re.test(t) && !ok())) pool.push({w:g.w,t}); });
   });
   if (!pool.length) return;
   const c=from('say',pool); S.chatSaid[c.t]=1;
-  const who = c.w==='h' ? from('who',helpers).h.name : CHAT_WHO[c.w](a=>from('who',a));
+  const who = c.w==='h' ? from('who',helpers).h.name : /剛剛那張我改了/.test(c.t) ? from('who',backTo().filter(p=>/醫師/.test(p.n))).n : CHAT_WHO[c.w](a=>from('who',a));
   say(who, c.t, 4600);
 }
 /* ---------- 6e. 幫手也是人 ----------

@@ -746,3 +746,22 @@ test('用藥指導：還沒走到床邊，選夠了也不能送出', () => {
   g.run("eduPlace=()=>'obs'"); assert.equal(g.run('ckReady(j)'), false); g.run('eduPlace=()=>null'); assert.equal(g.run('ckReady(j)'), true);
   g.run('j.picked=[]'); assert.equal(g.run('ckReady(j)'), false); assert.match(g.run('ckCount(j)'), /還差 \d 項/);
 });
+
+test('先放下的調劑，人不在藥局就不能接回來做完；從面板按會先走回藥局', () => {
+  const g = open(); g.run('S.started=true; closeModal(false); S.jobs=[]; S.pending=[]; S.parked=null; S.task=null; toBench()');
+  g.run("var a=pushJob({...RAW_JOBS.find(x=>x.kind==='rx'&&!x.stat)}); startWork('調劑',6,()=>{ a.status='done'; },a); var b=pushJob({...RAW_JOBS.find(x=>x.kind==='rx'),stat:true}); parkTask()");
+  assert.equal(g.run('!!S.parked'), true);
+  g.run("b.status='done'; player.pos=spotOf('tx1').slice(); unpark()"); assert.equal(g.run('!!S.parked && !S.task'), true, '人在診療區，不能接著配藥');
+  g.run('resumeParked()'); assert.equal(g.run('!!S.task && !!S.task.walk'), true, '先走回去');
+  g.run('for (let i=0;i<400 && S.parked;i++) step(.1)'); assert.equal(g.run("!S.parked && S.task && S.task.j===a && atPlace('pharm')"), true);
+});
+
+test('對白要對得上發生過的事：沒退過的醫師不會說「我改了」，大人喝的不叫兒童藥水', () => {
+  const g = open(); g.run("S.jobs=[]; S.helpers=[]; var said=[]; say=(w,t)=>said.push([w,t]); speech.q.length=0; S.chatN=0");
+  const run = () => JSON.parse(g.run('said.length=0; S.chatSaid={}; for (let i=0;i<4000;i++){ S.chatIn=-1; if (i%60===0) S.chatSaid={}; tickChatter(.1); } JSON.stringify(said)'));
+  const before = run(); assert.ok(before.length > 1000, `要真的有人講話（${before.length}）`); assert.equal(before.filter(x => /我改了|要冰的|給藥指示我貼/.test(x[1])).length, 0);
+  g.run("var r=pushJob({...RAW_JOBS.find(x=>x.kind==='rx'),by:'郭醫師'}); r.status='returned'; S.packReady=true");
+  const L = run(), a = L.filter(x => /我改了/.test(x[1])); assert.ok(a.length > 0); assert.ok(a.every(x => x[0] === '郭醫師')); assert.equal(L.filter(x => /備藥包你做了嗎/.test(x[1])).length, 0);
+  const line = c => g.run(`pickupLine({drug:DRUGS.find(d=>d.f==='藥水'),dose:'x',pat:PATIENTS.find(p=>!!p.child===${c})},'蘇護理師')`);
+  assert.match(line(true), /兒童藥水/); assert.doesNotMatch(line(false), /兒童/);
+});
