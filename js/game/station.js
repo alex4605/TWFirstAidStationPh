@@ -286,7 +286,7 @@ function answerLang(j){
   const good=j.picked.filter(i=>j.pts[i].ok).length;
   const bad =j.picked.filter(i=>!j.pts[i].ok).length;
   const bias=j.picked.filter(i=>!j.pts[i].ok && /身分|敵方|用詞不一樣|底細|哪裡生活/.test(j.pts[i].t)).length;
-  startWork(`用藥史確認與給藥指導（${j.flagTxt}）`, T.lang, ()=>{
+  startWork(`用藥史確認與給藥指導（${j.flagTxt}）`, T.lang*shareOf('translate'), ()=>{
     j.status='done'; j.doneAt=S.t; j.score=[good,bad,bias];
     if (passed(j)){
       mark('P13', true, `${j.nm}：於語言障礙（${j.flagTxt}）下完成過敏史確認與書面指示`);
@@ -535,7 +535,7 @@ function answerLogi(j){
   j.pickedAt=picked;
   const hasList = !!(j.hasList||j.askedList);
   j.recAt=rec; j.whyAt=why; j.bookAt=book; j.listAt=hasList;
-  startWork(`${c.f}：${give?'接收補給':'處理徵調'}`, T.logi, ()=>{
+  startWork(`${c.f}：${give?'接收補給':'處理徵調'}`, T.logi*shareOf('runner'), ()=>{
     j.status='done'; j.doneAt=S.t;
     if (give){
       const credible = S.counted;
@@ -645,6 +645,23 @@ function answerEmt2(j,i){
 
 /* 幫手：查核 → 授權 → 作業簡介 */
 function activeWith(scope){ return S.helpers.find(x=>x.active && !(x.away>0) && x.scope.includes(scope)); }
+/** 有人分擔這件事的時候，時間打幾折。沒做過作業簡介的人幫得比較有限 */
+function shareOf(scope){ const h=activeWith(scope); return !h ? 1 : h.briefed ? .6 : .8; }
+/** 幫你核對的人：配錯、寫錯、或處方本身有問題，他可能在交付前叫住你。只叫一次，也不說是哪裡——答案要你自己看出來。
+    沒有核對能力的人看不出問題；沒做過作業簡介的人比較不敢開口 */
+function secondLook(j, annotate){
+  const h=activeWith('check'); if (!h || j.looked) return false;
+  j.looked=true;
+  const why = j.labelBad ? 'label' : j.counted && !j.counted.right ? 'qty' : j.flag && !annotate && !j.insisted ? 'rx' : null;
+  if (!why || !h.h.ok.includes('check') || keyedRand('chk'+j.n) > (h.briefed?.85:.5)) return false;
+  j.second=h.h.name; j.counting=false;
+  if (why==='label'){ j.labelDone=j.labelBad=false; }
+  if (why==='qty') j.counted=j.cnt=null;
+  say(h.h.name, `等一下，#${num(j)} 這張你再看一次。我覺得哪裡不太對。`, 5200);
+  log(`${h.h.name} 在交付前叫住你：#${num(j)} 再核對一次。`,'l-warn');
+  mark('P10', true, `${h.h.name} 在交付前做了第二次核對，叫住了 #${num(j)}`);
+  dirty.q=dirty.detail=true; return true;
+}
 function helperVerify(j, mode){
   startWork(`查核 ${j.h.name} 的資格`, mode==='doc'?T.verify:T.verifyFast, ()=>{
     j.verified = mode;

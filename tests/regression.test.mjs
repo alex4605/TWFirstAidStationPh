@@ -573,3 +573,27 @@ test('剪藥排：整排最快、雙數一刀、單數要繞；剪剩的下一�
   assert.equal(go(0, 7), 3); assert.equal(go(0, 8), 5, '3 顆剩的先用，再剪一排拿 5 顆');
   assert.ok(g.run('packTime(a,{total:0,strips:1,loose:5})') < t(1, 7), '用剪剩的比較快');
 });
+
+test('授權要真的有用：語言協助、搬運、紀錄會省下時間，做過簡介的省更多', () => {
+  const g = open();
+  g.run(`var r={h:HELPERS[0],scope:[],active:true,briefed:true,err:0,joinedAt:0,leaveAt:1e9,away:0,awayIn:1e9,chats:0}; S.helpers=[r];
+    const cost=(sc,brief,go)=>{ r.scope=sc; r.briefed=brief; S.task=null; S.taskStack=[]; go(); const m=S.task.total; S.task=null; return m; };
+    var a=rx({}), L=()=>answerLang(pushJob({...LANG_CASES[0],kind:'lang',picked:[0]})), R=()=>doReturn(a,'dose','x')`);
+  for (const [sc, fn] of [['translate', 'L'], ['record', 'R']]) {
+    const [none, raw, full] = [`[],true`, `['${sc}'],false`, `['${sc}'],true`].map(x => g.run(`cost(${x},${fn})`));
+    assert.ok(full < raw && raw < none, `${sc} ${none} ${raw} ${full}`); }
+  g.run(`var c=rx({d:'ins',dose:'4 units SC'}); c.cold=true; c.corrected=true; r.scope=[]`);
+  const alone = g.run('dispTime(c)'); g.run(`r.scope=['runner']`); assert.ok(g.run('dispTime(c)') < alone, '跑腿的人去冷藏庫拿');
+  g.run('r.away=5'); assert.equal(g.run('dispTime(c)'), alone, '人不在就沒有');
+});
+
+test('處方核對的幫手：有能力的人會在交付前叫住你一次，不說是哪裡；沒有能力的人不會', () => {
+  const run = (ok, n) => { const g = open({ seed: 'CHK1' }); let hit = 0;
+    g.run(`var r={h:{...HELPERS[0],ok:${ok ? `['check']` : '[]'}},scope:['check'],active:true,briefed:true,err:0,joinedAt:0,leaveAt:1e9,away:0,awayIn:1e9,chats:0}; S.helpers=[r]`);
+    for (let i = 0; i < n; i++) { g.run(`S.task=null; S.taskStack=[]; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份',flag:'dose'}); a.drug.have=a.drug.book=500; a.labelDone=true; a.cnt={total:18,strips:1,loose:8}; a.counted={total:18,right:true}; doDispense(a,false,18)`);
+      if (!g.run('S.task')) { hit++; assert.equal(g.run('!!a.second'), true); g.run('doDispense(a,false,18)'); assert.ok(g.run('S.task'), '你再看過還是要配，他不會擋第二次'); } }
+    return hit; };
+  const good = run(true, 20); assert.ok(good >= 12 && good < 20, `有能力：${good}`); assert.equal(run(false, 20), 0);
+  const g = open(); g.run(`S.helpers=[{h:{...HELPERS[0],ok:['check']},scope:['check'],active:true,briefed:true,away:0}]; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.drug.have=a.drug.book=500; a.labelDone=true; a.cnt={total:18,strips:1,loose:8}; a.counted={total:18,right:true}; doDispense(a,false,18)`);
+  assert.ok(g.run('S.task'), '沒有問題的處方不會被叫住');
+});

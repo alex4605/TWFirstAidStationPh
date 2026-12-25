@@ -183,11 +183,11 @@ function useStrips(d, c){
 }
 function dispTime(j){
   // 數過的：數藥已經花了你真正的時間，這裡只算剪、裝、貼。沒有空針時還要跑到別的區去找。
-  if (needsCount(j)) return ((j.drug.f==='針劑' && !S.sup.sharp) ? 2 : 0) + (j.cnt?packTime(j,j.cnt):0);
+  if (needsCount(j)) return ((j.drug.f==='針劑' && !S.sup.sharp && !activeWith('runner')) ? 2 : 0) + (j.cnt?packTime(j,j.cnt):0);
   let m = j.drug.f==='藥水'?2.5 : 2;
   if (j.pat.child && j.drug.f!=='藥水') m += 2;
   if (j.ctrl) m += 2;
-  if (j.cold) m += 1.5;
+  if (j.cold && !activeWith('runner')) m += 1.5;     // 有跑腿的人，冷藏庫不用你自己去
   if (S.fatigue>60) m *= 1.25;
   if (justServed(j.pat)) m = Math.max(1, m-1);   // 同一個人剛配過一張：藥袋、標籤、交付一起
   const h = activeWith('dispense') || activeWith('pack');
@@ -280,6 +280,7 @@ function doDispense(j, annotate, units){
   // 交付前的標籤核對（手寫或代貼的標籤）
   if (!j.labelDone && labelApplies(j)){ j.labeling={annotate, units}; j.label=makeLabel(j, units);
     dirty.detail=true; reveal('.f-label'); return; }
+  if (secondLook(j, annotate)) return;
   if (j.ctrl && !j.ledger){ S.ctrlSkipped++;
     mark('P3',false,`#${num(j)} ${j.drug.n} 未完成逐筆登記即取出`);
     log(`※ 管制藥品 ${j.drug.n} 未登記即取出。`,'l-bad'); }
@@ -486,7 +487,7 @@ function doPartial(j){
   }, j);
 }
 function doReturn(j, reason, txt){
-  startWork(`退回並溝通：#${num(j)}`, T.ret, ()=>{
+  startWork(`退回並溝通：#${num(j)}`, T.ret*shareOf('record'), ()=>{
     j.status='returned'; j.doneAt=S.t; j.reason=reason; j.txt=txt; S.returned++;
     startReturnVisit(j);
     // 處方本身沒錯，但架上真的不夠：以「庫存不足」退回並給替代建議，是對的處置

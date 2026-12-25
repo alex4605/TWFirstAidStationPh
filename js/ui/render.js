@@ -686,6 +686,7 @@ function renderRx(j){
       ${given?`<br>此病人今日已給同品項 <b>${given}</b> 次`:''}</div>
     ${j.cold?`<div class="note cold">冷藏品項。冷藏庫目前 <b>${S.fridge.toFixed(1)}℃</b>${S.fridge>8?'　—　已脫離 2–8℃，效價存疑。':'　—　冷鏈正常。'}</div>`:''}
     ${j.ctrl?`<div class="note ctrl">管制藥品。須上鎖存放、逐筆登記、雙人核對。目前登記 ${S.ctrlLedger.length} 筆。</div>`:''}
+    ${j.second&&pend?`<div class="note warn"><b>${j.second} 叫住了你。</b>處方、數量、標籤，從頭再對一次。對過了還是要交付，就再按一次調劑。</div>`:''}
     ${j.raised?`<div class="note warn"><b>${j.raisedBy} 把這張攔下來了。</b><br>
       理由是：「${j.why?j.why.split('。')[0]+'。':'我覺得有問題，我不敢配。'}」<br>
       這是作業簡介換來的——對方知道遇到不確定就停下來問你。最後要怎麼處理，還是你的決定。</div>`:''}
@@ -747,7 +748,7 @@ function renderRxActions(j,h,stock){
     <button class="act" data-cmd="part" ${can?'':'disabled'}><span class="an">先給第一劑，其餘暫緩待確認
       <span class="aw">折衷做法。用對地方是穩住病人，用錯地方是把問題延後</span></span><span class="ac">折衷</span></button>
     <button class="act" data-cmd="ret"><span class="an">退回並向開立者說明
-      <span class="aw">${T.ret} 分鐘・需選擇理由</span></span><span class="ac">退回</span></button></div>
+      <span class="aw">${+(T.ret*shareOf('record')).toFixed(1)} 分鐘・需選擇理由</span></span><span class="ac">退回</span></button></div>
     <div class="field" id="askbox" ${F.open==='ask'?'':'hidden'}><label>你懷疑哪一點</label>
       <select id="askreason"><option value="">先選一項——只問「這張對嗎」，忙的人只會說對</option>${
         REASONS.map(x=>`<option value="${x.id}" ${F.ask===x.id?'selected':''}>${x.n}　—　${x.d}</option>`).join('')}</select>
