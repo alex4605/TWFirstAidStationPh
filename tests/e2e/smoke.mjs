@@ -196,21 +196,22 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
         j.drug.have = j.drug.book = 500; S.sel = j.n; $('detail').scrollTop = 0; dirty.detail = true; uiClock = 0; flushUI(); panelAt = -1e9; });
       await p3.locator('[data-cmd="disp"]').click(); await p3.waitForTimeout(400);
       expect(await p3.evaluate(() => document.querySelector('.cntfoot').getBoundingClientRect().bottom <= $('detail').getBoundingClientRect().bottom + 1), '矮螢幕數藥時，交付的按鈕在畫面外'); }
+    const framed = () => p3.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));      // 捲動排在下一格做：等畫過，不猜毫秒數
     // 小手機直拿、橫拿：按下調劑之後，藥盤要自己捲到看得到的地方，不能躲在「交付」後面
     if (c.name === '手機') for (const [width, height] of [[360, 640], [844, 390]]) {
       await p3.setViewportSize({ width, height }); await p3.waitForTimeout(300);
       await p3.evaluate(() => { S.task = null; S.modalQ.length = 0; closeModal(false); const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'rx' && !x.flag && x.d === 'azi') || RAW_JOBS.find(x => x.kind === 'rx' && !x.flag && drugById[x.d].pk) }); S.running = false;
         j.drug.have = j.drug.book = 500; S.sel = j.n; setTab('act'); $('detail').scrollTop = 0; dirty.detail = true; uiClock = 0; flushUI(); panelAt = -1e9; });
-      await p3.locator('[data-cmd="disp"]').click(); await p3.waitForTimeout(400);
+      await p3.locator('[data-cmd="disp"]').click(); await framed();
       const seen = await p3.evaluate(() => { const t = document.querySelector('.tray').getBoundingClientRect(), f = document.querySelector('.cntfoot').getBoundingClientRect(); return Math.min(t.bottom, f.top) - Math.max(t.top, $('detail').getBoundingClientRect().top); });
       expect(seen >= 100, `${width}×${height} 數藥時藥盤只看得到 ${Math.round(seen)}px`);
       expect(!await p3.locator('#bgbar').isVisible(), `${width}×${height} 數藥時空檔工作列要收起來`);
       // 核對標籤：處方箋和標籤要同時整張看得到，按鈕也是，不然沒辦法對
-      await p3.evaluate(() => { const j = selJob(); j.counting = false; j.labeling = { annotate: false, units: 3 }; j.label = makeLabel(j, 3); dirty.detail = true; uiClock = 0; flushUI(); reveal('.matchpair', '.f-label'); }); await p3.waitForTimeout(300);
+      await p3.evaluate(() => { const j = selJob(); j.counting = false; j.labeling = { annotate: false, units: 3 }; j.label = makeLabel(j, 3); dirty.detail = true; uiClock = 0; flushUI(); reveal('.matchpair', '.f-label'); }); await framed();
       const hid = await p3.evaluate(() => { const d = $('detail').getBoundingClientRect(), f = document.querySelector('.cntfoot').getBoundingClientRect();
         return [...document.querySelectorAll('.matchpair .paper')].map(x => x.getBoundingClientRect()).filter(r => r.top < d.top - 1 || r.bottom > f.top + 1).length; });
       expect(!hid, `${width}×${height} 核對標籤時，處方箋和標籤沒有一起看得到`);
-      await p3.evaluate(() => { const j = selJob(); j.labeling = null; j.status = 'done'; j.doneAt = S.t; dirty.detail = true; uiClock = 0; flushUI(); }); await p3.waitForTimeout(200);
+      await p3.evaluate(() => { const j = selJob(); j.labeling = null; j.status = 'done'; j.doneAt = S.t; dirty.detail = true; uiClock = 0; flushUI(); }); await framed();
       expect(await p3.evaluate(() => $('detail').scrollTop < 5), '處方做完要看得到「已調劑」'); }
     await p3.close(); }
   // 另外開一頁：時間開到 ×8，每個人也要是走過來、走回去的，不會飛、不會憑空出現
