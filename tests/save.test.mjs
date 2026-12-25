@@ -52,6 +52,15 @@ test('白班結束後，選單的「繼續遊戲」接到隔天早上', () => {
   const b = open('NEXT', g.store); assert.match(b.dom.get('sheet').innerHTML, /第五天早上/);
 });
 
+test('上一版的玩家回來：只有隔天的交接資料、沒有新格式的存檔，也要能接著第五天', () => {
+  const g = open('OLDV'); playShift(g, { seed: 2 }); const old = new Map([...g.store].filter(([k]) => k.startsWith('stillopen.carry.')));
+  assert.equal(old.size, 1);
+  const b = loadGame({ seed: 'OLDV', day: 5, storage: Object.fromEntries(old) });
+  assert.equal(b.dom.get('m-cont').disabled, false); assert.match(b.dom.get('sheet').innerHTML, /第五天早上/);
+  b.dom.get('m-cont').onclick(); assert.equal(b.run('takeGo()'), 'new');
+  assert.equal(loadGame({ seed: 'OLDV', day: 5 }).dom.get('m-cont').disabled, true, '沒有交接資料就沒有東西可以接');
+});
+
 test('設定：壞掉的值用預設；從班中選單進設定再回來，時間會繼續走', () => {
   const g = open('SETS', new Map([['stillopen.set', JSON.stringify({ vol: 900, pace: 'toString', read: 'stop', text: 3 })]]));
   assert.deepEqual(JSON.parse(g.run('JSON.stringify([SET.vol,SET.pace,SET.read,SET.text])')), [60, 'std', 'stop', 'std']);

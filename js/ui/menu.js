@@ -2,7 +2,8 @@
 /* 還開著 STILL OPEN — 主選單、班中選單與設定
    主選單疊在真的站內場景上：你還沒上班，站已經開著了。 */
 function openMenu(){
-  const s=readSave();
+  // 上一版的玩家只有「隔天的交接資料」，沒有這一版的存檔：一樣接得上
+  const s=readSave() || (DAY>4 && CARRY ? {kind:'next',seed:SEED,day:DAY} : null);
   const cont = !s ? '這台瀏覽器裡還沒有存檔' : s.kind==='next' ? `${dayName(s.day)}早上，接著昨天留下的樣子`
     : `${dayName(s.day)} ${clock(s.t)}，還有 ${s.left} 件在等`;
   openModal(`<h1>還開著</h1><p class="mlede">急救站藥師值班模擬。外面的路斷了，藥還有七天份，而你是唯一的藥師。</p>
