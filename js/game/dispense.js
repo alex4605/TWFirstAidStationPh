@@ -239,11 +239,10 @@ function doDispense(j, annotate, units){
   if (needsCount(j) && !j.counted){ j._annotate=annotate; j.counting=true; dirty.detail=true;
     reveal('.counttop'); return; }
   const n = units || 1;
-  if (j.drug.have < n){
+  const short=()=>{ if (j.drug.have >= n) return false;
     if (!j.drug.counted) say('你', `${drugShort(j.drug)} 不夠。帳面跟實際對不起來。`, 4200);
-    foundShort(j, n);
-    j.counting=false; j.counted=null; j.cnt=null; return;
-  }
+    foundShort(j, n); j.counting=false; j.counted=null; j.cnt=null; dirty.detail=true; return true; };
+  if (short()) return;
   // 交付前的標籤核對（手寫或代貼的標籤）
   if (!j.labelDone && labelApplies(j)){ j.labeling={annotate, units}; j.label=makeLabel(j, units);
     dirty.detail=true; reveal('.f-label'); return; }
@@ -251,6 +250,7 @@ function doDispense(j, annotate, units){
     mark('P3',false,`#${num(j)} ${j.drug.n} 未完成逐筆登記即取出`);
     log(`※ 管制藥品 ${j.drug.n} 未登記即取出。`,'l-bad'); }
   startWork(`調劑：${j.drug.n}`, dispTime(j)+(annotate?2:0), ()=>{
+    if (short()) return;                      // 這幾分鐘裡，幫手把同一種藥拿走了
     takeStock(j.drug, n);
     j.status='done'; j.doneAt=S.t; j.annotated=!!annotate; S.dispensed++;
     j.pat.given.push({d:j.drug.id,t:S.t});

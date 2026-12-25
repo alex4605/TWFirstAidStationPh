@@ -485,3 +485,10 @@ test('處方編號到處寫法一樣（#04 不會變成 #4），昨天的處方�
   assert.equal(g.run('num({n:4})'), '04'); assert.equal(g.run('num({n:104})'), '104'); assert.equal(g.run(`num({n:'昨'})`), '昨');
   for (const f of scriptList().filter(f => !f.startsWith('vendor'))) assert.doesNotMatch(read(f), /#\$\{[a-zA-Z.]+\.n\}/, `${f} 直接印了編號，要用 num()`);
 });
+
+test('你配到一半，幫手把同一種藥拿光：不能憑空多配出一份', () => {
+  const g = open();
+  g.run(`var j=rx({d:DRUGS.find(d=>d.f==='藥水'&&d.st!=='ctrl').id,dose:'5 mL PO tid'}); j.drug.have=j.drug.book=30; j.drug.counted=true; S.sel=j.n; j.labelDone=true; doDispense(j,false,20); takeStock(j.drug,25); var n=S.dispensed; S.task.then()`);
+  assert.equal(g.run('j.status'), 'pending'); assert.equal(g.run('S.dispensed'), g.run('n')); assert.equal(g.run('j.drug.have'), 5, '架上剩的不能動');
+  assert.ok(g.run('j.short') > 0, '工作單上要記下差多少');
+});
