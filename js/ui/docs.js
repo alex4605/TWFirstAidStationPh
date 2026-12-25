@@ -64,6 +64,9 @@ function openDoc(back){
     <li><b>人都是走過來的。</b>時間開快時，場景裡的人仍以走路的速度移動。來窗口的隊員就是站裡走動的那個人；避難民眾從車道口走進來，辦完事走出去，人多時在窗口前排隊。</li>
     <li><b>快轉到有人來。</b>佇列空了的時候，調劑檯上可以直接快轉；一有新工作或突發事件，就回到原本的速度。做完一件之後，右欄底部可以直接接下一件，不必回佇列找。</li>
     <li>坐在桌前的人，手放在桌面上。</li>
+    <li>第五天以後的開場：先看昨天留下來的，說明收起來。</li>
+    <li>站著轉身時會踏步，不再整個人在原地旋。</li>
+    <li>工作清單裡做完的只列最近三件，其他收起來，要看再打開。</li>
     <li>聲音：每一顆按鈕、每一件做完的事、出錯的時候都有聲音；急件比一般來人明顯。</li>
     <li>手機：做完一件，畫面自己捲到結果；點過的位置不會讓下一題的選項亮起來。</li>
     <li>隊員不再問起不存在的處方，說過的話也不再重複。</li>
@@ -753,13 +756,15 @@ function openDoc(back){
   ()=>{ $('dclose').onclick=()=>{ if (typeof back==='function') back(); else closeModal(); }; });
 }
 function openBrief(){
-  openModal(`<h1>還開著</h1>
+  const again=DAY>4;                   // 接續的人已經看過說明：先給昨天留下來的，說明收起來
+  openModal(`<h1>${again?dayName(DAY)+'早上':'還開著'}</h1>
   <p class="kicker">STILL OPEN　·　民防急救站 PCC 訓練模擬　v1.11　藥師視角（EMT-2）</p>
   <div class="note warn">本系統為決策訓練輔助工具，不能取代任何正式訓練、認證課程或臨床指導。
     所有調劑、給藥與現場處置決策，於實務中應依所屬機構規範、相關法規、現行臨床指引及醫療指導醫師之指示為準。</div>
   ${carryBriefHtml()}
   <p>對外轉診中斷${dayName(DAY)}。這是本區最後一個還開著的急救站，設在社區大樓的地下防空避難室，依「急救站設置參考指引」以第一類規格開設。</p>
   <p><b>你是本站唯一的藥師，同時持有 EMT-2。</b>白班只有你一位藥師，夜班沒有。</p>
+  ${again?'<details class="ver"><summary>開藥的人、你的一天、操作（看過的可以略過）</summary>':''}
   <h2>今天開藥的是這些人</h2>
   <div class="tblwrap"><table class="stack">
     ${PRESCRIBERS.map(d=>`<tr><td style="white-space:nowrap"><b>${d.n}</b></td>
@@ -794,11 +799,12 @@ function openBrief(){
     <tr><td><code>Q E</code></td><td>轉動視角</td></tr>
     <tr><td><code>V</code></td><td>拉遠／拉近</td></tr>
     <tr><td><code>空白鍵</code></td><td>暫停／繼續</td></tr>
+    <tr><td><code>N</code></td><td>換到下一件，急的在前</td></tr>
     <tr><td><code>Esc</code></td><td>打開選單：設定、審題、回主選單。手機按右上角的「⋯」。</td></tr>
     <tr><td>手機／平板</td><td>用畫面上的方向鍵移動與轉向，下方分頁切換「工作／處置／藥品／紀錄」。</td></tr>
   </table></div>
   <p style="color:var(--ink-faint)">白班 08:00–20:00。1 實秒 ＝ 0.4 遊戲分鐘，×1 全場約 30 分鐘。
-    「新事件自動暫停」預設開啟——這是訓練工具，不是手速遊戲。</p>
+    「新事件自動暫停」預設開啟——這是訓練工具，不是手速遊戲。</p>${again?'</details>':''}
   <div class="btnrow"><button class="pbtn" id="start">我了解，開始白班</button>
     <button class="gbtn" id="readdoc">先看設計文件 v1.11</button></div>`,
   ()=>{ $('start').onclick=()=>{ S.started=true; closeModal(false); S.running=true; syncSpeed(); lastSave=S.t-SAVE_EVERY;

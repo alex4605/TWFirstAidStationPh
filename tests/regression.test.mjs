@@ -662,3 +662,10 @@ test('隊員不會問起不存在的事：沒有那張單就不問配了沒，�
   g.run("var j=rx({}); j.by='何醫師'; j.drug=drugById.ipra"); assert.match(g.run("greetLine('何醫師',[])"), /Ipratropium/);
   assert.equal(g.run("greetLine('站長',GREETS['站長'])"), undefined, '說過的不再重複');
 });
+
+test('做完的工作只列最近三件，其他收起來，要看再打開', () => {
+  const g = open(); g.run("S.jobs.length=0; for (let i=0;i<8;i++){ const j=rx({}); j.status='done'; j.doneAt=i; } var p=rx({}); S.sel=S.jobs[0].n; renderQueue()");
+  const n = () => (g.dom.get('joblist').innerHTML.match(/class="job /g) || []).length;
+  assert.equal(n(), 5, '一件待處理＋最近三件＋正在看的那一件'); assert.match(g.dom.get('joblist').innerHTML, /還有 4 件/);
+  g.run('qFilter.done=true; renderQueue()'); assert.equal(n(), 9);
+});

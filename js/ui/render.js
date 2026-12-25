@@ -86,7 +86,7 @@ function renderTop(){
     ? `油 ${Math.round(S.fuel)}L · Ins ${drugById.ins.have} · TT ${drugById.tt.have}`
     : `Insulin ${drugById.ins.have} · TT ${drugById.tt.have} · Oxytocin ${drugById.oxy.have}`;
 }
-const qFilter={kind:'all', pendOnly:false};
+const qFilter={kind:'all', pendOnly:false, done:false};
 const KN={wq:['窗口','wq'],walk:['巡視','walk'],fu:['後續','fu'],rx:['RX','rx'],con:['CON','con'],edu:['EDU','edu'],emt:['EMT','emt'],emt2:['EMT','emt'],logi:['物流','logi'],lang:['語言','lang'],
   ass:['ASS','ass'],cbr:['CBRNE','cbr'],help:['幫手','help'],crowd:['現場','crowd'],idn:['辨識','idn'],scav:['物資','scav']};
 function renderHelpers(){
@@ -176,7 +176,7 @@ function renderQueue(){
     const c=counts[k]; if(!c) return '';
     return `<button class="qf ${c.p?'':'zero'}" data-qf="${k}" aria-pressed="${qFilter.kind===k}">${n}<b>${c.p}</b></button>`;
   }).join('') + `<button class="qf" data-qf="__pend" aria-pressed="${qFilter.pendOnly}">只看待處理</button>`);
-  const list=S.jobs.filter(j=>{
+  const all=S.jobs.filter(j=>{
     const k=j.kind==='emt2'?'emt':j.kind;
     if (qFilter.kind!=='all' && k!==qFilter.kind) return false;
     if (qFilter.pendOnly && j.status!=='pending') return false;
@@ -186,6 +186,9 @@ function renderQueue(){
     if (sa!==sb) return sa-sb;
     return sa===0 ? byUrgency(a,b) : b.doneAt-a.doneAt;
   });
+  // 做完的只留最近三件（和正在看的那一件）：下午會有幾十件，待處理的才是重點
+  const done=all.filter(j=>j.status!=='pending'), hide=qFilter.done?[]:done.slice(3).filter(j=>j.n!==S.sel);
+  const list=hide.length?all.filter(j=>!hide.includes(j)):all;
   const p=pending().length;
   const q=$('qmeta'); q.textContent=`${p} 項待處理`; q.className=p>=4?'hot':'';
   const rebuilt=put('joblist', list.map(j=>{
@@ -198,7 +201,7 @@ function renderQueue(){
       <span class="j-p">${pat}</span>
       ${j.status==='pending'?`<span class="age" data-age="${j.n}"></span>`:''}
     </button>`;
-  }).join('') || `<div style="padding:14px;color:var(--ink-faint)">${
+  }).join('') + (done.length>3?`<button class="qmore" data-qf="__done">${qFilter.done?'只看最近做完的三件':`還有 ${hide.length} 件做完的，打開來看`}</button>`:'') || `<div style="padding:14px;color:var(--ink-faint)">${
     qFilter.kind==='all'&&!qFilter.pendOnly?'尚無工作項目。':'這個篩選下沒有項目。'}</div>`);
   if (rebuilt) queueTimes=[...$('joblist').querySelectorAll('[data-age],[data-left]')].map(el=>{
     const left=el.dataset.left!=null, n=+(left?el.dataset.left:el.dataset.age);

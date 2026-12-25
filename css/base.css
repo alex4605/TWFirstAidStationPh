@@ -489,3 +489,4 @@ html.narrow .cutstrip button{padding:7px 6px} html.narrow .tray-act button{paddi
 html.narrow .scav-o{display:grid;grid-template-columns:1fr 1fr} html.narrow .scav-o .chk:first-child:nth-last-child(3){grid-column:1/-1}
 .prow.idn{grid-template-columns:104px 1fr}
 .scav-r .chip{margin-left:0}
+.qmore{display:block;width:100%;padding:10px 11px;text-align:left;font-size:12px;color:var(--ink-faint);background:none;border:0} .qmore:hover{color:var(--amber-hi)}

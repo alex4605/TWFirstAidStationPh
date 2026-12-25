@@ -191,6 +191,7 @@ function nextJob(){
 }
 /** 佇列、篩選與站內走動 */
 function bindQueue(){
+  $('joblist').addEventListener('click',e=>{ if (!e.target.closest('[data-qf="__done"]')) return; qFilter.done=!qFilter.done; dirty.q=true; uiClock=0; flushUI(); });
   $('qfilter').addEventListener('click',e=>{
     const f=e.target.closest('[data-qf]'); if(!f) return;
     if (f.dataset.qf==='__pend') qFilter.pendOnly=!qFilter.pendOnly;

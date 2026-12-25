@@ -336,7 +336,10 @@ const STAND=[null,
 function animate(g, dt, o){
   const L=g.userData.limbs; if (!L || !dt) return;
   o=o||{}; L.t+=dt;
-  const p=g.position, lp=L.lp||(L.lp=[p.x,p.z]), v=Math.hypot(p.x-lp[0], p.z-lp[1])/dt; lp[0]=p.x; lp[1]=p.z;
+  const p=g.position, lp=L.lp||(L.lp=[p.x,p.z]), go=Math.hypot(p.x-lp[0], p.z-lp[1])/dt; lp[0]=p.x; lp[1]=p.z;
+  // 站著轉身：腳要踏小步跟著轉，不是整個人在地上旋
+  const ry=g.rotation.y, dy=L.ry==null?0:Math.abs(Math.atan2(Math.sin(ry-L.ry),Math.cos(ry-L.ry)))/dt; L.ry=ry;
+  const v=Math.max(go, dy>.35?Math.min(.5,dy*.28):0);
   L.amt+=(Math.min(1,v/1.4)-L.amt)*Math.min(1,dt*8); if (L.amt<.004) L.amt=0;
   L.w=(L.w||0)+((o.work&&L.amt<.2?1:0)-(L.w||0))*Math.min(1,dt*5);
   L.c=(L.c||0)+((o.carry?1:0)-(L.c||0))*Math.min(1,dt*7);
