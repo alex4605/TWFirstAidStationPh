@@ -80,7 +80,7 @@ function pushJob(spec){
 }
 /* ---------- 空檔工作 ----------
    盤點、製冰、備藥包不必一口氣做完。你在等人、在等窗口、在等別人回話的時候做，
-   一有工作進來就自動停下，之後從斷點繼續。 */
+   一有工作進來就自動停下，之後從斷點繼續。攤開單子在看的時候只有三分之一的速度。 */
 const BGJOBS = {
   count:{n:'藥品盤點與效期查核', min:16, hint:'指引伍、三：由護理人員或藥師（或指定人員）清查一次庫存與效期',
     done:(by)=>doStocktake(by)},
@@ -119,10 +119,13 @@ function startBg(id){
 }
 function stopBg(){ if(!S.bg) return; log(`暫停空檔工作：${S.bg.name}（已完成 ${Math.round((1-S.bg.remain/S.bg.total)*100)}%）`);
   (S.bgLeft=S.bgLeft||{})[S.bg.id]=S.bg.remain/S.bg.total; S.bgPaused=S.bg; S.bg=null; dirty.bg=dirty.detail=true; }
+/** 單子攤在面前還沒處理：手上的雜事只能分一點心做。四件事不會不知不覺全部做完，先做哪一件才有差別 */
+const BG_SPLIT=1/3;
+const bgSplit=()=>{ const j=selJob(); return !!j && j.status==='pending'; };
 function tickBg(dt){
   if (!S.bg) return;
   if (S.task) return;                       // 手上有正事就先放著
-  S.bg.remain -= dt;
+  S.bg.remain -= dt*(bgSplit()?BG_SPLIT:1);
   if (S.bg.remain<=0){ const b=BGJOBS[S.bg.id]; const hw=S.bg.helper; S.bg=null; b.done(hw); dirty.detail=true; }
   dirty.bg=true;
 }
@@ -143,7 +146,7 @@ function renderBg(){
   const pct=Math.max(0,Math.min(100,(1-S.bg.remain/S.bg.total)*100));
   put('bgbar', `<span class="bgl">空檔工作</span>
     <span class="bgt">${S.bg.name}${S.bg.helper?`　·　${S.bg.helper} 一起做`:''}
-      ${S.task?'<b class="hold">　—　手上有正事，已自動暫停</b>':`　·　剩 ${S.bg.remain.toFixed(0)} 分`}</span>
+      ${S.task?'<b class="hold">　—　手上有正事，已自動暫停</b>':`　·　剩 ${S.bg.remain.toFixed(0)} 分${bgSplit()?'（邊看單邊做，比較慢）':''}`}</span>
     <span class="bgp"><i style="width:${pct.toFixed(0)}%"></i></span>
     <span class="bgb"><button class="sbtn" data-bg="stop">放下</button></span>`);
   el.className = S.task?'held':'run';

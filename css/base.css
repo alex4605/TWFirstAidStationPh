@@ -495,5 +495,5 @@ html.narrow .scav-o{display:grid;grid-template-columns:1fr 1fr} html.narrow .sca
 /* 有鍵盤的裝置：選項前面標號碼，按數字鍵就選 */
 @media(hover:hover) and (pointer:fine){#detail .pane,.sheet{counter-reset:o} :is(#detail .acts>:is(.opt,.act,.chk),.sheet .opt){counter-increment:o;position:relative;padding-left:30px}
   :is(#detail .acts>:is(.opt,.act,.chk),.sheet .opt)::before{content:counter(o);position:absolute;left:11px;top:50%;transform:translateY(-50%);font:500 11px var(--mono);color:var(--ink-faint)}}
-.chk:has([data-eve])>span{flex:1} .evem{float:right;margin-left:10px;font:500 11.5px var(--mono);color:var(--amber)} .evehint{font-size:12.5px;color:var(--ink-faint);margin:0 0 8px} .chk:has(input:disabled){opacity:.45}
+.chk:has([data-eve])>span{flex:1} .evem{float:right;margin-left:10px;font:500 11.5px var(--mono);color:var(--amber)} .sheet .evehint{font-size:12.5px;color:var(--ink-faint);margin:0 0 8px} .chk:has(input:disabled){opacity:.45}
 .foldbar{display:flex;align-items:baseline;gap:12px} .foldbar h2{flex:1} .aarf summary em{margin-left:8px;font:500 11.5px var(--mono);color:var(--ink-faint)}

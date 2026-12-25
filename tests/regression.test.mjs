@@ -705,3 +705,8 @@ test('志工搬箱子：彎到最低才換手，放下的箱子留在地上', ()
   const seen = g.run('seen'), at = seen.findIndex(x => !x[1]);
   assert.ok(at > 0 && seen[at][0] > .95, '換手的時候是蹲著的'); assert.equal(g.run('n.floorBox.visible && n.floorBox.position.y<.3'), true);
 });
+
+test('空檔工作：攤開一張還沒處理的單子在看時，做得慢；看完了才全速', () => {
+  const g = open(); g.run("S.jobs=[]; S.sel=null; S.task=null; startBg('count'); var a=S.bg.remain; tickBg(3); var full=a-S.bg.remain; var j=rx({}); S.sel=j.n; a=S.bg.remain; tickBg(3); var slow=a-S.bg.remain; j.status='done'; a=S.bg.remain; tickBg(3); var after=a-S.bg.remain");
+  assert.equal(g.run('full'), 3); assert.ok(g.run('slow') < 1.5 && g.run('slow') > 0); assert.ok(Math.abs(g.run('after') - 3) < 1e-9);
+});

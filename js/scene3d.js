@@ -182,12 +182,19 @@ function liftFace(n){
   return [0,Math.PI/2,-Math.PI/2,Math.PI].map(d=>f+d).find(a=>!navBlocked(p.x+Math.sin(a)*r,p.z+Math.cos(a)*r)) ?? f;
 }
 function startLift(n){ n.lift=LIFT+.9; n.liftTo=liftFace(n); }
+/** 手上的箱子跟著身體往下。回傳蹲了多少 */
+function boxPose(n, bend=bendOf(n)){
+  const bx=n.g.userData.carryBox; if (bx){ bx.visible=!!n.carry; bx.position.y=1.04-.88*bend; bx.position.z=.38+(BOX_REACH-.38)*bend; }
+  return bend;
+}
+/** 就在現在站的地方放下 */
+function putDown(n){ const p=n.g.position; n.poi=[p.x,p.z,n.g.rotation.y,0,'drop']; startLift(n); }
 function liftBox(n,dt){
   const was=n.lift, g=n.g, bx=g.userData.carryBox; n.lift-=dt;
   if (was<=LIFT/2 || n.lift>LIFT/2) return;
   const put=n.poi[4]==='drop'; n.carry=!put;
   if (!bx) return;
-  const f=n.floorBox||(n.floorBox=bx.clone()); if (!f.parent) scene.add(f);
+  const u=g.userData, f=n.floorBox=u.floorBox||(u.floorBox=bx.clone()); if (!f.parent) scene.add(f);
   f.visible=put; f.position.set(g.position.x+Math.sin(g.rotation.y)*BOX_REACH,.16,g.position.z+Math.cos(g.rotation.y)*BOX_REACH); f.rotation.y=g.rotation.y;
 }
 function stepNpc(n,dt){
@@ -643,14 +650,13 @@ function stepGestures(dt){
   holdMeds(M.player);
   M.npcs.forEach(n=>{
     const still=!n.going && !n.errand;
-    const bend=still?bendOf(n):0, bx=n.g.userData.carryBox;
-    if (bx){ bx.visible=!!n.carry; bx.position.y=1.04-.88*bend; bx.position.z=.38+(BOX_REACH-.38)*bend; }
+    const bend=still?boxPose(n):boxPose(n,0);
     // stand：停電時手上有手電筒，不換站姿
     animate(n.g,dt,{work:still && !!(n.poi && n.poi[3]===1) && !n.carry && !bend, care:!!n.poi && n.poi[5], carry:n.carry||bend>0, bend, look:still?lookMe(n.g,3.2):0, stand:still&&M.power.mode==='main'?n.stand:0}); });
   M.helperNpcs.forEach((g,i)=>{ const r=S.helpers[i]; if (!g.visible||!r) return;
     const on=!!(r.job||r.chore) && !g.userData.walk.pts.length;
     animate(g,dt,{work:on, look:on?0:lookMe(g,2.6)}); });
-  visitors.forEach(v=>{ if (!v.npc) animate(v.g,dt,{carry:v.box}); });
+  visitors.forEach(v=>{ if (v.npc) return; const bend=boxPose(v); animate(v.g,dt,{carry:v.carry||bend>0, bend}); });
   M.sec.forEach(g=>{ if (g.visible) animate(g,dt); });
 }
 /** 讀數、燈與光暈：都跟著發電機、冷藏庫與油量走 */

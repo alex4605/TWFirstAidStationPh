@@ -48,8 +48,7 @@ function comeOver(key, who, col, box){
     npc.errand=true; npc.going=false; npc.carry=!!box; giveBag(npc.g); visitors.push({g:npc.g,npc,key}); return true; }
   const g=spareBody(); if (!g) return false;
   g.visible=true; g.position.set(DOOR[0],0,DOOR[1]); g.userData.off=null; g.userData.walk=null; if (g.userData.limbs) g.userData.limbs.lp=null;
-  g.userData.body.material.color.setHex(col); g.userData.carryBox.visible=!!box;
-  visitors.push({g,key,box}); return true;
+  g.userData.body.material.color.setHex(col); visitors.push({g,key,carry:!!box}); return true;
 }
 /** 站到窗口之後的樣子：吼的人在動，悲傷的人不動，發抖的人在抖。腳一直在地上 */
 function manner(v,j,now,dt){
@@ -72,9 +71,11 @@ function stepVisitors(dt,now){
     if (!v.out && !job && v.dwell>1.4 && v.key.phase!=='wait') v.out=true;
     if (v.out){
       if (v.g.userData.bag && !job && v.key.kind==='take') v.g.userData.bag.visible=true;
-      if (v.npc){ v.npc.errand=false; v.npc.carry=false; v.npc.going=true; visitors.splice(i,1); continue; }      // 隊員回去做自己的事
+      if (v.npc){ v.npc.errand=false; if (v.npc.carry) putDown(v.npc); else v.npc.going=true; visitors.splice(i,1); continue; }      // 隊員回去做自己的事
+      if (v.carry && !(v.lift>0)) putDown(v);                    // 東西留給你，人再走
+      if (v.lift>0){ turnTo(v.g,v.liftTo,dt*5); liftBox(v,dt); continue; }
       let gone=false; giveWay(v.g,dt,()=>{ gone=navWalk(v.g,DOOR,WALK,dt); });
-      if (gone){ v.g.visible=false; visitors.splice(i,1); }
+      if (gone){ v.g.visible=false; if (v.floorBox) v.floorBox.visible=false; visitors.splice(i,1); }
       continue; }
     const to=job?LINE[at]:ASIDE[Math.min(side++,ASIDE.length-1)];
     let here=false; giveWay(v.g,dt,()=>{ here=navWalk(v.g,to,job?WALK:HURRY,dt); });

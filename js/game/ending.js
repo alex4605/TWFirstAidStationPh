@@ -339,7 +339,9 @@ function endGame(){
   const rate = catchRate(flagged,caught);
   if (!S.settled){ S.settled=true; settle(); saveNextDay(); }     // AAR 可以重開，評核不能每開一次就多記一筆
 
-  const rows = Object.keys(COMP).map(k=>{
+  /* 這一場沒遇到的能力不各佔一列，集中成最後一行 */
+  const idle = Object.keys(COMP).filter(k=>verdict(k)===3);
+  const rows = Object.keys(COMP).filter(k=>!idle.includes(k)).map(k=>{
     const v=verdict(k), e=S.comp[k];
     const ev = e.ev.filter(x=>!x.good).slice(-2).concat(e.ev.filter(x=>x.good).slice(-1))
       .map(x=>`${x.t}　${x.txt}`).join('<br>') || '無紀錄';
@@ -380,6 +382,7 @@ function endGame(){
       ['CBRNE 正確步驟',S.cbrGood],['急救站污染',S.contaminated?'<b style="color:var(--bad-tx)">是</b>':'否']])}
     ${statTiles([['前來協助',S.jobs.filter(j=>j.kind==='help').length],['你授權',S.helpers.length],['完成作業簡介',S.briefed],['超出範圍的授權',S.overAuth]])}
     <h2>能力矩陣</h2><div class="cmat">${rows}</div>
+    ${idle.length?`<p class="evehint" style="margin-top:8px">${VN[3]}：${idle.map(k=>`${k} ${COMP[k][0]}`).join('、')}</p>`:''}
     <p style="margin-top:9px;color:var(--ink-faint);font-size:12.5px">不給總分。這份表的用途是帶討論，不是排名。</p>
     <div class="foldbar"><h2>明細</h2><button class="gbtn" id="foldall">全部展開</button></div>
     ${fold('今天的處方是誰開的',`${aarTable('開立者,本職,張數,有問題,你攔下',AAR.prescribers(rxs))}
