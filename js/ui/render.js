@@ -297,7 +297,16 @@ function dropStale(e){
   e.preventDefault(); e.stopImmediatePropagation(); if (same) return;
   dirty.detail=true; uiClock=-1e9; flushUI();
 }
-function renderDetail(){ drawDetail(); const k=panelKey(); if (k!==panelOf){ panelOf=k; panelAt=performance.now(); } }
+function renderDetail(){ drawDetail(); const k=panelKey(); if (k===panelOf) return;
+  const j=selJob(), justDone=j && (panelOf==='task' || panelOf.startsWith(j.n+'|')) && j.status==='done' && j.kind!=='rx';
+  panelOf=k; panelAt=performance.now();
+  if (justDone) showResult(); }
+/** 手機上，做完之後的結果常常在畫面外：捲過去，不用自己找 */
+function showResult(){
+  if (!MOBILE()) return;
+  const d=$('detail'), t=d.querySelector('.note.ok,.note.warn,.note[style*="--bad"]'); if (!t) return;
+  requestAnimationFrame(()=>{ const a=d.getBoundingClientRect(), b=t.getBoundingClientRect(); if (b.bottom>a.bottom-8) d.scrollTop+=b.top-a.top-10; });
+}
 function drawDetail(){
   if (S.over){ put('detail',`<div class="pane"><h2>這一班已經結束</h2><div class="sub">20:00　·　${dayName(DAY)}白班</div>
     <div class="note">今天的處方、諮詢與處置都整理在檢討報告裡。按上方的「檢討報告」可以再打開來看，或從那裡接續下一天。</div></div>`); return; }

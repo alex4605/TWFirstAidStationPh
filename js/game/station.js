@@ -164,6 +164,14 @@ const GREETS = {
   '站長':['藥師，你需要什麼，寫給我。',
          '這一站我最怕倒下的人，就是你。'],
 };
+/* 有些話要真的發生過才說得出口 */
+const GREET_IF=[
+  [/那張 Ipratropium/, ()=>pending().some(j=>j.kind==='rx' && j.by==='何醫師' && j.drug.id==='ipra')],
+  [/退我的那張|那張攔下來/, ()=>S.jobs.some(j=>j.status==='returned' && j.by==='陳醫師')],
+  [/那支冷藏的/, ()=>S.jobs.some(j=>j.cold && j.status==='done')],
+  [/處理的那位太太/, ()=>S.jobs.some(j=>j.kind==='crowd' && j.status==='done')]];
+/** 走近時他會說的下一句。said：已經說過的；都說完就沒有了 */
+const greetLine=(name,said)=>(GREETS[name]||[]).find(t=>!said.includes(t) && !GREET_IF.some(([re,ok])=>re.test(t) && !ok()));
 function zoneOfPat(p){ return p.tag===1?'tx1' : p.tag===2?'obs' : 'pub'; }
 
 function pickupLine(j,who){

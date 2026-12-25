@@ -655,3 +655,10 @@ test('不收的外來藥，圖上畫的排數跟文字寫的一樣', () => {
   const g = open(); const n = i => g.run(`(x=>scavArt({per:x.per,total:x.n||0,tell:x.tell}).split(blisterSvg(x.per||1,x.per||1)).length-1)(SCAV_NO[${i}])`);
   assert.deepEqual([n(0), n(1), n(2)], [2, 3, 0]);
 });
+
+test('隊員不會問起不存在的事：沒有那張單就不問配了沒，沒被退過就不謝你退', () => {
+  const g = open(); g.run('S.jobs.length=0');
+  assert.doesNotMatch(g.run("greetLine('何醫師',[])"), /Ipratropium/); assert.doesNotMatch(g.run("greetLine('陳醫師',[])"), /退我的那張|攔下來/);
+  g.run("var j=rx({}); j.by='何醫師'; j.drug=drugById.ipra"); assert.match(g.run("greetLine('何醫師',[])"), /Ipratropium/);
+  assert.equal(g.run("greetLine('站長',GREETS['站長'])"), undefined, '說過的不再重複');
+});

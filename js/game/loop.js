@@ -124,8 +124,8 @@ function step(dt){
       log(`${b.by} 依你的建議開立修正處方。`,'l-ok'); }
   }
   if (S.task){ S.task.remain-=dt;
-    if (S.task.remain<=0){ const f=S.task.then; S.task=(S.taskStack&&S.taskStack.length)?S.taskStack.pop():null;
-      if (S.task) log(`回到「${S.task.n}」。`); if(f) f(); }
+    if (S.task.remain<=0){ const f=S.task.then, w=S.task.walk; S.task=(S.taskStack&&S.taskStack.length)?S.taskStack.pop():null;
+      if (S.task) log(`回到「${S.task.n}」。`); if(f){ if (!w) sfx('done'); f(); } }
     dirty.detail=true; }
   if (S.genOn && S.fuel>0){ S.fuel=Math.max(0,S.fuel-dt*0.052);
     if (S.fuel<=0){ S.genOn=false; log('※ 發電機油用罄。','l-bad'); } }

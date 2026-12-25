@@ -149,18 +149,26 @@ function sndLevels(){
 /* 操作音：很短、很小聲，讓手上的事有「做到了」的回應 */
 const SFX={
   pill: ()=>[{noise:false,type:'triangle',f0:1500+Math.random()*500,f1:700,dur:.05,vol:.10,fFrom:5000,fTo:2500}],       // 藥片落在盤上
-  strip:()=>[{fType:'bandpass',fFrom:4200,fTo:2600,dur:.09,vol:.10},{fType:'highpass',fFrom:5200,fTo:4000,dur:.05,vol:.06,delay:.05}],   // 鋁箔
+  strip:()=>[{fType:'bandpass',fFrom:4200,fTo:2600,dur:.09,vol:.17},{fType:'highpass',fFrom:5200,fTo:4000,dur:.05,vol:.10,delay:.05}],   // 鋁箔
   cut:  ()=>[{fType:'highpass',fFrom:3000,fTo:5200,dur:.07,vol:.16},{fType:'highpass',fFrom:4800,fTo:2800,dur:.05,vol:.13,delay:.09}],   // 剪刀開、合
   vial: ()=>[{noise:false,f0:2900+Math.random()*400,f1:2500,dur:.16,vol:.06,fFrom:8000,fTo:5000},{noise:false,f0:4700,f1:4400,dur:.08,vol:.03,fFrom:9000,fTo:6000}],
-  bag:  ()=>[{fFrom:900,fTo:300,dur:.16,vol:.18}],
+  bag:  ()=>[{fFrom:900,fTo:300,dur:.16,vol:.36}],
   back: ()=>[{noise:false,type:'triangle',f0:520,f1:330,dur:.07,vol:.08,fFrom:2500,fTo:900}],
   done: ()=>[{noise:false,type:'triangle',f0:660,f1:655,dur:.16,vol:.10,fFrom:4000,fTo:2000},{noise:false,type:'triangle',f0:880,f1:875,dur:.24,vol:.09,delay:.09,fFrom:4000,fTo:2000}],
   call: ()=>[{noise:false,type:'sine',f0:740,f1:735,dur:.18,vol:.08,fFrom:4000,fTo:2000}],
-  stat: ()=>[0,.16].map(delay=>({noise:false,type:'square',f0:980,f1:975,dur:.09,vol:.05,delay,fFrom:3000,fTo:1800})),
+  stat: ()=>[0,.16].map(delay=>({noise:false,type:'square',f0:980,f1:975,dur:.09,vol:.11,delay,fFrom:3000,fTo:1800})),
+  bad:  ()=>[{noise:false,type:'triangle',f0:196,f1:165,dur:.30,vol:.11,fFrom:1400,fTo:500}],           // 出了事：低低的一聲
   ui:   ()=>[{noise:false,type:'triangle',f0:420,f1:380,dur:.04,vol:.07,fFrom:2500,fTo:1200}],
 };
-function sfx(name){ if (SND.ctx && SND.on && SND.ctx.state==='running') SFX[name]().forEach(x=>sndBurst({...x,bus:SND.sfxBus})); }
+const sfxAt={};                                   // 同一種聲音擠在一起（同一刻好幾件事）只響一次
+function sfx(name){
+  if (!SND.ctx || !SND.on || SND.ctx.state!=='running') return;
+  const now=performance.now(); if (now-(sfxAt[name]||-1e9)<60) return;
+  sfxAt[name]=now; SFX[name]().forEach(x=>sndBurst({...x,bus:SND.sfxBus}));
+}
 (function bindSound(){
+  // 每一顆按鈕都有回應；數藥台的加減鈕有自己的聲音
+  document.addEventListener('click',e=>{ const b=e.target.closest && e.target.closest('button,.job'); if (b && !b.disabled && b.dataset.st==null) sfx('ui'); });
   const start=()=>{ if (SND.on) sndInit(); };
   addEventListener('pointerdown',start,{passive:true});
   addEventListener('keydown',e=>{

@@ -581,10 +581,8 @@ function stepPlayer(dt){
     n.cool=Math.max(0,(n.cool||0)-dt*4);
     if (n.cool>0) continue;
     if (Math.hypot(n.g.position.x-player.pos[0], n.g.position.z-player.pos[1]) < 2.3){
-      const L=n.lines||GREETS[n.name]; if (!L) continue;
-      n.said=(n.said||0);
-      say(n.name, L[Math.min(n.said,L.length-1)], 4800);
-      n.said++; n.cool=120;
+      const said=n.said||(n.said=[]), t=greetLine(n.name,said); if (!t) continue;
+      say(n.name, t, 4800); said.push(t); n.cool=120;
     }
   }
 }
