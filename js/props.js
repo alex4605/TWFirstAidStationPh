@@ -365,15 +365,20 @@ function buildAmbulance(x,z,ry){
   g.put(side([[-2.30,.38],[-2.30,2.20],[-2.10,2.32],[.98,2.32],[1.22,2.16],[1.82,1.18],[2.42,1.02],[2.50,.80],[2.48,.38]],1.86,W,.35,.15),0,0,0);
   g.put(side([[1.10,1.24],[1.24,2.00],[1.32,2.00],[1.78,1.20]],1.72,0x10161a,.15,.3),.05,.02,0);                                                          // 擋風玻璃
   [-1,1].forEach(q=>{ g.put(box(.62,.52,.02,0x10161a,{rough:.15,metal:.3}),.72,1.62,q*.935); g.put(box(.90,.46,.02,0x1c2529,{rough:.2,metal:.3}),-1.0,1.74,q*.935);
-    g.put(box(4.6,.17,.015,0xb0352c,{rough:.5}),0,1.08,q*.936); g.put(box(4.6,.045,.015,0xb0352c,{rough:.5}),0,1.24,q*.936); g.put(box(.02,1.7,.012,0x8f9896),.22,1.30,q*.937);
+    g.put(box(4.28,.17,.015,0xb0352c,{rough:.5}),-.16,1.02,q*.936); g.put(box(4.02,.045,.015,0xb0352c,{rough:.5}),-.29,1.18,q*.936); g.put(box(.02,1.7,.012,0x8f9896),.22,1.30,q*.937);
     const t=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.30),new THREE.MeshStandardMaterial({map:textTex('救護車　119','#c3c9c6','#a02c24'),roughness:.5})); g.put(t,-1.0,.78,q*.945,[0,q>0?0:Math.PI,0]); });
   // 車尾：兩扇門、窗、把手、紅色尾燈
   [-.46,.46].forEach(q=>{ g.put(box(.02,1.72,.88,0xb9c0bd,m),-2.345,1.30,q); g.put(box(.02,.46,.62,0x1c2529,{rough:.2,metal:.3}),-2.36,1.78,q); g.put(box(.03,.16,.04,0x39444a),-2.37,1.12,q*.16); g.put(box(.03,.26,.10,0x8a2620,{rough:.3,emissive:0x3a0c0a}),-2.35,.72,q*1.86); });
   g.put(box(.30,.10,1.70,0x2a3236,{rough:.8}),-2.42,.42,0); g.put(box(.12,.20,1.80,0x2a3236,{rough:.8}),2.50,.48,0);
   [-.62,.62].forEach(q=>g.put(box(.04,.16,.30,0xdfe5e0,{rough:.2}),2.52,.84,q));
   [[-1.42,.82],[1.52,.82],[-1.42,-.82],[1.52,-.82]].forEach(([a,b])=>{ g.put(rod(.36,.22,0x14181a,{seg:18,rough:.9}),a,.36,b,[Math.PI/2,0,0]); g.put(rod(.20,.23,0x8a9296,{seg:12,rough:.35,metal:.6}),a,.36,b,[Math.PI/2,0,0]); });
+  [-1.42,1.52].forEach(a=>[-1,1].forEach(q=>{ const r=new THREE.Mesh(geo('arch',()=>new THREE.CircleGeometry(.46,24,0,Math.PI)),stdMat(0x1a2023,.9)); g.put(r,a,.36,q*.934,[0,q>0?0:Math.PI,0]); }));   // 輪拱
+  [-1,1].forEach(q=>{ g.put(box(.05,.04,.22,0x2a3236),1.30,1.34,q*1.02); g.put(box(.07,.30,.17,0x2a3236,{rough:.6}),1.30,1.46,q*1.12); g.put(box(.012,.24,.13,0x9fb0b4,{rough:.1,metal:.8}),1.26,1.46,q*1.12); });      // 後照鏡
   // 車頂的警示燈：慢慢一亮一暗
   M.siren=new THREE.MeshBasicMaterial({color:0xff4a3a,transparent:true}); g.put(new THREE.Mesh(new THREE.BoxGeometry(.24,.13,1.30),M.siren),1.02,2.46,0); g.put(box(.34,.05,1.40,0x2a3236),1.02,2.38,0);
+  // 警示燈照在地上的紅光：跟著燈一亮一暗
+  M.sirenGlow=new THREE.MeshBasicMaterial({map:poolTex(),color:0xff3a28,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+  const gl=new THREE.Mesh(new THREE.PlaneGeometry(9,9),M.sirenGlow); gl.rotation.x=-Math.PI/2; gl.position.set(x,.036,z); gl.renderOrder=2; gl.userData.nav=0; scene.add(gl);
   aoDecal(x,z,2.8,5.6);
 }
 
@@ -411,7 +416,7 @@ function ceilingLamps(){
     if (!bad){ const c=new THREE.Mesh(geo('halo',()=>new THREE.CylinderGeometry(.55,1.75,3.1,20,1,true)),M.haloMat); g.put(c,0,1.72,0); } });
 }
 function stepLamps(){
-  if (M.siren){ const q=.5+.5*Math.sin(performance.now()/420); M.siren.color.setRGB(.18+.82*q*q,.05+.16*q*q,.04+.12*q*q); }
+  if (M.siren){ const q=.5+.5*Math.sin(performance.now()/420); M.siren.color.setRGB(.18+.82*q*q,.05+.16*q*q,.04+.12*q*q); M.sirenGlow.opacity=.34*q*q; }
   if (!M.tube) return;
   const mode=M.power.mode, l0=M.lights[0], k=mode==='emg'?.05:Math.min(1.1,l0.intensity/l0.userData.base);
   M.tube.color.setRGB(.10+.80*k,.12+.86*k,.13+.87*k); M.haloMat.opacity=mode==='main'?.018*k:0;
