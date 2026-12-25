@@ -615,7 +615,7 @@ const rowsOf=(n,cell,cls)=>`<div class="tray-rows ${cls}">${times(Math.ceil(n/5)
 const calcRow=(L,raw,pkg)=>S.fatigue>=EXHAUSTED
   ? `<div class="counttop raw"><div class="pkg"><span>處方</span><b>${raw}</b></div><div class="pkg"><span>品項</span><b>${pkg}</b></div></div>`
   : `<div class="counttop">${L.map(([n,v,u])=>`<div><span>${n}</span><b>${v}</b>${u||''}</div>`).join('')}<div class="pkg"><span>品項</span><b>${pkg}</b></div></div>`;
-const countFoot=(j,go)=>`<div class="btnrow cntfoot"><button class="pbtn" data-cmd="cntgo">${go}</button>
+const countFoot=(j,go)=>`<div class="btnrow cntfoot"><button class="pbtn" data-cmd="cntgo" ${j.cnt&&(j.cnt.total||j.cnt.strips||j.cnt.loose)?'':'disabled style="opacity:.4"'}>${go}</button>
   <button class="gbtn" data-cmd="cntno">取消</button>${packHint(j)}</div>`;
 /** 數藥台：針劑／霧化／輸液數的是支數。最容易出事的不是算錯，是伸手就拿一支 */
 function vialPane(j,vl){
@@ -669,7 +669,9 @@ function bindCount(j,total,submit){
   box.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>set(b.dataset.st,(c[b.dataset.st]||0)+ +b.dataset.v));
   box.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{ const n=+b.dataset.cut; set('loose',n===c.loose?n-1:n); });
   box.querySelectorAll('[data-set]').forEach(inp=>{
-    inp.oninput=()=>{ c[inp.dataset.set]=Math.max(0,parseInt(inp.value||'0',10)||0); };
+    inp.oninput=()=>{ c[inp.dataset.set]=Math.max(0,parseInt(inp.value||'0',10)||0);
+      const ok=c.total||c.strips||c.loose, b=q('cntgo'); b.disabled=!ok; b.style.opacity=ok?'1':'.4'; };
+    inp.onkeydown=e=>{ if (e.key!=='Enter' || e.isComposing) return; e.preventDefault(); inp.oninput(); q('cntgo').click(); };      // 打完數字按 Enter 就交付
     inp.onchange=()=>{ dirty.detail=true; }; });                                     // 打完才重畫檯面，打到一半不搶游標
   q('cntgo').onclick=()=>{ const n=total(); if (n<=0) return; j.counting=false; submit(n); };
   q('cntno').onclick=()=>{ j.counting=false; j.cnt=null; dirty.detail=true; };

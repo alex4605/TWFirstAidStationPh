@@ -669,3 +669,10 @@ test('做完的工作只列最近三件，其他收起來，要看再打開', ()
   assert.equal(n(), 5, '一件待處理＋最近三件＋正在看的那一件'); assert.match(g.dom.get('joblist').innerHTML, /還有 4 件/);
   g.run('qFilter.done=true; renderQueue()'); assert.equal(n(), 9);
 });
+
+test('一顆都還沒拿的時候，交付鈕是不能按的', () => {
+  const g = open(); g.run("var j=rx({}); j.counting=true; j.cnt={total:0,strips:0,loose:0}");
+  const h = n => g.run(`j.cnt.total=${n}; countFoot(j,'交付')`);
+  assert.match(h(0), /data-cmd="cntgo" disabled/); assert.doesNotMatch(h(3), /cntgo" disabled/);
+  assert.doesNotMatch(g.run("j.cnt={total:0,strips:1,loose:0}; countFoot(j,'交付')"), /cntgo" disabled/);
+});
