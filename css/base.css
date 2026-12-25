@@ -146,7 +146,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .hrow{display:grid;grid-template-columns:22px minmax(0,1.35fr) minmax(0,1fr);gap:9px;align-items:start;
   padding:8px 11px;background:var(--panel-2);border-bottom:1px solid #151a1c;font-size:12.5px;
   width:100%;text-align:left;border-top:0;border-left:0;border-right:0}
-.hrow .hn{min-width:0} .hrow .hs{min-width:0;line-height:1.55}
+.hrow .hn{min-width:0}
 .hrow:hover{background:var(--panel-3)}
 .hrow.gone{opacity:.5}
 .hrow.gone .hn b, .hrow.gone small{text-decoration:none}
@@ -154,7 +154,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
   letter-spacing:.06em;color:var(--cold);border:1px solid rgba(122,190,205,.4);vertical-align:1px}
 .hrow .hd{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#0b0f11}
 .hrow .hn small{display:block;color:var(--ink-faint);font-size:10.5px;font-family:var(--mono)}
-.hrow .hs{font-family:var(--mono);font-size:10.5px;text-align:right;color:var(--ink-faint)}
+.hrow .hs{min-width:0;line-height:1.55;font-family:var(--mono);font-size:10.5px;text-align:right;color:var(--ink-faint)}
 .hrow .hs b{display:block;color:var(--ok);font-weight:400}
 .hrow .hs b.idle{color:var(--ink-faint)} .hrow .hs b.no{color:var(--warn)}
 .askg{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--amber);
@@ -284,12 +284,11 @@ textarea{resize:vertical;min-height:52px;font-family:var(--mono);font-size:12.5p
 /* 數藥台 */
 .counttop{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
   border:1px solid var(--line);margin-bottom:11px}
-.counttop>div{background:var(--panel-2);padding:7px 8px;text-align:center}
+.counttop>div{background:var(--panel-2);padding:6px 8px;text-align:center}
 .counttop span{display:block;font-size:10.5px;letter-spacing:.12em;color:var(--ink-faint)}
-.counttop b{font-family:var(--mono);font-size:17px;color:var(--amber-hi);font-weight:700}
+.counttop b{font-family:var(--mono);font-size:16px;color:var(--amber-hi);font-weight:700}
 .counttop .pkg{grid-column:1/-1;text-align:left;padding:5px 8px}
 .counttop .pkg b{font-size:13px;color:var(--ink)}
-.counttop>div{padding:6px 8px} .counttop b{font-size:16px}
 .cntrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .cl{font-size:11.5px;color:var(--ink-faint);flex:none}
 .cu{font-size:11.5px;color:var(--ink-faint)}

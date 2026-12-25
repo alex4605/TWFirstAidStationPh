@@ -89,14 +89,13 @@ html.narrow .slow{min-height:36px}
 html.narrow .stp button{padding:9px 13px;font-size:13px}
 html.narrow .stp input{width:58px;font-size:17px}
 html.narrow .stp input.w{width:76px;font-size:21px}
-html.narrow .qf{padding:6px 10px;font-size:11.5px}
+html.narrow .qf{flex:none;padding:6px 10px;font-size:11.5px}
 html.narrow .chk,html.narrow .scopeitem{padding:11px 12px}
 html.narrow .act{padding:12px 13px} html.narrow .opt{padding:13px 14px}
 html.narrow .job{padding:11px 12px}
 /* 篩選只佔一列、左右滑：三列會把佇列擠到剩一張半 */
 html.narrow #qfilter{top:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 html.narrow #qfilter::-webkit-scrollbar{height:0}
-html.narrow .qf{flex:none}
 html.narrow .sec>h3{top:0}
 html.narrow #dpad{display:grid;grid-template-columns:repeat(3,40px);
   grid-template-rows:repeat(2,40px);gap:3px;right:8px;bottom:8px;opacity:.82}
