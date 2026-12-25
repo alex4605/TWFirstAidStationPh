@@ -13,10 +13,11 @@
    同一個種子會生出完全相同的幫手、事件與時序，可橫向比較。 */
 const hashSeed = () => (/seed=([A-Za-z0-9_-]{1,16})/.exec(location.hash||'')||[])[1] || null;
 const hashDay  = () => { const m=/day=(\d{1,2})/.exec(location.hash||''), d=m?+m[1]:4; return d>=4&&d<=30?d:4; };
+const newSeed = () => Math.random().toString(36).slice(2,8).toUpperCase();
 const SEED = (()=>{
   const given = hashSeed();
   if (given) return given;
-  const s = Math.random().toString(36).slice(2,8).toUpperCase();
+  const s = newSeed();
   try { history.replaceState(null,'','#seed='+s); } catch(e){ /* 無法改寫網址時略過；本場種子仍然有效，只是不能分享連結 */ }
   return s;
 })();
@@ -27,18 +28,15 @@ const RUNKEY = SEED + (DAY>4 ? '/D'+DAY : '');
 const dayName = n => (['','','','','第四天','第五天','第六天','第七天','第八天','第九天','第十天'][n]) || `第 ${n} 天`;
 // 改了網址上的種子或天數就重開一場（要整個比對：「AB」不等於「ABC」）
 addEventListener('hashchange',()=>{ if (hashSeed()!==SEED || hashDay()!==DAY) location.reload(); });
-/* 系統設定「減少動態效果」的人：畫面不震、打擊的白閃壓到很淡、燈管不閃爍。新工作不閃一下。劇情與聲音不變。
-   放在這裡：沒有 WebGL 的人只有面板，也要看得到這個設定 */
-let CALM=false;
-{ const q=window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)');
-  if (q){ CALM=q.matches; if (q.addEventListener) q.addEventListener('change',e=>{ CALM=e.matches; }); } }
 const rng = (()=>{                       // mulberry32
   let h=1779033703^RUNKEY.length;
   for (let i=0;i<RUNKEY.length;i++){ h=Math.imul(h^RUNKEY.charCodeAt(i),3432918353); h=h<<13|h>>>19; }
   let a=(h^h>>>16)>>>0;
-  return ()=>{ a|=0; a=a+0x6D2B79F5|0;
+  const next=()=>{ a|=0; a=a+0x6D2B79F5|0;
     let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t;
     return ((t^t>>>14)>>>0)/4294967296; };
+  next.at=v=>v==null?a:(a=v);                       // 存檔要記得抽到哪裡：接著玩，後面的事才會一樣
+  return next;
 })();
 /* 畫面效果專用的亂數（NPC 漫步、鏡頭晃動、灰塵）。不吃種子：
    這些每一幀都在抽，若與劇情共用同一條亂數序列，幀率不同的兩台機器

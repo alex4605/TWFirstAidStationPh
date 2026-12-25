@@ -17,7 +17,7 @@ for (const f of scriptList().filter(f => f.startsWith('js/')))
     else if (n.type === 'FunctionDeclaration' || n.type === 'ClassDeclaration') bind(n.id);
   }
 
-const browser = Object.fromEntries(['window', 'document', 'location', 'history', 'navigator', 'localStorage', 'performance',
+const browser = Object.fromEntries(['window', 'document', 'location', 'history', 'navigator', 'localStorage', 'sessionStorage', 'performance',
   'requestAnimationFrame', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'addEventListener', 'matchMedia',
   'innerWidth', 'innerHeight', 'devicePixelRatio', 'screen', 'console', 'THREE', 'AudioContext', 'ResizeObserver', 'getComputedStyle',
   'visualViewport', 'URL', 'Blob', 'Image'].map(n => [n, 'readonly']));

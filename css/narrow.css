@@ -18,9 +18,8 @@ html.narrow .clock{font-size:16px;flex:none} html.narrow .clock small{display:no
 html.narrow .spd{flex:none} html.narrow .spd button{padding:5px 7px;min-width:34px;min-height:34px}
 html.narrow #topbar .gauge{font-size:11px;flex:none}
 html.narrow #topbar .gauge label{display:none}
-/* 曝光與待處理改由分頁徽章呈現；發電機油移到 3D 的冷藏庫面板上 */
-html.narrow #topbar .gauge:nth-of-type(2),html.narrow #topbar .gauge:nth-of-type(3),
-html.narrow #topbar .gauge:nth-of-type(4){display:none}
+/* 別的地方已經有的不重複：待處理在分頁徽章上，溫度與發電機油在冷藏庫面板上。頂列只留曝光 */
+html.narrow #topbar .gauge:not(.keep){display:none}
 html.narrow #sp2,html.narrow #sp8{display:none}
 html.narrow .topspacer{flex:1;min-width:0}
 /* 次要的按鈕收進「⋯」：手機與橫放的平板都是 */
@@ -73,6 +72,7 @@ html.narrow #bgbar::-webkit-scrollbar{height:0}
 /* 手機：做完的空檔工作不必佔一格 */
 html.narrow #bgbar button:disabled{display:none}
 html.narrow .bgl{display:none}
+html.narrow #bgbar i.lg{display:none} html.narrow #bgbar i.sm{display:inline}      /* 短名稱：四件一次看得到 */
 /* 空檔列：沒在做事的時候只留按鈕（說明文字在窄螢幕上會把按鈕擠出畫面）；
    真的在做事的時候，進度那一行才是需要看的，留給它整條寬度。 */
 html.narrow #bgbar:not(.run):not(.held) .bgt{display:none}
@@ -89,6 +89,7 @@ html.narrow .slow{min-height:36px}
 html.narrow .stp button{padding:9px 13px;font-size:13px}
 html.narrow .stp input{width:58px;font-size:17px}
 html.narrow .stp input.w{width:76px;font-size:21px}
+html.tiny .cntrow{gap:5px} html.tiny .stp input:not(.w){width:38px} html.tiny .cnttotal{margin-left:0}
 html.narrow .qf{flex:none;padding:6px 10px;font-size:11.5px}
 html.narrow .chk,html.narrow .scopeitem{padding:11px 12px}
 html.narrow .act{padding:12px 13px} html.narrow .opt{padding:13px 14px}
@@ -120,7 +121,13 @@ html.narrow .sheet table.stack td{border:0;padding:0}
 html.narrow .sheet table.stack td:last-child{flex:1 1 100%}
 /* 最窄的手機：標題讓位給實際會按到的控制項 */
 html.tiny .brand{display:none}
-html.tiny #topbar .gauge:nth-of-type(1){display:none}
+/* 直拿的矮手機：紀錄帶收起來（要看按「紀錄」分頁），高度讓給正在用的那一塊 */
+html.narrow.low:not(.short) body:not([data-tab="log"]) #log{display:none}
+/* 沒有 3D 的手機：上面那塊只剩溫度、地點和對話，不必佔三成 */
+html.narrow.no3d:not(.short) #main,html.narrow.no3d:not(.short) body[data-tab="log"] #main{grid-template-rows:142px minmax(0,1fr)}
+html.narrow.no3d:not(.short) #stage{min-height:0}
+html.narrow.no3d :is(#dpad,.no3d-note){display:none}
+html.narrow.no3d #speech{right:8px}
 /* 橫著拿：3D 佔多一點，佇列少一點 */
 html.narrow.land #main,html.narrow.land body[data-tab="log"] #main{
   grid-template-rows:clamp(120px,44vh,300px) minmax(0,1fr)}
@@ -144,3 +151,19 @@ html.narrow.short body[data-tab="log"] #log{display:block;grid-column:2;grid-row
 html.narrow.short body[data-tab="log"] #bgbar{grid-row:4}
 html.narrow.short #hud-fridge{max-width:calc(100% - 138px)}      /* 旁邊是地點，不要疊到 */
 html.narrow.short #hud-place{max-width:118px}
+/* 數藥台比畫面高：交付鈕釘在底部，數到哪裡都按得到 */
+html.narrow .cntfoot{position:sticky;bottom:0;z-index:4;margin:12px -12px 14px;padding:9px 12px;background:var(--panel);border-top:1px solid var(--line-hi);border-bottom:1px solid var(--line)}
+/* 矮的手機：看處方、選答案時，畫面留給字。有人說話時資訊板先讓開 */
+html.narrow.low:not(.short) body[data-tab="act"] #main{grid-template-rows:96px minmax(0,1fr)}
+html.narrow.low:not(.short) body[data-tab="act"] #stage{min-height:96px}
+html.narrow.low:not(.short) body[data-tab="act"] #stage:has(#speech:not([hidden])) .hud{display:none}
+html.narrow.low:not(.short) body[data-tab="act"] #hud-place{display:none}      /* 方向鍵佔了那一角 */
+/* 數藥的時候，矮螢幕的高度都給藥盤：空檔列收起來，算式每格一行 */
+html.narrow:is(.low,.short) body.counting[data-tab="act"] #bgbar{display:none}
+/* 核對標籤：兩張紙要同時看得到。橫拿時並排，直拿時上下緊接 */
+html.narrow .matchpair .paper{margin-bottom:8px;padding-bottom:6px}
+html.narrow.short .matchpair{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+html.narrow .matchpair~.cntfoot{flex-wrap:nowrap} html.narrow .matchpair~.cntfoot button{padding-left:10px;padding-right:10px;white-space:nowrap}
+html.narrow:is(.low,.short) .counttop>div{padding:4px 8px} html.narrow:is(.low,.short) .counttop span{display:inline;margin-right:6px}
+html.narrow:is(.low,.short) .counttop b{font-size:14px} html.narrow:is(.low,.short) .counttop .pkg b{font-size:12.5px}
+html.narrow:is(.low,.short) .cntfoot{padding:6px 12px;margin-bottom:0}

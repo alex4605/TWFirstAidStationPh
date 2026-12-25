@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from '../lib/game.mjs';
+import { walkers } from './walkers.mjs';
 
 let chromium;
 try { ({ chromium } = createRequire(import.meta.url)('playwright')); }
@@ -35,9 +36,21 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   const snap = async n => shots && page.screenshot({ path: path.join(shots, `${c.name}-${n}.png`) });
   const expect = (ok, what) => { if (!ok) errs.push('預期不符：' + what); };
   await snap('1-開場');
-  expect(await page.locator('#modal').isVisible(), '一開始要看到開場簡報');
+  expect(await page.locator('#m-new').isVisible(), '一開始要看到主選單');
   expect(await page.evaluate(() => document.getElementById('app').inert && document.activeElement.id === 'sheet'), '對話框開著時，焦點在對話框裡、背後按不到');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+  expect(await page.evaluate(() => document.activeElement.id === 'm-review'), '主選單可以用上下鍵走，沒有存檔時跳過「繼續遊戲」');
+  for (const [id, back, n] of [['m-set', 'setback', '設定'], ['m-review', 'rvback', '審題']]) {
+    await page.locator('#' + id).click(); await page.waitForTimeout(500); await snap('選單-' + n);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, `${n}頁沒有橫向溢出`);
+    await page.locator('#' + back).click(); expect(await page.locator('#m-new').isVisible(), `從${n}回得到主選單`); }
+  await page.locator('#m-new').click(); await snap('簡報');
   await page.locator('#start').click();
+  for (const w of c.gl ? [0] : [0, 360, 1024]) { if (w) { await page.setViewportSize({ width: w, height: 700 }); await page.waitForTimeout(250); }
+    expect(await page.evaluate(() => { const bar = $('topbar').getBoundingClientRect(), hit = (a, b) => a.width && b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, r = id => $(id).getBoundingClientRect();
+    return [...$('topbar').querySelectorAll('button')].every(b => { const q = b.getBoundingClientRect(); return !q.width || b.closest('#moreset') || q.right <= bar.right + 1; }) && !hit(r('hud-fridge'), r('hud-place')); }), `寬度 ${w || '預設'}：頂列按鈕沒有被切掉，冷藏庫與地點面板沒有疊在一起`); }
+  if (!c.gl) { await page.setViewportSize(c.opt.viewport); await page.waitForTimeout(250); }
+  if (c.gl) { await twoFrames(); await twoFrames(); expect(await page.evaluate(() => { for (let i = 0; i < 40; i++) stepCamera(M.player.position.x, M.player.position.z, .05); const d = Math.hypot(cam.position.x - M.player.position.x, cam.position.z - M.player.position.z); return !M.menu && Math.abs(d - 8.5) < .6; }), '開始值班後鏡頭要在藥師背後，不能停在主選單的鏡位'); }
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => !!S.running && !document.getElementById('app').inert), '按下開始後時間開始走、畫面可以操作');
   // 場景裡的人：該站的地方站得了人，走過去的每一段都不會穿過東西
@@ -62,7 +75,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   // 窗口前每一種人都畫得出來；系統設定「減少動態效果」時，打擊的白閃要很淡、鏡頭不震
   if (c.gl) { await page.emulateMedia({ reducedMotion: 'reduce' }); await page.waitForFunction(() => CALM, null, { timeout: 8000 }).catch(() => {});       // 設定改變的通知要等下一格畫面
     const r = await page.evaluate(() => { const n = performance.now(), at = () => cam.position.toArray().map(v => v.toFixed(4)).join();
-      for (const con of [{ kind: 'help', h: HELPERS[0] }, { kind: 'lang' }, { kind: 'scav' }, { kind: 'con', role: '醫師' }, ...['shout', 'acute', 'grief'].map(id => ({ kind: 'crowd', id }))]) { stepWindowPerson(con, n); stepGestures(con, .016); }
+      stepFigures(.02, n);
       for (let i = 0; i < 40; i++) stepCamera(...player.pos, .1);
       const a = at(); strikeFx(); shake = 1; render3D(.02); const out = [CALM, +M.flashEl.style.opacity, a === at()]; M.flash = 0; M.haze = 0; shake = 0; return out; });
     expect(r[0] && r[1] <= .2 && r[2], `減少動態效果：白閃 ${r[1]}、鏡頭${r[2] ? '不動' : '還在震'}`);
@@ -110,7 +123,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   // 真的按下去、還沒放開時佇列剛好要重畫：那一下點擊不能不見
   await page.evaluate(() => { setTab('work'); setSpeed(0); queueTempRound(); S.sel = null; dirty.q = true; uiClock = -1e9; flushUI(); });
   const job = page.locator('#joblist .job').first(), want = await job.getAttribute('data-j');
-  await page.locator('#btn-auto').focus();
+  await page.locator('#btn-bench').focus();
   await job.hover(); await page.mouse.down();
   await page.evaluate(() => { queueTempRound(); S.sel = null; uiClock = -1e9; flushUI(); });
   await page.mouse.up();
@@ -152,6 +165,59 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   await snap('3-交班');
   const text = await page.evaluate(() => document.body.innerText);
   expect(!/undefined|NaN|\$\{|\[object/.test(text), '畫面上沒有 undefined／NaN／${');
+  // 做完一件：底部可以直接接下一件；連點兩下時，第二下不能替玩家選了新單子的選項
+  { const p3 = await (await browser.newContext(c.opt)).newPage(); await p3.route(/^https?:/, r => r.abort()); await p3.goto(URL_, { waitUntil: 'load' });
+    await p3.locator('#m-new').click(); await p3.locator('#start').click();
+    await p3.evaluate(() => { S.running = false; const a = pushJob(RAW_JOBS.find(j => j.kind === 'con')), b = pushJob({ ...RAW_JOBS.find(j => j.kind === 'con'), title: 'b' }); S.running = false;
+      a.status = 'done'; a.doneAt = S.t; a.picked = 0; S.sel = a.n; S.b = b.n; if (MOBILE()) setTab('act'); dirty.q = dirty.detail = true; });
+    await p3.locator('#nextbar [data-j]').click();
+    expect(await p3.evaluate(() => S.sel === S.b), '「接下一件」要打開佇列裡的下一件');
+    const pickAt = async at => { await p3.evaluate(t => { uiClock = -1e9; dirty.detail = true; flushUI(); S.running = false; panelAt = t < 0 ? -1e9 : performance.now() + t; }, at); await p3.locator('#detail [data-choice]').first().click(); return p3.evaluate(() => !!S.task); };
+    expect(!await pickAt(5000), '面板剛換過來的那一下不能算數'); expect(await pickAt(-1), '之後點選項要有反應');
+    // 數藥台：按住會連續撥，放開就停、不多算一次；N 換到下一件
+    await p3.evaluate(() => { S.task = null; const d = DRUGS.find(x => x.pk && x.pk.type !== 'blister' && !x.vial && x.st !== 'ctrl'); d.have = d.book = 500; S.running = false;
+      const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'rx'), drug: d.id, dose: '1 顆 PO tid ×7 天份', flag: null }); S.running = false; j.drug = d; j.counting = true; j.cnt = { total: 0, strips: 0, loose: 0 }; S.sel = j.n; S.b = j; dirty.detail = true; uiClock = 0; flushUI(); panelAt = -1e9; });
+    const plus = p3.locator('.tray-act [data-st="total"][data-v="1"]'), cnt = () => p3.evaluate(() => S.b.cnt.total);
+    await plus.click(); expect(await cnt() === 1, `點一下撥 1 顆（${await cnt()}）`);
+    await p3.waitForFunction(() => !S.b.cnt.fresh && !dirty.detail);      // 剛放上去的動畫收掉時會重畫一次，等它畫完再按
+    await plus.scrollIntoViewIfNeeded(); await plus.hover(); await p3.mouse.down(); await p3.waitForTimeout(4000); await p3.mouse.up(); await p3.waitForTimeout(60);
+    const held = await cnt(); expect(held >= 4, `按住要連續撥（${held}）`); await p3.waitForTimeout(500); expect(await cnt() === held, '放開就停');
+    await p3.evaluate(() => { document.activeElement.blur(); S.b = S.sel; }); await p3.keyboard.press('n'); expect(await p3.evaluate(() => S.sel !== S.b && selJob().status === 'pending'), 'N 換到下一件');
+    // 數字鍵選答案：剛換過來的那一下不算，之後才算
+    await p3.evaluate(() => { S.task = null; const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'con') }); S.running = false; S.sel = j.n; S.b = j; dirty.detail = true; uiClock = 0; flushUI(); panelAt = performance.now() + 5000; });
+    await p3.keyboard.press('2'); expect(await p3.evaluate(() => S.b.picked == null && !S.task), '面板剛換，數字鍵不能算');
+    await p3.evaluate(() => { panelAt = -1e9; }); await p3.keyboard.press('2'); expect(await p3.evaluate(() => S.b.picked === 1 || !!S.task), '數字鍵 2 選第二個');
+    await p3.evaluate(() => { S.task = null; S.modalQ.length = 0; fireEvent('comms'); modalAt = performance.now() + 5000; });
+    await p3.keyboard.press('1'); expect(await p3.evaluate(() => !$('modal').hidden), '對話框剛跳出來，數字鍵不能算');
+    await p3.evaluate(() => { modalAt = -1e9; }); await p3.keyboard.press('1'); expect(await p3.evaluate(() => $('modal').hidden), '對話框裡數字鍵也能選');
+    // 矮的桌機螢幕：按下調劑之後，「交付」那一列要看得到
+    if (c.name !== '手機') { await p3.setViewportSize({ width: 1280, height: 700 }); await p3.waitForTimeout(300);
+      await p3.evaluate(() => { S.task = null; S.modalQ.length = 0; closeModal(false); const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'rx' && !x.flag && x.d && drugById[x.d].pk && drugById[x.d].st !== 'ctrl') }); S.running = false;
+        j.drug.have = j.drug.book = 500; S.sel = j.n; $('detail').scrollTop = 0; dirty.detail = true; uiClock = 0; flushUI(); panelAt = -1e9; });
+      await p3.locator('[data-cmd="disp"]').click(); await p3.waitForTimeout(400);
+      expect(await p3.evaluate(() => document.querySelector('.cntfoot').getBoundingClientRect().bottom <= $('detail').getBoundingClientRect().bottom + 1), '矮螢幕數藥時，交付的按鈕在畫面外'); }
+    const framed = () => p3.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));      // 捲動排在下一格做：等畫過，不猜毫秒數
+    // 小手機直拿、橫拿：按下調劑之後，藥盤要自己捲到看得到的地方，不能躲在「交付」後面
+    if (c.name === '手機') for (const [width, height] of [[360, 640], [844, 390]]) {
+      await p3.setViewportSize({ width, height }); await p3.waitForTimeout(300);
+      await p3.evaluate(() => { S.task = null; S.modalQ.length = 0; closeModal(false); const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'rx' && !x.flag && x.d === 'azi') || RAW_JOBS.find(x => x.kind === 'rx' && !x.flag && drugById[x.d].pk) }); S.running = false;
+        j.drug.have = j.drug.book = 500; S.sel = j.n; setTab('act'); $('detail').scrollTop = 0; dirty.detail = true; uiClock = 0; flushUI(); panelAt = -1e9; });
+      await p3.locator('[data-cmd="disp"]').click(); await framed();
+      const seen = await p3.evaluate(() => { const t = document.querySelector('.tray').getBoundingClientRect(), f = document.querySelector('.cntfoot').getBoundingClientRect(); return Math.min(t.bottom, f.top) - Math.max(t.top, $('detail').getBoundingClientRect().top); });
+      expect(seen >= 100, `${width}×${height} 數藥時藥盤只看得到 ${Math.round(seen)}px`);
+      expect(!await p3.locator('#bgbar').isVisible(), `${width}×${height} 數藥時空檔工作列要收起來`);
+      // 核對標籤：處方箋和標籤要同時整張看得到，按鈕也是，不然沒辦法對
+      await p3.evaluate(() => { const j = selJob(); j.counting = false; j.labeling = { annotate: false, units: 3 }; j.label = makeLabel(j, 3); dirty.detail = true; uiClock = 0; flushUI(); reveal('.matchpair', '.f-label'); }); await framed();
+      const hid = await p3.evaluate(() => { const d = $('detail').getBoundingClientRect(), f = document.querySelector('.cntfoot').getBoundingClientRect();
+        return [...document.querySelectorAll('.matchpair .paper')].map(x => x.getBoundingClientRect()).filter(r => r.top < d.top - 1 || r.bottom > f.top + 1).length; });
+      expect(!hid, `${width}×${height} 核對標籤時，處方箋和標籤沒有一起看得到`);
+      await p3.evaluate(() => { const j = selJob(); j.labeling = null; j.status = 'done'; j.doneAt = S.t; dirty.detail = true; uiClock = 0; flushUI(); }); await framed();
+      expect(await p3.evaluate(() => $('detail').scrollTop < 5), '處方做完要看得到「已調劑」'); }
+    await p3.close(); }
+  // 另外開一頁：時間開到 ×8，每個人也要是走過來、走回去的，不會飛、不會憑空出現
+  if (c.gl && c.name === '桌機') {
+    const p2 = await (await browser.newContext(c.opt)).newPage(); await p2.route(/^https?:/, r => r.abort()); await p2.goto(URL_, { waitUntil: 'load' });
+    await p2.locator('#m-new').click(); await p2.locator('#start').click(); (await p2.evaluate(walkers)).slice(0, 6).forEach(m => errs.push('人物：' + m)); await p2.close(); }
   console.log(`${errs.length ? '✖' : '✔'} ${c.name}`); errs.slice(0, 8).forEach(e => console.log('    ' + e));
   bad += errs.length; await browser.close();
 }

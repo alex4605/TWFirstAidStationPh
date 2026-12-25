@@ -2,9 +2,14 @@
 /* 還開著 STILL OPEN — 對話框、版面、事件繫結與啟動 */
 
 /* ---------- 14. 對話框與繫結 ---------- */
-function openModal(html,mount){
+/** look：這個對話框長什麼樣（menu、pause、set、review；一般的不給） */
+function openModal(html,mount,look){
+  const first=$('modal').hidden;
+  $('sheet').className='sheet'; $('modal').className='modal '+(look||'');
   $('sheet').innerHTML=html; $('modal').hidden=false; modalAt=performance.now();
-  S.wasRunning=S.running; S.running=false; syncSpeed();
+  endSkip();
+  if (first){ S.wasRunning=S.running; S.running=false; syncSpeed(); }      // 從一個對話框換到另一個（選單→設定）：記得的是最前面那一次
+  stageOnly(!S.started);
   if (mount) mount();
   // 背後的畫面在對話框開著時不能被 Tab 走到；關掉之後焦點回到原本的地方
   const sh=$('sheet'), h=sh.querySelector('h1');
@@ -12,12 +17,18 @@ function openModal(html,mount){
   if (h) sh.setAttribute('aria-label',h.textContent);
   sh.scrollTop=0; sh.focus({preventScroll:true});
 }
+/** 還沒開始值班：整個畫面都是站內場景，面板先不出現 */
+function stageOnly(on){
+  if (document.body.classList.contains('inmenu')===on) return;
+  document.body.classList.toggle('inmenu',on);
+  onResize();
+}
 let modalFrom=null, modalAt=-1e9;
 /** 對話框會自己跳出來，也會一個接一個。剛出現的 0.4 秒內不收點擊：那一下是要點別的東西，或是連點的第二下。
     看的是手指按下的時間，不是程式處理到的時間，慢的機器才不會漏掉 */
 function tooSoon(e){ if (S.t>0 && e.isTrusted && e.timeStamp-modalAt<400){ e.preventDefault(); e.stopImmediatePropagation(); } }
 function closeModal(resume){
-  $('modal').hidden=true; $('app').inert=false;
+  $('modal').hidden=true; $('app').inert=false; stageOnly(!S.started);
   if (modalFrom && modalFrom.isConnected) modalFrom.focus({preventScroll:true});
   if (resume!==false && S.wasRunning && !S.over) S.running=true;
   syncSpeed();
@@ -28,7 +39,10 @@ function syncSpeed(){
   for (const id in map) $(id).setAttribute('aria-pressed',
     (S.running?(S.speed===map[id]&&map[id]!==0):id==='sp0')?'true':'false');
 }
-function setSpeed(v){ if(v===0) S.running=false; else { S.speed=v; if(!S.over) S.running=true; } syncSpeed(); }
+/** 沒事的時候快轉到有人來。S.skip 記著原本的速度；一有工作、對話框，或玩家自己改了速度，就停 */
+function skipAhead(){ if (S.over || pending().length || S.task) return; const was=S.speed||1; setSpeed(8); S.skip=was; dirty.detail=true; }
+function endSkip(){ if (!S.skip) return; S.speed=S.skip; S.skip=null; syncSpeed(); dirty.detail=true; }
+function setSpeed(v){ S.skip=null; if(v===0) S.running=false; else { S.speed=v; if(!S.over) S.running=true; } syncSpeed(); }
 /* 版面斷點：由 layoutClass() 實際量出來，不靠 media query——
    宿主給的版面視窗寬度可能跟螢幕差好幾倍，media query 會整個不成立。 */
 const MOBILE = ()=>document.documentElement.classList.contains('narrow');
@@ -49,6 +63,7 @@ function layoutClass(){
   de.classList.toggle('land', narrow && (de.clientHeight||0) < vw);
   // 手機橫著拿：高度放不下上下兩塊，改成左右並排。直拿時鍵盤彈出來也會變矮，所以要夠寬才算
   de.classList.toggle('short', narrow && w>=560 && (de.clientHeight||0)<520);
+  de.classList.toggle('low', narrow && (de.clientHeight||0)<740);
   // 筆電寬度（1280–1560）：頂列會擠成兩行，把次要的字收起來
   de.classList.toggle('compact', !narrow && w<1560);
   // 平板橫放：藥品架先收起來，要看的時候再打開（剛變窄的那一次才收，不跟使用者搶）
@@ -67,7 +82,7 @@ function setTab(t){
   document.querySelectorAll('#tabs button').forEach(b=>
     b.setAttribute('aria-pressed', b.dataset.tab===t?'true':'false'));
   if (t==='log') $('log').scrollTop=1e9;      // 橫拿時紀錄平常收著，打開要停在最新的一筆
-  if (renderer) onResize();
+  onResize();
 }
 function renderTabs(){
   const p=pending().length;
@@ -97,11 +112,8 @@ function bindTopbar(){
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(()=>tell(true),()=>tell(false)); else tell(false);
     narrate(`種子 ${SEED}。這一場的人與事，換一個種子就不一樣了。`);
   };
-  $('btn-doc').onclick=openDoc;
+  $('btn-menu').onclick=openPause;
   $('btn-aar').onclick=()=>{ if(S.over) endGame(); else askEndEarly(); };
-  $('btn-auto').onclick=()=>{ S.autopause=!S.autopause;
-    $('btn-auto').setAttribute('aria-pressed',S.autopause?'true':'false');
-    log(S.autopause?'新事件自動暫停：開':'新事件自動暫停：關'); };
   $('btn-bench').onclick=()=>{ player.wide=false;
     if (!S.task && !atPlace('pharm')){ goTo('pharm'); return; }   // 走回去要時間
     if (S.task && !atPlace('pharm')) return;
@@ -141,8 +153,7 @@ function bindDetail(){
       if (t.checked&&k<0) j.picked.push(i); else if(!t.checked&&k>=0) j.picked.splice(k,1);
       mark(t,t.checked);
       const g=$('detail').querySelector('[data-cmd="ckgo"]');
-      if (g){ const ok=j.picked.length>=j.need;
-        g.disabled=!ok; g.style.opacity=ok?'1':'.4'; g.style.cursor=ok?'pointer':'not-allowed'; }
+      if (g){ g.disabled=!ckReady(j); g.parentNode.querySelector('.ckn').innerHTML=ckCount(j); }
       return;
     }
     if (t.dataset.sc!=null){
@@ -158,8 +169,36 @@ function bindDetail(){
     }
   });
 }
+/** 數藥台的加減鈕按住會連續撥。每撥一次面板就重畫、按鈕換成新的，所以認的是「哪一顆」，不是那個元素 */
+function bindHold(){
+  let timer=0, held=-1e9;
+  const stop=()=>{ if (timer) clearTimeout(timer); timer=0; };
+  $('detail').addEventListener('pointerdown',e=>{
+    const b=e.target.closest('[data-st]'); if (!b || b.disabled || e.button>0) return;
+    const sel=`[data-st="${b.dataset.st}"][data-v="${b.dataset.v}"]`, of=S.sel; stop();
+    const again=()=>{ const x=$('detail').querySelector(sel); if (!x || x.disabled || S.sel!==of || !$('modal').hidden){ stop(); return; }
+      held=performance.now(); x.click(); timer=setTimeout(again,110); };
+    timer=setTimeout(again,420); });
+  ['pointerup','pointercancel','blur'].forEach(t=>window.addEventListener(t,stop));
+  // 放開的那一下不要再多算一次
+  $('detail').addEventListener('click',e=>{ if (e.isTrusted && e.target.closest('[data-st]') && performance.now()-held<250){ e.preventDefault(); e.stopPropagation(); } },true);
+}
+/** 面板剛換成別件的那一瞬間不收鍵盤：那一下是對著上一件按的 */
+const settled=(at=performance.now())=>at-panelAt>=350;
+/** 數字鍵：選第幾個選項（畫面上有標號碼） */
+function pickNth(n,at){
+  if (!$('modal').hidden){ const b=[...$('sheet').querySelectorAll('.opt')][n-1]; if (b && !b.disabled && at-modalAt>=400) b.click(); return; }
+  const el=[...$('detail').querySelectorAll('.acts>.opt,.acts>.act,.acts>.chk')][n-1];
+  if (el && !el.disabled && !S.task && settled(at)) el.click();
+}
+/** 換到下一件：急的在前，按一次換一件 */
+function nextJob(){
+  const L=pending().slice().sort(byUrgency); if (!L.length) return;
+  S.sel=L[(L.findIndex(j=>j.n===S.sel)+1)%L.length].n; dirty.q=dirty.detail=dirty.stock=true;
+}
 /** 佇列、篩選與站內走動 */
 function bindQueue(){
+  $('joblist').addEventListener('click',e=>{ if (!e.target.closest('[data-qf="__done"]')) return; qFilter.done=!qFilter.done; dirty.q=true; uiClock=0; flushUI(); });
   $('qfilter').addEventListener('click',e=>{
     const f=e.target.closest('[data-qf]'); if(!f) return;
     if (f.dataset.qf==='__pend') qFilter.pendOnly=!qFilter.pendOnly;
@@ -176,6 +215,11 @@ function bindQueue(){
     const c=e.target.closest('[data-cmd]'); if (!c) return;
     const cmd=c.dataset.cmd;
     if (cmd==='bgstart') startBg(c.dataset.bgid);
+    if (cmd==='skip') skipAhead();
+    if (cmd==='park') parkTask();
+    if (cmd==='look') lookUp(selJob());
+    if (cmd==='unpark'){ resumeParked(); if (!S.running) setSpeed(S.speed||1); }
+    if (cmd==='desk'){ S.sel=null; dirty.q=dirty.detail=dirty.stock=true; }
     if (cmd==='rest') startWork('短暫休息',T.rest,()=>{ S.fatigue=Math.max(0,S.fatigue-30);
       log('短暫休息結束。','l-ok'); narrate('你坐了十分鐘。腰還是痠，但視野清楚了一點。'); });
   });
@@ -220,13 +264,24 @@ function bindKeys(){
     const modalOpen=!$('modal').hidden;
     if (MOVE_KEYS.includes(k)){ if (!modalOpen){ player.keys[k]=true; e.preventDefault(); } return; }
     if (modalOpen && k==='escape'){ const x=$('sheet').querySelector('[data-esc]'); if (x) x.click(); return; }   // 只有「算了／關閉」那種可以用 Esc
+    if (modalOpen && (k==='arrowdown'||k==='arrowup')){           // 選單可以用上下鍵走
+      const L=[...$('sheet').querySelectorAll('.mnav button:not(:disabled)')]; if (!L.length) return;
+      const i=L.indexOf(document.activeElement), d=k==='arrowdown'?1:-1;
+      L[i<0?(d>0?0:L.length-1):(i+d+L.length)%L.length].focus(); e.preventDefault(); return; }
+    if (modalOpen && /^[1-9]$/.test(k)){ pickNth(+k,e.timeStamp); return; }
     if (modalOpen) return;                       // 對話框開著時，空白鍵不能讓背後的時間偷跑
+    if (k==='escape' && S.started){ openPause(); return; }
+    if (k==='n'){ nextJob(); return; }
+    if (/^[1-9]$/.test(k)){ pickNth(+k,e.timeStamp); return; }
+    if (k==='enter' && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)){ const b=$('detail').querySelector('.pbtn:not(:disabled)'); if (b && !S.task && settled(e.timeStamp)) b.click(); return; }
     if (k==='v'){ player.wide=!player.wide; e.preventDefault(); }
     if (k===' ' && e.target.tagName!=='BUTTON'){ setSpeed(S.running?0:(S.speed||1)); e.preventDefault(); } };
   window.addEventListener('keydown',e=>kd(e,true));
   window.addEventListener('keyup',e=>kd(e,false));
-  // 班上到一半沒有存檔：不小心重新整理或關掉分頁時，讓瀏覽器先問一次
-  window.addEventListener('beforeunload',e=>{ if (S.t>1 && !S.over){ e.preventDefault(); e.returnValue=''; } });
+  // 離開前先存。存不了（手上的事做到一半、瀏覽器不給存）又離上次存檔太遠時，讓瀏覽器先問一次
+  window.addEventListener('beforeunload',e=>{ if (S.leaving || S.over || S.t<=1 || saveGame() || S.t-lastSave<8) return;
+    e.preventDefault(); e.returnValue=''; });
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden) saveGame(); });      // 手機切走之後可能就被收掉了
   // 視窗失焦時收不到 keyup：把按住的方向鍵全部放開
   window.addEventListener('blur',()=>{ for (const k in player.keys) player.keys[k]=false; });
   // 對話框點一下就換下一句（給讀得快的人；讀得慢的人就讓它自己走）
@@ -238,7 +293,17 @@ function bindKeys(){
     b.addEventListener('pointerleave',off); b.addEventListener('pointercancel',off);
   });
 }
-function bind(){ bindTopbar(); bindShelf(); bindDetail(); bindQueue(); bindChores(); bindKeys(); }
+function bind(){ bindTopbar(); bindShelf(); bindDetail(); bindHold(); bindQueue(); bindChores(); bindKeys(); }
+/** 視窗或宿主容器變動時重算斷點；斷點一變版面就換，3D 也要重新量一次。
+    不能寫在 3D 的初始化裡：沒有 WebGL 的手機轉向時一樣要換版面 */
+function watchLayout(){
+  const relayout=()=>{ const changed=layoutClass(); onResize(); if (changed) dirty.detail=dirty.q=true; };
+  window.addEventListener('resize',relayout);
+  window.addEventListener('orientationchange',()=>setTimeout(relayout,180));
+  [120,400,1200].forEach(ms=>setTimeout(relayout,ms));   // 宿主容器晚一點才定尺寸也接得住
+  if (window.ResizeObserver){ new ResizeObserver(relayout).observe(document.documentElement);
+    new ResizeObserver(()=>{ if (renderer) M.resize=true; else onResize(); }).observe($('stage')); }      // 收合藥品架時視窗沒變、舞台變了；留到下一格開頭才改尺寸，畫面不會閃一下空白
+}
 function start(){
   layoutClass();
   // 第四天了，耗材不是只有藥會少。哪幾樣短缺由種子決定；接續的日子則帶著昨天的狀態開站
@@ -249,16 +314,19 @@ function start(){
   try { init3D(); }
   catch(e){
     console.error(e); renderer=null;
-    const st=$('stage'); st.classList.add('no3d');
+    const st=$('stage'); st.classList.add('no3d'); document.documentElement.classList.add('no3d');
     $('scene').hidden=true;
     st.insertAdjacentHTML('afterbegin','<div class="no3d-note">這台裝置無法顯示站內 3D 場景。<br>調劑、諮詢與所有決策不受影響。</div>');
   }
+  watchLayout();
   bind(); syncSpeed();
   log('急救站設置參考指引（114 年衛部醫字第 1141669299 號）第一類急救站。');
   morningAfter();
   Object.keys(SUP_SHORT).forEach(k=>{ if (!S.sup[k]) log('※ '+SUP_SHORT[k],'l-warn'); });
   renderTop(); renderQueue(); renderHelpers(); renderShelf(); renderDetail(); renderLog();
-  openBrief();
+  applySettings();
+  const go=takeGo(), save=go==='resume' && readSave();
+  if (save) resumeSave(save); else if (go==='new') openBrief(); else openMenu();
   // 第一格 3D 要編譯所有材質，慢的機器要好幾秒：先讓開場的文字畫出來，再開始算
   requestAnimationFrame(()=>setTimeout(()=>requestAnimationFrame(loop),30));
 }

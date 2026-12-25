@@ -100,3 +100,47 @@ test('毯子蓋得住底下的人：膝蓋、手、腳尖不會從布裡刺出�
     return [bad,n]; })()`);
   assert.ok(n[1] > 500, '量得到身體'); assert.equal(n[0], 0, `${n[0]}／${n[1]} 處刺出來`);
 });
+
+test('會眨眼：平常眼皮不畫，每次只閉一下', () => {
+  const g = open();
+  const [shut, times, run] = JSON.parse(g.run(`(()=>{ const p=person(0x8899aa,false,{exact:true}); let n=0,t=0,was=false,cur=0,max=0;
+    for (let i=0;i<3600;i++){ animate(p,1/60,{speed:0,time:i/60}); const v=p.userData.lid.visible; if (v){ n++; cur++; max=Math.max(max,cur); if (!was) t++; } else cur=0; was=v; } return JSON.stringify([n/3600,t,max/60]); })()`));
+  assert.ok(times >= 8 && times <= 45, `一分鐘眨 ${times} 次`); assert.ok(shut < .12, `閉眼比例 ${shut}`); assert.ok(run < .2, `最長閉眼 ${run} 秒`);
+});
+
+test('穿白袍走路：大腿不會從布的前後穿出來', () => {
+  const g = open();
+  const out = JSON.parse(g.run(`(()=>{ const R=[]; for (const v of [1.15,1.7]){ const p=person(0xffffff,false,{coat:true,own:true,exact:true,style:'short'}), q=new THREE.Vector3(), ray=new THREE.Raycaster();
+    const cloth=p.userData.body; let rest; p.traverse(m=>{ if (m.isSkinnedMesh && m!==cloth) rest=m; }); cloth.material.side=THREE.DoubleSide; cloth.frustumCulled=false;
+    const P=rest.geometry.attributes.position, B=rest.geometry.attributes.skinIndex, ids=[]; for (let i=0;i<P.count;i++) if ([BONE.l1,BONE.l2].includes(B.getX(i)) && P.getY(i)>.60 && P.getY(i)<.86) ids.push(i);
+    let bad=0, all=0; for (let f=0;f<132;f++){ p.position.z+=v*.02; animate(p,.02); if (f<90 || f%5) continue; p.updateMatrixWorld(true); cloth.geometry.boundingSphere.radius=9;
+      for (const i of ids){ q.fromBufferAttribute(P,i); rest.boneTransform(i,q); q.applyMatrix4(rest.matrixWorld); if (q.y<.62) continue;
+        for (const d of [1,-1]){ ray.set(q,new THREE.Vector3(0,0,d)); all++; if (!ray.intersectObject(cloth).length) bad++; } } }
+    R.push([v,ids.length,bad/all]); } return JSON.stringify(R); })()`));
+  for (const [v, n, k] of out) { assert.ok(n > 10); assert.ok(k < .005, `每秒 ${v} 公尺：${(k * 100).toFixed(1)}% 的腿穿出布面`); }
+});
+
+test('叉腰、抱胸：手搭在身體表面，不能埋進身體裡，也不能懸空', () => {
+  const g = open();
+  for (const kit of ['{longSleeve:false}', '{coat:true}', '{vest:0x6f8a5f}']) for (const st of [1, 3]) {
+    const [deep, gap] = JSON.parse(g.run(`(()=>{ const p=person(0xffffff,false,{...${kit},own:true,exact:true,style:'short'}), q=new THREE.Vector3(), ray=new THREE.Raycaster(), body=p.userData.body, A=body.geometry.attributes;
+      for (let i=0;i<120;i++) animate(p,.03,{stand:${st}}); p.updateMatrixWorld(true);
+      const at=(m,i)=>{ q.fromBufferAttribute(m.geometry.attributes.position,i); m.boneTransform(i,q); return q.applyMatrix4(m.matrixWorld); };
+      const I=body.geometry.index.array, J=[], W=[]; for (let i=0;i<I.length;i+=3) if ([0,1,2].every(k=>[BONE.hip,BONE.chest,BONE.l1,BONE.l2].includes(A.skinIndex.getX(I[i+k])))) J.push(I[i],I[i+1],I[i+2]);
+      for (let i=0;i<A.position.count;i++) at(body,i).toArray(W,i*3);
+      const M=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({side:THREE.DoubleSide})); M.geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(W),3)); M.geometry.setIndex(J);
+      let deep=0, gap=9; p.traverse(m=>{ if (!m.isSkinnedMesh) return; const B=m.geometry.attributes.skinIndex; for (let i=0;i<B.count;i++){ if (B.getX(i)!==BONE.e1) continue; at(m,i); let d=9;
+        for (const r of [[0,0,1],[0,0,-1],[1,0,0],[-1,0,0]]){ ray.set(q,new THREE.Vector3(...r)); const h=ray.intersectObject(M); d=Math.min(d,h.length%2?h[0].distance:0); if (h.length) gap=Math.min(gap,h[0].distance); } deep=Math.max(deep,d); } });
+      return JSON.stringify([deep,gap]); })()`));
+    assert.ok(deep < .025, `${kit} 姿勢 ${st}：手埋進身體 ${(deep * 100).toFixed(1)} 公分`); assert.ok(gap < .05, `${kit} 姿勢 ${st}：手離身體 ${(gap * 100).toFixed(1)} 公分`);
+  }
+});
+
+test('轉頭的時候，馬尾整束跟著頭走，不會有一截被肩膀扯住', () => {
+  const g = open();
+  const r = g.run(`(()=>{ const p=person(0xffffff,false,{coat:true,style:'tail',exact:true,hair:0x0000ff}), v=new THREE.Vector3(), out=[]; let n=0;
+    for (let i=0;i<120;i++) animate(p,1/30,{look:1.05}); p.updateMatrixWorld(true);
+    p.traverse(m=>{ if (!m.isSkinnedMesh) return; const A=m.geometry.attributes; for (let i=0;i<A.position.count;i++){ if (A.color.getZ(i)<.5||A.color.getX(i)>.1) continue; n++;
+      if (A.skinWeight.getX(i)<.999 || A.skinIndex.getX(i)!==BONE.head) out.push(A.position.getY(i).toFixed(2)); } }); return {n,out:out.length}; })()`);
+  assert.ok(r.n > 50, `沒有找到頭髮（${r.n}）`); assert.equal(r.out, 0);
+});

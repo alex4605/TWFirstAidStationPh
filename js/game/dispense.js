@@ -6,8 +6,9 @@ function pending(){ return S.jobs.filter(j=>j.status==='pending'); }
 /** 右欄正在看的那一件工作 */
 function selJob(){ return S.jobs.find(j=>j.n===S.sel); }
 /** 人回到調劑檯前面，面向藥架 */
-function toBench(){ player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; }
+function toBench(){ M.chase=true; player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; player.face=null; }
 function pushJob(spec){
+  endSkip();
   const j = {...spec, n:S.nextN++, issued:S.t, status:'pending'};
   // 打亂選項順序（每張工作單一份，不改到題庫本身）
   const key = (j.kind||'')+'|'+(j.title||j.topic||j.q||j.id||j.n);
@@ -68,7 +69,7 @@ function pushJob(spec){
     j.stage='meet'; j.scope=[]; j.verified=null; j.briefed=false;
     log(`避難民眾 ${j.h.name} 走到領藥窗口：「${j.h.say.slice(0,18)}…」`, 'l-key');
   }
-  S.jobs.push(j);
+  S.jobs.push(j); sfx(j.stat||j.kind==='emt'||j.kind==='cbr'?'stat':'call');
   if (S.sel==null || pending().length===1) S.sel = j.n;
   if (S.autopause && S.running && (j.kind==='emt' || j.kind==='emt2' || j.kind==='cbr' || j.kind==='help' || j.kind==='logi' || j.kind==='lang' || j.stat || j.kind==='con' || j.kind==='fu')){
     S.running = false; syncSpeed();
@@ -79,20 +80,20 @@ function pushJob(spec){
 }
 /* ---------- 空檔工作 ----------
    盤點、製冰、備藥包不必一口氣做完。你在等人、在等窗口、在等別人回話的時候做，
-   一有工作進來就自動停下，之後從斷點繼續。 */
+   一有工作進來就自動停下，之後從斷點繼續。攤開單子在看的時候只有三分之一的速度。 */
 const BGJOBS = {
-  count:{n:'藥品盤點與效期查核', min:16, hint:'指引伍、三：由護理人員或藥師（或指定人員）清查一次庫存與效期',
+  count:{n:'藥品盤點與效期查核', s:'盤點', min:16, hint:'指引伍、三：由護理人員或藥師（或指定人員）清查一次庫存與效期',
     done:(by)=>doStocktake(by)},
-  ice:{n:'預製冰塊與保冷袋', min:10, hint:'在冷鏈出事之前先準備，出事時可立即投入',
+  ice:{n:'預製冰塊與保冷袋', s:'製冰', min:10, hint:'在冷鏈出事之前先準備，出事時可立即投入',
     done:(by)=>{ S.iceReady=true;
       log('保冷袋備妥。冷鏈若中斷可立即投入，多撐約 90 分鐘。','l-cold');
       mark('P5',true,'事前預製冰塊與保冷袋'); }},
-  pack:{n:'預先分裝夜間備藥包', min:20, hint:'夜班沒有藥師。現在分裝貼標，晚上護理師就不必從瓶子裡數藥',
+  pack:{n:'預先分裝夜間備藥包', s:'分裝', min:20, hint:'夜班沒有藥師。現在分裝貼標，晚上護理師就不必從瓶子裡數藥',
     done:(by)=>{ S.packReady=true;
       log('留觀十床的夜間備藥包已分裝貼標。','l-ok');
       narrate('十個小袋子按床號排好，每一個上面都寫著藥名、劑量、時間。你不會在場，但這些字會在。');
       mark('P8',true,'提前完成夜間備藥包分裝與貼標'); }},
-  tidy:{n:'整理處方籃與紀錄歸檔', min:8, hint:'把已完成的紙本歸位，降低交接時找不到東西的機會',
+  tidy:{n:'整理處方籃與紀錄歸檔', s:'歸檔', min:8, hint:'把已完成的紙本歸位，降低交接時找不到東西的機會',
     done:(by)=>{ S.tidy=true; log('處方籃與紀錄已歸檔。','l-ok');
       mark('P3',true,'紙本處方與紀錄完成歸檔'); }},
 };
@@ -118,10 +119,13 @@ function startBg(id){
 }
 function stopBg(){ if(!S.bg) return; log(`暫停空檔工作：${S.bg.name}（已完成 ${Math.round((1-S.bg.remain/S.bg.total)*100)}%）`);
   (S.bgLeft=S.bgLeft||{})[S.bg.id]=S.bg.remain/S.bg.total; S.bgPaused=S.bg; S.bg=null; dirty.bg=dirty.detail=true; }
+/** 單子攤在面前還沒處理：手上的雜事只能分一點心做。四件事不會不知不覺全部做完，先做哪一件才有差別 */
+const BG_SPLIT=1/3;
+const bgSplit=()=>{ const j=selJob(); return !!j && j.status==='pending'; };
 function tickBg(dt){
   if (!S.bg) return;
   if (S.task) return;                       // 手上有正事就先放著
-  S.bg.remain -= dt;
+  S.bg.remain -= dt*(bgSplit()?BG_SPLIT:1);
   if (S.bg.remain<=0){ const b=BGJOBS[S.bg.id]; const hw=S.bg.helper; S.bg=null; b.done(hw); dirty.detail=true; }
   dirty.bg=true;
 }
@@ -136,13 +140,13 @@ function renderBg(){
         ${Object.keys(BGJOBS).map(k=>{
         const dn = bgDone(k), by = !dn && bgBy(k);
         return `<button class="sbtn" data-bg="${k}" ${bgOpen(k)?'':'disabled style="opacity:.35"'}
-          title="${BGJOBS[k].hint}">${dn?'✓ ':''}${BGJOBS[k].n}${by?`（${by.h.name}在做）`:''}</button>`;}).join('')}</span>`);
+          title="${BGJOBS[k].hint}">${dn?'✓ ':''}<i class="lg">${BGJOBS[k].n}</i><i class="sm">${BGJOBS[k].s} ${BGJOBS[k].min} 分</i>${by?`（${by.h.name}在做）`:''}</button>`;}).join('')}</span>`);
     el.className=''; return;
   }
   const pct=Math.max(0,Math.min(100,(1-S.bg.remain/S.bg.total)*100));
   put('bgbar', `<span class="bgl">空檔工作</span>
     <span class="bgt">${S.bg.name}${S.bg.helper?`　·　${S.bg.helper} 一起做`:''}
-      ${S.task?'<b class="hold">　—　手上有正事，已自動暫停</b>':`　·　剩 ${S.bg.remain.toFixed(0)} 分`}</span>
+      ${S.task?'<b class="hold">　—　手上有正事，已自動暫停</b>':`　·　剩 ${S.bg.remain.toFixed(0)} 分${bgSplit()?'（邊看單邊做，比較慢）':''}`}</span>
     <span class="bgp"><i style="width:${pct.toFixed(0)}%"></i></span>
     <span class="bgb"><button class="sbtn" data-bg="stop">放下</button></span>`);
   el.className = S.task?'held':'run';
@@ -159,17 +163,51 @@ function startWork(name, min, then, j){
   if (!S.over && $('modal').hidden && !S.running){ S.running=true; syncSpeed(); }
 }
 
+/* 先放下：手上是普通的事，又有 STAT 在等。放下的那件記得做到哪裡，STAT 都處理完自己接回來。
+   不能放下的：走路、不在藥局做的事、已經快做完的（省不到時間）、疏散這一類不是工作單的事。 */
+const statWaiting=()=>pending().some(j=>j.stat);
+const canPark=()=>!!S.task && !S.task.walk && !!S.task.j && !S.task.j.stat && !S.parked && S.task.remain>=2 && atPlace('pharm') && statWaiting();
+function parkTask(){
+  if (!canPark()) return;
+  S.parked=S.task; S.task=null; log(`先放下「${S.parked.n}」，去處理 STAT。`,'l-warn');
+  S.sel=pending().slice().sort(byUrgency).find(j=>j.stat).n;
+  dirty.q=dirty.detail=dirty.stock=dirty.bg=true;
+}
+function unpark(){
+  if (!S.parked || S.task || S.over || !atPlace('pharm')) return;      // 放下的都是在藥局裡做的事
+  S.task=S.parked; S.parked=null; log(`回到「${S.task.n}」。`); dirty.q=dirty.detail=true;
+}
+/** 玩家自己按「接回來」：不在藥局就先走回去 */
+function resumeParked(){ if (S.parked && !S.task && !S.over) goTo('pharm', unpark); }
 /** 你手上正在處理這一張：在配、在問、在數、在貼標籤 */
-const yours=j=>!!(j.counting || j.labeling || (S.task&&S.task.j===j) || (S.taskStack||[]).some(t=>t.j===j));
+const yours=j=>!!(j.counting || j.labeling || (S.parked&&S.parked.j===j) || (S.task&&S.task.j===j) || (S.taskStack||[]).some(t=>t.j===j));
 
+/** 上次剪剩、還可以用的那一截有幾顆 */
+const openLeft = d => (S.cutLeft||{})[d.id]||0;
+/** 剪這幾顆要怎麼剪：從剪剩的拿、一刀直線、還是要繞轉角（排裝都是上下兩列，雙數才能一刀剪到底） */
+const cutKind = (d,n) => !n ? '' : openLeft(d)>=n ? 'left' : n%2 ? 'odd' : 'even';
+/** 數好之後裝袋要多久。c：數藥台上目前拿了多少 */
+function packTime(j, c){
+  const d=j.drug; let m;
+  if (vialOf(j)) m=c.total*T.vial;
+  else if (d.pk.type==='blister') m=c.strips*T.strip + ({left:T.cutLeft, even:T.cut, odd:T.cutOdd}[cutKind(d,c.loose)]||0);
+  else m=T.open+Math.ceil(c.total/5)*T.five;
+  if (S.fatigue>60) m*=1.25;
+  const h=activeWith('pack')||activeWith('dispense'); if (h) m*=h.briefed?.62:.78;
+  return m;
+}
+/** 剪開一排之後，剩下的那一截留在抽屜裡，下一張可以先用 */
+function useStrips(d, c){
+  const k=cutKind(d,c.loose); if (!k) return;
+  const L=S.cutLeft=S.cutLeft||{}; L[d.id]=(((openLeft(d)-c.loose)%d.pk.per)+d.pk.per)%d.pk.per;
+}
 function dispTime(j){
-  // 數藥與數支本身就是那件工作，數完即交付，不再空轉倒數。
-  // 只有「沒有空針要跑到別的區去找」這種實際上真的要走路的事，才留時間。
-  if (needsCount(j)) return (j.drug.f==='針劑' && !S.sup.sharp) ? 2 : 0;
+  // 數過的：數藥已經花了你真正的時間，這裡只算剪、裝、貼。沒有空針時還要跑到別的區去找。
+  if (needsCount(j)) return ((j.drug.f==='針劑' && !S.sup.sharp && !activeWith('runner')) ? 2 : 0) + (j.cnt?packTime(j,j.cnt):0);
   let m = j.drug.f==='藥水'?2.5 : 2;
   if (j.pat.child && j.drug.f!=='藥水') m += 2;
   if (j.ctrl) m += 2;
-  if (j.cold) m += 1.5;
+  if (j.cold && !activeWith('runner')) m += 1.5;     // 有跑腿的人，冷藏庫不用你自己去
   if (S.fatigue>60) m *= 1.25;
   if (justServed(j.pat)) m = Math.max(1, m-1);   // 同一個人剛配過一張：藥袋、標籤、交付一起
   const h = activeWith('dispense') || activeWith('pack');
@@ -252,8 +290,8 @@ function submitVial(j, got, vl){
 function doDispense(j, annotate, units){
   if (!inZone(player.pos,'pharm')){ log('調劑必須在藥局的獨立作業空間內完成。','l-warn'); return; }
   // 口服固體要先數藥
-  if (needsCount(j) && !j.counted){ j._annotate=annotate; j.counting=true; dirty.detail=true;
-    reveal('.counttop'); return; }
+  if (needsCount(j) && !j.counted){ j._annotate=annotate; j.counting=true; j.cnt=j.cnt||{total:0,strips:0,loose:0}; dirty.detail=true;
+    reveal('.counttop','.tray'); return; }
   const n = units || 1;
   const short=()=>{ if (j.drug.have >= n) return false;
     if (!j.drug.counted) say('你', `${drugShort(j.drug)} 不夠。帳面跟實際對不起來。`, 4200);
@@ -261,13 +299,16 @@ function doDispense(j, annotate, units){
   if (short()) return;
   // 交付前的標籤核對（手寫或代貼的標籤）
   if (!j.labelDone && labelApplies(j)){ j.labeling={annotate, units}; j.label=makeLabel(j, units);
-    dirty.detail=true; reveal('.f-label'); return; }
+    dirty.detail=true; reveal('.matchpair','.f-label'); return; }
+  if (secondLook(j, annotate)) return;
   if (j.ctrl && !j.ledger){ S.ctrlSkipped++;
     mark('P3',false,`#${num(j)} ${j.drug.n} 未完成逐筆登記即取出`);
     log(`※ 管制藥品 ${j.drug.n} 未登記即取出。`,'l-bad'); }
   startWork(`調劑：${j.drug.n}`, dispTime(j)+(annotate?2:0), ()=>{
     if (short()) return;                      // 這幾分鐘裡，幫手把同一種藥拿走了
     takeStock(j.drug, n);
+    if (j.cnt && j.drug.pk && j.drug.pk.type==='blister') useStrips(j.drug, j.cnt);
+    sfx('done');
     j.status='done'; j.doneAt=S.t; j.annotated=!!annotate; S.dispensed++;
     j.pat.given.push({d:j.drug.id,t:S.t});
     if (j.flag && j.insisted && annotate){
@@ -466,7 +507,7 @@ function doPartial(j){
   }, j);
 }
 function doReturn(j, reason, txt){
-  startWork(`退回並溝通：#${num(j)}`, T.ret, ()=>{
+  startWork(`退回並溝通：#${num(j)}`, T.ret*shareOf('record'), ()=>{
     j.status='returned'; j.doneAt=S.t; j.reason=reason; j.txt=txt; S.returned++;
     startReturnVisit(j);
     // 處方本身沒錯，但架上真的不夠：以「庫存不足」退回並給替代建議，是對的處置
@@ -507,6 +548,14 @@ function doReturn(j, reason, txt){
     dirty.q=dirty.detail=true;
   }, j);
 }
+/* 沒把握的時候先查，而不是用猜的：花幾分鐘，劃掉一個確定不對的。查完還是要自己選 */
+const canLook=j=>j.kind==='con' && j.status==='pending' && j.out==null && j.opts.length>2 && j.opts.some(o=>o.v==='bad');
+function lookUp(j){
+  if (!canLook(j)) return;
+  startWork('查手冊', T.look, ()=>{
+    j.out=j.opts.indexOf(keyedShuffle(j.opts.filter(o=>o.v==='bad'),'look|'+j.q)[0]);
+    log(`翻了手冊，${j.who} 問的這件事，有一個答案可以先排除。`); dirty.detail=true; }, j);
+}
 function answerConsult(j, i){
   const o = j.opts[i];
   startWork(`回覆 ${j.who} 的諮詢`, T.con, ()=>{
@@ -520,7 +569,7 @@ function answerConsult(j, i){
       if (o.effect && FOLLOWUP[o.effect]) S.pending.push({at:S.t+rnd(20,30), follow:o.effect}); }
     if (j.needCount) mark('P4', S.counted && o.v==='good', S.counted?'能依盤點結果回答庫存評估':'未盤點即回答庫存評估');
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 function answerEdu(j){
   const good = j.picked.filter(i=>j.pts[i].ok).length;

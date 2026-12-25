@@ -164,6 +164,18 @@ const GREETS = {
   '站長':['藥師，你需要什麼，寫給我。',
          '這一站我最怕倒下的人，就是你。'],
 };
+/* 有些話要真的發生過才說得出口 */
+const GREET_IF=[
+  [/從八點站到現在/, ()=>S.t>240],
+  [/藥袋上的字/, ()=>S.dispensed>0],
+  [/那張書面指示/, ()=>DAY>4],                                   // 書面指示是前一晚交班時寫的
+  [/我抄的那張/, ()=>pending().some(j=>j.kind==='rx' && j.by==='蘇護理師')],
+  [/那張 Ipratropium/, ()=>pending().some(j=>j.kind==='rx' && j.by==='何醫師' && j.drug.id==='ipra')],
+  [/退我的那張|那張攔下來/, ()=>S.jobs.some(j=>j.status==='returned' && j.by==='陳醫師')],
+  [/那支冷藏的/, ()=>S.jobs.some(j=>j.cold && j.status==='done')],
+  [/處理的那位太太/, ()=>S.jobs.some(j=>j.kind==='crowd' && j.status==='done')]];
+/** 走近時他會說的下一句。said：已經說過的；都說完就沒有了 */
+const greetLine=(name,said)=>(GREETS[name]||[]).find(t=>!said.includes(t) && !GREET_IF.some(([re,ok])=>re.test(t) && !ok()));
 function zoneOfPat(p){ return p.tag===1?'tx1' : p.tag===2?'obs' : 'pub'; }
 
 function pickupLine(j,who){
@@ -173,7 +185,7 @@ function pickupLine(j,who){
   if (j.cold) return `這支要冷藏對吧？我用保冷袋裝，${z}那邊馬上打。`;
   switch (d.f){
     case '針劑': return `${drugShort(d)} ${dose}。我複誦一次：${p.nm}、${dose}。我拿去${z}。`;
-    case '藥水': return `兒童藥水。量器有附嗎？${p.nm} ${p.wt} 公斤，我照你寫的量給。`;
+    case '藥水': return !p.child ? `喝的這個給我，${p.nm} 的對吧？我照你寫的量給。` : `兒童藥水。量器有附嗎？${p.nm} ${p.wt} 公斤，我照你寫的量給。`;
     case '霧化': return `霧化的，我直接接上去。${p.nm}，${dose}。`;
     case '輸液': return `${drugShort(d)}，我先掛上，跑完再過來拿。`;
     case '外用': return `外用的，${p.nm} 那邊我來換藥。`;
@@ -201,7 +213,7 @@ function tickPickups(dt){
     const k=S.pickups[i];
     const tgt = k.phase==='leave' ? k.home : W;
     const dx=tgt[0]-k.pos[0], dz=tgt[1]-k.pos[1], d=Math.hypot(dx,dz);
-    if (d>0.25){ const s=Math.min(d,34*dt); k.pos[0]+=dx/d*s; k.pos[1]+=dz/d*s; }
+    if (d>0.25){ const s=Math.min(d,5.5*dt); k.pos[0]+=dx/d*s; k.pos[1]+=dz/d*s; }
     else if (k.phase==='walk'){
       k.phase='wait'; k.t=0;
       if (!k.said){ k.said=true;
@@ -222,7 +234,7 @@ function tickPickups(dt){
 }
 /** 換下一句；沒有下一句就收起來 */
 function nextSpeech(){
-  if (speech.q.length){ speech.cur=speech.q.shift(); speech.until=performance.now()+speech.cur.ms; dirty.speech=true; }
+  if (speech.q.length){ speech.cur=speech.q.shift(); speech.until=performance.now()+speech.cur.ms*SPEECH_MS[SET.speech]; dirty.speech=true; }
   else if (speech.cur){ speech.cur=null; dirty.speech=true; }
 }
 
@@ -286,7 +298,7 @@ function answerLang(j){
   const good=j.picked.filter(i=>j.pts[i].ok).length;
   const bad =j.picked.filter(i=>!j.pts[i].ok).length;
   const bias=j.picked.filter(i=>!j.pts[i].ok && /身分|敵方|用詞不一樣|底細|哪裡生活/.test(j.pts[i].t)).length;
-  startWork(`用藥史確認與給藥指導（${j.flagTxt}）`, T.lang, ()=>{
+  startWork(`用藥史確認與給藥指導（${j.flagTxt}）`, T.lang*shareOf('translate'), ()=>{
     j.status='done'; j.doneAt=S.t; j.score=[good,bad,bias];
     if (passed(j)){
       mark('P13', true, `${j.nm}：於語言障礙（${j.flagTxt}）下完成過敏史確認與書面指示`);
@@ -301,7 +313,7 @@ function answerLang(j){
       log('※ 依醫療需求施救、不因身分區別，是不可協商的原則。','l-bad');
     }
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 
 /* 窗口前的人。這一題不評價他的情緒，評價你在情緒裡有沒有把該做的事做完。 */
@@ -327,7 +339,7 @@ function answerCrowd(j){
     }
     if (j.helperTook) mark('P10', true, `${j.helperTook} 在授權範圍內處理了現場秩序`);
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 function renderCrowd(j){
   renderChecklistJob(j, {
@@ -340,7 +352,7 @@ function renderCrowd(j){
       站內有人被授權「領藥窗口秩序與叫號」——這一件他接得住。</div>`:''),
     hint:`先處理人，再處理事。<b>情緒不是用藥的適應症</b>，但把資訊講清楚、把空間讓出來、
       把該記的記下來，都是你的業務。<br>選出你要採取的做法（至少 ${j.need} 項）。`,
-    doneLabel:'適當的處理', badLabel:'不適當的處理', go:'開始處理',
+    worst:'以藥物處理情緒', doneLabel:'適當的處理', badLabel:'不適當的處理', go:'開始處理',
     submit:answerCrowd});
 }
 
@@ -353,7 +365,7 @@ function renderIdn(j){
   let h=`<div class="pane"><h2>待辨識：${j.items.length} 項</h2>
     <div class="sub">${j.from}　·　${j.who}　·　${clock(j.issued)}</div>
     <div class="paper" data-t="待辨識">
-      ${j.items.map(it=>`<div class="prow"><span>${nameShort(it.name)}</span>
+      ${j.items.map(it=>`<div class="prow idn"><span>${nameShort(it.name)}</span>
         <b>${it.brand}<br><span style="color:var(--ink-faint);font-weight:400;font-size:12px">${it.note}　·　${it.n} 單位</span></b></div>`).join('')}
     </div>`;
   if (done){
@@ -408,7 +420,7 @@ function doIdentify(j, doIt){
     if (name){ mark('P10', true, `${name} 協助完成外來品項辨識`); }
     log(`${j.items.length} 項完成辨識並上架。`,'l-ok');
     dirty.q=dirty.detail=dirty.stock=true;
-  });
+  }, j);
 }
 
 /* ---------- 志工搜刮回來的藥 ----------
@@ -423,6 +435,15 @@ function blisterSvg(per,left){
   for (let i=0;i<per;i++) h+=`<i class="${i<left?'':'x'}"></i>`;
   return h+'</span>';
 }
+/** 箱子裡實際的樣子：每一盒、每一散排、吃過的那一排都畫出來，可以照著數 */
+function scavArt(r){
+  const p=r.pack, many=(n,html)=>Array.from({length:n||0},()=>html).join('');
+  if (!p){ const all=r.per?many(r.total/r.per, blisterSvg(r.per,r.per)):'';            // 不收的那幾項沒有包裝明細：照總數畫
+    return all && /^盒裝/.test(r.tell||'') ? `<span class="carton"><b>1 盒</b>${all}</span>` : all; }
+  if (p.sachet) return many(p.boxes, `<span class="carton"><b>${p.per} 包</b></span>`);
+  return many(p.boxes, `<span class="carton"><b>1 盒</b>${many(p.perBox, blisterSvg(p.per,p.per))}</span>`)
+    + many(p.loose, blisterSvg(p.per,p.per)) + (p.part?blisterSvg(p.per,p.part):'');
+}
 const SCAV_MIN = j => { const helper=availHelper('count');
   return Math.round((T.scav + j.rows.length*T.scavRow) * (helper?.7:1)); };
 const SCAV_CH = {in:'併入庫存', sep:'另外標示存放', no:'不收'};
@@ -433,7 +454,7 @@ function renderScav(j){
     <div class="paper" data-t="一箱"><div class="prow"><span>${f.who}</span>
       <b style="color:var(--ink-dim);font-weight:400">「${f.say}」</b></div></div>`;
   const rowHead=(r,i)=>`<div class="scav-h"><b>${i+1}. ${r.name}</b>${r.maker?`<small>${r.maker}</small>`:''}</div>
-      <div class="scav-p">${r.per?`${blisterSvg(r.per,r.per)}${r.pack&&r.pack.part?blisterSvg(r.per,r.pack.part):''}`:''}
+      <div class="scav-p"><div class="scav-art">${scavArt(r)}</div>
         <span>${r.packTxt||''}${r.tell?(r.packTxt?'<br>':'')+r.tell:''}</span></div>`;
   if (done){
     const R=j.result;
@@ -524,7 +545,7 @@ function answerScav(j){
     say(j.from.who, R.bad||R.mid ? '好，那些不能用的我拿去廢棄物區。下次我會先看效期再拿。'
       : '這樣分清楚了。下次出去我知道要看哪裡了：效期、含量、有沒有開過。', 5600);
     dirty.q=dirty.detail=dirty.stock=true;
-  });
+  }, j);
 }
 
 /* 物流：來給的，或來要的 */
@@ -535,7 +556,7 @@ function answerLogi(j){
   j.pickedAt=picked;
   const hasList = !!(j.hasList||j.askedList);
   j.recAt=rec; j.whyAt=why; j.bookAt=book; j.listAt=hasList;
-  startWork(`${c.f}：${give?'接收補給':'處理徵調'}`, T.logi, ()=>{
+  startWork(`${c.f}：${give?'接收補給':'處理徵調'}`, T.logi*shareOf('runner'), ()=>{
     j.status='done'; j.doneAt=S.t;
     if (give){
       const credible = S.counted;
@@ -605,7 +626,7 @@ function answerLogi(j){
       }
     }
     dirty.q=dirty.stock=dirty.detail=true;
-  });
+  }, j);
 }
 
 /* 有人把東西帶走了 */
@@ -645,6 +666,23 @@ function answerEmt2(j,i){
 
 /* 幫手：查核 → 授權 → 作業簡介 */
 function activeWith(scope){ return S.helpers.find(x=>x.active && !(x.away>0) && x.scope.includes(scope)); }
+/** 有人分擔這件事的時候，時間打幾折。沒做過作業簡介的人幫得比較有限 */
+function shareOf(scope){ const h=activeWith(scope); return !h ? 1 : h.briefed ? .6 : .8; }
+/** 幫你核對的人：配錯、寫錯、或處方本身有問題，他可能在交付前叫住你。只叫一次，也不說是哪裡——答案要你自己看出來。
+    沒有核對能力的人看不出問題；沒做過作業簡介的人比較不敢開口 */
+function secondLook(j, annotate){
+  const h=activeWith('check'); if (!h || j.looked) return false;
+  j.looked=true;
+  const why = j.labelBad ? 'label' : j.counted && !j.counted.right ? 'qty' : j.flag && !annotate && !j.insisted ? 'rx' : null;
+  if (!why || !h.h.ok.includes('check') || keyedRand('chk'+j.n) > (h.briefed?.85:.5)) return false;
+  j.second=h.h.name; j.counting=false;
+  if (why==='label'){ j.labelDone=j.labelBad=false; }
+  if (why==='qty') j.counted=j.cnt=null;
+  say(h.h.name, `等一下，#${num(j)} 這張你再看一次。我覺得哪裡不太對。`, 5200);
+  log(`${h.h.name} 在交付前叫住你：#${num(j)} 再核對一次。`,'l-warn');
+  mark('P10', true, `${h.h.name} 在交付前做了第二次核對，叫住了 #${num(j)}`);
+  dirty.q=dirty.detail=true; return true;
+}
 function helperVerify(j, mode){
   startWork(`查核 ${j.h.name} 的資格`, mode==='doc'?T.verify:T.verifyFast, ()=>{
     j.verified = mode;
@@ -656,7 +694,7 @@ function helperVerify(j, mode){
       log(`未查核即接受 ${j.h.name} 的自述。`,'l-warn');
     }
     j.stage='scope'; dirty.detail=true;
-  });
+  }, j);
 }
 function helperAuthorize(j){
   const h=j.h;
@@ -681,7 +719,7 @@ function helperAuthorize(j){
       log(`※ 你把藥局的作業權限給了 ${h.name}。`,'l-warn');
     }
     j.stage='brief'; dirty.detail=dirty.helpers=true;
-  });
+  }, j);
 }
 function helperBrief(j, doIt){
   if (!doIt){
@@ -698,7 +736,7 @@ function helperBrief(j, doIt){
     mark('P10', true, `${j.h.name} 完成作業簡介：動線、品項位置、標示規則、遇到不確定就停下來問`);
     log(`${j.h.name} 完成作業簡介。`,'l-ok');
     dirty.q=dirty.detail=dirty.helpers=true;
-  });
+  }, j);
 }
 function helperDecline(j){
   j.stage='done'; j.status='done'; j.doneAt=S.t; j.declined=true;

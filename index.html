@@ -11,12 +11,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/narrow.css">
+<link rel="stylesheet" href="css/menu.css">
 </head>
 <body>
 <div id="app">
   <div id="topbar">
     <div class="brand"><b>還開著</b><span>STILL OPEN</span><i>藥師・EMT-2</i></div>
-    <div class="clock"><small id="dayname">第四天</small><span id="clock">08:00</span></div>
+    <div class="clock"><small id="dayname">第四天</small><span id="clock">08:00</span><i id="readtag" hidden title="第一次打開的工作單：先讓你看完，時鐘走得慢（設定裡可以改）">讀單</i></div>
     <div class="spd" role="group" aria-label="時間速度">
       <button id="sp0" aria-pressed="false" aria-label="暫停" title="暫停（空白鍵）">▮▮</button><button id="sp1" aria-pressed="true">×1</button>
       <button id="sp2" aria-pressed="false">×2</button><button id="sp4" aria-pressed="false">×4</button>
@@ -24,16 +25,15 @@
     </div>
     <div class="gauge"><label>冷鏈</label><b id="g-fridge">4.0℃</b></div>
     <div class="gauge"><label>發電機油</label><b id="g-fuel">180L</b></div>
-    <div class="gauge"><label>曝光</label><div class="dots" id="expodots"><i></i><i></i><i></i><i></i></div></div>
+    <div class="gauge keep"><label>曝光</label><div class="dots" id="expodots"><i></i><i></i><i></i><i></i></div></div>
     <div class="gauge"><label>待處理</label><b id="g-queue">0</b></div>
     <div class="topspacer"></div>
     <button class="tbtn q" id="btn-bench">回調劑檯</button>
     <button class="tbtn only-m" id="btn-more" aria-pressed="false" title="更多" aria-label="更多">⋯</button>
     <span id="moreset">
+      <button class="tbtn" id="btn-menu" title="選單（Esc）">選單</button>
       <button class="tbtn seed" id="btn-seed" title="這一場的亂數種子。同一個種子會生出完全相同的幫手、事件與時序——教官可以讓整班跑同一場。點一下複製連結。">種子 <b id="seedv">—</b></button>
       <button class="tbtn" id="btn-snd" aria-pressed="true" title="聲音（M 鍵）">聲音 <b>開</b></button>
-      <button class="tbtn" id="btn-auto" aria-pressed="true"><span class="lg">新事件</span>自動暫停</button>
-      <button class="tbtn" id="btn-doc">設計文件<span class="lg"> v1.11</span></button>
       <button class="tbtn" id="btn-aar">結束白班<span class="lg">（20:00）</span></button>
     </span>
   </div>
@@ -57,14 +57,14 @@
       <div id="speech" hidden title="點一下換下一句"><span class="sp-who" id="sp-who"></span><span class="sp-tx" id="sp-tx"></span><i class="sp-next" aria-hidden="true">›</i></div>
       <div class="hud" id="hud-help">
         <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動　<kbd>Q</kbd><kbd>E</kbd> 轉視角　<kbd>V</kbd> 拉遠／拉近<br>
-        調劑必須在藥局內完成　<kbd>空白鍵</kbd> 暫停　<kbd>M</kbd> 聲音
+        調劑必須在藥局內完成　<kbd>空白鍵</kbd> 暫停　<kbd>N</kbd> 下一件　<kbd>1–9</kbd> 選項　<kbd>M</kbd> 聲音
       </div>
       <div id="dpad">
         <button data-d="q" aria-label="向左轉">↺</button><button data-d="w" aria-label="前進">▲</button><button data-d="e" aria-label="向右轉">↻</button>
         <button data-d="a" aria-label="左移">◀</button><button data-d="s" aria-label="後退">▼</button><button data-d="d" aria-label="右移">▶</button>
       </div>
     </div>
-    <div class="col" id="right"><div class="scroll" id="detail"></div></div>
+    <div class="col" id="right"><div class="scroll" id="detail"></div><div id="nextbar" hidden></div></div>
     <div class="col" id="stock">
       <button id="stock-rail" title="展開／收合藥品架" aria-expanded="true">
         <span class="rl">藥品架與冰箱</span><span class="rn" id="stock-badge">55</span></button>
@@ -87,6 +87,7 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="js/core.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/data/drugs.js"></script>
 <script src="js/data/people.js"></script>
 <script src="js/data/jobs.js"></script>
@@ -108,14 +109,20 @@
 <script src="js/game/loop.js"></script>
 <script src="js/game/ending.js"></script>
 <script src="js/game/carry.js"></script>
+<script src="js/game/save.js"></script>
 <script src="js/ui/docs.js"></script>
 <script src="js/figure.js"></script>
 <script src="js/nav.js"></script>
+<script src="js/scene-kit.js"></script>
 <script src="js/props.js"></script>
+<script src="js/crew.js"></script>
+<script src="js/scene-build.js"></script>
 <script src="js/scene3d.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/ui/rx-paper.js"></script>
 <script src="js/ui/render.js"></script>
+<script src="js/ui/review.js"></script>
+<script src="js/ui/menu.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

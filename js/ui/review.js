@@ -1,0 +1,94 @@
+"use strict";
+/* 還開著 STILL OPEN — 審題與題目細節
+   題庫裡每一題的題目、選項、正解與解說，攤開來給審題的人看。內容直接從題庫讀，不另外抄一份，所以一定跟遊戲裡的一樣。
+   可以標「有疑問」、寫意見，再一次複製出來；意見只存在這台瀏覽器裡，不會改到題目。 */
+const REVIEW_KEY='stillopen.review';
+const REVIEW=(()=>{
+  const opts=L=>L.map(o=>({v:o.v, t:o.t, fb:o.fb})), pts=L=>L.map(p=>({v:p.ok?'good':'bad', t:p.t}));
+  const steps=L=>L.map(s=>({h:s.q, ans:opts(s.opts)}));
+  const who=pid=>{ const p=patById[pid]; return p?`${p.nm}　${p.age} 歲 ${p.sex}　${p.wt} kg　${p.dx}${p.allergy?`　過敏：${p.allergy}`:''}${p.hx.length?`　長期用藥：${p.hx.join('、')}`:''}`:''; };
+  const raw=k=>RAW_JOBS.filter(j=>j.kind===k);
+  const rx=r=>{ const d=drugById[r.d], j={...r,drug:d}, v=vialOf(j), s=!v&&d.f==='口服'&&d.pk?sigOf(j):null;
+    return {id:`rx|${r.pid}|${r.d}|${r.dose}`, t:`${patById[r.pid].nm}　${drugShort(d)}　${r.dose}`, bad:!!r.flag,
+      tag:r.flag?REASON_N[r.flag]:'可以配', q:[who(r.pid), `品項：${d.n}`, v?`取量：${v.need} ${v.unit}`:s?`顆數：${s.per} 顆 × ${s.perDay} 次 × ${s.stat?'單次':s.days+' 日'} ＝ ${s.total} 顆`:'', patById[r.pid].ask.length?`問了才知道：${patById[r.pid].ask.join('；')}`:''],
+      note:[r.why, r.alt?`建議：${r.alt}`:'', r.fx?`配錯的後果：${r.fx}`:'']}; };
+  const need=n=>`複選，要選到 ${n} 項對的、不能選到錯的`;
+  return {
+    rx: {n:'處方', L:()=>[...raw('rx'),...RX_CLEAN,...RX_FLAGGED,...RX_BAGS.flatMap(b=>b.items.map(it=>({...it,pid:b.pid})))].map(rx)},
+    con:{n:'跨職類諮詢', L:()=>[...raw('con'),...EXTRA_CONSULTS].map(j=>({t:j.q, tag:j.role, q:[`${j.who}（${j.role}）`, j.ctx], ans:opts(j.opts)}))},
+    edu:{n:'用藥指導', L:()=>[...raw('edu'),...EXTRA_EDU].map(j=>({t:j.topic, q:[who(j.pid), j.ask, need(j.need)], ans:pts(j.pts)}))},
+    wq: {n:'窗口一問', L:()=>Object.entries(WINDOW_Q).flatMap(([id,L])=>[].concat(L).map(w=>({t:w.q, tag:drugById[id]?drugShort(drugById[id]):'', q:[w.who||''], ans:opts(w.opts)})))},
+    emt:{n:'EMT-2 現場', L:()=>[...raw('emt').map(j=>({t:j.title, q:[j.intro], steps:steps(j.steps)})), ...EMT_ASSIST.map(j=>({t:j.title, tag:j.who, q:[j.ask], ans:opts(j.opts)}))]},
+    ass:{n:'支援作業', L:()=>[...ASSISTS,...EXTRA_ASSISTS,EVENING_CART].map(j=>({t:j.title, tag:j.who, q:[j.ask, need(j.need)], ans:pts(j.pts)}))},
+    lang:{n:'語言不通', L:()=>LANG_CASES.map(j=>({t:`${j.flagTxt}　${j.who}`, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
+    crowd:{n:'現場秩序', L:()=>CROWD_CASES.map(j=>({t:j.title, tag:j.who, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
+    cbr:{n:'化學災害', L:()=>[{t:CBRNE.title, q:[CBRNE.intro], steps:steps(CBRNE.steps)}]},
+    scav:{n:'外來藥品', L:()=>[...SCAV_IN.map(x=>({t:x.name, tag:'併入庫存', q:[`包裝：每排 ${x.per.join(' 或 ')} ${x.unit||'錠'}`]})),
+      ...SCAV_SEP.map(x=>({t:x.name, tag:'另外存放', bad:true, note:[x.why]})), ...SCAV_NO.map(x=>({t:x.name, tag:'不收', bad:true, q:[x.tell], note:[x.why]})),
+      ...FOREIGN_TAGS.map(x=>({t:x.b, tag:'包裝辨識', note:[x.note]}))]},
+  };
+})();
+const reviewUI={cat:'rx', q:'', only:'all', at:null};
+let reviewNotes=(()=>{ try { const x=JSON.parse(localStorage.getItem(REVIEW_KEY)||'{}'); return x&&typeof x==='object'?x:{}; } catch(e){ return {}; } })();
+const plain=s=>String(s||'').replace(/<[^>]+>/g,'');
+/** 這一類的每一題，補上代號（意見靠它找回同一題）。兩題同名時，後面的加上編號 */
+function reviewItems(cat){
+  const seen={};
+  return REVIEW[cat].L().map(x=>{ const id=x.id||`${cat}|${plain(x.t).slice(0,60)}`, n=seen[id]=(seen[id]||0)+1;
+    return {...x, id:n>1?`${id}|${n}`:id}; });
+}
+const reviewText=x=>plain([x.t,x.tag,...(x.q||[]),...(x.note||[]),...(x.ans||[]).flatMap(a=>[a.t,a.fb]),...(x.steps||[]).flatMap(s=>[s.h,...s.ans.map(a=>a.t)])].join(' ')).toLowerCase();
+function reviewList(){
+  const q=reviewUI.q.trim().toLowerCase();
+  const cats=q?Object.keys(REVIEW):[reviewUI.cat];                  // 搜尋的時候找全部
+  return cats.flatMap(reviewItems).filter(x=>(!q||reviewText(x).includes(q))
+    && (reviewUI.only==='all' || (reviewUI.only==='noted' ? !!reviewNotes[x.id] : !!x.bad)));
+}
+const VMARK={good:['對','v0'],mid:['可以，但不完整','v1'],bad:['錯','v2']};
+const ansHtml=L=>`<ul class="rvans">${L.map(a=>`<li><span class="verd ${VMARK[a.v][1]}">${VMARK[a.v][0]}</span><div><b>${a.t}</b>${a.fb?`<p>${a.fb}</p>`:''}</div></li>`).join('')}</ul>`;
+function reviewCard(x){
+  const n=reviewNotes[x.id];
+  return `<h2>${x.t}</h2>
+    ${x.tag?`<p class="rvtag ${x.bad?'bad':''}">${x.tag}</p>`:''}
+    ${(x.q||[]).filter(Boolean).map(p=>`<p>${p}</p>`).join('')}
+    ${x.ans?ansHtml(x.ans):''}${(x.steps||[]).map(s=>`<h3>${s.h}</h3>${ansHtml(s.ans)}`).join('')}
+    ${(x.note||[]).filter(Boolean).map(p=>`<div class="note">${p}</div>`).join('')}
+    <div class="field"><label for="rvnote">你的意見（只存在這台瀏覽器，不會改到題目）</label>
+      <textarea id="rvnote" placeholder="哪裡有疑問、建議怎麼改、依據是什麼">${esc(n||'')}</textarea></div>`;
+}
+function saveReviewNotes(){ try { localStorage.setItem(REVIEW_KEY,JSON.stringify(reviewNotes)); } catch(e){ /* 存不了：關掉頁面就沒了 */ } }
+function reviewExport(){
+  return Object.keys(REVIEW).flatMap(c=>reviewItems(c).filter(x=>reviewNotes[x.id]).map(x=>`【${REVIEW[c].n}】${plain(x.t)}\n意見：${reviewNotes[x.id]}`)).join('\n\n');
+}
+function openReview(back){
+  openModal(`<div class="rvtop"><h1>審題與題目細節</h1>
+      <p>這裡有全部的正解。還沒玩過的人，先去玩一場再回來看。</p>
+      <div class="rvbar"><input type="text" id="rvq" placeholder="搜尋藥名、傷患、關鍵字" value="${esc(reviewUI.q)}" autocomplete="off">
+        <span class="seg" id="rvonly" role="group" aria-label="篩選">${[['all','全部'],['bad','有問題的'],['noted','我寫過意見的']].map(([k,n])=>`<button data-only="${k}">${n}</button>`).join('')}</span></div>
+      <div class="rvcats" id="rvcats"></div></div>
+    <div class="rvmain"><div id="rvlist"></div><div id="rvbody" tabindex="-1"></div></div>
+    <div class="btnrow"><button class="pbtn" id="rvback" data-esc>回上一頁</button><button class="gbtn" id="rvcopy">複製我的意見</button></div>`,
+  ()=>{
+    let L=[];
+    const body=()=>{ const x=L.find(i=>i.id===reviewUI.at);
+      $('rvbody').innerHTML=x?reviewCard(x):'<p class="rvnone">從清單選一題。</p>'; $('rvbody').scrollTop=0;
+      if (x) $('rvnote').oninput=e=>{ const v=e.target.value.trim(); if (v) reviewNotes[x.id]=v; else delete reviewNotes[x.id]; saveReviewNotes();
+        const b=$('rvlist').querySelector('[aria-pressed="true"]'); if (b) b.classList.toggle('noted',!!v); }; };
+    const list=()=>{ L=reviewList();
+      if (!L.some(x=>x.id===reviewUI.at)) reviewUI.at=MOBILE()||!L.length?null:L[0].id;
+      $('rvlist').innerHTML=L.map((x,i)=>`<button data-rv="${i}" class="${x.bad?'bad':''} ${reviewNotes[x.id]?'noted':''}" aria-pressed="${x.id===reviewUI.at}"><b>${x.t}</b>${x.tag?`<span>${x.tag}</span>`:''}</button>`).join('')
+        ||`<p class="rvnone">${reviewUI.only==='noted'?'還沒有寫過意見。':'沒有符合的題目。'}</p>`;
+      $('rvcats').innerHTML=Object.entries(REVIEW).map(([k,c])=>`<button data-cat="${k}" aria-pressed="${!reviewUI.q&&k===reviewUI.cat}">${c.n} <b>${c.L().length}</b></button>`).join('');
+      $('rvonly').querySelectorAll('[data-only]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.only===reviewUI.only)));
+      $('sheet').classList.toggle('reading',!!reviewUI.at); body(); };
+    $('rvq').oninput=e=>{ reviewUI.q=e.target.value; reviewUI.at=null; list(); };
+    $('rvonly').onclick=e=>{ const b=e.target.closest('[data-only]'); if (b){ reviewUI.only=b.dataset.only; list(); } };
+    $('rvcats').onclick=e=>{ const b=e.target.closest('[data-cat]'); if (b){ reviewUI.cat=b.dataset.cat; reviewUI.q=$('rvq').value=''; reviewUI.at=null; list(); } };
+    $('rvlist').onclick=e=>{ const b=e.target.closest('[data-rv]'); if (!b) return; reviewUI.at=L[+b.dataset.rv].id;
+      $('rvlist').querySelectorAll('[data-rv]').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); $('sheet').classList.add('reading'); body(); };
+    $('rvback').onclick=()=>{ if (MOBILE() && reviewUI.at){ reviewUI.at=null; list(); } else back(); };      // 手機一次只看一邊：先回清單
+    $('rvcopy').onclick=()=>{ const t=reviewExport(), b=$('rvcopy'), tell=m=>{ b.textContent=m; };
+      if (!t) tell('還沒有意見可以複製'); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(()=>tell('已複製'),()=>tell('瀏覽器不讓網頁複製')); else tell('瀏覽器不讓網頁複製'); };
+    list();
+  },'review');
+}

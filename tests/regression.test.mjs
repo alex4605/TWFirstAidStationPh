@@ -557,3 +557,229 @@ test('暫時離開的幫手不在你旁邊：不會幫你加快，也不會替�
   assert.equal(g.run(`activeWith('dispense')===r`), true); g.run('r.away=6');
   assert.equal(g.run(`!!activeWith('dispense')||!!activeWith('draw')||!!activeWith('pack')`), false);
 });
+
+test('閒聊不動用主亂數：字條排隊的快慢不能改變後面的事件', () => {
+  const at = busy => { const g = open({ seed: 'CHAT1' }); g.run(`S.started=true; S.chatIn=.01; speech.q.length=0; ${busy ? "speech.q.push({},{},{})" : ''}`);
+    const before = g.run('rng.at()'); g.run('tickChatter(1)'); return [before, g.run('rng.at()')]; };
+  for (const busy of [true, false]) { const [a, b] = at(busy); assert.equal(a, b); }
+});
+
+test('剪藥排：整排最快、雙數一刀、單數要繞；剪剩的下一張可以先用', () => {
+  const g = open({ seed: 'CUT1' }), t = (strips, loose) => g.run(`packTime(a,{total:0,strips:${strips},loose:${loose}})`);
+  g.run(`S.fatigue=0; S.sup.label=true; const a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); drugById.ibu.have=drugById.ibu.book=200`);
+  assert.ok(t(2, 0) < t(1, 8) && t(1, 8) < t(1, 7), `${t(2, 0)} ${t(1, 8)} ${t(1, 7)}`);
+  const go = (s, l) => { g.run(`{ const j=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); j.cnt={strips:${s},loose:${l},total:0}; j.labelDone=true; submitCount(j,${s}*10+${l},${s},${l}); finish(); }`); return g.run('openLeft(drugById.ibu)'); };
+  assert.equal(go(1, 8), 2); assert.equal(g.run('cutKind(drugById.ibu,2)'), 'left'); assert.equal(go(0, 2), 0);
+  assert.equal(go(0, 7), 3); assert.equal(go(0, 8), 5, '3 顆剩的先用，再剪一排拿 5 顆');
+  assert.ok(g.run('packTime(a,{total:0,strips:1,loose:5})') < t(1, 7), '用剪剩的比較快');
+});
+
+test('授權要真的有用：語言協助、搬運、紀錄會省下時間，做過簡介的省更多', () => {
+  const g = open();
+  g.run(`var r={h:HELPERS[0],scope:[],active:true,briefed:true,err:0,joinedAt:0,leaveAt:1e9,away:0,awayIn:1e9,chats:0}; S.helpers=[r];
+    const cost=(sc,brief,go)=>{ r.scope=sc; r.briefed=brief; S.task=null; S.taskStack=[]; go(); const m=S.task.total; S.task=null; return m; };
+    var a=rx({}), L=()=>answerLang(pushJob({...LANG_CASES[0],kind:'lang',picked:[0]})), R=()=>doReturn(a,'dose','x')`);
+  for (const [sc, fn] of [['translate', 'L'], ['record', 'R']]) {
+    const [none, raw, full] = [`[],true`, `['${sc}'],false`, `['${sc}'],true`].map(x => g.run(`cost(${x},${fn})`));
+    assert.ok(full < raw && raw < none, `${sc} ${none} ${raw} ${full}`); }
+  g.run(`var c=rx({d:'ins',dose:'4 units SC'}); c.cold=true; c.corrected=true; r.scope=[]`);
+  const alone = g.run('dispTime(c)'); g.run(`r.scope=['runner']`); assert.ok(g.run('dispTime(c)') < alone, '跑腿的人去冷藏庫拿');
+  g.run('r.away=5'); assert.equal(g.run('dispTime(c)'), alone, '人不在就沒有');
+});
+
+test('處方核對的幫手：有能力的人會在交付前叫住你一次，不說是哪裡；沒有能力的人不會', () => {
+  const run = (ok, n) => { const g = open({ seed: 'CHK1' }); let hit = 0;
+    g.run(`var r={h:{...HELPERS[0],ok:${ok ? `['check']` : '[]'}},scope:['check'],active:true,briefed:true,err:0,joinedAt:0,leaveAt:1e9,away:0,awayIn:1e9,chats:0}; S.helpers=[r]`);
+    for (let i = 0; i < n; i++) { g.run(`S.task=null; S.taskStack=[]; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份',flag:'dose'}); a.drug.have=a.drug.book=500; a.labelDone=true; a.cnt={total:18,strips:1,loose:8}; a.counted={total:18,right:true}; doDispense(a,false,18)`);
+      if (!g.run('S.task')) { hit++; assert.equal(g.run('!!a.second'), true); g.run('doDispense(a,false,18)'); assert.ok(g.run('S.task'), '你再看過還是要配，他不會擋第二次'); } }
+    return hit; };
+  const good = run(true, 20); assert.ok(good >= 12 && good < 20, `有能力：${good}`); assert.equal(run(false, 20), 0);
+  const g = open(); g.run(`S.helpers=[{h:{...HELPERS[0],ok:['check']},scope:['check'],active:true,briefed:true,away:0}]; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.drug.have=a.drug.book=500; a.labelDone=true; a.cnt={total:18,strips:1,loose:8}; a.counted={total:18,right:true}; doDispense(a,false,18)`);
+  assert.ok(g.run('S.task'), '沒有問題的處方不會被叫住');
+});
+
+test('快轉到有人來：有新工作、對話框或自己改速度就停，回到原本的速度；有事時不能快轉', () => {
+  const g = open();
+  g.run(`S.jobs=[]; S.task=null; setSpeed(2); skipAhead()`); assert.equal(g.run('S.speed'), 8); assert.equal(g.run('S.running'), true);
+  g.run('rx({})'); assert.equal(g.run('S.speed'), 2); g.run('skipAhead()'); assert.equal(g.run('S.speed'), 2, '佇列有東西');
+  g.run(`S.jobs=[]; skipAhead(); openModal('<h1>x</h1>')`); assert.equal(g.run('S.speed'), 2); g.run('closeModal()');
+  g.run('skipAhead(); setSpeed(4); rx({})'); assert.equal(g.run('S.speed'), 4, '自己改過的速度不會被改回去');
+});
+
+test('走回藥局之後面向藥架，不會背對調劑檯；之前手動走的方向不會留著', () => {
+  const g = open();
+  g.run(`player.pos=[9,1]; player.face=1.2; goTo('pharm'); walkStep(); finish(); walkStep()`);
+  assert.equal(g.run('S.task'), null); assert.ok(Math.abs(g.run('player.yaw') - Math.PI) < 1e-9); assert.equal(g.run('player.face'), null);
+  g.run('player.pos=[9,1]; player.face=1.2; toBench()'); assert.equal(g.run('player.face'), null);
+});
+
+test('檢討報告最上面先講重點：漏出去的、下一班先顧哪一項、處理對的一件', () => {
+  const g = open();
+  g.run(`var a=rx({flag:'dose'}); a.status='done'; a.doneAt=S.t; var b=rx({flag:'inter'}); b.status='returned'; b.caught=true; mark('P3',false,'沒有登記簿冊'); S.settled=true;
+    var f=AAR.first(S.jobs.filter(leaked),flaggedTally())`);
+  for (const t of ['1 張有問題的處方流出去了', '沒有登記簿冊', '2 張裡，你處理對了 1 張']) assert.ok(g.run('f').includes(t), t);
+  g.run(`S.jobs=[]; for (const k in S.comp) S.comp[k]={good:1,bad:0,ev:[]}`); assert.equal(g.run('AAR.first([],flaggedTally())'), '', '沒有事就不佔版面');
+});
+
+test('五對的途徑認得中文寫的「霧化」「外用」', () => {
+  const g = open();
+  for (const [dose, via] of [['0.5 mg 霧化 q6h', '霧化'], ['薄塗 外用 bid', '外用'], ['1 g IV q8h', 'IV'], ['500 mg PO tid', 'PO']])
+    assert.equal(g.run(`viaOf(${JSON.stringify(dose)})`), via, dose);
+});
+
+test('複選題做完：標籤照題目種類寫，漏掉的另外列，不把答對的再列一次', () => {
+  const g = open();
+  g.run(`var j=pushJob({...CROWD_CASES[0],kind:'crowd'}); j.picked=[j.pts.findIndex(p=>p.ok), j.pts.findIndex(p=>!p.ok)]; j.status='done'; j.doneAt=S.t; j.score=[1,1,1]; S.sel=j.n; renderDetail()`);
+  const html = g.dom.get('detail').innerHTML, hit = g.run('j.pts[j.picked[0]].t'), miss = g.run('j.pts.filter((p,i)=>p.ok&&!j.picked.includes(i)).map(p=>p.t)');
+  assert.match(html, /以藥物處理情緒/); assert.doesNotMatch(html, /身分推測/);
+  assert.equal(html.split(hit).length - 1, 1, '答對的只列一次'); for (const t of miss) assert.ok(html.includes(t), t);
+});
+
+test('單選與步驟題答錯時，寫出題庫裡審過的正解；答對就不寫', () => {
+  const g = open();
+  g.run(`var j=pushJob({...RAW_JOBS.find(x=>x.kind==='con')}), ok=j.opts.findIndex(o=>o.v==='good'); j.status='done'; j.doneAt=S.t; S.sel=j.n; j.picked=j.opts.findIndex(o=>o.v==='bad'); renderDetail()`);
+  const html = () => g.dom.get('detail').innerHTML;
+  assert.ok(html().includes('比較好的做法') && html().includes(g.run('j.opts[ok].t')));
+  g.run('j.picked=ok; renderDetail()'); assert.ok(!html().includes('比較好的做法'));
+  g.run(`var e=pushJob({...RAW_JOBS.concat(JOBS).find(x=>x.kind==='emt')}); e.step=1; var bad=e.steps[0].opts.find(o=>o.v==='bad'); e.res=[{...bad,q:e.steps[0].q}]; e.status='done'; e.doneAt=S.t; S.sel=e.n; renderDetail()`);
+  assert.ok(html().includes(g.run("e.steps[0].opts.find(o=>o.v==='good').t")));
+});
+
+test('退回處方要自己選理由，不會替玩家先選好第一項', () => {
+  const g = open(); g.run('var j=rx({}); S.sel=j.n; renderDetail()');
+  assert.equal(g.run('j.form.reason'), ''); assert.match(g.dom.get('detail').innerHTML, /id="retgo" disabled/);
+  g.run("j.form.reason='inter'; dirty.detail=true; renderDetail()"); assert.doesNotMatch(g.dom.get('detail').innerHTML, /id="retgo" disabled/);
+});
+
+test('不收的外來藥，圖上畫的排數跟文字寫的一樣', () => {
+  const g = open(); const n = i => g.run(`(x=>scavArt({per:x.per,total:x.n||0,tell:x.tell}).split(blisterSvg(x.per||1,x.per||1)).length-1)(SCAV_NO[${i}])`);
+  assert.deepEqual([n(0), n(1), n(2)], [2, 3, 0]);
+});
+
+test('隊員不會問起不存在的事：沒有那張單就不問配了沒，沒被退過就不謝你退', () => {
+  const g = open(); g.run('S.jobs.length=0');
+  assert.doesNotMatch(g.run("greetLine('何醫師',[])"), /Ipratropium/); assert.doesNotMatch(g.run("greetLine('陳醫師',[])"), /退我的那張|攔下來/);
+  g.run("var j=rx({}); j.by='何醫師'; j.drug=drugById.ipra"); assert.match(g.run("greetLine('何醫師',[])"), /Ipratropium/);
+  assert.equal(g.run("greetLine('站長',GREETS['站長'])"), undefined, '說過的不再重複');
+});
+
+test('做完的工作只列最近三件，其他收起來，要看再打開', () => {
+  const g = open(); g.run("S.jobs.length=0; for (let i=0;i<8;i++){ const j=rx({}); j.status='done'; j.doneAt=i; } var p=rx({}); S.sel=S.jobs[0].n; renderQueue()");
+  const n = () => (g.dom.get('joblist').innerHTML.match(/class="job /g) || []).length;
+  assert.equal(n(), 5, '一件待處理＋最近三件＋正在看的那一件'); assert.match(g.dom.get('joblist').innerHTML, /還有 4 件/);
+  g.run('qFilter.done=true; renderQueue()'); assert.equal(n(), 9);
+});
+
+test('一顆都還沒拿的時候，交付鈕是不能按的', () => {
+  const g = open(); g.run("var j=rx({}); j.counting=true; j.cnt={total:0,strips:0,loose:0}");
+  const h = n => g.run(`j.cnt.total=${n}; countFoot(j,'交付')`);
+  assert.match(h(0), /data-cmd="cntgo" disabled/); assert.doesNotMatch(h(3), /cntgo" disabled/);
+  assert.doesNotMatch(g.run("j.cnt={total:0,strips:1,loose:0}; countFoot(j,'交付')"), /cntgo" disabled/);
+});
+
+test('佇列的先後：有人倒下與化災、STAT、快逾時的、然後先來先做', () => {
+  const g = open(); assert.equal(g.run(`S.t=100; ['old','walk','stat','cbr'].join()===[
+    {id:'old',kind:'con',issued:10},{id:'later',kind:'walk',issued:70,due:140},{id:'walk',kind:'walk',issued:70,due:108},{id:'stat',kind:'rx',stat:true,issued:90},{id:'cbr',kind:'cbr',issued:99}]
+    .sort(byUrgency).map(x=>x.id).filter(x=>x!=='later').reverse().join()`), true);
+});
+
+test('交班：三樣都留要時間，白天先做好的不用再花；叫醒條件越多睡得越碎', () => {
+  const g = open();
+  assert.equal(g.run("eveCost().pack+eveCost().orders+eveCost().ctrl > eveLeft()"), true, '什麼都沒先做，三樣做不完');
+  g.run('S.packReady=S.tidy=true'); assert.equal(g.run("eveCost().pack+eveCost().orders+eveCost().ctrl <= eveLeft()"), true, '白天先做好就來得及');
+  const tired = w => { const h = open(); h.run(`S.fatigue=70; S.handover={pack:true,orders:true,ctrl:true,note:'x'}; runNight('split',${JSON.stringify(w)},null)`); return h.run('S.night.fatigue'); };
+  assert.ok(tired(['ctrl', 'ped', 'new', 'cold', 'doubt']) > tired(['ctrl']), '叫醒越多次越累');
+});
+
+test('突發事件選完，紀錄上看得到這個決定算好還是不好；沒遇到問題處方時不寫攔截率', () => {
+  const g = open(); g.run("fireEvent('comms')");
+  const b = [...g.dom.get('sheet').querySelectorAll('.opt')].find(x => x.dataset.c === '0'); g.run('S.modalQ.length=0'); b.onclick();
+  assert.match(g.run('S.log.map(x=>x.m).join("|")'), /✓ 通訊中斷期間建立待確認清單/);
+  assert.match(g.run('catchRate([],[])'), /—/); assert.equal(g.run('catchRate([1,2],[1])'), '50%');
+});
+
+test('志工搬箱子：彎到最低才換手，放下的箱子留在地上', () => {
+  const g = open(); g.run(`var bx={position:{y:1,z:.38,set(x,y,z){this.x=x;this.y=y;this.z=z;}},rotation:{y:0},visible:true,parent:1,clone(){return {...bx,position:{...bx.position},rotation:{y:0}};}};
+    var n={g:{position:{x:0,z:0},rotation:{y:0},userData:{carryBox:bx}},poi:[0,0,0,1,'drop'],carry:true,lift:LIFT};
+    var seen=[]; while(n.lift>0){ liftBox(n,.05); seen.push([bendOf(n),n.carry]); }`);
+  const seen = g.run('seen'), at = seen.findIndex(x => !x[1]);
+  assert.ok(at > 0 && seen[at][0] > .95, '換手的時候是蹲著的'); assert.equal(g.run('n.floorBox.visible && n.floorBox.position.y<.3'), true);
+});
+
+test('空檔工作：攤開一張還沒處理的單子在看時，做得慢；看完了才全速', () => {
+  const g = open(); g.run("S.jobs=[]; S.sel=null; S.task=null; startBg('count'); var a=S.bg.remain; tickBg(3); var full=a-S.bg.remain; var j=rx({}); S.sel=j.n; a=S.bg.remain; tickBg(3); var slow=a-S.bg.remain; j.status='done'; a=S.bg.remain; tickBg(3); var after=a-S.bg.remain");
+  assert.equal(g.run('full'), 3); assert.ok(g.run('slow') < 1.5 && g.run('slow') > 0); assert.ok(Math.abs(g.run('after') - 3) < 1e-9);
+});
+
+test('手上做到一半來了 STAT：可以先放下，STAT 處理完自動接回原來的進度', () => {
+  const g = open(); g.run(`S.jobs=[]; S.pending=[]; S.started=true; closeModal(false); var c=pushJob({...RAW_JOBS.find(x=>x.kind==='con')}), hit=0; startWork('回覆',9,()=>{ hit++; c.status='done'; },c); S.task.remain=6;`);
+  assert.equal(g.run('canPark()'), false, '沒有 STAT 就不用放下');
+  g.run('var s=rx({stat:true})'); assert.equal(g.run('canPark()'), true);
+  g.run('parkTask()'); assert.equal(g.run('!S.task && S.sel===s.n && S.parked.remain===6 && yours(c) && !canSave()'), true);
+  g.run('step(.1)'); assert.equal(g.run('!S.task'), true, 'STAT 還在，不會自己接回去');
+  g.run("s.status='done'; step(.1)"); assert.equal(g.run('S.task && S.task.j===c && !S.parked'), true, '接回原來那件');
+  g.run('for(let i=0;i<70;i++) step(.1)'); assert.equal(g.run('hit'), 1, '只收尾一次');
+});
+
+test('授權「紀錄與文書」的幫手會自己去記冷藏溫度；沒有這個人就還是你的事', () => {
+  const go = scope => { const g = open(); g.run(`S.jobs=[]; S.helpers=[{h:HELPERS[0],active:true,briefed:true,away:0,scope:${JSON.stringify(scope)}}]; queueTempRound(); var j=S.jobs[S.jobs.length-1]; j.due=S.t+999; for(let i=0;i<300;i++){ S.t+=.1; tickHelperWork(.1); S.helpers[0].away=0; }`); return g.run('j.status+"|"+(j.byHelper||"")+"|"+(S.tempLog||[]).length'); };
+  assert.match(go(['record']), /^done\|.+\|1$/); assert.equal(go(['count']), 'pending||0');
+});
+
+test('諮詢先查手冊：花時間劃掉一個錯的，正解不會被劃掉，只能查一次', () => {
+  const g = open(); g.run('S.jobs=[]; S.pending=[]; S.started=true; closeModal(false)');
+  const r = g.run(`JSON.stringify(RAW_JOBS.concat(EXTRA_CONSULTS).filter(x=>x.opts&&(x.kind||'con')==='con').map(x=>{ const j=pushJob({...x,kind:'con'}); S.task=null; if(!canLook(j)) return 'no'; lookUp(j); const f=S.task.then, m=S.task.total; S.task=null; f(); return [j.opts[j.out].v,m===T.look,canLook(j),j.status].join(); }))`);
+  const L = JSON.parse(r); assert.ok(L.length > 10); for (const x of L) assert.match(x, /^(no|bad,true,false,pending)$/); assert.ok(L.filter(x => x !== 'no').length > L.length / 2);
+});
+
+test('昨天最弱的那一項是今天的目標，檢討報告說有沒有進步；舊存檔沒有這個欄位也不出錯', () => {
+  const g = open(); assert.equal(g.run('todayGoal()'), null);
+  g.run("CARRY={verdicts:{P1:0,P2:1,P5:2,P9:3}}"); assert.equal(g.run('todayGoal()'), 'P5');
+  g.run('for (const k in S.comp) S.comp[k]={good:0,bad:0,ev:[]}; S.comp.P5={good:5,bad:0,ev:[]}');
+  assert.match(g.run('AAR.first([],flaggedTally())'), /昨天沒做好的，今天做到了/);
+  g.run("S.comp.P5={good:0,bad:3,ev:[{t:'09:00',txt:'x'}]}"); assert.match(g.run('AAR.first([],flaggedTally())'), /連續兩天/);
+  g.run('CARRY={}'); assert.equal(g.run('todayGoal()'), null);
+});
+
+test('用藥指導：還沒走到床邊，選夠了也不能送出', () => {
+  const g = open(); g.run("S.jobs=[]; var j=pushJob({...RAW_JOBS.find(x=>x.kind==='edu')}); j.picked=j.pts.map((_,i)=>i); var far=eduPlace(j)");
+  g.run("eduPlace=()=>'obs'"); assert.equal(g.run('ckReady(j)'), false); g.run('eduPlace=()=>null'); assert.equal(g.run('ckReady(j)'), true);
+  g.run('j.picked=[]'); assert.equal(g.run('ckReady(j)'), false); assert.match(g.run('ckCount(j)'), /還差 \d 項/);
+});
+
+test('先放下的調劑，人不在藥局就不能接回來做完；從面板按會先走回藥局', () => {
+  const g = open(); g.run('S.started=true; closeModal(false); S.jobs=[]; S.pending=[]; S.parked=null; S.task=null; toBench()');
+  g.run("var a=pushJob({...RAW_JOBS.find(x=>x.kind==='rx'&&!x.stat)}); startWork('調劑',6,()=>{ a.status='done'; },a); var b=pushJob({...RAW_JOBS.find(x=>x.kind==='rx'),stat:true}); parkTask()");
+  assert.equal(g.run('!!S.parked'), true);
+  g.run("b.status='done'; player.pos=spotOf('tx1').slice(); unpark()"); assert.equal(g.run('!!S.parked && !S.task'), true, '人在診療區，不能接著配藥');
+  g.run('resumeParked()'); assert.equal(g.run('!!S.task && !!S.task.walk'), true, '先走回去');
+  g.run('for (let i=0;i<400 && S.parked;i++) step(.1)'); assert.equal(g.run("!S.parked && S.task && S.task.j===a && atPlace('pharm')"), true);
+});
+
+test('對白要對得上發生過的事：沒退過的醫師不會說「我改了」，大人喝的不叫兒童藥水', () => {
+  const g = open(); g.run("S.jobs=[]; S.helpers=[]; var said=[]; say=(w,t)=>said.push([w,t]); speech.q.length=0; S.chatN=0");
+  const run = () => JSON.parse(g.run('said.length=0; S.chatSaid={}; for (let i=0;i<4000;i++){ S.chatIn=-1; if (i%60===0) S.chatSaid={}; tickChatter(.1); } JSON.stringify(said)'));
+  const before = run(); assert.ok(before.length > 1000, `要真的有人講話（${before.length}）`); assert.equal(before.filter(x => /我改了|要冰的|給藥指示我貼/.test(x[1])).length, 0);
+  g.run("var r=pushJob({...RAW_JOBS.find(x=>x.kind==='rx'),by:'郭醫師'}); r.status='returned'; S.packReady=true");
+  const L = run(), a = L.filter(x => /我改了/.test(x[1])); assert.ok(a.length > 0); assert.ok(a.every(x => x[0] === '郭醫師')); assert.equal(L.filter(x => /備藥包你做了嗎/.test(x[1])).length, 0);
+  const line = c => g.run(`pickupLine({drug:DRUGS.find(d=>d.f==='藥水'),dose:'x',pat:PATIENTS.find(p=>!!p.child===${c})},'蘇護理師')`);
+  assert.match(line(true), /兒童藥水/); assert.doesNotMatch(line(false), /兒童/);
+});
+
+test('走近時的招呼也要對得上：剛開站不會說「站到現在」，還沒交付不會說藥袋上的字', () => {
+  const g = open(); g.run("S.jobs=[]; S.t=3; S.dispensed=0"); const has = (n, re) => g.run(`(()=>{ const said=[]; for (let i=0;i<9;i++){ const t=greetLine('${n}',said); if (!t) break; said.push(t); } return said.join('|'); })()`).match(re);
+  assert.equal(has('張醫師', /站到現在/), null); assert.equal(has('李護理師', /藥袋上的字|書面指示/), null); assert.equal(has('蘇護理師', /我抄的那張/), null);
+  g.run('S.t=400; S.dispensed=3'); assert.ok(has('張醫師', /站到現在/)); assert.ok(has('李護理師', /藥袋上的字/));
+  g.run("pushJob({...RAW_JOBS.find(x=>x.kind==='rx'),by:'蘇護理師'})"); assert.ok(has('蘇護理師', /我抄的那張/));
+});
+test('檢討報告：昨天沒做好、今天也最弱的那一項只講一次', () => {
+  const g = open(); g.run("CARRY={verdicts:{P5:2}}; for (const k in S.comp) S.comp[k]={good:0,bad:0,ev:[]}; S.comp.P5={good:0,bad:3,ev:[{t:'09:00',txt:'冷藏溫度沒有記'}]}");
+  const h = g.run('AAR.first([],flaggedTally())'); assert.equal(h.split(g.run('COMP.P5[0]')).length - 1, 1, h); assert.match(h, /連續兩天沒做好/); assert.match(h, /冷藏溫度沒有記/);
+});
+
+test('主選單的背景：機器畫得動就每一格都畫；畫一格要一秒的機器，大部分時間要留給按鈕', () => {
+  const run = cost => { const g = open(); g.run(`__n=0; render3D=()=>{ __n++; }; tuneQuality=()=>{}; document.body.classList.add('inmenu'); $('modal').hidden=false`);
+    let busy = 0, all = 0; for (let i = 0; i < 2000; i++) { const n = g.run('__n'); const ms = g.lastDrew ? cost : 16; g.frame(ms); all += ms; if (g.lastDrew) busy += ms; g.lastDrew = g.run('__n') > n; }
+    return { drawn: g.run('__n'), share: busy / all }; };
+  assert.ok(run(16).drawn > 1990, '快的機器背景要動得順'); const s = run(1000); assert.ok(s.share < .35, `慢的機器有 ${(s.share * 100).toFixed(0)}% 的時間在畫背景`); assert.ok(s.drawn > 3, '還是要畫');
+});

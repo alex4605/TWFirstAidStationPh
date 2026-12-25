@@ -5,18 +5,29 @@
 let last=0, shake=0, debris=0;
 /* 畫質自適應：依實際幀率在四個等級之間調整，寧可少一點光影也不要卡。
    3 全畫質（桌機含後製光暈）→ 2 關掉後製、陰影每三幀更新一次 → 1 再把像素比降到 1 → 0 關閉陰影。
-   2、1 兩級在幀率回穩後會自己升回去；關掉陰影要重新編譯材質，所以 0 不再往回升。 */
+   2、1 兩級在幀率回穩後會自己升回去；開關陰影要重新編譯材質，所以 0 不再自動往回升。 */
 const perf={frames:0, acc:0, level:3, warm:0, bad:0, good:0, shadowEvery:2};
+function setShadows(on){
+  if (renderer.shadowMap.enabled===on) return;
+  renderer.shadowMap.enabled=on;
+  scene.traverse(o=>{ if (o.material) [].concat(o.material).forEach(m=>{ m.needsUpdate=true; }); });   // 有沒有陰影要重新編譯材質
+}
+/** 設定裡指定了畫質就固定在那一級，不自動調整 */
+function forceQuality(){
+  const lv={high:3, mid:1, low:0}[SET.quality];
+  perf.warm=0; perf.bad=perf.good=0;
+  setQuality(lv==null?3:lv);
+}
 function setQuality(lv){
   perf.level=lv;
   PP.on = PP.ok && lv>=3;                  // 後製（光暈、調色）只在最高一級
   perf.shadowEvery = lv>=3 ? 2 : 3;
   renderer.setPixelRatio(lv>=2 ? M.basePR : 1);
-  if (lv===0){ renderer.shadowMap.enabled=false; scene.traverse(o=>{o.castShadow=false;}); }
+  setShadows(lv>0);
   onResize();
 }
 function tuneQuality(raw){
-  if (!renderer) return;
+  if (!renderer || SET.quality!=='auto') return;
   perf.warm+=raw;
   if (perf.warm<4) return;                 // 開場載入字型與貼圖的前幾秒不算
   perf.frames++; perf.acc+=raw;
@@ -34,22 +45,49 @@ function tuneQuality(raw){
     setQuality(perf.level+1);              // 回穩了就升回去，不另外通知
   }
 }
-const MIN_PER_SEC = 0.4;   // ×1：1 實秒 ＝ 0.4 遊戲分鐘（白班 720 分鐘 ≈ 30 分鐘實時）
+const MIN_PER_SEC = PACE.std;   // ×1：1 實秒 ＝ 0.4 遊戲分鐘（白班 720 分鐘 ≈ 30 分鐘實時）。玩家可以在設定裡調
                            // 慢下來是刻意的：字要來得及看完，決定才是決定
+/* 讀單：第一次打開一張工作單，先給你時間看完。照字數算，最少 5 秒、最多 24 秒；
+   一動手（有工作在進行）、或自己把速度調到 ×4 以上，就照常走。 */
+const reading={n:null, left:0};
+function readRate(raw){
+  if (READ_RATE[SET.read]===1 || S.task || S.speed>2){ reading.left=0; return 1; }
+  const j=selJob();
+  if (j && j.status==='pending' && !j.seen && cache.detail){
+    j.seen=true; reading.n=j.n; reading.left=Math.min(24,Math.max(5,$('detail').textContent.length/(READ_CPS*2))); }   // 一半是按鈕與說明，不用每個字讀
+  if (reading.left<=0 || !j || j.n!==reading.n || j.status!=='pending') return 1;
+  reading.left-=raw;
+  return READ_RATE[SET.read];
+}
 function loop(now){
   requestAnimationFrame(loop);
   const raw = Math.min(0.1,(now-last)/1000); last=now;
-  if (S.running && !S.over){ const dt = raw*S.speed*MIN_PER_SEC; S.t+=dt; step(dt); }
-  tickPickups(S.running && !S.over ? raw*S.speed*MIN_PER_SEC : 0);
+  const slow = S.running && !S.over ? readRate(raw) : 1;
+  const dt = S.running && !S.over ? raw*S.speed*PACE[SET.pace]*slow : 0;
+  if ((slow<1)!==reading.shown){ reading.shown=slow<1; $('readtag').hidden=!reading.shown; }
+  if (dt){ S.t+=dt; step(dt); autoSave(); }
+  tickPickups(dt);
   stepPlayer(raw);
   /* 對話框蓋住場景時（簡報、事件、AAR），場景只是背景：降到約 10fps 就好，手機會省很多電。
      這段時間的幀率不拿來判斷要不要降畫質。 */
-  const covered = !$('modal').hidden;
-  if (!covered || now-lastDraw>=100){ render3D(covered ? Math.min(0.1,(now-lastDraw)/1000) : raw); lastDraw=now; }
+  M.menu=document.body.classList.contains('inmenu');       // 每一格都要更新：開始值班之後，鏡頭要回到藥師背後
+  const covered = !$('modal').hidden && !M.menu;           // 主選單的背景要動得順
+  /* 對話框或主選單開著時，要緊的是按鈕：上一格背景還沒畫完就不再丟新的；連續兩格都畫得慢，就多歇一會再畫 */
+  const behind = !$('modal').hidden;
+  if (drew && (!gpuBusy() || now-lastDraw>8000)){ drew=false; const cost=now-lastDraw; slowN = cost>150 ? slowN+1 : 0; rest = slowN>1 ? Math.min(6000,cost*4) : 0; }      // 第一格要編譯材質，本來就慢，不算
+  if (!behind || (!drew && now-lastDraw>=Math.max(rest, covered?100:0))){
+    render3D(covered ? Math.min(0.1,(now-lastDraw)/1000) : raw); lastDraw=now; drew=behind; if (behind) gpuMark(); }
   flushUI();
-  if (!covered) tuneQuality(raw);
+  if (!covered && !(M.menu && rest)) tuneQuality(raw);
 }
-let lastDraw=0;
+let lastDraw=0, rest=0, slowN=0, drew=false;           // rest：背景歇多久再畫（毫秒）；drew：背景畫了一格，還不知道畫完沒
+/* 顯示卡的工作是排隊做的，光看兩格的間隔不知道它畫完了沒：畫完一格插一面旗，旗子到了才算數。舊的 WebGL 沒有旗子，就看間隔 */
+let gpuFlag=null;
+function gpuMark(){ const gl=renderer && renderer.getContext(); if (gpuFlag && gl) gl.deleteSync(gpuFlag);
+  gpuFlag = gl && gl.fenceSync ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0) : null; if (gpuFlag) gl.flush(); }
+function gpuBusy(){ const gl=renderer && renderer.getContext(); if (!gpuFlag || gl.isContextLost()) return false;
+  if (gl.getSyncParameter(gpuFlag,gl.SYNC_STATUS)!==gl.SIGNALED) return true;
+  gl.deleteSync(gpuFlag); gpuFlag=null; return false; }
 function step(dt){
   while (S.nextJob<JOBS.length && S.t>=JOBS[S.nextJob].t){
     const spec = JOBS[S.nextJob++];
@@ -96,9 +134,10 @@ function step(dt){
       why:'這是依你的攔截建議開立的修正處方。'});
       log(`${b.by} 依你的建議開立修正處方。`,'l-ok'); }
   }
+  if (S.parked && !S.task && !statWaiting() && atPlace('pharm')){ const j=selJob(); if (!(j && j.stat && S.t-j.doneAt<2)) unpark(); }      // 剛做完的 STAT 先讓人看一眼結果
   if (S.task){ S.task.remain-=dt;
-    if (S.task.remain<=0){ const f=S.task.then; S.task=(S.taskStack&&S.taskStack.length)?S.taskStack.pop():null;
-      if (S.task) log(`回到「${S.task.n}」。`); if(f) f(); }
+    if (S.task.remain<=0){ const f=S.task.then, w=S.task.walk; S.task=(S.taskStack&&S.taskStack.length)?S.taskStack.pop():null;
+      if (S.task) log(`回到「${S.task.n}」。`); if(f){ if (!w) sfx('done'); f(); } }
     dirty.detail=true; }
   if (S.genOn && S.fuel>0){ S.fuel=Math.max(0,S.fuel-dt*0.052);
     if (S.fuel<=0){ S.genOn=false; log('※ 發電機油用罄。','l-bad'); } }

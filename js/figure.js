@@ -114,7 +114,7 @@ function sculptPerson(col, kit, det){
   B.loft([[1.47,.060,.060],[1.52,.052,.054],[1.58,.051,.055,0,.004],[1.62,.054,.060,0,.006]], N(6,8,10), kit.ppe?col:skin, {bone:neckB,part:kit.ppe?own:0,open:3});
   /* 白袍下襬：跟著大腿擺，走路時腿才不會從布裡穿出來 */
   if (kit.coat){
-    const sway=(y,x)=>{ if (y>1) return waist(y); const w=Math.max(0,Math.min(.62,(1.0-y)*1.35))*Math.min(1,Math.abs(x)/.07); return [BONE.hip,x<0?BONE.l1:BONE.l2,w]; };
+    const sway=(y,x)=>{ if (y>1) return waist(y); const w=Math.max(0,Math.min(.80,(1.0-y)*1.9))*Math.min(1,Math.abs(x)/.07); return [BONE.hip,x<0?BONE.l1:BONE.l2,w]; };
     const HEM=[[.56,.196,.158],[.60,.197,.158],[.74,.188,.148],[.88,.178,.132],[1.0,.172,.126],[1.08,.156,.112],[1.13,.147,.104]];   // 腰以上收進上身，才不會像另外圍一條裙子
     B.loft(HEM, N(8,12,18),
       (t,y)=>Math.abs(t)<.10?shadeHex(col,.62):y<.58?shadeHex(col,.90):col, {bone:sway,part:own,e:2.3});
@@ -125,7 +125,7 @@ function sculptPerson(col, kit, det){
         pk(.745,.842,.90,.006); pk(.838,.856,.78,.008); });
       /* 背後：藥師整場都背對鏡頭。後領、背中線、腰後半截腰帶與兩顆扣子、下襬開衩 */
       const back=(R,rows,cols,k,bone,pad)=>B.patch(R, R===HEM?2.3:2.35, rows.map(([y,w])=>[y,Math.PI-w,Math.PI+w]), cols, shadeHex(col,k), {bone,part:own,pad});
-      back(TORSO, [[1.418,.95],[1.445,1.25],[1.475,1.45],[1.505,1.55]], N(6,6,8), .93, BONE.chest, .010);
+      back(TORSO, [[1.418,.42],[1.435,.80],[1.455,1.10],[1.480,1.25],[1.505,1.10]], N(6,6,8), .93, BONE.chest, .005);
       back(TORSO, [[1.13,.022],[1.22,.020],[1.32,.018],[1.42,.018]], 1, .80, waist, .004);
       back(HEM, [[.562,.034],[.66,.030],[.76,.022],[.86,.006]], 1, .52, sway, .004);
       back(HEM, [[1.040,.80],[1.046,.86],[1.088,.86],[1.094,.80]], N(6,6,8), .87, waist, .008);
@@ -172,8 +172,8 @@ function sculptPerson(col, kit, det){
   B.loft([[H-.040,.018,.012,0,faceZ(0,-.04)+.004],[H-.028,.019,.016,0,faceZ(0,-.03)+.008],[H-.005,.011,.010,0,faceZ(0,0)+.004],[H+.026,.007,.004,0,faceZ(0,.026)]], N(4,5,6), shadeHex(skin,.94), hd);
   const covered=kit.ppe||kit.helmet!=null||kit.bonnet!=null;
   [-1,1].forEach(s=>{
-    if (!kit.ppe) B.loft([[H-.034,.006,.012,s*.101,-.004],[H-.010,.011,.021,s*.108,-.006],[H+.016,.010,.021,s*.110,-.010],[H+.030,.005,.011,s*.108,-.012]], N(4,5,7), shadeHex(skin,.92), hd);
-    const ex=s*.040, ey=.008, ez=faceZ(ex,ey);
+    if (!kit.ppe && (covered || kit.style!=='bob')) B.loft([[H-.038,.007,.011,s*.105,-.002],[H-.014,.012,.020,s*.115,-.005],[H+.012,.012,.024,s*.119,-.010],[H+.030,.006,.014,s*.117,-.013]], N(4,5,7), shadeHex(skin,.92), hd);
+    const ex=s*.040, ey=.008, ez=faceZ(ex,ey); B.lid=[ex,H+ey,ez,shadeHex(skin,.90)];
     if (kit.asleep) B.block(.026,.005,.006, ex,H+ey-.004,ez+.001, shadeHex(skin,.45), hd);         // 閉著的眼睛
     else { if (!lo) B.loft([[H+ey-.010,.008,.004,ex,ez-.002],[H+ey,.017,.006,ex,ez-.002],[H+ey+.009,.010,.004,ex,ez-.002]], 7, 0xe8e6e0, hd);
       B.loft([[H+ey-.011,.004,.003,ex,ez+.001],[H+ey-.001,.0085,.006,ex,ez+.001],[H+ey+.009,.005,.003,ex,ez+.001]], N(4,5,7), 0x1a1512, hd); }
@@ -192,10 +192,10 @@ function sculptPerson(col, kit, det){
   const line=(front,side,back)=>t=>{ const a=Math.abs(t); return a<1.25?front+(side-front)*sm(.55,1.25,a):side+(back-side)*sm(1.55,2.3,a); };
   if (!kit.ppe && kit.helmet==null && kit.bonnet==null){
     const flat=kit.cap!=null, rows=N(4,5,7), seg=N(13,14,20), hc=(t,y)=>shadeHex(hair,1+.10*Math.sin(t*9+y*30));           // flat：被帽子壓平；hc：髮絲的深淺
-    if (hs==='bob') B.shell(.152,line(.070,-.120,-.150),rows,seg,hc,{k:flat?.012:.018,puff:flat?0:.35});
+    if (hs==='bob') B.shell(.152,line(.070,-.104,-.118),rows,seg,hc,{k:flat?.012:.018,puff:flat?0:.35});
     else B.shell(.152,hs==='thin'?line(.118,.010,-.070):line(.074,-.020,-.095),rows,seg,hc,{k:flat?.0088:hs==='thin'?(lo?.011:.006):.013,puff:flat||hs==='thin'?0:.25});
     if (hs==='bun') B.loft([[H+.052,.020,.020,0,-.150],[H+.070,.044,.036,0,-.158],[H+.100,.050,.042,0,-.160],[H+.130,.036,.032,0,-.150],[H+.142,.014,.014,0,-.146]], N(6,8,10), hc, hd);
-    if (hs==='tail') B.loft([[H-.270,.012,.010,0,-.150],[H-.215,.030,.022,0,-.158],[H-.110,.042,.030,0,-.166],[H-.010,.038,.030,0,-.158],[H+.045,.022,.022,0,-.134]], N(6,8,10), hc, {bone:blend(BONE.head,BONE.chest,1.52,.09)});
+    if (hs==='tail') B.loft([[H-.205,.012,.010,0,-.150],[H-.190,.026,.019,0,-.154],[H-.150,.037,.027,0,-.160],[H-.080,.043,.031,0,-.163],[H-.010,.038,.030,0,-.156],[H+.045,.022,.022,0,-.134]], N(6,8,10), hc, hd);      // 紮在肩膀以上：跟著頭轉，不會被肩膀扯住
   }
   /* 裝備 */
   if (kit.bonnet!=null){                                                                            // 手術帽：包住頭髮，後面綁帶
@@ -247,10 +247,10 @@ function sculptPerson(col, kit, det){
 
 /* 姿勢：每根骨頭的 [rx, ry, rz]，以及骨盆離地的高度 */
 const POSE={                                    // sit 是坐在桌前（手在桌面上）；等候的人用 lap、lean、cross
-  sit:  {y:.525, hip:[-.06,0,0], chest:[.08,0,0], head:[.06,0,0], l1:[-1.46,0,-.05],l2:[-1.46,0,.05],k1:[1.50,0,0],k2:[1.50,0,0], a1:[-.22,0,-.07],a2:[-.26,0,.06],e1:[-.92,.30,0],e2:[-.88,-.26,0]},
+  sit:  {y:.525, hip:[-.06,0,0], chest:[.08,0,0], head:[.06,0,0], l1:[-1.46,0,-.05],l2:[-1.46,0,.05],k1:[1.50,0,0],k2:[1.50,0,0], a1:[-.62,0,-.07],a2:[-.66,0,.06],e1:[-.93,0,.30],e2:[-.90,0,-.26]},
   lap:  {y:.525, hip:[-.06,0,0], chest:[.05,0,0], head:[.04,0,0], l1:[-1.46,0,-.05],l2:[-1.46,0,.05],k1:[1.50,0,0],k2:[1.42,0,0], a1:[-.33,0,-.22],a2:[-.34,0,.23],e1:[-.87,0,.61],e2:[-.85,0,-.65]},      // 手放在腿上
   lean: {y:.525, hip:[.10,0,0], chest:[.50,0,0], head:[.02,0,0], l1:[-1.62,0,-.10],l2:[-1.62,0,.10],k1:[1.50,0,0],k2:[1.62,0,0], a1:[-1.01,0,.07],a2:[-1.02,0,-.05],e1:[-1.04,0,.39],e2:[-1.04,0,-.42]},    // 手肘撐在膝蓋上，兩手交握
-  cross:{y:.525, hip:[-.12,0,0], chest:[.04,0,0], head:[.22,0,0], l1:[-1.42,0,-.05],l2:[-1.42,0,.05],k1:[1.34,0,0],k2:[1.50,0,0], a1:[-.30,0,-.02],a2:[-.44,0,.04],e1:[-1.42,0,1.12],e2:[-1.36,0,-1.18]},    // 抱胸打盹
+  cross:{y:.525, hip:[-.12,0,0], chest:[.04,0,0], head:[.22,0,0], l1:[-1.42,0,-.05],l2:[-1.42,0,.05],k1:[1.34,0,0],k2:[1.50,0,0], a1:[-.55,0,-.10],a2:[-.62,0,.12],e1:[-1.30,0,1.45],e2:[-1.18,0,-1.50]},    // 抱胸打盹
   legs: {y:.118, hip:[-.16,0,0], chest:[.08,0,0], head:[.20,0,0], l1:[-1.46,0,-.07],l2:[-1.52,0,.10],k1:[.10,0,0],k2:[.16,0,0], a1:[-.43,0,-.15],a2:[-.45,0,.16],e1:[-.47,0,.51],e2:[-.45,0,-.53]},
   hug:  {y:.130, hip:[-.10,0,0], chest:[.30,0,0], head:[.32,0,0], l1:[-2.70,0,-.05],l2:[-2.66,0,.07],k1:[2.82,0,0],k2:[2.78,0,0], a1:[-.41,0,-.25],a2:[-.45,0,.25],e1:[-1.22,0,1.16],e2:[-1.25,0,-1.17]},
   lie:  {y:.92,  head:[.06,0,0], l1:[0,0,-.05],l2:[.02,0,.06], a1:[.05,0,-.10],a2:[.05,0,.10],e1:[-.10,0,.04],e2:[-.12,0,-.04]},
@@ -305,7 +305,12 @@ function person(col, lying, kit){
     if (kit.own){ add(0,personSkinMat()); g.userData.body=add(1,new THREE.MeshStandardMaterial({color:col,vertexColors:true,roughness:.66,skinning:true})); }
     else { B.I[0]=B.I[0].concat(B.I[1]); add(0,personSkinMat()); }
     bones.forEach((b,i)=>b.rotation.copy(hold[i])); bones[0].position.y=hy;
-    g.userData.limbs={ph:fxRnd(0,6),amt:0,look:0,t:fxRnd(0,20)}; Object.keys(BONE).forEach(k=>{ g.userData.limbs[k]=bones[BONE[k]]; });
+    // 眼皮：掛在頭上的一片，平常不畫，眨眼那一下才出現
+    const lid=new THREE.Mesh(geo('lids',()=>{ const [x,y,z]=B.lid, h=RIG[BONE.head], P=[], I=[];
+      [-1,1].forEach(e=>{ const q=new THREE.BoxGeometry(.040,.027,.017).translate(e*Math.abs(x),y-h[2],z-h[3]), n=P.length/3; P.push(...q.attributes.position.array); I.push(...Array.from(q.index.array,k=>k+n)); });
+      const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3)); q.setIndex(I); q.computeVertexNormals(); return q; }), stdMat(B.lid[3],.7));
+    lid.visible=false; bones[BONE.head].add(lid); g.userData.lid=lid;
+    g.userData.limbs={ph:fxRnd(0,6),amt:0,look:0,t:fxRnd(0,20),bl:fxRnd(1,5)}; Object.keys(BONE).forEach(k=>{ g.userData.limbs[k]=bones[BONE[k]]; });
   }
   if (kit.child) inner.scale.setScalar(kit.child);              // 小孩：整個人等比例縮小
   else if (!kit.exact){ const w=fxRnd(.94,1.09); inner.scale.set(w,fxRnd(.94,1.03),w); }      // 體型略有不同
@@ -321,7 +326,9 @@ function person(col, lying, kit){
 /* ---------- 動作 ----------
    走路的擺動看這一幀實際移動了多少，不用另外記誰在走。
    站著的人會呼吸、換重心；o.look 是想看的方向（相對於身體，弧度），脖子慢慢轉過去。
-   o.work 是手上在做事（調劑、包紮），o.carry 是抱著箱子，o.slump 是累了駝下來多少。 */
+   o.work 是手上在做事（調劑、包紮），o.carry 是抱著箱子，o.slump 是累了駝下來多少，o.bend 是蹲下去搬東西（0–1），
+   o.care 是在床邊：彎下身，手碰得到病人。 */
+const BOX_REACH=.48;                                              // 箱子放在地上時離腳多遠
 /** 走一圈裡大腿往前的角度：前半圈腳在地上（腳的位置隨時間等速往後），後半圈盪回前面。
     步幅 .383 公尺＝半圈 π 除以每公尺 4.1 弧度再除以 2；.92 是腿長 */
 function strideAt(ph){
@@ -332,13 +339,17 @@ function strideAt(ph){
 const STAND=[null,
   k=>k>0?[-.30,.02,-1.42,1.12]:[-.44,.04,-1.36,1.18],      // 抱胸：一上一下疊著
   ()=>[.12,-.20,-.42,.60],                                  // 手插在白袍口袋
-  k=>k>0?[.14,-.56,-.06,1.32]:null];                        // 單手叉腰，另一隻垂著
+  k=>k>0?[.50,-.55,-1.70,.60]:null];                        // 單手叉腰，另一隻垂著
 function animate(g, dt, o){
   const L=g.userData.limbs; if (!L || !dt) return;
   o=o||{}; L.t+=dt;
-  const p=g.position, lp=L.lp||(L.lp=[p.x,p.z]), v=Math.hypot(p.x-lp[0], p.z-lp[1])/dt; lp[0]=p.x; lp[1]=p.z;
+  const p=g.position, lp=L.lp||(L.lp=[p.x,p.z]), go=Math.hypot(p.x-lp[0], p.z-lp[1])/dt; lp[0]=p.x; lp[1]=p.z;
+  // 站著轉身：腳要踏小步跟著轉，不是整個人在地上旋
+  const ry=g.rotation.y, dy=L.ry==null?0:Math.abs(Math.atan2(Math.sin(ry-L.ry),Math.cos(ry-L.ry)))/dt; L.ry=ry;
+  const v=Math.max(go, dy>.35?Math.min(.5,dy*.28):0);
   L.amt+=(Math.min(1,v/1.4)-L.amt)*Math.min(1,dt*8); if (L.amt<.004) L.amt=0;
   L.w=(L.w||0)+((o.work&&L.amt<.2?1:0)-(L.w||0))*Math.min(1,dt*5);
+  L.v=(L.v||0)+((o.care?1:0)-(L.v||0))*Math.min(1,dt*3); const V=L.v*L.w;
   L.c=(L.c||0)+((o.carry?1:0)-(L.c||0))*Math.min(1,dt*7);
   if (o.stand && !L.i) L.st=o.stand;                             // 換姿勢要先把手放下來
   L.i=(L.i||0)+((o.stand&&o.stand===L.st&&L.amt<.1&&!o.work&&!o.carry?1:0)-(L.i||0))*Math.min(1,dt*3.2); if (L.i<.01) L.i=0;
@@ -350,16 +361,22 @@ function animate(g, dt, o){
   L.k1.rotation.x=.04+(.12+.78*Math.max(0,-c))*A; L.k2.rotation.x=.04+(.12+.78*Math.max(0,c))*A;
   L.hip.position.y=RIG[0][2]-.045*A*s*s-.004*(1-A); L.hip.position.x=sw*.012; L.hip.rotation.z=-sw*.018; L.l1.rotation.z=L.l2.rotation.z=sw*.018;
   L.hip.rotation.y=-s*.10*A;
-  L.chest.rotation.set(.05*A+br*.010+W*.15+sl*.16+C*-.05, s*.17*A+W*Math.sin(t*1.9)*.03, sw*.012);
+  L.chest.rotation.set(.05*A+br*.010+W*.15+V*.33+sl*.16+C*-.05, s*.17*A+W*Math.sin(t*1.9)*.03, sw*.012);
   // 手臂：走路對側擺動 → 做事時在檯面上動 → 抱東西時托住，三種姿勢依比例混合
   const arm=(a,e,k,ph)=>{
-    const wx=-.62+Math.sin(t*4.6+ph)*.09, we=-1.00+Math.sin(t*5.3+ph*1.7)*.16;
+    const wx=-.62-V*.40+Math.sin(t*(4.6-V*2.4)+ph)*.09, we=-1.00+V*.78+Math.sin(t*(5.3-V*2.8)+ph*1.7)*.16;
     const x=(-.04-k*s*.42*A)*(1-W)+wx*W, ex=(REST_E-(.28+k*s*.22)*A)*(1-W)+we*W, z=-k*(REST_Z+.02*br*.3)*(1-W)+k*.10*W;
     a.rotation.x=x*(1-C)-.42*C; e.rotation.x=ex*(1-C)-1.10*C; a.rotation.z=z*(1-C)-k*.03*C; e.rotation.y=k*.34*W*(1-C);
     const q=L.i&&STAND[L.st](k), I=q?L.i*L.i*(3-2*L.i):0;
     if (q){ a.rotation.x+=(q[0]-a.rotation.x)*I; a.rotation.z+=(k*q[1]-a.rotation.z)*I; e.rotation.x+=(q[2]+br*.012-e.rotation.x)*I; }
     e.rotation.z=q?k*q[3]*I:0; };
   arm(L.a1,L.e1,1,0); arm(L.a2,L.e2,-1,1.9);
+  // 蹲下去搬：屁股往下往後、背往前、手伸直往下。大腿 .40、小腿 .50 公尺，角度照高度算，腳掌才會留在原地
+  const B=o.bend||0; L.hip.position.z=0;
+  if (B){ const a=B*.35, h=Math.acos(Math.max(-1,Math.min(1,(.9-B*.4-.5*Math.cos(a))/.4))); L.hip.position.y-=B*.4; L.hip.position.z=.5*Math.sin(a)-.4*Math.sin(h);
+    L.l1.rotation.x-=h; L.l2.rotation.x-=h; L.k1.rotation.x+=h+a; L.k2.rotation.x+=h+a; L.chest.rotation.x+=B*.85;
+    for (const x of [L.a1,L.a2]) x.rotation.x+=B*-.72; for (const x of [L.e1,L.e2]) x.rotation.x+=B*.85; }
+  if (g.userData.lid){ L.bl-=dt; g.userData.lid.visible=L.bl<.13; if (L.bl<0) L.bl=fxRnd(0,1)<.15?.32:fxRnd(2,6.5); }      // 眨眼；偶爾連眨兩下
   L.head.rotation.set(-.03*A+W*.34+sl*.22-br*.006, L.look-L.chest.rotation.y-L.hip.rotation.y, -sw*.02);
 }
 /** 站著的人看向 (x,z)：回傳相對於身體的角度；在背後就不看 */

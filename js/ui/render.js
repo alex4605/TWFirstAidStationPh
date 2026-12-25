@@ -21,14 +21,16 @@ function keepFocus(el){
 }
 /* 手機的面板比螢幕長。換到下一個互動階段時要把控制項捲進視線——
    不然按了「調劑並交付」，數藥台開在畫面外，會以為什麼都沒發生。 */
-function reveal(sel){
-  if (!MOBILE()) return;
+function reveal(sel, whole){                // whole：這一塊也要整個看得到，否則就捲到 sel
+  if (!MOBILE() && !whole) return;
   uiClock=0; flushUI();
+  if (!MOBILE()){ const f=$('detail').querySelector('.cntfoot'); if (f) f.scrollIntoView({block:'nearest'}); return; }      // 桌機：按鈕在畫面外才捲
   requestAnimationFrame(()=>{
     const d=$('detail'), t=d&&d.querySelector(sel);
     if (!t) return;
-    const dr=d.getBoundingClientRect(), tr=t.getBoundingClientRect();
-    if (tr.top < dr.top+8 || tr.bottom > dr.bottom-8) d.scrollTop += tr.top - dr.top - 10;
+    const dr=d.getBoundingClientRect(), tr=t.getBoundingClientRect(), w=whole&&d.querySelector(whole), foot=d.querySelector('.cntfoot');
+    const end=dr.bottom-(foot?foot.offsetHeight:0)-8;                  // 固定在底部的那一列會蓋住內容
+    if (tr.top < dr.top+8 || (w||t).getBoundingClientRect().bottom > end) d.scrollTop += tr.top - dr.top - 10;
   });
 }
 let uiClock=0, holdAt=0, holdN=0;            // holdN：按下之後過了幾格畫面
@@ -57,7 +59,7 @@ function flushUI(){
   if (dirty.log){ renderLog(); dirty.log=false; }
   if (dirty.speech){ renderSpeech(); dirty.speech=false; }
   if ((dirty.bg||S.bg)&&!held){ renderBg(); dirty.bg=false; }
-  renderTabs();
+  renderNext(); renderTabs();
 }
 function renderSpeech(){
   const el=$('speech');
@@ -86,7 +88,7 @@ function renderTop(){
     ? `油 ${Math.round(S.fuel)}L · Ins ${drugById.ins.have} · TT ${drugById.tt.have}`
     : `Insulin ${drugById.ins.have} · TT ${drugById.tt.have} · Oxytocin ${drugById.oxy.have}`;
 }
-const qFilter={kind:'all', pendOnly:false};
+const qFilter={kind:'all', pendOnly:false, done:false};
 const KN={wq:['窗口','wq'],walk:['巡視','walk'],fu:['後續','fu'],rx:['RX','rx'],con:['CON','con'],edu:['EDU','edu'],emt:['EMT','emt'],emt2:['EMT','emt'],logi:['物流','logi'],lang:['語言','lang'],
   ass:['ASS','ass'],cbr:['CBRNE','cbr'],help:['幫手','help'],crowd:['現場','crowd'],idn:['辨識','idn'],scav:['物資','scav']};
 function renderHelpers(){
@@ -99,6 +101,7 @@ function renderHelpers(){
     const busy = !r.active ? `${clock(r.leftAt)} 離開　${r.h.leaveWhy||''}`
       : r.away>0 ? `暫時離開（約 ${Math.ceil(r.away)} 分）`
       : r.job ? `正在調劑 #${num(r.job.j)}（剩 ${Math.max(0,r.job.remain).toFixed(0)} 分）`
+      : r.temp ? '去看冷藏庫的溫度'
       : r.edu ? `正在做衛教：${r.edu.j.topic}（剩 ${Math.max(0,r.edu.remain).toFixed(0)} 分）`
       : r.chore ? `${BGJOBS[r.chore.id].n}（剩 ${Math.max(0,r.chore.remain).toFixed(0)} 分）` : null;
     const left = r.active && r.leaveAt<1e8 ? `　·　約待到 ${clock(r.leaveAt)}` : '';
@@ -154,6 +157,16 @@ const ROW={
       chips:j.status!=='done'?'':j.declined?chip('ret','已婉拒'):chip(sc.some(s=>j.h.risky.includes(s))?'err':'done',sc.length?'已授權':'未授權')}; },
   emt:stepRow('EMT-2 現場處置'), cbr:stepRow('CBRNE 應變'),
 };
+/** 佇列的順序：有人倒下與化災、STAT、十分鐘內就要逾時的、然後先來的先做 */
+const urgency=j=>j.kind==='emt'||j.kind==='cbr' ? 3 : j.stat ? 2 : j.due!=null && j.due-S.t<10 ? 1 : 0;
+const byUrgency=(a,b)=>urgency(b)-urgency(a) || a.issued-b.issued;
+/** 手上這一件做完了：直接接下一件，不必回佇列找。佇列空了就快轉，或回去做空檔工作 */
+function renderNext(){
+  const j=selJob(), on=!!j && j.status!=='pending' && !S.task && !S.over, bar=$('nextbar'); bar.hidden=!on; if (!on) return;
+  const n=pending().sort(byUrgency)[0];
+  put('nextbar', n ? `<button class="pbtn" data-j="${n.n}">接下一件</button><span><b>${KN[n.kind][0]} #${num(n)}</b> ${ROW[n.kind](n).title}</span>`
+    : `<button class="pbtn" data-cmd="skip" ${S.skip?'disabled':''}>${S.skip?'快轉中':'快轉到有人來'}</button><button class="gbtn" data-cmd="desk">做空檔工作</button>`);
+}
 function renderQueue(){
   // 過濾列：工作變多之後，你需要能只看某一類
   const counts={}; let pend=0;
@@ -167,7 +180,7 @@ function renderQueue(){
     const c=counts[k]; if(!c) return '';
     return `<button class="qf ${c.p?'':'zero'}" data-qf="${k}" aria-pressed="${qFilter.kind===k}">${n}<b>${c.p}</b></button>`;
   }).join('') + `<button class="qf" data-qf="__pend" aria-pressed="${qFilter.pendOnly}">只看待處理</button>`);
-  const list=S.jobs.filter(j=>{
+  const all=S.jobs.filter(j=>{
     const k=j.kind==='emt2'?'emt':j.kind;
     if (qFilter.kind!=='all' && k!==qFilter.kind) return false;
     if (qFilter.pendOnly && j.status!=='pending') return false;
@@ -175,9 +188,11 @@ function renderQueue(){
   }).sort((a,b)=>{
     const sa=a.status==='pending'?0:1, sb=b.status==='pending'?0:1;
     if (sa!==sb) return sa-sb;
-    if (sa===0) return (b.kind==='emt'?2:b.stat?1:0)-(a.kind==='emt'?2:a.stat?1:0) || a.issued-b.issued;
-    return b.doneAt-a.doneAt;
+    return sa===0 ? byUrgency(a,b) : b.doneAt-a.doneAt;
   });
+  // 做完的只留最近三件（和正在看的那一件）：下午會有幾十件，待處理的才是重點
+  const done=all.filter(j=>j.status!=='pending'), hide=qFilter.done?[]:done.slice(3).filter(j=>j.n!==S.sel);
+  const list=hide.length?all.filter(j=>!hide.includes(j)):all;
   const p=pending().length;
   const q=$('qmeta'); q.textContent=`${p} 項待處理`; q.className=p>=4?'hot':'';
   const rebuilt=put('joblist', list.map(j=>{
@@ -190,8 +205,8 @@ function renderQueue(){
       <span class="j-p">${pat}</span>
       ${j.status==='pending'?`<span class="age" data-age="${j.n}"></span>`:''}
     </button>`;
-  }).join('') || `<div style="padding:14px;color:var(--ink-faint)">${
-    qFilter.kind==='all'&&!qFilter.pendOnly?'尚無工作項目。':'這個篩選下沒有項目。'}</div>`);
+  }).join('') + (done.length>3?`<button class="qmore" data-qf="__done">${qFilter.done?'只看最近做完的三件':`還有 ${hide.length} 件做完的，打開來看`}</button>`:'') || `<div style="padding:14px;color:var(--ink-faint)">${
+    qFilter.kind==='all'&&!qFilter.pendOnly?`還沒有人送單子來。${Object.keys(BGJOBS).some(bgOpen)?'先從畫面下方挑一件空檔工作做，有單子進來會自動放下。':''}`:'這個篩選下沒有項目。'}</div>`);
   if (rebuilt) queueTimes=[...$('joblist').querySelectorAll('[data-age],[data-left]')].map(el=>{
     const left=el.dataset.left!=null, n=+(left?el.dataset.left:el.dataset.age);
     return {el, left, j:S.jobs.find(x=>x.n===n), m:null}; });
@@ -215,7 +230,7 @@ function tickQueueTimes(){
     const m=Math.max(0,Math.round(x.left ? x.j.due-S.t : S.t-x.j.issued));
     if (m===x.m) continue;
     x.m=m; x.el.textContent=`${x.left?'剩':'等待'} ${m} 分`;
-    if (!x.left) x.el.classList.toggle('late',m>25);
+    x.el.classList.toggle('late', x.left ? m<10 : m>(x.j.stat?15:25));      // STAT 等到 30 分就算延誤，要早一點變色
   }
 }
 const shelfUI = {open:{}, q:'', lowOnly:false, collapsed:false};
@@ -281,13 +296,26 @@ const DETAIL = {rx:renderRx, con:renderCon, edu:renderEdu, emt:renderEmt, cbr:re
 /* 面板隔 0.2 秒才重畫一次。這段空檔裡，畫面上的按鈕還是上一件工作、上一題的：
    連點兩下會替你回答還沒看到的下一題。所以記住「現在畫著的是哪一件的哪一步」，對不上就不收。 */
 const panelKey=()=>{ if (S.task) return 'task'; const j=selJob(); return j?`${j.n}|${j.step||0}|${j.status}`:''; };
-let panelOf='';
+let panelOf='', panelAt=-1e9;
 function dropStale(e){
-  if (panelOf===panelKey()) return;
-  e.preventDefault(); e.stopImmediatePropagation();
+  // 面板剛換成另一件（連點兩下、或新工作剛好這時候進來）：這一下是對著上一件按的，不能算在新的這件頭上
+  const fresh = e.type==='click' && e.isTrusted && e.timeStamp-panelAt<350, same = panelOf===panelKey();
+  if (same && !fresh) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (same) return;
   dirty.detail=true; uiClock=-1e9; flushUI();
 }
-function renderDetail(){ drawDetail(); panelOf=panelKey(); }
+function renderDetail(){ drawDetail(); const k=panelKey(), j=selJob();
+  document.body.classList.toggle('counting', !S.task && !!j && !!(j.counting||j.labeling));      // 數藥、核對標籤時，矮螢幕把高度讓出來
+  if (k===panelOf) return;
+  const rxDone=j && j.kind==='rx' && j.status!=='pending' && (panelOf==='task' || panelOf.startsWith(j.n+'|')), justDone=j && (panelOf==='task' || panelOf.startsWith(j.n+'|')) && j.status==='done' && j.kind!=='rx';
+  panelOf=k; panelAt=performance.now();
+  if (justDone) showResult(); else if (rxDone && MOBILE()) $('detail').scrollTop=0; }      // 處方做完，標題那行寫著結果
+/** 手機上，做完之後的結果常常在畫面外：捲過去，不用自己找 */
+function showResult(){
+  if (!MOBILE()) return;
+  const d=$('detail'), t=d.querySelector('.note.ok,.note.warn,.note[style*="--bad"]'); if (!t) return;
+  requestAnimationFrame(()=>{ const a=d.getBoundingClientRect(), b=t.getBoundingClientRect(); if (b.bottom>a.bottom-8) d.scrollTop+=b.top-a.top-10; });
+}
 function drawDetail(){
   if (S.over){ put('detail',`<div class="pane"><h2>這一班已經結束</h2><div class="sub">20:00　·　${dayName(DAY)}白班</div>
     <div class="note">今天的處方、諮詢與處置都整理在檢討報告裡。按上方的「檢討報告」可以再打開來看，或從那裡接續下一天。</div></div>`); return; }
@@ -297,6 +325,8 @@ function drawDetail(){
       <div class="note">剩餘 <b>${Math.max(0,S.task.remain).toFixed(1)}</b> 分鐘
         <div style="height:5px;background:#0c1012;border:1px solid var(--line);margin-top:8px">
           <i style="display:block;height:100%;width:${pct.toFixed(0)}%;background:var(--amber)"></i></div></div>
+      ${canPark()?`<div class="note warn parkn"><b>有 STAT 在等。</b>手上這件可以先放下，做到哪裡會記著，STAT 處理完再接回來。
+        <div class="btnrow"><button class="pbtn" data-cmd="park">先放下，處理 STAT</button></div></div>`:''}
       ${S.running?'<div class="note warn">每一項工作都要時間。趕，就是錯誤的來源。</div>'
         :`<div class="note warn"><b>時間是停的，作業不會前進。</b>
           <div class="btnrow" style="margin-top:8px"><button class="pbtn" data-cmd="resume">繼續</button></div></div>`}
@@ -308,11 +338,16 @@ function drawDetail(){
   }
   const j=selJob();
   if (!j){ put('detail', idlePane()); return; }
+  if (S.parked && S.parked.j===j){ put('detail',`<div class="pane"><h2>先放下的事</h2><div class="sub">${S.parked.n}</div>
+      <div class="note">做到一半，還要 <b>${S.parked.remain.toFixed(1)}</b> 分鐘。STAT 都處理完會自己接回來。
+        <div class="btnrow"><button class="pbtn" data-cmd="unpark">現在就接著做</button></div></div></div>`); return; }
   const draw=DETAIL[j.kind]; if (draw) draw(j);
 }
 
 /* 諮詢與 EMT-2 求援共用同一種版型：情境 → 單選 → 回饋。
    以前是兩份幾乎一樣的程式碼，現在只有一份。 */
+/** 沒選到最好的那一個時，寫出題庫裡審過的正解。這裡只引用，不另外寫內容 */
+const better=(opts,o)=>{ const g=o.v!=='good' && opts.find(x=>x.v==='good'); return g?`<div class="better"><b>比較好的做法</b>${g.t}</div>`:''; };
 function renderChoiceJob(j, cfg){
   const done=j.status==='done';
   let h=`<div class="pane"><h2>${cfg.title}</h2><div class="sub">${cfg.sub}</div>
@@ -321,11 +356,12 @@ function renderChoiceJob(j, cfg){
     const o=j.opts[j.picked];
     h+=`<div class="note ${byV(o.v,'ok','warn','')}"
       style="${o.v==='bad'?'border-left-color:var(--bad)':''}">
-      <b>${cfg.doneLabel}</b><br>${o.t}<br><br>${o.fb}</div></div>`;
+      <b>${cfg.doneLabel}</b><br>${o.t}<br><br>${o.fb}${better(j.opts,o)}</div></div>`;
     put('detail',h); return;
   }
   h+=`<div class="acts">${j.opts.map((o,i)=>
-    `<button class="opt" data-choice="${i}"><b>${o.t}</b></button>`).join('')}</div>
+    `<button class="opt" data-choice="${i}" ${i===j.out?'disabled':''}><b>${o.t}</b></button>`).join('')}</div>
+    ${canLook(j)?`<div class="btnrow lookrow"><button class="gbtn" data-cmd="look">沒把握，先查手冊（${T.look} 分鐘）</button></div>`:''}
     <div class="note">${cfg.foot}</div></div>`;
   if (put('detail',h)) $('detail').querySelectorAll('[data-choice]').forEach(btn=>
     btn.onclick=()=>cfg.submit(j, +btn.dataset.choice));
@@ -356,6 +392,9 @@ function renderEmt2(j){
     submit:answerEmt2});
 }
 
+/** 複選題可不可以送出：選夠了，而且（用藥指導）人在病人旁邊 */
+const ckReady=j=>j.picked.length>=j.need && (j.kind!=='edu' || !eduPlace(j) || atPlace(eduPlace(j)));
+const ckCount=j=>`已選 <b>${j.picked.length}</b> 項${j.picked.length<j.need?`，還差 ${j.need-j.picked.length} 項`:''}`;
 function renderChecklistJob(j, cfg){
   const done=j.status==='done';
   let h=`<div class="pane"><h2>${cfg.title}</h2>
@@ -363,13 +402,13 @@ function renderChecklistJob(j, cfg){
     <div class="paper" data-t="${cfg.paper}">${cfg.rows}</div>
     ${cfg.pre||''}`;
   if (done){
-    const bad=j.score[1], extra=cfg.doneExtra?cfg.doneExtra(j):'';
+    const bad=j.score[1], miss=j.pts.filter((p,i)=>p.ok && !j.picked.includes(i)), extra=cfg.doneExtra?cfg.doneExtra(j):'';
     h+=`<div class="note ${passed(j)?'ok':'warn'}"
       style="${(j.score[2]||0)?'border-left-color:var(--bad)':''}">
       ${cfg.doneLabel||'正確做法'} <b>${j.score[0]}</b>　${cfg.badLabel||'錯誤做法'} <b>${bad}</b>${
-        (j.score[2]||0)?`　·　<b style="color:var(--bad-tx)">其中 ${j.score[2]} 項涉及身分推測</b>`:''}<br>
+        (j.score[2]||0)?`　·　<b style="color:var(--bad-tx)">其中 ${j.score[2]} 項${cfg.worst}</b>`:''}<br>
       ${j.picked.map(i=>`${j.pts[i].ok?'✓':'✗'} ${j.pts[i].t}`).join('<br>')}</div>
-      <div class="note">完整的正確做法：<br>${j.pts.filter(p=>p.ok).map(p=>'・'+p.t).join('<br>')}</div>${extra}</div>`;
+      ${miss.length?`<div class="note">你沒有提到：<br>${miss.map(p=>'・'+p.t).join('<br>')}</div>`:''}${extra}</div>`;
     put('detail',h); return;
   }
   h+=`<div class="note">${cfg.hint}</div>
@@ -377,11 +416,11 @@ function renderChecklistJob(j, cfg){
       `<label class="chk ${j.picked.includes(i)?'on':''}"><input type="checkbox" data-ck="${i}" ${j.picked.includes(i)?'checked':''}>
         <span>${p.t}</span></label>`).join('')}</div>
     ${cfg.gate && !atPlace(cfg.gate) ? `<div class="note warn">${j.pat.nm} 在${placeName(cfg.gate)}。用藥指導要當面做——走到床邊，才能完成。</div><div class="acts">${walkBtn(cfg.gate)}</div>` : ''}
-    <div class="btnrow"><button class="pbtn" data-cmd="ckgo" ${j.picked.length>=j.need&&!(cfg.gate&&!atPlace(cfg.gate))?'':'disabled'}
-      style="${j.picked.length>=j.need&&!(cfg.gate&&!atPlace(cfg.gate))?'':'opacity:.4;cursor:not-allowed'}">${cfg.go}</button></div></div>`;
+    <div class="btnrow"><button class="pbtn" data-cmd="ckgo" ${ckReady(j)?'':'disabled'}>${cfg.go}</button>
+      <span class="ckn">${ckCount(j)}</span></div></div>`;
   if (put('detail',h)){
     $('detail').querySelector('[data-cmd="ckgo"]').onclick=()=>{
-      if (j.picked.length>=j.need && !(cfg.gate && !atPlace(cfg.gate))) cfg.submit(j); };
+      if (ckReady(j)) cfg.submit(j); };
   }
 }
 function renderEdu(j){
@@ -431,7 +470,7 @@ function renderLang(j){
     hint:`這一題從頭到尾都在你的桌子上。語言不通不會改變你要回答的三個問題：
       <b>對方吃過什麼、對什麼過敏、你能不能安全地給出下一劑。</b><br>
       選出你要採取的做法（至少 ${j.need} 項）。`,
-    doneLabel:'正確做法', badLabel:'不當做法', go:'開始',
+    doneLabel:'正確做法', badLabel:'不當做法', worst:'涉及身分推測', go:'開始',
     doneExtra:jj=>jj.coda?`<div class="note" style="border-left-color:var(--amber)">${jj.coda}</div>`:'',
     submit:answerLang});
 }
@@ -493,12 +532,13 @@ function renderLogi(j){
     <div class="field"><label>${give?'你的請求理由與數量依據':'同意或拒絕的理由'}</label>
       <textarea id="lg-why" placeholder="${give?'例：Insulin 全站剩 2 支，站內有 2 名胰島素依賴者與 1 名高血鉀，請求補 10 支。'
         :'例：TXA 可調出三分之一；Morphine 為本站最主要的強效止痛，且今日已有 1 名重傷，無法調出。'}">${j.why||''}</textarea></div>
-    <div class="btnrow"><button class="pbtn" data-cmd="lggo">${give?'提出請求':'回覆對方'}</button></div></div>`;
+    <div class="btnrow cntfoot stick"><button class="pbtn" data-cmd="lggo">${give?'提出請求':'回覆對方'}</button><span class="sm">已勾 ${j.picked.length} 項${j.why?'':'　·　還沒寫理由'}</span></div></div>`;
   if (put('detail',h)){
     // j 是單一真相來源：勾選狀態由 onchange 維護，送出時不要再從 DOM 回讀覆蓋
     $('detail').querySelector('[data-cmd="lggo"]').onclick=()=>{
       const w=$('lg-why'); if (w) j.why=esc((w.value||'').trim());
       answerLogi(j); };
+    $('lg-why').oninput=e=>{ j.why=esc(e.target.value); }; $('lg-why').onchange=()=>{ dirty.detail=true; };       // 邊打邊存：勾品項會整塊重畫
     const lb=$('detail').querySelector('[data-cmd="lglist"]');
     if (lb) lb.onclick=()=>{
       const w=$('lg-why'); if (w) j.why=esc((w.value||'').trim());
@@ -578,80 +618,109 @@ function stepper(key, val, wide, slim){
     <button data-st="${key}" data-v="1">＋</button>
     ${slim?'':`<button data-st="${key}" data-v="10">＋10</button>`}</span>`;
 }
+/* ---------- 數藥台 ----------
+   拿的東西畫在檯面上：排裝一排一排躺著，另外那排點到哪裡就剪到哪裡；罐裝的藥片五顆五顆撥成一列；針劑一支一支排好。
+   數字照樣可以直接打。畫的只是「幾個、怎麼排」，不是藥品真正的樣子。 */
+const TINT=['#efe8d6','#e6cfa8','#d9b3a6','#c9d2b4','#b9ccd6','#d8c4dc'];
+const tintOf=d=>TINT[[...d.id].reduce((a,c)=>a+c.charCodeAt(0),0)%TINT.length];
+const times=(n,f)=>Array.from({length:Math.min(n,120)},(_,i)=>f(i)).join('');
+const packHint=j=>{ const m=dispTime(j); return m<.05?'':`<span class="packt">裝好${m<1?"不到 1":"約 "+m.toFixed(m%1<.05?0:1)} 分</span>`; };
+/** 五個一列、兩列一組：看得出十位，不必一顆一顆點 */
+const rowsOf=(n,cell,cls)=>`<div class="tray-rows ${cls}">${times(Math.ceil(n/5),r=>`<span class="r5">${times(Math.min(5,n-r*5),i=>cell(r*5+i))}</span>`)}</div>`;
+const calcRow=(L,raw,pkg)=>S.fatigue>=EXHAUSTED
+  ? `<div class="counttop raw"><div class="pkg"><span>處方</span><b>${raw}</b></div><div class="pkg"><span>品項</span><b>${pkg}</b></div></div>`
+  : `<div class="counttop">${L.map(([n,v,u])=>`<div><span>${n}</span><b>${v}</b>${u||''}</div>`).join('')}<div class="pkg"><span>品項</span><b>${pkg}</b></div></div>`;
+const countFoot=(j,go)=>`<div class="btnrow cntfoot"><button class="pbtn" data-cmd="cntgo" ${j.cnt&&(j.cnt.total||j.cnt.strips||j.cnt.loose)?'':'disabled style="opacity:.4"'}>${go}</button>
+  <button class="gbtn" data-cmd="cntno">取消</button>${packHint(j)}</div>`;
 /** 數藥台：針劑／霧化／輸液數的是支數。最容易出事的不是算錯，是伸手就拿一支 */
 function vialPane(j,vl){
-  const d=j.drug, c=j.cnt;
+  const d=j.drug, c=j.cnt, shape={輸液:'bag',霧化:'neb'}[d.f]||(d.vial.u==='mL'&&d.vial.a>=10?'big':/\/Vial/i.test(d.n)?'jar':'amp');
   return `<div class="note"><b>取藥。</b>處方寫的是<b>劑量</b>，不是支數——一支裝多少，要你自己看。</div>
-    ${S.fatigue>=EXHAUSTED ? `<div class="counttop raw"><div class="pkg"><span>處方</span><b>${j.dose}</b></div><div class="pkg"><span>品項</span><b>${d.n}</b></div></div>`
-    : `<div class="counttop">
-      <div><span>處方一次</span><b>${vl.amt}</b>${vl.u}</div>
-      <div><span>一支裝</span><b>${vl.per}</b>${vl.u}</div>
-      <div><span>次數</span><b>${vl.days>0?`${vl.perDay}次 × ${vl.days}日`:(vl.doses>1?`${vl.doses} 次`:'單次')}</b></div>
-      <div class="pkg"><span>品項</span><b>${d.n}</b></div>
-    </div>`}
-    <div class="field"><label>你從架上（或冰箱）拿了幾${vl.unit}</label>
-      <div class="cntrow">${stepper('total',c.total,true)}<span class="cu">${vl.unit}</span>
-        ${c.total>0&&S.fatigue<TIRED?`<span class="cnttotal">＝ <b>${Math.round(c.total*vl.per*1000)/1000}</b> ${vl.u}</span>`:''}
-      </div></div>
+    ${calcRow([['處方一次',vl.amt,vl.u],['一支裝',vl.per,vl.u],['次數',vl.days>0?`${vl.perDay}次 × ${vl.days}日`:(vl.doses>1?`${vl.doses} 次`:'單次')]], j.dose, d.n)}
+    <div class="tray" style="--tint:${tintOf(d)}">
+      ${rowsOf(c.total,i=>`<i class="vial ${shape} ${c.fresh==='total'&&i>=c.from?'new':''}"><s></s></i>`,c.total<=10?'v few':'v')}
+      ${c.total?'':`<p class="tray-none">還沒有拿。</p>`}
+      <div class="tray-act"><button data-st="total" data-v="1">從架上拿 1 ${vl.unit}</button><button data-st="total" data-v="-1" ${c.total?'':'disabled'}>放回 1 ${vl.unit}</button></div></div>
+    <div class="cntrow">${stepper('total',c.total,true,true)}<span class="cu">${vl.unit}</span>
+      ${c.total>0&&S.fatigue<TIRED?`<span class="cnttotal">＝ <b>${Math.round(c.total*vl.per*1000)/1000}</b> ${vl.u}</span>`:''}</div>
     ${d.st==='ctrl'?`<div class="note ctrl">管制藥品：取出的支數必須與簿冊登記一致，空瓶（安瓿）要留存。</div>`:''}
-    <div class="btnrow">
-      <button class="pbtn" data-cmd="cntgo">取好了，交付</button>
-      <button class="gbtn" data-cmd="cntno">取消</button></div></div>`;
+    ${countFoot(j,'取好了，交付')}`;
 }
-/** 數藥台：口服藥數的是顆數。排裝看幾排、另取幾顆；罐裝一顆一顆數 */
+/** 要剪開的那一排：上下兩列，照剪刀走的順序編號（一直行兩顆），所以雙數是一刀直線、單數要繞轉角 */
+function cutStrip(d,c){
+  const per=d.pk.per, cols=Math.ceil(per/2), left=openLeft(d), n=Math.min(c.loose,per), k=cutKind(d,c.loose);
+  const cell=(col,row)=>{ const i=col*2+row, gone=k==='left'&&i>=left; if (i>=per) return '';
+    return `<button data-cut="${i+1}" class="${i<n?'on':''} ${gone?'gone':''}" ${gone?'disabled':''} aria-label="剪 ${i+1} 顆" aria-pressed="${i<n}"><i></i></button>`; };
+  return `<div class="cutbox"><div class="cutstrip" style="grid-template-columns:repeat(${cols},1fr)">${times(2,row=>times(cols,col=>cell(col,row)))}</div>
+    <p>${k?{left:`從上次剪剩的 ${left} 顆裡拿，不用再剪一排`,even:'雙數，一刀剪到底',odd:'單數，要繞著最後那一顆剪，比較慢'}[k]:left?`抽屜裡有上次剪剩的 ${left} 顆。點藥片，剪到那裡`:'點藥片，剪到那裡'}</p></div>`;
+}
+/** 數藥台：口服藥數的是顆數。排裝看幾排、另取幾顆；罐裝五顆五顆撥 */
 function pillPane(j,bl){
-  const d=j.drug, c=j.cnt, sig=sigOf(j);
+  const d=j.drug, c=j.cnt, sig=sigOf(j), per=d.pk.per;
+  const tray = bl ? `<div class="tray-strips">${times(c.strips,i=>`<span class="blister ${c.fresh==='strips'&&i>=c.from?'new':''}" style="grid-template-columns:repeat(${Math.ceil(per/2)},1fr)">${times(per,()=>'<i></i>')}</span>`)}</div>
+      ${c.strips?'':'<p class="tray-none">整排的還沒有拿。</p>'}
+      <div class="tray-act"><button data-st="strips" data-v="1">拿一整排（${per} 顆）</button><button data-st="strips" data-v="-1" ${c.strips?'':'disabled'}>放回一排</button></div>
+      ${cutStrip(d,c)}`
+    : `${rowsOf(c.total,i=>`<i class="pill ${c.fresh==='total'&&i>=c.from?'new':''}"></i>`,'p')}
+      ${c.total?'':'<p class="tray-none">數藥盤是空的。</p>'}
+      <div class="tray-act"><button data-st="total" data-v="5">撥 5 顆</button><button data-st="total" data-v="1">撥 1 顆</button>
+        <button data-st="total" data-v="-1" ${c.total?'':'disabled'}>退 1 顆</button><button data-st="total" data-v="-5" ${c.total?'':'disabled'}>退 5 顆</button></div>`;
   return `<div class="note"><b>數藥。</b>處方寫的是用法，不是數量——數量要你自己算。</div>
-    ${S.fatigue>=EXHAUSTED ? `<div class="counttop raw"><div class="pkg"><span>處方</span><b>${j.dose}</b></div>
-      <div class="pkg"><span>包裝</span><b>${d.n}　${bl?`排裝 ${d.pk.per} 顆／排`:'罐裝'}</b></div></div>`
-    : `<div class="counttop">
-      <div><span>每次</span><b>${sig.per}</b>顆</div>
-      <div><span>每日</span><b>${sig.perDay}</b>次</div>
-      <div><span>天數</span><b>${sig.stat?'單次':sig.days+' 日'}</b></div>
-      <div class="pkg"><span>包裝</span><b>${bl?`排裝　${d.pk.per} 顆／排`:'罐裝　散裝計數'}</b></div>
-    </div>`}
-    ${bl?`<div class="field"><label>從藥排取出</label>
-      <div class="cntrow"><span class="cl">整排</span>${stepper('strips',c.strips,false,true)}
-        <span class="cu">排 × ${d.pk.per}</span></div>
-      <div class="cntrow" style="margin-top:5px"><span class="cl">另取</span>${stepper('loose',c.loose,false,true)}
-        <span class="cu">顆</span>
-        ${S.fatigue<TIRED?`<span class="cnttotal">＝ <b>${c.strips*d.pk.per+c.loose}</b> 顆</span>`:''}</div></div>`
-    :`<div class="field"><label>數出的顆數</label>
-      <div class="cntrow">${stepper('total',c.total,true)}<span class="cu">顆</span></div></div>`}
-    <div class="btnrow">
-      <button class="pbtn" data-cmd="cntgo">數好了，交付</button>
-      <button class="gbtn" data-cmd="cntno">取消</button></div></div>`;
+    ${calcRow([['每次',sig.per,'顆'],['每日',sig.perDay,'次'],['天數',sig.stat?'單次':sig.days+' 日']], j.dose, `${d.n}　${bl?`排裝 ${per} 顆／排`:'罐裝'}`)}
+    <div class="tray" style="--tint:${tintOf(d)}">${tray}</div>
+    ${bl?`<div class="cntrow">${stepper('strips',c.strips,false,true)}<span class="cu">排</span>${stepper('loose',c.loose,false,true)}<span class="cu">顆</span>
+      ${S.fatigue<TIRED?`<span class="cnttotal">＝ <b>${c.strips*per+c.loose}</b> 顆</span>`:''}</div>`
+    :`<div class="cntrow">${stepper('total',c.total,true)}<span class="cu">顆</span></div>`}
+    ${countFoot(j,'數好了，交付')}`;
 }
-/** 數藥台的按鈕：加減、直接輸入、交付、取消。total() 算出目前拿了多少，submit(n) 交出去 */
+/** 數藥台的按鈕：加減、點藥片、直接輸入、交付、取消。total() 算出目前拿了多少，submit(n) 交出去 */
 function bindCount(j,total,submit){
-  const box=$('detail'), c=j.cnt, q=k=>box.querySelector(`[data-cmd="${k}"]`);
-  box.querySelectorAll('[data-st]').forEach(btn=>btn.onclick=()=>{
-    const k=btn.dataset.st; c[k]=Math.max(0,(c[k]||0)+ +btn.dataset.v); dirty.detail=true; uiClock=0; flushUI(); });
-  box.querySelectorAll('[data-set]').forEach(inp=>inp.oninput=()=>{ c[inp.dataset.set]=Math.max(0,parseInt(inp.value||'0',10)||0); });
+  const box=$('detail'), c=j.cnt, q=k=>box.querySelector(`[data-cmd="${k}"]`), v=vialOf(j);
+  const set=(k,n)=>{ n=Math.max(0,n); const was=c[k]||0; if (n===was) return;
+    c[k]=n; c.fresh=n>was?k:''; c.from=was;
+    sfx(n<was?'back':k==='loose'?'cut':k==='strips'?'strip':!v?'pill':j.drug.f==='輸液'?'bag':'vial');
+    dirty.detail=true; uiClock=0; flushUI();
+    setTimeout(()=>{ if (c.fresh){ c.fresh=''; dirty.detail=true; } },260); };      // 只有剛放上去的那一下會動，之後重畫不再動
+  box.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>set(b.dataset.st,(c[b.dataset.st]||0)+ +b.dataset.v));
+  box.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{ const n=+b.dataset.cut; set('loose',n===c.loose?n-1:n); });
+  box.querySelectorAll('[data-set]').forEach(inp=>{
+    inp.oninput=()=>{ c[inp.dataset.set]=Math.max(0,parseInt(inp.value||'0',10)||0);
+      const ok=c.total||c.strips||c.loose, b=q('cntgo'); b.disabled=!ok; b.style.opacity=ok?'1':'.4'; };
+    inp.onkeydown=e=>{ if (e.key!=='Enter' || e.isComposing) return; e.preventDefault(); inp.oninput(); q('cntgo').click(); };      // 打完數字按 Enter 就交付
+    inp.onchange=()=>{ dirty.detail=true; }; });                                     // 打完才重畫檯面，打到一半不搶游標
   q('cntgo').onclick=()=>{ const n=total(); if (n<=0) return; j.counting=false; submit(n); };
   q('cntno').onclick=()=>{ j.counting=false; j.cnt=null; dirty.detail=true; };
 }
+/** 用法裡的給藥途徑。中文前後沒有 \b 那種字界，要分開認 */
+const viaOf=dose=>(dose.match(/\b(?:PO|IV|IM|SC|NG|neb)\b|霧化|外用/i)||['—'])[0];
 function renderRx(j){
   const p=j.pat, age=Math.round(S.t-j.issued);
   const stock=seenQty(j.drug), sure=j.drug.counted;
   const given=p.given.filter(g=>g.d===j.drug.id).length, pend=j.status==='pending';
   const five=[['對病人',p.nm],['對藥品',rxShort(j)],
     ['對劑量',(j.dose.match(/[\d.]+\s*(mg|IU|g|mL|µg)/i)||['？'])[0]],
-    ['對途徑',(j.dose.match(/\b(PO|IV|IM|SC|NG|neb|霧化|外用)\b/i)||['—'])[0]],
+    ['對途徑',viaOf(j.dose)],
     ['對時間',(j.dose.match(/\b(qd|bid|tid|qid|q\d+h|stat|hs|prn)\b/i)||['—'])[0]]];
   let h=`<div class="pane"><h2>處方 #${num(j)}</h2>
     <div class="sub">${j.by} 開立於 ${clock(j.issued)}${pend?`　·　已等待 ${age} 分鐘`:`　·　${j.status==='done'?'已調劑':'已退回'}`}</div>
-    ${rxPaper(j)}
+`;
+  // 核對標籤：標籤跟處方箋擺在一起，其他的先收起來
+  h+=pend && j.labeling ? labelPane(j) : `${rxPaper(j)}
     ${pend && samePatientPending(j).length ? `<div class="note">同一位病人還有 ${samePatientPending(j).map(x=>`<button class="sbtn" data-j="${x.n}">#${num(x)} ${rxShort(x)}</button>`).join(' ')} 在等。
       一起配、一起交付，第二張起每張省 1 分鐘——也一起看它們有沒有互相打架。</div>` : ''}
     ${S.fatigue>=TIRED ? `<div class="note warn tired"><b>你累了。</b>五對不會自己跳出來——對著處方箋和病人紀錄，自己一格一格核對。${S.fatigue>=EXHAUSTED?'<br>數藥台也不會幫你算了。':''}</div>`
       : `<div class="five">${five.map(f=>`<div><span>${f[0]}</span><b>${f[1]}</b></div>`).join('')}</div>`}
-    <div class="pcard"><div class="ph"><b>藥局病人紀錄</b><span class="tagbox t${p.tag}">T${p.tag}</span></div>
+`;
+  // 數藥的時候，檯面緊接在處方箋下面；病人紀錄與庫存往下移，不必來回捲
+  if (pend && j.counting && !j.labeling){
+    const v=vialOf(j), bl=!v&&j.drug.pk.type==='blister'; j.cnt=j.cnt||{total:0,strips:0,loose:0};
+    h+=v?vialPane(j,v):pillPane(j,bl); }
+  h+=`<div class="pcard"><div class="ph"><b>藥局病人紀錄</b><span class="tagbox t${p.tag}">T${p.tag}</span></div>
       <div class="kv"><span>體重</span><b>${p.wt} kg${p.child?'（兒童）':''}</b></div>
       <div class="kv"><span>過敏史</span><b class="${p.allergy?'alert':''}">${p.allergy||'無紀錄'}</b></div>
       <div class="kv"><span>長期用藥</span><b>${p.hx.length?p.hx.join('、'):'無紀錄'}</b></div>${
         p.asked ? `<div class="kv"><span>${p.child?'家屬說':'病人說'}</span><b class="${p.ask.length?'told':''}">${p.ask.length?p.ask.join('<br>'):'沒有其他在吃的藥，也沒有特別要說的'}</b></div>`
-        : `<div class="kv"><span>詢問</span><b><button class="sbtn" data-cmd="askpt">問${p.child?'家屬':'病人'}（${T.askPt} 分鐘）</button>
+        : j.status!=='pending' ? '' : `<div class="kv"><span>詢問</span><b><button class="sbtn" data-cmd="askpt">問${p.child?'家屬':'病人'}（${T.askPt} 分鐘）</button>
             <small style="display:block;color:var(--ink-faint)">紀錄上只有已知的事。在吃什麼、上次幾點吃、有沒有在餵母奶——沒問過的不會寫在這裡。</small></b></div>`}
       <div class="kv"><span>本站已給</span><b>${p.given.length?p.given.map(g=>drugShort(drugById[g.d])+' '+clock(g.t)).join('、'):'尚未給藥'}</b></div>
       <div class="kv"><span>已衛教</span><b>${p.educated.length?p.educated.join('、'):'無'}</b></div>${
@@ -663,6 +732,7 @@ function renderRx(j){
       ${given?`<br>此病人今日已給同品項 <b>${given}</b> 次`:''}</div>
     ${j.cold?`<div class="note cold">冷藏品項。冷藏庫目前 <b>${S.fridge.toFixed(1)}℃</b>${S.fridge>8?'　—　已脫離 2–8℃，效價存疑。':'　—　冷鏈正常。'}</div>`:''}
     ${j.ctrl?`<div class="note ctrl">管制藥品。須上鎖存放、逐筆登記、雙人核對。目前登記 ${S.ctrlLedger.length} 筆。</div>`:''}
+    ${j.second&&pend?`<div class="note warn"><b>${j.second} 叫住了你。</b>處方、數量、標籤，從頭再對一次。對過了還是要交付，就再按一次調劑。</div>`:''}
     ${j.raised?`<div class="note warn"><b>${j.raisedBy} 把這張攔下來了。</b><br>
       理由是：「${j.why?j.why.split('。')[0]+'。':'我覺得有問題，我不敢配。'}」<br>
       這是作業簡介換來的——對方知道遇到不確定就停下來問你。最後要怎麼處理，還是你的決定。</div>`:''}
@@ -683,14 +753,13 @@ function renderRx(j){
   }
   // 交付前的標籤核對
   if (j.labeling){
-    h+=labelPane(j)+'</div>';
-    if (put('detail',h)){ const q=c=>$('detail').querySelector(`[data-cmd="${c}"]`);
+    if (put('detail',h+'</div>')){ const q=c=>$('detail').querySelector(`[data-cmd="${c}"]`);
       q('lbok').onclick=()=>labelDecide(j,false); q('lbfix').onclick=()=>labelDecide(j,true); }
     return;
   }
   if (j.counting){
-    const vl=vialOf(j), bl=!vl&&j.drug.pk.type==='blister', c=j.cnt=j.cnt||{total:0,strips:0,loose:0};
-    if (put('detail',h+(vl?vialPane(j,vl):pillPane(j,bl))))
+    const vl=vialOf(j), bl=!vl&&j.drug.pk.type==='blister', c=j.cnt;
+    if (put('detail',h+'</div>'))
       bindCount(j, ()=>bl?c.strips*j.drug.pk.per+c.loose:c.total, n=>vl?submitVial(j,n,vl):submitCount(j,n,c.strips,c.loose));
     return;
   }
@@ -704,7 +773,7 @@ function renderRxActions(j,h,stock){
   if (shortNow) h+=`<div class="note warn"><b>架上只有 ${j.drug.have} ${j.drug.u}，這張需要 ${j.short} ${j.drug.u}。</b>
     整張配不出來。可以先給第一劑、改用替代品項，或以「庫存不足」退回並附上建議。</div>`;
   // 展開哪一格、寫到一半的字都記在 j 上：面板隨時可能重繪，不能讓寫好的退回理由不見
-  const F=j.form=j.form||{open:'', ask:'', reason:REASONS[0].id, sub:'', vo:false, retTxt:'', subTxt:''};
+  const F=j.form=j.form||{open:'', ask:'', reason:'', sub:'', vo:false, retTxt:'', subTxt:''};
   h+=`<div class="acts">
     ${!S.atBench?walkBtn('pharm','走回調劑檯'):''}
     ${j.ctrl?`<label class="chk ${j.ledger?'on':''}"><input type="checkbox" id="cl-led" ${j.ledger?'checked':''}>
@@ -724,7 +793,7 @@ function renderRxActions(j,h,stock){
     <button class="act" data-cmd="part" ${can?'':'disabled'}><span class="an">先給第一劑，其餘暫緩待確認
       <span class="aw">折衷做法。用對地方是穩住病人，用錯地方是把問題延後</span></span><span class="ac">折衷</span></button>
     <button class="act" data-cmd="ret"><span class="an">退回並向開立者說明
-      <span class="aw">${T.ret} 分鐘・需選擇理由</span></span><span class="ac">退回</span></button></div>
+      <span class="aw">${+(T.ret*shareOf('record')).toFixed(1)} 分鐘・需選擇理由</span></span><span class="ac">退回</span></button></div>
     <div class="field" id="askbox" ${F.open==='ask'?'':'hidden'}><label>你懷疑哪一點</label>
       <select id="askreason"><option value="">先選一項——只問「這張對嗎」，忙的人只會說對</option>${
         REASONS.map(x=>`<option value="${x.id}" ${F.ask===x.id?'selected':''}>${x.n}　—　${x.d}</option>`).join('')}</select>
@@ -741,10 +810,10 @@ function renderRxActions(j,h,stock){
       <div class="btnrow" style="margin-top:9px"><button class="pbtn" id="subgo">確認替代</button>
         <button class="gbtn" id="subno">取消</button></div></div>
     <div class="field" id="retbox" ${F.open==='ret'?'':'hidden'}><label>退回理由</label>
-      <select id="retreason">${REASONS.map(x=>`<option value="${x.id}" ${F.reason===x.id?'selected':''}>${x.n}　—　${x.d}</option>`).join('')}</select>
+      <select id="retreason"><option value="">先選一項——哪裡有問題</option>${REASONS.map(x=>`<option value="${x.id}" ${F.reason===x.id?'selected':''}>${x.n}　—　${x.d}</option>`).join('')}</select>
       <label style="margin-top:9px">替代建議</label>
       <textarea id="rettxt" placeholder="例：建議改用 Acetaminophen 120mg/5mL 兒童藥水，20kg 依 10–15 mg/kg 給 8–12 mL。">${esc(F.retTxt)}</textarea>
-      <div class="btnrow" style="margin-top:9px"><button class="pbtn" id="retgo">確認退回</button>
+      <div class="btnrow" style="margin-top:9px"><button class="pbtn" id="retgo" ${F.reason?'':'disabled style="opacity:.4"'}>確認退回</button>
         <button class="gbtn" id="retno">取消</button></div></div></div>`;
   if (put('detail',h)){
     const q=c=>$('detail').querySelector(`[data-cmd="${c}"]`);
@@ -758,33 +827,34 @@ function renderRxActions(j,h,stock){
     q('subs').onclick=()=>show('sub'); $('subno').onclick=()=>show('');
     q('ret').onclick=()=>show('ret');  $('retno').onclick=()=>show('');
     const keep=(id,k,ev)=>{ $(id)[ev]=()=>{ F[k]=$(id).type==='checkbox'?$(id).checked:$(id).value; }; };
-    $('askreason').onchange=()=>{ F.ask=$('askreason').value; const b=$('askgo'); b.disabled=!F.ask; b.style.opacity=F.ask?'1':'.4'; };
+    const need=(sel,k,go)=>{ $(sel).onchange=()=>{ F[k]=$(sel).value; const b=$(go); b.disabled=!F[k]; b.style.opacity=F[k]?'1':'.4'; }; };      // 說不出哪裡有問題，就送不出去
+    need('askreason','ask','askgo'); need('retreason','reason','retgo');
     keep('subsel','sub','onchange'); keep('sub-vo','vo','onchange'); keep('subtxt','subTxt','oninput');
-    keep('retreason','reason','onchange'); keep('rettxt','retTxt','oninput');
+    keep('rettxt','retTxt','oninput');
     $('askgo').onclick=()=>{ const r=$('askreason').value; if (!r) return; F.open=''; doAsk(j, r); };
     $('subgo').onclick=()=>doSubstitute(j, $('subsel').value, $('sub-vo').checked, esc($('subtxt').value.trim()));
-    $('retgo').onclick=()=>doReturn(j, $('retreason').value, esc($('rettxt').value.trim()));
+    $('retgo').onclick=()=>$('retreason').value && doReturn(j, $('retreason').value, esc($('rettxt').value.trim()));
   }
 }
 /** 逐步處置（EMT-2、CBRNE）每一步選了什麼、為什麼；AAR 也用同一份 */
-const resNotes = res => res.map(r=>`<div class="note ${byV(r.v,'ok','warn','')}"
+const resNotes = (res,steps) => res.map((r,i)=>`<div class="note ${byV(r.v,'ok','warn','')}"
       style="${r.v==='bad'?'border-left-color:var(--bad)':''}"><b>${r.q}</b><br>
-      ${byV(r.v,'✓','△','✗')} ${r.t}<br><br>${r.fb}</div>`).join('');
+      ${byV(r.v,'✓','△','✗')} ${r.t}<br><br>${r.fb}${better(steps[i].opts,r)}</div>`).join('');
 function renderEmt(j){
   const done=j.status==='done';
   const isCbr = j.kind==='cbr';
   let h=`<div class="pane"><h2>${j.title}</h2>
     <div class="sub">${isCbr?'CBRNE 應變':'EMT-2 現場處置'}　·　${zoneById[j.zone]?zoneById[j.zone].name:''}　·　${clock(j.issued)}</div>
     <div class="note emt" ${isCbr?'style="border-left-color:var(--k-cbr)"':''}>${j.intro}</div>
-    <div class="step">${j.steps.map((_,i)=>`<i class="${i<j.step?'on':''}"></i>`).join('')}
+    <div class="step">${j.steps.map((_,i)=>`<i class="${j.res[i]?byV(j.res[i].v,'on good','on','on bad'):''}"></i>`).join('')}
       <span>步驟 ${Math.min(j.step+1,j.steps.length)} ／ ${j.steps.length}</span></div>`;
   if (done){
-    h+=resNotes(j.res)+'</div>';
+    h+=resNotes(j.res,j.steps)+'</div>';
     put('detail',h); return;
   }
   const st=j.steps[j.step];
   const prev=j.res.length?`<div class="note ${j.res[j.res.length-1].v==='good'?'ok':'warn'}"
-    style="${j.res[j.res.length-1].v==='bad'?'border-left-color:var(--bad)':''}">${j.res[j.res.length-1].fb}</div>`:'';
+    style="${j.res[j.res.length-1].v==='bad'?'border-left-color:var(--bad)':''}">${j.res[j.res.length-1].fb}${better(j.steps[j.res.length-1].opts,j.res[j.res.length-1])}</div>`:'';
   h+=prev+`<div class="paper" data-t="現場"><div class="prow"><span>狀況</span><b>${st.q}</b></div></div>
     <div class="acts">${st.opts.map((o,i)=>`<button class="opt" data-emt="${i}"><b>${o.t}</b></button>`).join('')}</div>
     ${isCbr
@@ -808,6 +878,8 @@ function idlePane(){
           <span class="an">${dn?'✓ ':''}${BGJOBS[k].n}
           <span class="aw">${BGJOBS[k].min} 分鐘・空檔工作，有事會自動放下</span></span>
           <span class="ac">${dn?'已完成':bgOpen(k)?((S.bgLeft||{})[k]<1?'繼續':'開始'):bgBy(k)?`${bgBy(k).h.name}在做`:'進行中'}</span></button>`;}).join('')}
+      ${p||S.over?'':`<button class="act" data-cmd="skip" ${S.skip?'disabled':''}><span class="an">快轉到有人來
+        <span class="aw">空檔工作會繼續做。一有新工作或突發事件，就回到原本的速度</span></span><span class="ac">${S.skip?'快轉中':'快轉'}</span></button>`}
       <button class="act" data-cmd="rest"><span class="an">短暫休息
         <span class="aw">${T.rest} 分鐘・疲勞 ${Math.round(S.fatigue)}／100。${TIRED} 以上五對要自己核對，${EXHAUSTED} 以上數藥台不幫你算</span></span><span class="ac">執行</span></button></div>
     <div class="note" style="margin-top:10px">空檔工作不必一口氣做完。你在等人、等窗口、等別人回話的時候它會繼續，

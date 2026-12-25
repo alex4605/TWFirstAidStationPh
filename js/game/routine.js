@@ -38,13 +38,13 @@ function makeLabel(j, units){
 const LABEL_ERR = {freq:'用法次數', name:'病人姓名', qty:'數量'};
 function labelPane(j){
   const L=j.label;
-  return `<div class="paper f-label" data-t="${L.hand?'手寫標籤':'藥袋標籤'}">
+  return `<div class="matchpair">${rxPaper(j)}<div class="paper f-label" data-t="${L.hand?'手寫標籤':'藥袋標籤'}">
       <div class="prow"><span>姓名</span><b>${L.name}</b></div>
       <div class="prow"><span>品名</span><b>${L.drug}</b></div>
       <div class="prow"><span>用法</span><b>${L.freq}</b></div>
-      <div class="prow"><span>數量</span><b>${L.qty}</b></div></div>
-    <div class="note">交付前最後一次核對：標籤上的每一格，都要跟上面的處方箋一致。</div>
-    <div class="btnrow"><button class="pbtn" data-cmd="lbok">標籤無誤，交付</button>
+      <div class="prow"><span>數量</span><b>${L.qty}</b></div></div></div>
+    <div class="note">交付前最後一次核對：標籤上的每一格，都要跟處方箋一致。</div>
+    <div class="btnrow cntfoot"><button class="pbtn" data-cmd="lbok">標籤無誤，交付</button>
       <button class="gbtn" data-cmd="lbfix">標籤有錯，重寫（1 分鐘）</button></div>`;
 }
 function labelDecide(j, fix){

@@ -109,8 +109,14 @@ const CHAT = [
  {w:'p', c:s=>s.t>420, t:['今天晚上還會有人在這裡嗎？','你什麼時候休息？',
    '我孫子說這裡很像地下室的醫院。他還不知道這就是醫院。']},
 ];
-const CHAT_WHO = {n:()=>pick(NURSES), d:()=>pick(PRESCRIBERS.filter(x=>/醫師/.test(x.n))).n, a:()=>'站長',
-  p:()=>pick(['家屬','家屬','家屬'])};
+const CHAT_WHO = {n:from=>from(NURSES), d:from=>from(PRESCRIBERS.filter(x=>/醫師/.test(x.n))).n, a:()=>'站長', p:()=>'家屬'};
+/* 有些話要真的發生過才說得出口；改單的話只有被退過的那位醫師會說 */
+const backTo=()=>PRESCRIBERS.filter(p=>S.jobs.some(j=>j.kind==='rx' && j.status==='returned' && j.by===p.n));
+const CHAT_IF=[
+  [/剛剛那張我改了/, ()=>backTo().some(p=>/醫師/.test(p.n))],
+  [/給藥指示我貼/, ()=>S.jobs.some(j=>j.kind==='edu' && j.status==='done')],
+  [/這個要冰的/, ()=>S.jobs.some(j=>j.cold && j.status==='done')],
+  [/備藥包你做了嗎/, ()=>!S.packReady]];
 /* 巡邏：每隔一段時間有人從車道口進來，沿著公共空間走一圈再出去。
    稀有機會是盟軍——迷彩不一樣，語言也不一樣。 */
 const PATROL_IN = [3.0,-15.4];             // 坡道底下：從車道口外面走進來
@@ -119,21 +125,16 @@ function tickPatrol(dt){
   const P = S.patrol;
   if (P){
     P.t+=dt;
-    const g=M.sec && M.sec[P.k];            // 沒有 WebGL 時沒有人像，但巡邏與對話照常
     const tgt=PATROL_PATH[P.i];
     const dx=tgt[0]-P.pos[0], dz=tgt[1]-P.pos[1], d=Math.hypot(dx,dz);
     if (d<.3){
       P.i++;
       if (P.i>=PATROL_PATH.length){       // 走完就離開了
         log(`${P.sp.name} 走出車道口。`,'l-key');
-        if (g) g.visible=false; S.patrol=null; S.patrolIn=rnd(55,130); return; }
+        S.patrol=null; S.patrolIn=rnd(55,130); return; }
     } else {
       const sp=1.9*dt; P.pos[0]+=dx/d*Math.min(d,sp); P.pos[1]+=dz/d*Math.min(d,sp);
     }
-    if (g){ const a=P.i?PATROL_PATH[P.i-1]:PATROL_IN, b=PATROL_PATH[Math.min(P.i,PATROL_PATH.length-1)];     // 畫面上繞過桌子和柱子
-      const at=navAlong(g.userData,a,b,1-Math.hypot(b[0]-P.pos[0],b[1]-P.pos[1])/(Math.hypot(b[0]-a[0],b[1]-a[1])||1));
-      g.visible=true; g.position.set(at[0],0,at[1]); turnTo(g,at[2],dt*6);
-      if (g.userData.tag) g.userData.tag.quaternion.copy(cam.quaternion); }
     // 走近了會跟你講話
     P.cool=Math.max(0,(P.cool||0)-dt);
     if (!P.cool && Math.hypot(P.pos[0]-player.pos[0],P.pos[1]-player.pos[1])<2.6){
@@ -159,36 +160,41 @@ function tickPatrol(dt){
   log(`車道口有人進來：${SECURITY[k].name}（${SECURITY[k].tag}）。`,'l-key');
   if (SECURITY[k].lang) narrate(`他的迷彩樣式你不太認得。臂章也不是國軍的。`,5000);
 }
+/* 閒聊不能抽主亂數：要不要插話看的是字條還排著幾句，那是真實時間，每台機器不一樣——
+   抽了的話，同一個種子後面的事件就會跟著不一樣。這裡用第幾次閒聊決定。 */
 function tickChatter(dt){
-  S.chatIn=(S.chatIn||rnd(25,45))-dt;
+  const r=k=>keyedRand(`chat${S.chatN||0}${k}`), from=(k,a)=>a[Math.floor(r(k)*a.length)];
+  S.chatIn=(S.chatIn||25+20*r('t'))-dt;
   if (S.chatIn>0) return;
-  S.chatIn = rnd(16,38);
+  S.chatN=(S.chatN||0)+1;
+  S.chatIn = 16+22*r('t');
   if (speech.q.length>2) return;                 // 已經排了兩句以上就不插隊
-  if (S.task && chance(.5)) return;
+  if (S.task && r('busy')<.5) return;
   S.chatSaid = S.chatSaid || {};
   const helpers=S.helpers.filter(r=>r.active && !r.away);
   const pool=[];
   CHAT.forEach(g=>{
     if (g.w==='h' && !helpers.length) return;
     if (!g.c(S)) return;
-    g.t.forEach(t=>{ if(!S.chatSaid[t]) pool.push({w:g.w,t}); });
+    g.t.forEach(t=>{ if(!S.chatSaid[t] && !CHAT_IF.some(([re,ok])=>re.test(t) && !ok())) pool.push({w:g.w,t}); });
   });
   if (!pool.length) return;
-  const c=pick(pool); S.chatSaid[c.t]=1;
-  const who = c.w==='h' ? pick(helpers).h.name : CHAT_WHO[c.w]();
+  const c=from('say',pool); S.chatSaid[c.t]=1;
+  const who = c.w==='h' ? from('who',helpers).h.name : /剛剛那張我改了/.test(c.t) ? from('who',backTo().filter(p=>/醫師/.test(p.n))).n : CHAT_WHO[c.w](a=>from('who',a));
   say(who, c.t, 4600);
 }
 /* ---------- 6e. 幫手也是人 ----------
    他們會走動、會被叫去別的地方、會累、會有自己的家人在別的區域。
    有人待到你下班，有人幫兩個小時就得走。人是來來去去的。 */
 const SPOTS = {
-  work:[BENCH[0]+1.9, BENCH[1]+1.2],
+  work:[BENCH[0]+.9, BENCH[1]+1.2],                 // 你跟窗口之間，兩邊都留一個人的寬度
   bench:[BENCH[0]-2.2, BENCH[1]+1.6], shelf:[BENCH[0]+1.2, BENCH[1]-1.32],
   window:[WINDOW[0]-1.2, WINDOW[1]+0.6],
 };
 function helperSpot(rec){
   if (rec.job) return SPOTS.work;
   if (rec.edu)  return SPOTS.window;
+  if (rec.temp) return SPOT.fridge;
   if (rec.chore) return rec.chore.id==='count'?SPOTS.shelf:SPOTS.bench;
   if (rec.scope.includes('window')) return SPOTS.window;
   if (rec.scope.includes('count')||rec.scope.includes('record')) return SPOTS.shelf;
@@ -241,7 +247,7 @@ function tickHelperLife(dt){
   }
 }
 function availHelper(scope){
-  return S.helpers.find(x=>x.active && !x.away && !x.job && !x.chore && !x.edu
+  return S.helpers.find(x=>x.active && !x.away && !x.job && !x.chore && !x.edu && !x.temp
     && x.scope.includes(scope));
 }
 /* 衛教可以交給人——但只有他真的做得來，衛教才算完成。
@@ -291,6 +297,13 @@ function tickHelperWork(dt){
       say(ed.h.name, `${e.pat.nm} 的用藥說明我去講，你先忙處方。`, 4400);
       dirty.q=dirty.helpers=true; }
   }
+  // 被授權「紀錄與文書」的人，會去把冷藏溫度寫下來——超過 8℃ 要怎麼辦，還是你決定
+  for (const r of S.helpers){ if (!r.temp) continue;
+    r.temp.remain-=dt; if (r.active && r.temp.remain>0 && r.temp.j.status==='pending') continue;
+    const j=r.temp.j; r.temp=null; dirty.q=dirty.helpers=true; if (r.active && j.status==='pending') logTemp(j,r.h.name); }
+  const rd = availHelper('record');
+  if (rd){ const j=pending().find(x=>x.kind==='walk' && x.sub==='temp' && S.t-x.issued>=8 && !yours(x) && !S.helpers.some(r=>r.temp&&r.temp.j===x));
+    if (j){ rd.temp={j, remain:T.temp+4}; say(rd.h.name, '冷藏庫的溫度我去看，寫好跟你說。', 4200); dirty.helpers=true; } }
   // 被授權「領藥窗口秩序」的人，會自己去把秩序拉住——但跟藥有關的決定仍然是你的
   const wd = availHelper('window');
   if (wd){
@@ -300,7 +313,7 @@ function tickHelperWork(dt){
       log(`${wd.h.name} 過去處理窗口的秩序（${c.title}）。`,'l-ok');
       dirty.q=dirty.detail=dirty.helpers=true; }
   }
-  const h=soloPharmacist(); if(!h||h.away||h.edu) return;
+  const h=soloPharmacist(); if(!h||h.away||h.edu||h.temp) return;
   h.job = h.job||null;
   if (h.job && yours(h.job.j)){ h.job.j.taken=null; h.job=null; dirty.q=dirty.helpers=dirty.detail=true; }      // 你接手了
   if (h.job){

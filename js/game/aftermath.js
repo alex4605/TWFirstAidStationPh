@@ -90,7 +90,7 @@ function answerFollowUp(j, i){
       if (j.fuType==='clin') j.src.pat.harm++;
       log(`※ #${num(j.src)} 的後續沒有處理好。`,'l-bad'); }
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 function renderFu(j){
   renderChoiceJob(j, {

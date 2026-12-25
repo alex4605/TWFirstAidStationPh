@@ -45,6 +45,7 @@ export function loadGame({ seed = 'TEST01', day, until, storage = {}, noThree = 
     matchMedia: () => ({ matches: false, addEventListener: noop }),
     innerWidth: 1600, innerHeight: 900, devicePixelRatio: 1, screen: { width: 1600, height: 900 },
   };
+  sandbox.sessionStorage = sandbox.localStorage;      // 用同一份存：把 g.store 交給下一次 loadGame，就等於重新載入同一個分頁
   sandbox.window = sandbox.self = sandbox;
   vm.createContext(sandbox);
   // 畫面效果用的亂數也固定住，測試才能重跑出同一個結果
@@ -52,7 +53,7 @@ export function loadGame({ seed = 'TEST01', day, until, storage = {}, noThree = 
   vm.runInContext('Math.random=__rand', sandbox);
   for (const f of scriptList()) {
     if (noThree && f.startsWith('vendor/')) continue;
-    if (noThree && f === 'js/scene3d.js') {   // 瀏覽器會記一筆錯誤然後繼續載下一支
+    if (noThree && f.startsWith('js/scene')) {   // 瀏覽器會記一筆錯誤然後繼續載下一支
       try { scriptOf(f).runInContext(sandbox); } catch { /* 預期中的 ReferenceError: THREE */ }
       continue;
     }

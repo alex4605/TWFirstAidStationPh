@@ -50,7 +50,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
         j.rows.forEach((x,i)=>{ j.ch[i]=x.ok; j.cnt[i]=String(x.total); }); j.rec=${r() < .7}; dirty.detail=true; }`);
       refresh();
     }
-    inDetail('#askreason').forEach(s => {                    // 問開立者之前要先說出懷疑哪一點
+    [...inDetail('#askreason'), ...inDetail('#retreason')].forEach(s => {      // 問開立者、退回之前要先說出懷疑哪一點
       s.value = g.run(`(x=>x.flag&&${r() < skill}?x.flag:'dose')(S.jobs.find(x=>x.n===S.sel))`); s.onchange(); });
     const cmds = inDetail('button').filter(b => !['ret', 'subs', 'ask', 'cntno'].includes(b.dataset.cmd) && !b.dataset.j
       && !['retno', 'subno', 'askno'].includes(b.id));
@@ -64,14 +64,16 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     }
   }
 
+  let parked = 0;
   g.run('S.speed=8');
   for (let i = 0; i < maxFrames; i++) {
     g.frame(ms);
     if (onStep) onStep(g, i);
-    if (g.run('S.over') && g.run('S.night') && D.get('sheet').innerHTML.includes('行動後檢討')) return { frames: i, acts, seen };
+    if (g.run('S.over') && g.run('S.night') && D.get('sheet').innerHTML.includes('行動後檢討')) return { frames: i, acts, seen, parked };
     if (!D.get('modal').hidden) { modal(); continue; }
     if (g.run('S.over')) continue;
     if (g.run('!S.running') && r() < .5) g.run('setSpeed(8)');
+    if (g.run('canPark()') && r() < .3) { refresh(); click(inDetail('[data-cmd="park"]')[0], 'detail'); parked++; continue; }      // 有 STAT 在等：先放下手上的事
     if (g.run('!!S.task') || r() < .8) continue;
     if (r() < .5) { const p = g.run('pending().map(j=>j.n)');
       if (p.length) { g.run(`S.sel=${pick([...p])}`); } }

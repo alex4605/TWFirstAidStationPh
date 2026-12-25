@@ -39,7 +39,7 @@ for (const f of js) {
     const fn = /^(?:async )?function\*?\s+([\w$]+)/.exec(l);
     if (fn) { if (owner.has(fn[1])) fail(at, `function ${fn[1]} 已經在 ${owner.get(fn[1])} 宣告過，後面的會蓋掉前面的`); else owner.set(fn[1], at); }
     // 亂數：劇情吃種子，畫面與聲音不吃種子
-    const visual = /^js\/(scene3d|audio)\.js$/.test(f), ok = /rng-ok/.test(raw);
+    const visual = /^js\/(scene3d|scene-kit|scene-build|audio)\.js$/.test(f), ok = /rng-ok/.test(raw);
     if (!visual && f !== 'js/core.js' && /Math\.random/.test(l)) fail(at, '劇情不能用 Math.random：同一個種子會跑出不同的班。用 rnd／pick／chance，或 fxRnd（純畫面）');
     if ((visual || f.startsWith('js/ui/')) && !ok && /(?<![\w.$])(rng|rnd|rint|pick|chance|shuffle|sample)\(/.test(l))
       fail(at, '畫面、聲音不能抽主亂數：每秒幾幀會改變劇情。用 fxRnd。確定要抽就在行尾註明 // rng-ok：原因');
