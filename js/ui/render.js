@@ -824,7 +824,7 @@ function idlePane(){
   const p=pending().length;
   return `<div class="pane"><h2 style="font-family:var(--serif);font-weight:600">調劑檯</h2>
     <div class="sub">藥局・4 坪・獨立作業空間・白班藥師 1 人（EMT-2）</div>
-    <div class="note">${p?`佇列有 <b>${p}</b> 項工作。點選左側任一項開始。`:'目前沒有待處理的工作。可以趁現在盤點。'}</div>
+    <div class="note">${p?`佇列有 <b>${p}</b> 項工作。${MOBILE()?'到「工作」分頁':'從左側'}選一件開始。`:'目前沒有待處理的工作。可以趁現在盤點。'}</div>
     <div class="acts">
       ${Object.keys(BGJOBS).map(k=>{
         const dn=bgDone(k);
