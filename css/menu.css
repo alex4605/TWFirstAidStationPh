@@ -55,6 +55,7 @@ body.inmenu #stage{height:100%!important;position:absolute!important;inset:0}
 .whofx{margin-top:10px;min-height:76px} .sheet .whofx p{margin:0 0 5px;font-size:13.5px;color:var(--ink)}
 .sheet .whofx ul{list-style:none;margin:0;padding:0;max-width:none;display:flex;flex-wrap:wrap;gap:2px 18px}
 .sheet .whofx li{margin:0;font-size:13px;color:var(--ink-dim)} .whofx li::before{content:"＋";margin-right:4px;color:var(--ok-tx,#8fbf7f);font-weight:700} .whofx li.down::before{content:"－";color:var(--bad-tx)}
+.whomore .whofx{min-height:0} .whomore .whoq:first-of-type{border-top:0}
 html.narrow .whofx{min-height:0} html.narrow .whoset{gap:6px} html.narrow .whoset button{padding:9px 11px}
 
 /* 審題：左邊清單，右邊一題 */

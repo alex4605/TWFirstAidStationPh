@@ -654,7 +654,7 @@ function answerEmt2(j,i){
   else { mark('P9',false,`${j.title}：處置錯誤`);
     if (o.pen){ S.scope++; mark(o.pen,false,`${j.title}：超出範圍或程序不符`); } }
   if (o.v==='bad' && /不行|我等下|回去配藥/.test(o.t)) mark('P6',false,`拒絕 ${j.who} 的求援`);
-  const mins = rint(3,6);
+  const mins = rint(3,6)*T.aid;
   player.pos=[at[0],at[1]];
   startWork(`${j.title}（在${zoneById[j.zone].name}）`, mins, ()=>{
     S.fatigue=Math.min(100,S.fatigue+5);

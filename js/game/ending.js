@@ -385,7 +385,7 @@ function endGame(){
   ].join('');
 
   openModal(`<h1>行動後檢討 AAR</h1>
-    <p class="kicker">${meLine()} · ${placeOf().n}（${placeOf().lv}）· ${dayName(DAY)}白班 08:00–20:00 · 第一類急救站</p>
+    <p class="kicker">${meLine()} · ${placeOf().n}（${placeOf().lv}）${bgLine()?` · ${bgLine()}`:''} · ${dayName(DAY)}白班 08:00–20:00 · 第一類急救站</p>
     ${AAR.first(missed,tally)}
     ${statTiles([['處方',rxs.length],['調劑',S.dispensed],['退回',S.returned],['正確攔截',S.blocked],['過度阻擋',S.wrongBlock],['給藥事件',S.errors],['攔截率',`<b>${rate}</b>`]])}
     ${moreStats([['向開立者確認',rxs.filter(j=>j.asked).length],['促成更正',rxs.filter(j=>j.viaAsk).length],['替代品項',rxs.filter(j=>j.subTo).length], ['先給第一劑',rxs.filter(j=>j.partial).length],['諮詢正確',S.conGood],['諮詢錯誤',S.conBad],['衛教完整',S.eduGood],

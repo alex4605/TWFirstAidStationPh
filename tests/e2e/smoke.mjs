@@ -47,6 +47,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   await page.locator('#m-new').click(); await snap('你是誰');
   await page.locator('[data-v="hosp"]').click(); expect(/盤點 16→10 分/.test(await page.locator('#wf-from').innerText()), '換了身分，底下要寫出差別');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, '開局三題沒有橫向溢出');
+  await page.locator('.whomore summary').click(); await page.locator('[data-who="bag"][data-v="lamp"]').click(); expect(/停電時配藥只慢/.test(await page.locator('#wf-bag').innerText()), '更多背景展開後選得到'); await snap('更多背景');
   await page.locator('#o-go').click(); await snap('簡報');
   await page.locator('#start').click();
   for (const w of c.gl ? [0] : [0, 360, 1024]) { if (w) { await page.setViewportSize({ width: w, height: 700 }); await page.waitForTimeout(250); }
