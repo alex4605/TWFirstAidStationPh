@@ -157,7 +157,7 @@ const ROW={
       +(j.status!=='done'?'':j.score[2]?chip('err','以藥處理情緒'):passed(j)?chip('done','處理適當'):chip('ret','不完整'))}),
   lang:j=>({title:j.nm||'語言不通的病人', sub:`領藥窗口　·　${j.flagTxt}`, who:j.who, pat:`${j.age}歲${j.sex}・${j.dx}`,
     chips:j.status!=='done'?'':j.score&&j.score[2]?chip('err','涉及身分推測'):j.score&&passed(j)?chip('done','完整'):chip('ret','不完整')}),
-  emt2:j=>({title:j.title, sub:cert()+' 支援　·　'+zoneById[j.zone].name, who:j.who, chips:vChip(j,'處置正確','不完整','處置錯誤'), pat:`「${cut(j.ask,30)}」`}),
+  emt2:j=>({title:j.title, sub:(cert()?cert()+' 支援':'基礎照護')+'　·　'+zoneById[j.zone].name, who:j.who, chips:vChip(j,'處置正確','不完整','處置錯誤'), pat:`「${cut(j.ask,30)}」`}),
   help:j=>{ const sc=j.scope||[];
     return {title:`${j.h.name}（${j.h.tag}）`, sub:'有人走過來說想幫忙', who:'避難民眾', pat:`「${cut(j.h.say,26)}」`,
       chips:j.status!=='done'?'':j.declined?chip('ret','已婉拒'):chip(sc.some(s=>j.h.risky.includes(s))?'err':'done',sc.length?'已授權':'未授權')}; },
@@ -396,11 +396,11 @@ function renderCon(j){
 function renderEmt2(j){
   renderChoiceJob(j, {
     title:j.title,
-    sub:`${cert()} 支援　·　${j.who}　·　${zoneById[j.zone].name}　·　${clock(j.issued)}`,
+    sub:`${cert()?cert()+' 支援':'基礎照護'}　·　${j.who}　·　${zoneById[j.zone].name}　·　${clock(j.issued)}`,
     paper:'求援',
     rows:`<div class="prow"><span>${j.who}</span><b style="color:var(--ink-dim);font-weight:400">「${j.ask}」</b></div>`,
     doneLabel:'你的回應',
-    foot:`${cert()==='EMT-1'?'你持有 EMT-1：基礎的評估、搬運與固定找得到你。輸液與注射不在你的範圍內，請護理師來。':'你持有 EMT-2：評估、給氧、基本氣道、CPR 與 AED、止血固定、建立靜脈路徑與輸液都在範圍內。'}
+    foot:`${cert()==='EMT-1'?'你持有 EMT-1：基礎的評估、搬運與固定找得到你。輸液與注射不在你的範圍內，請護理師來。':!cert()?'翻身、量生命徵象這些基礎照護，站裡每個人都要會。輸液、注射與進一步的處置，請護理師來。':'你持有 EMT-2：評估、給氧、基本氣道、CPR 與 AED、止血固定、建立靜脈路徑與輸液都在範圍內。'}
       但「別人抽好的藥」不能直接接手就打，調整輸液速率與給藥仍需醫囑。<br>
       <span style="color:var(--ink-faint)">答應了就要離開藥局幾分鐘。佇列目前 ${pending().length} 項。</span>`,
     submit:answerEmt2});
