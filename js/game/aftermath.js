@@ -57,8 +57,8 @@ function spawnFollowUp(fu){
        fb:'沒有依據的說法，會讓真正的流向永遠查不清楚。'}];
   } else {
     const sym = (fu.cause==='label' ? FU_GENERIC.label : j.fx) || FU_GENERIC[reason] || FU_GENERIC.inter;
-    q = j.prevDay ? `${p.nm} 昨晚狀況變差，到現在還沒有好轉。昨天那張 ${dn} 是你配的，昨天沒有停藥評估、也沒有寫進紀錄。現在怎麼辦？`
-      : `${p.nm} ${sym}。他是 ${when} 從你這裡拿到 ${dn} 的。現在怎麼辦？`;
+    q = j.prevDay ? `${p.nm} 昨晚狀況變差，到現在還沒有好轉。昨天那張 ${dn} ${j.selfTaken?'沒有經過你核對':'是你配的'}，昨天沒有停藥評估、也沒有寫進紀錄。現在怎麼辦？`
+      : `${p.nm} ${sym}。${j.selfTaken?`${dn} 是 ${when} 護理師等不到你，自己進藥局拿的。`:`他是 ${when} 從你這裡拿到 ${dn} 的。`}現在怎麼辦？`;
     if (p.sex==='女') q=q.replace('他是','她是');
     if (p.child) q=q.replace(/^/,'（家屬回到領藥窗口）');
     opts=[

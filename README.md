@@ -71,6 +71,7 @@ index.html            頁面骨架，依序載入下列檔案
 LICENSE               本專案授權條款（MIT）
 css/
   base.css            桌機版面與所有元件樣式
+  tray.css            數藥台：數藥盤、剪藥排、藥品包裝的圖
   narrow.css          手機／平板版面（由 JS 量測後掛上 html.narrow）
   menu.css            主選單、設定、審題頁、文字大小
 vendor/
@@ -96,6 +97,7 @@ js/
     station.js        領藥、走動所見、維安、支援／CBRNE／語言／窗口／物流／搜刮藥品
     helpers.js        幫手的獨立作業、對話與作息
     aftermath.js      錯誤之後：配錯的藥回來找你
+    waiting.js        放著不做：有人來催、自己進來拿、走掉
     rounds.js         問病人、走路、床邊核對、冷藏溫度紀錄
     routine.js        標籤核對、窗口一問、同一病人合併
     events.js         突發事件、冷鏈、空襲威脅
@@ -106,6 +108,7 @@ js/
   ui/
     docs.js           開場簡報與設計文件
     rx-paper.js       六種處方箋格式
+    tray.js           數藥台與藥品包裝的圖（安瓿、小瓶、輸液袋、藥包……）
     render.js         各面板的繪製
     review.js         審題與題目細節
     menu.js           主選單、暫停選單、設定

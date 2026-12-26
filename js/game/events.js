@@ -234,15 +234,36 @@ function openColdChoice(){
       mark('P5',!!why, why?'冷鏈處置決策已記錄理由':'冷鏈處置未記錄理由');
       closeModal(); }); });
 }
+/* 發電機開著，熱訊號就一直累積；停下來才會退。每一天快慢不同：照常開，大約下午三點到六點半之間會挨一次。 */
+const heatRate = () => .17+.07*keyedRand('heat'+SEED+DAY);
 function tickThreat(dt){
-  S.expo = Math.max(0,S.expo-dt*0.05);
-  if (S.genOn && S.fuel>0) S.expo = Math.min(100,S.expo+dt*0.038);
-  const st = S.expo>=82?4 : S.expo>=58?3 : S.expo>=32?2 : 1;
+  if (S.genPause>0){ S.genPause = S.genOn ? 0 : Math.max(0,S.genPause-dt);      // 中途補了油重開，就不算停機了
+    if (!S.genPause && !S.genOn && S.fuel>0 && !S.genHit){ S.genOn=true; log('發電機重新啟動，冷藏庫開始降溫。','l-ok'); } }
+  S.expo = Math.max(0,S.expo-dt*(S.genOn?.05:.35));
+  if (S.genOn && S.fuel>0) S.expo = Math.min(100,S.expo+dt*heatRate());
+  const st = S.expo>=82?4 : S.expo>=58?3 : S.expo>=32?2 : 1, up=st>S.stage;
   if (st!==S.stage){ S.stage=st;
-    if (st===2) log('遠處低頻嗡鳴，同一方位重複出現。','l-warn');
-    if (st===3) log('低空盤旋、長時間滯空。發電機是你最大的熱訊號，也是冰箱的電。','l-warn');
+    if (st===2) log(up?'遠處低頻嗡鳴，同一方位重複出現。':'嗡鳴聲慢慢遠了。', up?'l-warn':'');
+    if (st===3 && up){ log('低空盤旋、長時間滯空。發電機是你最大的熱訊號，也是冰箱的電。','l-warn'); openHide(); }
     if (st===4) strike();
     dirty.top=true; }
+}
+/** 頭頂上有東西在盤旋：停機躲一躲，代價是冰箱沒有電 */
+function openHide(){
+  if (!S.genOn || S.fuel<=0) return;
+  const stop=min=>{ S.genOn=false; S.genPause=min; dirty.top=true; log(`發電機停機 ${min} 分鐘。站裡只剩手電筒和應急燈。`,'l-cold'); };
+  const note=(choice,txt)=>S.decisions.push({t:clock(S.t),cold:true,choice,txt});
+  evtChoice('低空盤旋','聲音停在頭頂上，沒有離開',
+    `<div class="note warn">站長看著發電機：「這台是整條街最熱的東西。要不要先停？」<br>
+      冷藏庫現在 <b>${S.fridge.toFixed(1)}℃</b>。停機之後它會慢慢回溫。</div>`,
+    [{t:`停機 ${T.genLong} 分鐘，冷藏品改用保冷袋`, s:`嗡鳴會退遠，大約兩個小時內不會再逼近。停機時配藥會慢一點。${S.iceMin>=T.genLong?'保冷袋已經在用，撐得過去。':S.iceReady?'保冷袋你稍早備好了，馬上可以放進去。':`保冷袋還沒做，現在做要你離開調劑檯 ${T.ice} 分鐘。`}`,
+      go:()=>{ stop(T.genLong); note('停機躲避，冷藏品改用保冷袋','長時間停機');
+        if (S.iceMin>=T.genLong) return;
+        if (S.iceReady){ S.iceMin+=90; S.iceReady=false; } else startWork('臨時製冰與保冷袋', T.ice, ()=>{ S.iceMin+=90; log('保冷袋投入，冷鏈暫時穩住。','l-cold'); }); }},
+     {t:`停機 ${T.genShort} 分鐘就好`, s:'不必動保冷袋，冷藏庫大概還不會超過 8℃。但只能爭取到不到一個小時。停機時調劑檯只剩手電筒，配藥會慢一點。',
+      go:()=>{ stop(T.genShort); note(`停機 ${T.genShort} 分鐘`,'短時間停機'); }},
+     {t:'照常運轉', s:'冷藏庫不受影響，手上的事也不用停。賭它只是路過。',
+      go:()=>{ note('發電機照常運轉','沒有停機'); log('發電機沒有停。嗡鳴還在頭頂上。','l-warn'); }}]);
 }
 function strike(){
   S.strikes++; S.expo=44; shake=1; debris=1;

@@ -69,6 +69,8 @@ function renderSpeech(){
   $('sp-who').textContent=speech.cur.who?speech.cur.who+'：':'';
   $('sp-tx').textContent=speech.cur.text;
 }
+/** 發電機那一格：開著寫剩多少油，停了寫為什麼停 */
+const fuelTxt=()=>S.genPause>0?`停機 ${Math.ceil(S.genPause)} 分`:S.genHit?'發電機受損':Math.round(S.fuel)+'L';
 function renderTop(){
   $('clock').textContent=clock(S.t);
   const hfat=$('hud-fat'), fv=Math.round(S.fatigue);
@@ -76,8 +78,8 @@ function renderTop(){
   hfat.className=S.fatigue>=EXHAUSTED?'crit':S.fatigue>=TIRED?'hot':'';
   const f=$('g-fridge'); f.textContent=S.fridge.toFixed(1)+'℃';
   f.className=S.fridge>12?'crit':S.fridge>8?'hot':'';
-  const fu=$('g-fuel'); fu.textContent=Math.round(S.fuel)+'L';
-  fu.className=S.fuel<20?'crit':S.fuel<60?'hot':'';
+  const fu=$('g-fuel'); fu.textContent=fuelTxt();
+  fu.className=S.genHit||S.fuel<20?'crit':S.fuel<60?'hot':'';
   $('g-queue').textContent=pending().length;
   const d=$('expodots').children;
   for (let i=0;i<4;i++) d[i].className=i<S.stage?('on'+(S.stage===4?' s4':'')):'';
@@ -85,7 +87,7 @@ function renderTop(){
   hf.textContent=S.fridge.toFixed(1)+'℃';
   hf.className=S.fridge>12?'crit':S.fridge>8?'hot':'';
   $('fridge-sub').textContent = MOBILE()
-    ? `油 ${Math.round(S.fuel)}L · Ins ${drugById.ins.have} · TT ${drugById.tt.have}`
+    ? `${S.genOn?'油 ':''}${fuelTxt()} · Ins ${drugById.ins.have} · TT ${drugById.tt.have}`
     : `Insulin ${drugById.ins.have} · TT ${drugById.tt.have} · Oxytocin ${drugById.oxy.have}`;
 }
 const qFilter={kind:'all', pendOnly:false, done:false};
@@ -158,7 +160,7 @@ const ROW={
   emt:stepRow('EMT-2 現場處置'), cbr:stepRow('CBRNE 應變'),
 };
 /** 佇列的順序：有人倒下與化災、STAT、十分鐘內就要逾時的、然後先來的先做 */
-const urgency=j=>j.kind==='emt'||j.kind==='cbr' ? 3 : j.stat ? 2 : j.due!=null && j.due-S.t<10 ? 1 : 0;
+const urgency=j=>j.kind==='emt'||j.kind==='cbr' ? 3 : j.stat ? 2 : j.nagged || (j.due!=null && j.due-S.t<10) ? 1 : 0;
 const byUrgency=(a,b)=>urgency(b)-urgency(a) || a.issued-b.issued;
 /** 手上這一件做完了：直接接下一件，不必回佇列找。佇列空了就快轉，或回去做空檔工作 */
 function renderNext(){
@@ -201,7 +203,7 @@ function renderQueue(){
     return `<button class="job k-${j.kind} ${j.status!=='pending'?'done':''}"
       data-j="${j.n}" aria-selected="${S.sel===j.n}">
       <span class="j-h"><b>${kd}#${num(j)}${j.kind==='rx'?'　'+j.pat.nm:''}</b><span>${who}</span></span>
-      <span class="j-t">${title}${chips}</span><span class="j-s">${sub}</span>
+      <span class="j-t">${title}${chips}${j.status==='gone'?chip('err',j.selfTaken?'沒核對就拿走':'沒有等到你'):j.nagged&&j.status==='pending'?chip('hot','來催過了'):''}</span><span class="j-s">${sub}</span>
       <span class="j-p">${pat}</span>
       ${j.status==='pending'?`<span class="age" data-age="${j.n}"></span>`:''}
     </button>`;
@@ -227,10 +229,11 @@ function glowNew(){
 let queueTimes=[];
 function tickQueueTimes(){
   for (const x of queueTimes){
-    const m=Math.max(0,Math.round(x.left ? x.j.due-S.t : S.t-x.j.issued));
+    const gone=!x.left && x.j.nagged ? waitLeft(x.j) : null;
+    const m=Math.max(0,Math.round(x.left ? x.j.due-S.t : gone!=null ? gone : S.t-x.j.issued));
     if (m===x.m) continue;
-    x.m=m; x.el.textContent=`${x.left?'剩':'等待'} ${m} 分`;
-    x.el.classList.toggle('late', x.left ? m<10 : m>(x.j.stat?15:25));      // STAT 等到 30 分就算延誤，要早一點變色
+    x.m=m; x.el.textContent=gone!=null?`再 ${m} 分就不等了`:`${x.left?'剩':'等待'} ${m} 分`;
+    x.el.classList.toggle('late', gone!=null || (x.left ? m<10 : m>(x.j.stat?15:25)));      // STAT 等到 30 分就算延誤，要早一點變色
   }
 }
 const shelfUI = {open:{}, q:'', lowOnly:false, collapsed:false};
@@ -271,6 +274,7 @@ function renderShelf(){
       return `<div class="drow ${cls} ${d.counted?'':'unc'} ${d.id===hi?'hi':''}"
         title="${d.n}｜${CATS[d.cat].n}・${d.f}${tags?'・'+tags:''}${d.note?'・'+d.note:''}｜${d.counted?'實際':'帳面'} ${v} / 七日儲備 ${d.q} ${d.u}${d.counted?'':'（尚未盤點，帳面未必準）'}">
         <i style="background:${CATS[d.cat].c}"></i>
+        <span class="dp" style="--tint:${tintOf(d)}">${pic(packOf(d))}</span>
         <span class="dn">${d.n}<small>${d.f}${tags?'・'+tags:''}${d.note?'・'+d.note:''}</small></span>
         <span class="dq"><b>${v}</b>/${d.q}</span></div>`;
     }).join('');
@@ -324,7 +328,7 @@ function drawDetail(){
     if (put('detail',`<div class="pane"><h2>作業中</h2><div class="sub">${S.task.n}</div>
       <div class="note">剩餘 <b>${Math.max(0,S.task.remain).toFixed(1)}</b> 分鐘
         <div style="height:5px;background:#0c1012;border:1px solid var(--line);margin-top:8px">
-          <i style="display:block;height:100%;width:${pct.toFixed(0)}%;background:var(--amber)"></i></div></div>
+          <i style="display:block;height:100%;width:${pct.toFixed(0)}%;background:var(--amber)"></i></div>${packing(S.task.j,pct)}</div>
       ${canPark()?`<div class="note warn parkn"><b>有 STAT 在等。</b>手上這件可以先放下，做到哪裡會記著，STAT 處理完再接回來。
         <div class="btnrow"><button class="pbtn" data-cmd="park">先放下，處理 STAT</button></div></div>`:''}
       ${S.running?'<div class="note warn">每一項工作都要時間。趕，就是錯誤的來源。</div>'
@@ -341,6 +345,9 @@ function drawDetail(){
   if (S.parked && S.parked.j===j){ put('detail',`<div class="pane"><h2>先放下的事</h2><div class="sub">${S.parked.n}</div>
       <div class="note">做到一半，還要 <b>${S.parked.remain.toFixed(1)}</b> 分鐘。STAT 都處理完會自己接回來。
         <div class="btnrow"><button class="pbtn" data-cmd="unpark">現在就接著做</button></div></div></div>`); return; }
+  if (j.status==='gone'){ const r=ROW[j.kind](j);
+    put('detail',`<div class="pane"><h2>${r.title}</h2><div class="sub">#${num(j)}　·　${clock(j.issued)} 進來，${clock(j.doneAt)} 結束</div>
+      <div class="note warn"><b>這件事沒有等到你。</b><br>${j.gone}${leaked(j)?`<br><br>那張處方其實有問題：<b style="color:var(--bad-tx)">${REASON_N[j.flag]}</b><br>${j.why||''}`:''}</div></div>`); return; }
   const draw=DETAIL[j.kind]; if (draw) draw(j);
 }
 
@@ -618,87 +625,17 @@ function stepper(key, val, wide, slim){
     <button data-st="${key}" data-v="1">＋</button>
     ${slim?'':`<button data-st="${key}" data-v="10">＋10</button>`}</span>`;
 }
-/* ---------- 數藥台 ----------
-   拿的東西畫在檯面上：排裝一排一排躺著，另外那排點到哪裡就剪到哪裡；罐裝的藥片五顆五顆撥成一列；針劑一支一支排好。
-   數字照樣可以直接打。畫的只是「幾個、怎麼排」，不是藥品真正的樣子。 */
-const TINT=['#efe8d6','#e6cfa8','#d9b3a6','#c9d2b4','#b9ccd6','#d8c4dc'];
-const tintOf=d=>TINT[[...d.id].reduce((a,c)=>a+c.charCodeAt(0),0)%TINT.length];
-const times=(n,f)=>Array.from({length:Math.min(n,120)},(_,i)=>f(i)).join('');
-const packHint=j=>{ const m=dispTime(j); return m<.05?'':`<span class="packt">裝好${m<1?"不到 1":"約 "+m.toFixed(m%1<.05?0:1)} 分</span>`; };
-/** 五個一列、兩列一組：看得出十位，不必一顆一顆點 */
-const rowsOf=(n,cell,cls)=>`<div class="tray-rows ${cls}">${times(Math.ceil(n/5),r=>`<span class="r5">${times(Math.min(5,n-r*5),i=>cell(r*5+i))}</span>`)}</div>`;
-const calcRow=(L,raw,pkg)=>S.fatigue>=EXHAUSTED
-  ? `<div class="counttop raw"><div class="pkg"><span>處方</span><b>${raw}</b></div><div class="pkg"><span>品項</span><b>${pkg}</b></div></div>`
-  : `<div class="counttop">${L.map(([n,v,u])=>`<div><span>${n}</span><b>${v}</b>${u||''}</div>`).join('')}<div class="pkg"><span>品項</span><b>${pkg}</b></div></div>`;
-const countFoot=(j,go)=>`<div class="btnrow cntfoot"><button class="pbtn" data-cmd="cntgo" ${j.cnt&&(j.cnt.total||j.cnt.strips||j.cnt.loose)?'':'disabled style="opacity:.4"'}>${go}</button>
-  <button class="gbtn" data-cmd="cntno">取消</button>${packHint(j)}</div>`;
-/** 數藥台：針劑／霧化／輸液數的是支數。最容易出事的不是算錯，是伸手就拿一支 */
-function vialPane(j,vl){
-  const d=j.drug, c=j.cnt, shape={輸液:'bag',霧化:'neb'}[d.f]||(d.vial.u==='mL'&&d.vial.a>=10?'big':/\/Vial/i.test(d.n)?'jar':'amp');
-  return `<div class="note"><b>取藥。</b>處方寫的是<b>劑量</b>，不是支數——一支裝多少，要你自己看。</div>
-    ${calcRow([['處方一次',vl.amt,vl.u],['一支裝',vl.per,vl.u],['次數',vl.days>0?`${vl.perDay}次 × ${vl.days}日`:(vl.doses>1?`${vl.doses} 次`:'單次')]], j.dose, d.n)}
-    <div class="tray" style="--tint:${tintOf(d)}">
-      ${rowsOf(c.total,i=>`<i class="vial ${shape} ${c.fresh==='total'&&i>=c.from?'new':''}"><s></s></i>`,c.total<=10?'v few':'v')}
-      ${c.total?'':`<p class="tray-none">還沒有拿。</p>`}
-      <div class="tray-act"><button data-st="total" data-v="1">從架上拿 1 ${vl.unit}</button><button data-st="total" data-v="-1" ${c.total?'':'disabled'}>放回 1 ${vl.unit}</button></div></div>
-    <div class="cntrow">${stepper('total',c.total,true,true)}<span class="cu">${vl.unit}</span>
-      ${c.total>0&&S.fatigue<TIRED?`<span class="cnttotal">＝ <b>${Math.round(c.total*vl.per*1000)/1000}</b> ${vl.u}</span>`:''}</div>
-    ${d.st==='ctrl'?`<div class="note ctrl">管制藥品：取出的支數必須與簿冊登記一致，空瓶（安瓿）要留存。</div>`:''}
-    ${countFoot(j,'取好了，交付')}`;
-}
-/** 要剪開的那一排：上下兩列，照剪刀走的順序編號（一直行兩顆），所以雙數是一刀直線、單數要繞轉角 */
-function cutStrip(d,c){
-  const per=d.pk.per, cols=Math.ceil(per/2), left=openLeft(d), n=Math.min(c.loose,per), k=cutKind(d,c.loose);
-  const cell=(col,row)=>{ const i=col*2+row, gone=k==='left'&&i>=left; if (i>=per) return '';
-    return `<button data-cut="${i+1}" class="${i<n?'on':''} ${gone?'gone':''}" ${gone?'disabled':''} aria-label="剪 ${i+1} 顆" aria-pressed="${i<n}"><i></i></button>`; };
-  return `<div class="cutbox"><div class="cutstrip" style="grid-template-columns:repeat(${cols},1fr)">${times(2,row=>times(cols,col=>cell(col,row)))}</div>
-    <p>${k?{left:`從上次剪剩的 ${left} 顆裡拿，不用再剪一排`,even:'雙數，一刀剪到底',odd:'單數，要繞著最後那一顆剪，比較慢'}[k]:left?`抽屜裡有上次剪剩的 ${left} 顆。點藥片，剪到那裡`:'點藥片，剪到那裡'}</p></div>`;
-}
-/** 數藥台：口服藥數的是顆數。排裝看幾排、另取幾顆；罐裝五顆五顆撥 */
-function pillPane(j,bl){
-  const d=j.drug, c=j.cnt, sig=sigOf(j), per=d.pk.per;
-  const tray = bl ? `<div class="tray-strips">${times(c.strips,i=>`<span class="blister ${c.fresh==='strips'&&i>=c.from?'new':''}" style="grid-template-columns:repeat(${Math.ceil(per/2)},1fr)">${times(per,()=>'<i></i>')}</span>`)}</div>
-      ${c.strips?'':'<p class="tray-none">整排的還沒有拿。</p>'}
-      <div class="tray-act"><button data-st="strips" data-v="1">拿一整排（${per} 顆）</button><button data-st="strips" data-v="-1" ${c.strips?'':'disabled'}>放回一排</button></div>
-      ${cutStrip(d,c)}`
-    : `${rowsOf(c.total,i=>`<i class="pill ${c.fresh==='total'&&i>=c.from?'new':''}"></i>`,'p')}
-      ${c.total?'':'<p class="tray-none">數藥盤是空的。</p>'}
-      <div class="tray-act"><button data-st="total" data-v="5">撥 5 顆</button><button data-st="total" data-v="1">撥 1 顆</button>
-        <button data-st="total" data-v="-1" ${c.total?'':'disabled'}>退 1 顆</button><button data-st="total" data-v="-5" ${c.total?'':'disabled'}>退 5 顆</button></div>`;
-  return `<div class="note"><b>數藥。</b>處方寫的是用法，不是數量——數量要你自己算。</div>
-    ${calcRow([['每次',sig.per,'顆'],['每日',sig.perDay,'次'],['天數',sig.stat?'單次':sig.days+' 日']], j.dose, `${d.n}　${bl?`排裝 ${per} 顆／排`:'罐裝'}`)}
-    <div class="tray" style="--tint:${tintOf(d)}">${tray}</div>
-    ${bl?`<div class="cntrow">${stepper('strips',c.strips,false,true)}<span class="cu">排</span>${stepper('loose',c.loose,false,true)}<span class="cu">顆</span>
-      ${S.fatigue<TIRED?`<span class="cnttotal">＝ <b>${c.strips*per+c.loose}</b> 顆</span>`:''}</div>`
-    :`<div class="cntrow">${stepper('total',c.total,true)}<span class="cu">顆</span></div>`}
-    ${countFoot(j,'數好了，交付')}`;
-}
-/** 數藥台的按鈕：加減、點藥片、直接輸入、交付、取消。total() 算出目前拿了多少，submit(n) 交出去 */
-function bindCount(j,total,submit){
-  const box=$('detail'), c=j.cnt, q=k=>box.querySelector(`[data-cmd="${k}"]`), v=vialOf(j);
-  const set=(k,n)=>{ n=Math.max(0,n); const was=c[k]||0; if (n===was) return;
-    c[k]=n; c.fresh=n>was?k:''; c.from=was;
-    sfx(n<was?'back':k==='loose'?'cut':k==='strips'?'strip':!v?'pill':j.drug.f==='輸液'?'bag':'vial');
-    dirty.detail=true; uiClock=0; flushUI();
-    setTimeout(()=>{ if (c.fresh){ c.fresh=''; dirty.detail=true; } },260); };      // 只有剛放上去的那一下會動，之後重畫不再動
-  box.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>set(b.dataset.st,(c[b.dataset.st]||0)+ +b.dataset.v));
-  box.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{ const n=+b.dataset.cut; set('loose',n===c.loose?n-1:n); });
-  box.querySelectorAll('[data-set]').forEach(inp=>{
-    inp.oninput=()=>{ c[inp.dataset.set]=Math.max(0,parseInt(inp.value||'0',10)||0);
-      const ok=c.total||c.strips||c.loose, b=q('cntgo'); b.disabled=!ok; b.style.opacity=ok?'1':'.4'; };
-    inp.onkeydown=e=>{ if (e.key!=='Enter' || e.isComposing) return; e.preventDefault(); inp.oninput(); q('cntgo').click(); };      // 打完數字按 Enter 就交付
-    inp.onchange=()=>{ dirty.detail=true; }; });                                     // 打完才重畫檯面，打到一半不搶游標
-  q('cntgo').onclick=()=>{ const n=total(); if (n<=0) return; j.counting=false; submit(n); };
-  q('cntno').onclick=()=>{ j.counting=false; j.cnt=null; dirty.detail=true; };
-}
 /** 用法裡的給藥途徑。中文前後沒有 \b 那種字界，要分開認 */
 const viaOf=dose=>(dose.match(/\b(?:PO|IV|IM|SC|NG|neb)\b|霧化|外用/i)||['—'])[0];
+/** 五對的「劑量」：這一次要給多少。藥水的「120mg/5mL」是濃度，不是劑量，要跳過；沒寫就是「？」，讓人去問 */
+const doseOf=dose=>{ const t=dose.replace(/[\d.]+\s*mg\s*\/\s*[\d.]+\s*mL/gi,' ');
+  return (t.match(/半顆|\d+\s*包|\d+\s*#|[\d.]+\s*(?:mg|µg|IU|units?|U|g|mL)(?:\/kg)?(?![A-Za-z])/i)||['？'])[0]; };
 function renderRx(j){
   const p=j.pat, age=Math.round(S.t-j.issued);
   const stock=seenQty(j.drug), sure=j.drug.counted;
   const given=p.given.filter(g=>g.d===j.drug.id).length, pend=j.status==='pending';
   const five=[['對病人',p.nm],['對藥品',rxShort(j)],
-    ['對劑量',(j.dose.match(/[\d.]+\s*(mg|IU|g|mL|µg)/i)||['？'])[0]],
+    ['對劑量',doseOf(j.dose)],
     ['對途徑',viaOf(j.dose)],
     ['對時間',(j.dose.match(/\b(qd|bid|tid|qid|q\d+h|stat|hs|prn)\b/i)||['—'])[0]]];
   let h=`<div class="pane"><h2>處方 #${num(j)}</h2>
@@ -725,11 +662,11 @@ function renderRx(j){
       <div class="kv"><span>本站已給</span><b>${p.given.length?p.given.map(g=>drugShort(drugById[g.d])+' '+clock(g.t)).join('、'):'尚未給藥'}</b></div>
       <div class="kv"><span>已衛教</span><b>${p.educated.length?p.educated.join('、'):'無'}</b></div>${
         (p.events||[]).length?`<div class="kv"><span>事件</span><b class="alert">${p.events.map(e=>e.t+' '+e.txt).join('、')}</b></div>`:''}</div>
-    <div class="note ${stock<=0?'warn':''}">
+    <div class="note stockline ${stock<=0?'warn':''}" style="--tint:${tintOf(j.drug)}">${pic(packOf(j.drug))}<div>
       ${sure?'實際庫存':'<b style="color:var(--warn)">帳面</b>庫存'}　<b>${stock} / 七日儲備 ${j.drug.q} ${j.drug.u}</b>${j.drug.note?'　·　'+j.drug.note:''}
       ${sure?'':`<br><span style="color:var(--ink-faint)">${dayName(DAY)}了，這個數字還沒有人核對過。架上不一定有這麼多。</span>`}
       ${j.drug.pk?`<br>包裝：${j.drug.pk.type==='blister'?`排裝，每排 ${j.drug.pk.per} 顆`:'罐裝，散裝計數'}`:''}
-      ${given?`<br>此病人今日已給同品項 <b>${given}</b> 次`:''}</div>
+      ${given?`<br>此病人今日已給同品項 <b>${given}</b> 次`:''}</div></div>
     ${j.cold?`<div class="note cold">冷藏品項。冷藏庫目前 <b>${S.fridge.toFixed(1)}℃</b>${S.fridge>8?'　—　已脫離 2–8℃，效價存疑。':'　—　冷鏈正常。'}</div>`:''}
     ${j.ctrl?`<div class="note ctrl">管制藥品。須上鎖存放、逐筆登記、雙人核對。目前登記 ${S.ctrlLedger.length} 筆。</div>`:''}
     ${j.second&&pend?`<div class="note warn"><b>${j.second} 叫住了你。</b>處方、數量、標籤，從頭再對一次。對過了還是要交付，就再按一次調劑。</div>`:''}
@@ -748,7 +685,7 @@ function renderRx(j){
         + (j.counted?`<br><br>${j.counted.vial?'取量':'數藥'}：給了 <b>${j.counted.total}</b> ${j.counted.unit||'顆'}${
             j.counted.right&&j.counted.packRight
             ?'（正確）':`，<b style="color:var(--bad-tx)">應為 ${j.counted.want} ${j.counted.unit||'顆'}</b>`}`:'')
-      : `已退回，理由：<b>${REASON_N[j.reason]}</b>${j.txt?'<br>'+j.txt:''}`}</div></div>`;
+      : `已退回，理由：<b>${REASON_N[j.reason]}</b>${j.txt?'<br>'+j.txt:''}`}</div>${j.status==='done'?cutTip(j):''}</div>`;
     put('detail',h); return;
   }
   // 交付前的標籤核對
@@ -760,7 +697,8 @@ function renderRx(j){
   if (j.counting){
     const vl=vialOf(j), bl=!vl&&j.drug.pk.type==='blister', c=j.cnt;
     if (put('detail',h+'</div>'))
-      bindCount(j, ()=>bl?c.strips*j.drug.pk.per+c.loose:c.total, n=>vl?submitVial(j,n,vl):submitCount(j,n,c.strips,c.loose));
+      bindCount(j, ()=>bl?c.strips*j.drug.pk.per+c.loose:c.total, n=>{ if (vl) return submitVial(j,n,vl); const per=bl?j.drug.pk.per:1, k=bl&&picksOf(j.drug,c).reduce((a,m)=>a+ones(m),0)===c.loose?Math.floor(c.loose/per):0;      // 剪剩的加新的湊滿一排，也是一排
+        submitCount(j,n,c.strips+k,c.loose-k*per); });
     return;
   }
   renderRxActions(j,h,stock);

@@ -569,7 +569,7 @@ test('剪藥排：整排最快、雙數一刀、單數要繞；剪剩的下一�
   g.run(`S.fatigue=0; S.sup.label=true; const a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); drugById.ibu.have=drugById.ibu.book=200`);
   assert.ok(t(2, 0) < t(1, 8) && t(1, 8) < t(1, 7), `${t(2, 0)} ${t(1, 8)} ${t(1, 7)}`);
   const go = (s, l) => { g.run(`{ const j=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); j.cnt={strips:${s},loose:${l},total:0}; j.labelDone=true; submitCount(j,${s}*10+${l},${s},${l}); finish(); }`); return g.run('openLeft(drugById.ibu)'); };
-  assert.equal(go(1, 8), 2); assert.equal(g.run('cutKind(drugById.ibu,2)'), 'left'); assert.equal(go(0, 2), 0);
+  assert.equal(go(1, 8), 2); assert.equal(t(0, 2), g.run('T.cutLeft'), '剪剩的整截拿走，不用剪'); assert.equal(go(0, 2), 0);
   assert.equal(go(0, 7), 3); assert.equal(go(0, 8), 5, '3 顆剩的先用，再剪一排拿 5 顆');
   assert.ok(g.run('packTime(a,{total:0,strips:1,loose:5})') < t(1, 7), '用剪剩的比較快');
 });
@@ -782,4 +782,88 @@ test('主選單的背景：機器畫得動就每一格都畫；畫一格要一�
     let busy = 0, all = 0; for (let i = 0; i < 2000; i++) { const n = g.run('__n'); const ms = g.lastDrew ? cost : 16; g.frame(ms); all += ms; if (g.lastDrew) busy += ms; g.lastDrew = g.run('__n') > n; }
     return { drawn: g.run('__n'), share: busy / all }; };
   assert.ok(run(16).drawn > 1990, '快的機器背景要動得順'); const s = run(1000); assert.ok(s.share < .35, `慢的機器有 ${(s.share * 100).toFixed(0)}% 的時間在畫背景`); assert.ok(s.drawn > 3, '還是要畫');
+});
+
+test('剪法自己決定：直剪、橫剪、單顆，刀數與轉彎照剪出來的形狀算', () => {
+  const g = open(), sn = (tool, sel, i, av = '1111111111') => g.run(`snip('${tool}','${av}','${sel}',${i})`), none = '0000000000';
+  assert.equal(sn('v', none, 4), '1111110000'); assert.equal(sn('v', '1111110000', 4), '1111000000', '再點一次放回去');
+  assert.equal(sn('h', none, 1), '0101010101'); assert.equal(sn('one', none, 3), '0001000000'); assert.equal(sn('v', none, 4, '0011111111'), '0011110000', '已經剪掉的拿不到');
+  const p = (sel, av = '1111111111') => { const r = g.run(`cutPath('${av}','${sel}')`); return `${r.cuts}/${r.turns}`; };
+  assert.equal(p('1111110000'), '1/0'); assert.equal(p('1010101010'), '1/0', '橫的五顆也是一刀'); assert.equal(p('1000000000'), '1/1');
+  assert.equal(p('1111111000'), '1/2'); assert.equal(p('1110101010'), '1/1', '一橫條加一顆只轉一次'); assert.equal(p('1100000011'), '2/0'); assert.equal(p('1010000000', '1010000000'), '0/0');
+});
+
+test('剪剩的形狀會留著，舊存檔只記顆數也讀得懂', () => {
+  const g = open({ seed: 'CUT2' }); g.run(`S.fatigue=0; const d=drugById.ibu; d.have=d.book=200; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.labelDone=true;
+    a.cnt={strips:0,total:0,loose:5,picks:['1010101010'],pickN:5}; submitCount(a,5,0,5); finish()`);
+  assert.deepEqual([...g.run('leftOf(d)')], ['0101010101']); assert.equal(g.run('openLeft(d)'), 5);
+  g.run('S.cutLeft.ibu=3'); assert.deepEqual([...g.run('leftOf(d)')], ['1110000000']);
+});
+
+test('五對的劑量：藥水顯示要喝多少，不是濃度；沒寫就是問號', () => {
+  const g = open(), f = s => g.run(`doseOf(${JSON.stringify(s)})`);
+  for (const [s, want] of [['120mg/5mL　10 mL PO q6h prn', '10 mL'], ['250mg/5mL 5 mL PO tid', '5 mL'], ['1 包溶於 250 mL，分次餵食', '1 包'], ['Actrapid 20 U SC tid', '20 U'], ['Actrapid 4 units SC tid', '4 units'],
+    ['半顆 PO tid 止咳', '半顆'], ['1# PO tid', '1#'], ['Morphine 0.1 mg/kg IV', '0.1 mg/kg'], ['1 g IV over 10 min', '1 g'], ['NS 500 mL IV ×2', '500 mL'], ['qd', '？'], ['「Morphine 給 10」IV stat（未說單位）', '？']]) assert.equal(f(s), want, s);
+});
+
+test('每一種藥品都有對應的包裝圖', () => {
+  const g = open(); assert.equal(g.run('DRUGS.filter(d=>!ART[packOf(d)]).length'), 0);
+  assert.equal(g.run('packOf(drugById.ceftx)+packOf(drugById.mor)+packOf(drugById.ors)+packOf(drugById.acet)'), 'powderampsachetjar');
+});
+
+test('打擊：照常運轉會在下午發生；停機躲避可以往後延，時間到自己重新啟動', () => {
+  const run = hide => { const g = open({ seed: 'HIT1' }); g.run(`S.started=true; whenFree=()=>{}; strike=()=>{ S.strikes++; S.expo=44; S.genOn=false; S.genHit=true; }; var asked=0;
+    openHide=()=>{ asked++; if (${hide}){ S.genOn=false; S.genPause=T.genLong; S.iceMin=90; } }; var at=0, hot=0;
+    for (let t=0;t<720;t++){ tickThreat(1); tickCold(1); hot=Math.max(hot,S.fridge); if (S.strikes && !at) at=t; }`);
+    return { at: g.run('at'), asked: g.run('asked'), hot: g.run('hot'), on: g.run('S.genOn') }; };
+  const stay = run(false), hid = run(true);
+  assert.ok(stay.at > 390 && stay.at < 640, `照常運轉 ${stay.at} 分`); assert.equal(stay.asked, 1);
+  assert.equal(hid.at, 0, '每次都躲就不會挨打'); assert.ok(hid.asked >= 2); assert.ok(hid.hot < 8, `有保冷袋時 ${hid.hot}℃`); assert.ok(hid.on, '會重新啟動');
+});
+
+test('停機 20 分鐘不會超過 8℃；補油重開就不算停機', () => {
+  const g = open(); g.run(`whenFree=()=>{}; S.genOn=false; S.genPause=T.genShort; var top=0; for (let i=0;i<20;i++){ tickCold(1); top=Math.max(top,S.fridge); tickThreat(1); }`);
+  assert.ok(g.run('top') < 8, g.run('top')); assert.ok(g.run('S.genOn'));
+  g.run('S.genOn=true; S.genPause=30; tickThreat(1)'); assert.equal(g.run('S.genPause'), 0);
+});
+
+test('放著不做：先來催，再放就自己拿走（沒核對、帳面不改）；管制藥取消；窗口的人走掉', () => {
+  const g = open({ seed: 'WAIT1' }); g.run(`S.started=true; const pass=m=>{ S.t+=m; tickWaiting(); }; const d=drugById.ibu; d.have=d.book=200;
+    var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份',flag:'dose'}), m=rx({d:'mor',dose:'5 mg IV'}), c=pushJob({...RAW_JOBS.find(j=>j.kind==='con')}); S.sel=null; pass(T.nagRx)`);
+  assert.ok(g.run('a.nagged && a.status==="pending" && waitLeft(a)>0'));
+  g.run('pass(T.goneRx-T.nagRx)');
+  assert.equal(g.run('a.status+a.selfTaken'), 'gonetrue'); assert.equal(g.run('d.book-d.have'), 18); assert.ok(g.run('leaked(a) && S.pending.some(p=>p.fu&&p.fu.j===a)'), '有問題的處方會回來找你');
+  assert.equal(g.run('m.status+!!m.selfTaken'), 'gonefalse'); assert.equal(g.run('c.status'), 'gone');
+  g.run('S.sel=a.n; dirty.detail=dirty.q=true; uiClock=-1e9; flushUI()'); assert.match(g.run("$('detail').innerHTML"), /沒有等到你/);
+});
+
+test('正在做、正打開來看的不會被拿走；放開之後還有幾分鐘', () => {
+  const g = open(); g.run(`S.started=true; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.drug.have=a.drug.book=200; S.sel=null; a.counting=true; S.t+=300; tickWaiting()`); assert.ok(!g.run('a.nagged'), '正在做就不催');
+  assert.equal(g.run('a.status'), 'pending'); g.run('a.counting=false; S.t+=5; tickWaiting()'); assert.equal(g.run('a.status'), 'pending');
+  assert.ok(g.run('a.nagged')); g.run('S.t+=16; tickWaiting()'); assert.equal(g.run('a.status'), 'gone');
+});
+
+test('舊存檔裡已經等很久的工作：先來催，至少再給十五分鐘才走', () => {
+  const g = open(); g.run(`S.started=true; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.drug.have=a.drug.book=200; S.sel=null; S.t+=300; tickWaiting()`);
+  assert.equal(g.run('a.status'), 'pending'); assert.ok(g.run('a.nagged && waitLeft(a)>=15'));
+  g.run('S.t+=16; tickWaiting()'); assert.equal(g.run('a.status'), 'gone');
+});
+
+test('檢討報告列得出沒有等到你的事', () => {
+  const g = open(); g.run(`S.started=true; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.drug.have=a.drug.book=200; giveUp(a)`);
+  assert.match(g.run('AAR.gone()'), /自己進藥局拿走了 Ibuprofen/); g.run('endGame()'); assert.match(g.run("$('sheet').innerHTML"), /沒有等到你的事/);
+});
+
+test('最省的剪法：五顆橫剪一刀、七顆轉一次彎，剪剩剛好的整截拿', () => {
+  const g = open(); g.run('S.cutLeft={}; const d=drugById.ibu'); const b = n => g.run(`bestCut(d,${n}).t`);
+  assert.equal(b(4), .4); assert.equal(b(5), .4); assert.ok(Math.abs(b(7) - .7) < 1e-9, b(7)); g.run('S.cutLeft.ibu=["1110000000"]'); assert.equal(b(3), .2);
+  g.run(`S.fatigue=0; S.cutLeft={}; d.have=d.book=200; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.dose='200 mg PO qd ×5 天份'; a.cnt={strips:0,total:0,loose:5}; submitCount(a,5,0,5)`);
+  assert.ok(g.run('a.cutTip && a.cutTip.mine>a.cutTip.t')); assert.match(g.run('cutTip(a)'), /一刀到底，0\.4 分/);
+});
+
+test('自己選好剪法之後按加減，只多一顆或少一顆，不會整個重排', () => {
+  const g = open(), go = (sel, n) => [...g.run(`S.cutLeft={}; var c={loose:${n},picks:['${sel}'],pickN:5}; picksOf(drugById.ibu,c)`)][0];
+  assert.equal(go('1010101010', 6), '1110101010'); assert.equal(go('1010101010', 4), '1010101000');
+  assert.equal(go('1010101010', 0), '0000000000');
+  assert.deepEqual([...g.run(`S.cutLeft={ibu:['1110000000']}; var c={loose:4,picks:['0000000000','1010100000'],pickN:3}; picksOf(drugById.ibu,c)`)], ['0000000000', '1110100000'], '加在正在剪的那一截');
 });
