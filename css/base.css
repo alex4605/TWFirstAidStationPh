@@ -473,3 +473,5 @@ html.narrow .scav-o{display:grid;grid-template-columns:1fr 1fr} html.narrow .sca
 /* 開場：怎麼玩 */
 .how{margin:6px 0 10px;padding:0;list-style:none;counter-reset:h;display:grid;gap:9px} .how li{counter-increment:h;position:relative;padding-left:34px;color:var(--ink-dim)} .how li b{display:block;color:var(--ink)}
 .how li::before{content:counter(h);position:absolute;left:0;top:1px;width:23px;height:23px;display:grid;place-items:center;border:1px solid var(--amber);color:var(--amber-hi);font:700 13px var(--mono)}
+/* 小筆電：數藥台上方的三格改成一行 */
+@media(max-height:800px){.counttop>div{padding:5px 8px} .counttop span{display:inline;margin-right:7px} .counttop b{font-size:14.5px}}

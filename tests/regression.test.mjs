@@ -908,3 +908,10 @@ test('現場、求援、窗口糾紛也不會永遠等你：先催，再由別�
   g.run('S.t+=16; tickWaiting()'); assert.equal(g.run('a.status'), 'gone'); assert.match(g.run('a.gone'), /接手/); assert.equal(g.run('d.status'), 'pending');
   g.run('S.t+=40; tickWaiting()'); assert.equal(g.run('c.status'), 'gone'); assert.ok(g.run("S.comp.P9.ev.some(x=>/由別人接手/.test(x.txt))"));
 });
+
+test('整夜自己守著：不必勾叫醒條件，夜裡的事都經過你', () => {
+  const g = open(); g.run(`S.started=true; S.handover={pack:false,orders:false,ctrl:false,note:''}; runNight('awake',[],null)`);
+  assert.equal(g.run("S.night.ev.filter(e=>/傷患04|傷患12/.test(e.title)&&e.ok!=='ok').length"), 0);
+  assert.doesNotMatch(g.run("S.night.ev.map(e=>e.txt).join()"), /你被叫醒|回去睡|回床上|躺回去/);
+  g.run("runNight('split',[],null)"); assert.equal(g.run("S.night.ev.filter(e=>/傷患04|傷患12/.test(e.title)&&e.ok==='bad').length"), 2, '去睡又沒交代的，還是會出事');
+});

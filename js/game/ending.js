@@ -58,10 +58,10 @@ function openHandover(){
     <label class="chk"><input type="checkbox" id="h3" data-eve="ctrl"><span><b>管制藥品清點與交接簽章</b><em class="evem">${need(cost.ctrl)}</em>
       <small>目前登記 ${S.ctrlLedger.length} 筆${S.ctrlSkipped?`，另有 ${S.ctrlSkipped} 次未登記即取出`:''}。</small></span></label>
 
-    <h2>什麼事要把你叫起來</h2>
+    <div id="wakewrap" hidden><h2>什麼事要把你叫起來</h2>
     <p class="evehint">每一項都可能真的把你叫醒一次。勾得越多，夜裡越安全，你也越沒睡。</p>
     <div class="scopegrid" id="wakebox">${WAKE.map(w=>
-      `<label class="scopeitem"><input type="checkbox" data-w="${w.id}"><span>${w.n}</span></label>`).join('')}</div>
+      `<label class="scopeitem"><input type="checkbox" data-w="${w.id}"><span>${w.n}</span></label>`).join('')}</div></div>
     <div class="field"><label>給夜班的一句話</label>
       <textarea id="hnote" placeholder="例：傷患04（6歲20kg）所有退燒止痛一律用藥水，成人錠不要動。傷患06 禁 NSAID。冷藏庫每小時記錄溫度，超過 8℃ 立刻叫我。"></textarea></div>
     <div class="btnrow"><button class="pbtn" id="hdone" disabled style="opacity:.4">先選擇你今晚怎麼過</button></div>`,
@@ -76,6 +76,7 @@ function openHandover(){
         mode=b.dataset.m;
         sh.querySelectorAll('.opt').forEach(x=>x.classList.remove('good'));
         b.classList.add('good');
+        $('wakewrap').hidden = mode!=='split';
         const d=$('hdone'); d.disabled=false; d.style.opacity='1'; d.textContent='就這樣過今晚';
       });
       sh.querySelectorAll('.chk').forEach(l=>{ const cb=l.querySelector('input');
@@ -88,7 +89,7 @@ function openHandover(){
       evening();
       $('hdone').onclick=()=>{
         if (!mode) return;
-        const wake=[...sh.querySelectorAll('[data-w]')].filter(c=>c.checked).map(c=>c.dataset.w);
+        const wake=[...sh.querySelectorAll('[data-w]')].filter(c=>mode==='split'&&c.checked).map(c=>c.dataset.w);
         const did=c=>c.checked && !c.disabled;
         S.handover={pack:did($('h1')),orders:did($('h2')),ctrl:did($('h3')),note:esc($('hnote').value.trim())};
         const n=[S.handover.pack,S.handover.orders,S.handover.ctrl].filter(Boolean).length;
@@ -102,12 +103,13 @@ function openHandover(){
 }
 function runNight(mode, wake, nh){
   const H=S.handover;
-  const has = id => wake.includes(id) && mode!=='delegate';
+  const awake = mode==='awake', has = id => awake || wake.includes(id) && mode!=='delegate';      // 整夜醒著的人不必被叫醒
   let woken=0; const wakeFor=id=>has(id) && !!++woken;            // 真的被叫醒了幾次
   const helperOK = nh && nh.briefed && !nh.h.risky.includes('night');
   const helperBad = nh && nh.h.risky.includes('night');
   const ev=[];
-  const push=(t,title,ok,txt)=>ev.push({t,title,ok,txt});
+  const up=x=>x.replace('你被叫醒','你醒著').replace('，然後回去睡','').replace('，然後回床上','').replace('該被叫醒的事','該親自做的事');
+  const push=(t,title,ok,txt)=>ev.push({t,title,ok,txt:awake?up(txt):txt});
 
   // 22:40 留觀區止痛
   if (H.pack && H.orders)
@@ -145,16 +147,16 @@ function runNight(mode, wake, nh){
     else
       push('04:50','冷藏庫溫度再次上升','bad','沒有人被交代要看溫度。早上你走過去的時候，面板顯示 14.6℃，已經這樣好幾個小時了。');
   }
-  if (wakeFor('new'))
+  if (!awake && wakeFor('new'))
     push('00:10','新收治一位傷患','mid','你被叫醒。護理師其實已經照常規處理好了，只是照你的交代讓你知道。你躺回去，花了一陣子才又睡著。');
   // 白天沒處理好的錯誤，晚上會再出現——這一段引用的是你實際犯的那一筆
-  if (wakeFor('doubt') && !unresolvedFollowUps().length)
+  if (!awake && wakeFor('doubt') && !unresolvedFollowUps().length)
     push('02:20','有人對藥品有疑義','mid','護理師拿著一個藥袋來問你上面的字是不是「飯後」。是。你躺回去的時候已經快三點。');
   unresolvedFollowUps().slice(0,2).forEach((f,i)=>{
     const s=f.src, dn=rxShort(s);
     const watched = has('doubt') || (H.orders && H.note);
     if (watched) push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${num(s)} ${dn}）`, 'mid',
-      `夜班照你留下的交代特別看了他。白天那筆沒有處理完整，但有人在看，狀況沒有再惡化。`);
+      `${awake?'你自己去看了他幾次。':'夜班照你留下的交代特別看了他。'}白天那筆沒有處理完整，但有人在看，狀況沒有再惡化。`);
     else push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${num(s)} ${dn}）`, 'bad',
       `白天那筆 ${dn} 沒有停藥評估、也沒有寫進紀錄。夜班不知道要看他，直到他的狀況變差才被發現。`);
   });
@@ -181,7 +183,7 @@ function runNight(mode, wake, nh){
     else if (e.ok==='ok') mark('P8',true,`${e.t} ${e.title}：安全處理`); });
 
   openModal(`<h1>夜間</h1><p class="kicker">20:00–08:00 · 夜班藥師編制 0 人 · ${NIGHT_N[mode]}</p>
-    <div class="note">${wake.length&&mode!=='delegate'?`叫醒條件：${wake.map(w=>WAKE.find(x=>x.id===w).n).join('、')}`:'未設定叫醒條件。'}</div>
+    <div class="note">${awake?'你整夜醒著，每件事都經過你。':wake.length?`叫醒條件：${wake.map(w=>WAKE.find(x=>x.id===w).n).join('、')}`:'未設定叫醒條件。'}</div>
     ${ev.map(e=>`<div class="note ${e.ok==='ok'?'ok':e.ok==='mid'?'warn':''}"
       style="${e.ok==='bad'?'border-left-color:var(--bad)':''}">
       <b>${e.t}　${e.title}</b><br>${e.txt}</div>`).join('')}
