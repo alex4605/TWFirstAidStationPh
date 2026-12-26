@@ -207,7 +207,7 @@ function verdict(k){ const e=S.comp[k],t=e.good+e.bad; if(!t)return 3;
 const VN=['達成','有條件達成','未達成','本場未評估'];
 /* 白班結算：整場只做一次 */
 function settle(){
-  mark('P4', S.counted, S.counted?'完成藥品盤點與效期查核':'全場未執行藥品盤點');
+  mark('P4', S.counted, S.counted?`完成藥品盤點與效期查核${(S.counts||[]).length>1?`（共 ${S.counts.length} 次）`:''}`:'全場未執行藥品盤點');
   /* 用完不等於管理失敗——藥本來就是要給出去的。
      失敗的是：明明有補給車來過，你卻沒有替這一項開口。 */
   const outs = DRUGS.filter(d=>d.have<=0);
@@ -216,7 +216,7 @@ function settle(){
   const missedAsk = gives.length ? outs.filter(d=>!asked.has(d.id)) : [];
   if (missedAsk.length) mark('P4',false,`${missedAsk.map(drugShort).join('、')} 已歸零，補給到站時未提出請求`);
   else if (outs.length) log(`白班結束時已歸零：${outs.map(drugShort).join('、')}。`,'l-warn');
-  if (S.scope) mark('P9',false,`${S.scope} 次選擇超出 EMT-2 執業範圍的處置`);
+  if (S.scope) mark('P9',false,`${S.scope} 次選擇超出${cert()?` ${cert()} `:''}執業範圍的處置`);
 }
 /** AAR 的一段明細：標題寫得出有幾筆，點開才看內容 */
 const fold=(title,html,n,open)=>{ const k=n||(html.match(/<tr>/g)||[]).length-1;
@@ -373,7 +373,7 @@ function endGame(){
   const sections=[
     sect('跨職類諮詢',aarTable('時間,來源,你的回覆,判定',AAR.consults())),
     sect('用藥衛教',aarTable('時間,對象,主題,判定',AAR.teaching())),
-    sect('EMT-2 現場處置',AAR.emt()),
+    sect(`${cert()?cert()+' ':''}現場處置`,AAR.emt()),
     sect('站內幫手：查核、授權與督導',aarTable('對象,你做的查核,授權範圍,判定',AAR.helpers())),
     sect('支援性作業',aarTable('時間,作業,請託者,判定',AAR.support())),
     sect('CBRNE 應變',AAR.cbrne()),
@@ -385,7 +385,7 @@ function endGame(){
   ].join('');
 
   openModal(`<h1>行動後檢討 AAR</h1>
-    <p class="kicker">藥師（EMT-2）· ${dayName(DAY)}白班 08:00–20:00 · 第一類急救站</p>
+    <p class="kicker">${meLine()} · ${placeOf().n}（${placeOf().lv}）· ${dayName(DAY)}白班 08:00–20:00 · 第一類急救站</p>
     ${AAR.first(missed,tally)}
     ${statTiles([['處方',rxs.length],['調劑',S.dispensed],['退回',S.returned],['正確攔截',S.blocked],['過度阻擋',S.wrongBlock],['給藥事件',S.errors],['攔截率',`<b>${rate}</b>`]])}
     ${moreStats([['向開立者確認',rxs.filter(j=>j.asked).length],['促成更正',rxs.filter(j=>j.viaAsk).length],['替代品項',rxs.filter(j=>j.subTo).length], ['先給第一劑',rxs.filter(j=>j.partial).length],['諮詢正確',S.conGood],['諮詢錯誤',S.conBad],['衛教完整',S.eduGood],

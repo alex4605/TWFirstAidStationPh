@@ -7,7 +7,7 @@ function prng(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 60000, onStep } = {}) {
+export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 60000, onStep, who } = {}) {
   const r = prng(seed), pick = a => a[Math.floor(r() * a.length)];
   const D = g.dom, seen = new Set();
   let acts = 0;
@@ -24,6 +24,10 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
       click(pick(opts)); click(D.get('hdone')); return;
     }
     if (opts.length) { click(pick(opts)); if (sh.querySelector('#coldgo')) click(D.get('coldgo')); return; }      // 冷藏庫：先選做法，再確認
+    if (sh.querySelector('#o-go')) {                         // 開局三題：who 指定要選哪幾個，沒指定就用畫面上預選的
+      for (const [k, v] of Object.entries(who || {})) click(sh.querySelector(`[data-who="${k}"][data-v="${v}"]`));
+      click(D.get('o-go')); return;
+    }
     const btns = live(sh.querySelectorAll('button')).filter(b => !['nextday', 'again', 'readdoc'].includes(b.id));
     if (btns.length) click(btns[0]); else g.run('closeModal()');
   }

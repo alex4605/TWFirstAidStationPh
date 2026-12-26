@@ -11,7 +11,7 @@ const storeOK = (()=>{ try { const k='stillopen.t'; localStorage.setItem(k,'1');
 function buildCarry(){
   const ev = S.night ? S.night.ev : [];
   return {
-    day: DAY+1, from: DAY,
+    day: DAY+1, from: DAY, who: S.who||null,
     drugs: Object.fromEntries(DRUGS.map(d=>[d.id,[d.have,d.counted?d.have:d.book,d.counted?1:0,d.unverified||0]])),
     sup: S.sup, fuel: S.fuel, genOn: S.genOn,
     fatigue: S.night ? S.night.fatigue : Math.min(100,S.fatigue+30),

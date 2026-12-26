@@ -99,17 +99,18 @@ function doStocktake(byWho){
     if (diff!==0){ off++; if(!worst||Math.abs(diff)>Math.abs(worst.diff)) worst={d,diff}; }
     d.book=d.have; d.counted=true;
   });
-  S.counted=true; S.stockOff=off;
+  const again=S.counted, last=(S.counts||[]).slice(-1)[0];
+  S.counted=true; S.stockOff=off; (S.counts=S.counts||[]).push({t:S.t,off});
   const low=DRUGS.filter(d=>d.have>0 && d.have/d.q<.25).map(d=>drugShort(d));
   const out=DRUGS.filter(d=>d.have<=0).map(d=>drugShort(d));
-  log(`盤點完成${byWho?`（${byWho}）`:''}：${off} 項帳面與實際不符。`, off?'l-warn':'l-ok');
+  log(`${again?`第 ${S.counts.length} 次盤點完成`:'盤點完成'}${byWho?`（${byWho}）`:''}：${off?`${off} 項帳面與實際不符。`:`帳面與架上一致${last?`，${clock(last.t)} 之後沒有對不上的`:''}。`}`, off?'l-warn':'l-ok');
   if (worst) log(`落差最大的是 ${drugShort(worst.d)}：帳面比實際${worst.diff>0?'多':'少'} ${Math.abs(worst.diff)} ${worst.d.u}。`,'l-warn');
   if (out.length) log(`已經歸零的品項：${out.join('、')}。`,'l-bad');
   if (low.length) log(`低於兩成五：${low.join('、')}。`,'l-warn');
-  narrate('你把數字抄進物資管理紀錄表。第四天了，這是第一份可以拿去報的清單。');
-  mark('P4', true, `完成盤點，校正 ${off} 項帳面落差`);
+  if (!again) narrate('你把數字抄進物資管理紀錄表。第四天了，這是第一份可以拿去報的清單。');
+  if (!again || off) mark('P4', true, `${again?'再次':'完成'}盤點，校正 ${off} 項帳面落差`);      // 沒有落差的重盤不加分：多盤幾次不是刷分數
   // 落差是前三天留下來的，不是你造成的——盤點把它找出來，這件事本身是對的
-  if (off>6) log(`前幾日的出入庫登記不完整：${off} 項對不上。從現在起的帳，是你的帳。`,'l-key');
+  if (!again && off>6) log(`前幾日的出入庫登記不完整：${off} 項對不上。從現在起的帳，是你的帳。`,'l-key');
   dirty.stock=true;
 }
 /* 用法解析：算出這一張處方到底要給幾顆 */
@@ -129,6 +130,8 @@ const T = {
   nagStat:20, goneStat:45, nagRx:60, goneRx:100, nagWin:50, goneWin:85, nagEmt:8, goneEmt:23, nagHelp:12, goneHelp:30, nagCrowd:25, goneCrowd:55, goneGrace:10, nagMin:15,   // 放著不做：幾分鐘來催、幾分鐘不等了；做完手上的再寬限幾分鐘
   dark:1.25,                               // 發電機停著，調劑檯只剩手電筒：配藥慢這麼多倍
   genLong:60, genShort:20,                 // 躲空襲：把發電機停下來多久
+  count:16, recount:8, iceBg:10, pack:20, tidy:8,   // 空檔工作：第一次盤點、之後再盤、預製冰塊、分裝備藥包、紀錄歸檔
+  emtCover:15,                             // 你沒有證照、由護理師去處理現場的時候，多久找不到第二個人核對
   look:2,                                  // 諮詢前先查手冊
   askPt:1, bed:2, temp:1,                  // 問病人、床邊核對、記錄冷藏溫度
   // 裝袋：怎麼剪，快慢差很多。整排拿了就走；直的或橫的一刀到底；每多轉一次彎就要多花時間，還要顧到每一顆的藥名與效期

@@ -9,6 +9,7 @@ function selJob(){ return S.jobs.find(j=>j.n===S.sel); }
 function toBench(){ M.chase=true; player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; player.face=null; }
 function pushJob(spec){
   endSkip();
+  if (!canTake(spec)){ if (spec.kind==='emt') coverScene(spec); return null; }
   const j = {...spec, n:S.nextN++, issued:S.t, status:'pending'};
   // 打亂選項順序（每張工作單一份，不改到題庫本身）
   const key = (j.kind||'')+'|'+(j.title||j.topic||j.q||j.id||j.n);
@@ -82,18 +83,18 @@ function pushJob(spec){
    盤點、製冰、備藥包不必一口氣做完。你在等人、在等窗口、在等別人回話的時候做，
    一有工作進來就自動停下，之後從斷點繼續。攤開單子在看的時候只有三分之一的速度。 */
 const BGJOBS = {
-  count:{n:'藥品盤點與效期查核', s:'盤點', min:16, hint:'指引伍、三：由護理人員或藥師（或指定人員）清查一次庫存與效期',
+  count:{n:'藥品盤點與效期查核', s:'盤點', get min(){ return S.counted?T.recount:T.count; }, again:true, hint:'指引伍、三：由護理人員或藥師（或指定人員）清查一次庫存與效期',
     done:(by)=>doStocktake(by)},
-  ice:{n:'預製冰塊與保冷袋', s:'製冰', min:10, hint:'在冷鏈出事之前先準備，出事時可立即投入',
+  ice:{n:'預製冰塊與保冷袋', s:'製冰', get min(){ return T.iceBg; }, hint:'在冷鏈出事之前先準備，出事時可立即投入',
     done:(by)=>{ S.iceReady=true;
       log('保冷袋備妥。冷鏈若中斷可立即投入，多撐約 90 分鐘。','l-cold');
       mark('P5',true,'事前預製冰塊與保冷袋'); }},
-  pack:{n:'預先分裝夜間備藥包', s:'分裝', min:20, hint:'夜班沒有藥師。現在分裝貼標，晚上護理師就不必從瓶子裡數藥',
+  pack:{n:'預先分裝夜間備藥包', s:'分裝', get min(){ return T.pack; }, hint:'夜班沒有藥師。現在分裝貼標，晚上護理師就不必從瓶子裡數藥',
     done:(by)=>{ S.packReady=true;
       log('留觀十床的夜間備藥包已分裝貼標。','l-ok');
       narrate('十個小袋子按床號排好，每一個上面都寫著藥名、劑量、時間。你不會在場，但這些字會在。');
       mark('P8',true,'提前完成夜間備藥包分裝與貼標'); }},
-  tidy:{n:'整理處方籃與紀錄歸檔', s:'歸檔', min:8, hint:'把已完成的紙本歸位，降低交接時找不到東西的機會',
+  tidy:{n:'整理處方籃與紀錄歸檔', s:'歸檔', get min(){ return T.tidy; }, hint:'把已完成的紙本歸位，降低交接時找不到東西的機會',
     done:(by)=>{ S.tidy=true; log('處方籃與紀錄已歸檔。','l-ok');
       mark('P3',true,'紙本處方與紀錄完成歸檔'); }},
 };
@@ -101,8 +102,10 @@ const BGJOBS = {
 const bgDone = k => !!{count:S.counted, ice:S.iceReady, pack:S.packReady, tidy:S.tidy}[k];
 /** 這件雜事正在哪個幫手手上 */
 const bgBy = k => S.helpers.find(r=>r.active && r.chore && r.chore.id===k);
-/** 還可以開始做（或交出去）的雜事：沒做完、沒有人正在做 */
-const bgOpen = k => !bgDone(k) && !bgBy(k) && !(S.bg && S.bg.id===k);
+/** 盤點一天可以做很多次：東西一直在進出，帳面會再走鐘 */
+const countNote = () => { const c=(S.counts||[]).slice(-1)[0]; return c ? `${(S.counts||[]).length>1?`盤過 ${S.counts.length} 次，`:''}上次 ${clock(c.t)}` : '盤過了'; };
+/** 還可以開始做（或交出去）的雜事：沒做完（或可以再做）、沒有人正在做 */
+const bgOpen = k => (!bgDone(k) || !!BGJOBS[k].again) && !bgBy(k) && !(S.bg && S.bg.id===k);
 function startBg(id){
   if (S.over || !bgOpen(id)) return;
   if (S.bg) stopBg();
@@ -126,7 +129,7 @@ function tickBg(dt){
   if (!S.bg) return;
   if (S.task) return;                       // 手上有正事就先放著
   S.bg.remain -= dt*(bgSplit()?BG_SPLIT:1);
-  if (S.bg.remain<=0){ const b=BGJOBS[S.bg.id]; const hw=S.bg.helper; S.bg=null; b.done(hw); dirty.detail=true; }
+  if (S.bg.remain<=0){ const b=BGJOBS[S.bg.id]; const hw=S.bg.helper; if (S.bgLeft) delete S.bgLeft[S.bg.id]; S.bg=null; b.done(hw); dirty.detail=true; }
   dirty.bg=true;
 }
 function renderBg(){
@@ -140,7 +143,7 @@ function renderBg(){
         ${Object.keys(BGJOBS).map(k=>{
         const dn = bgDone(k), by = !dn && bgBy(k);
         return `<button class="sbtn" data-bg="${k}" ${bgOpen(k)?'':'disabled style="opacity:.35"'}
-          title="${BGJOBS[k].hint}">${dn?'✓ ':''}<i class="lg">${BGJOBS[k].n}</i><i class="sm">${BGJOBS[k].s} ${BGJOBS[k].min} 分</i>${by?`（${by.h.name}在做）`:''}</button>`;}).join('')}</span>`);
+          title="${BGJOBS[k].hint}${dn&&BGJOBS[k].again?`（${countNote()}）`:''}">${dn?'✓ ':''}<i class="lg">${dn&&BGJOBS[k].again?`再盤一次（${countNote()}）`:BGJOBS[k].n}</i><i class="sm">${dn&&BGJOBS[k].again?'再盤':BGJOBS[k].s} ${BGJOBS[k].min} 分</i>${by?`（${by.h.name}在做）`:''}</button>`;}).join('')}</span>`);
     el.className=''; return;
   }
   const pct=Math.max(0,Math.min(100,(1-S.bg.remain/S.bg.total)*100));
@@ -667,7 +670,7 @@ function answerEmt(j, i){
   if (o.v==='good'){ S.emtGood++; mark('P9',true,`${j.title}／${st.q}：處置正確`); }
   else if (o.v==='mid'){ mark('P9',false,`${j.title}／${st.q}：處置不理想`); }
   else { mark('P9',false,`${j.title}／${st.q}：處置錯誤`);
-    if (o.pen){ S.scope++; mark(o.pen,false,`${j.title}：${o.pen==='P9'?'超出 EMT-2 執業範圍':'未依規定程序'}`); } }
+    if (o.pen){ S.scope++; mark(o.pen,false,`${j.title}：${o.pen==='P9'?`超出 ${cert()} 執業範圍`:'未依規定程序'}`); } }
   j.step++;
   if (j.step>=j.steps.length){
     j.status='done'; j.doneAt=S.t;

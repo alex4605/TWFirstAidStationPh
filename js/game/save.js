@@ -85,6 +85,7 @@ function restoreSave(s){
   for (const {k,L,all,was} of keep){                                    // 內容換回目前這一版；清單也以目前這一版為準
     all.forEach((o,i)=>{ for (const f in o) if (!LIVE[k].includes(f) && !(f in was[i])) delete o[f]; Object.assign(o,was[i]); });
     L.length=0; L.push(...all); }
+  setWho(S.who);                                                        // 時間表跟著身分走；舊存檔沒有身分，就是原本那一套
   player.yaw=R.yaw; CARRY=R.CARRY; rng.at(s.rng); lastSave=S.t;
   S.autopause=SET.autopause==='on'; S.running=false;
   if (renderer){ M.lastStrikes=S.strikes; M.fresh=true; }               // 存檔之前的打擊不要再震一次

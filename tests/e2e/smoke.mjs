@@ -44,7 +44,10 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await page.locator('#' + id).click(); await page.waitForTimeout(500); await snap('選單-' + n);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, `${n}頁沒有橫向溢出`);
     await page.locator('#' + back).click(); expect(await page.locator('#m-new').isVisible(), `從${n}回得到主選單`); }
-  await page.locator('#m-new').click(); await snap('簡報');
+  await page.locator('#m-new').click(); await snap('你是誰');
+  await page.locator('[data-v="hosp"]').click(); expect(/盤點 16→10 分/.test(await page.locator('#wf-from').innerText()), '換了身分，底下要寫出差別');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, '開局三題沒有橫向溢出');
+  await page.locator('#o-go').click(); await snap('簡報');
   await page.locator('#start').click();
   for (const w of c.gl ? [0] : [0, 360, 1024]) { if (w) { await page.setViewportSize({ width: w, height: 700 }); await page.waitForTimeout(250); }
     expect(await page.evaluate(() => { const bar = $('topbar').getBoundingClientRect(), hit = (a, b) => a.width && b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, r = id => $(id).getBoundingClientRect();
@@ -178,7 +181,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   expect(!/undefined|NaN|\$\{|\[object/.test(text), '畫面上沒有 undefined／NaN／${');
   // 做完一件：底部可以直接接下一件；連點兩下時，第二下不能替玩家選了新單子的選項
   { const p3 = await (await browser.newContext(c.opt)).newPage(); await p3.route(/^https?:/, r => r.abort()); await p3.goto(URL_, { waitUntil: 'load' });
-    await p3.locator('#m-new').click(); await p3.locator('#start').click();
+    await p3.locator('#m-new').click(); await p3.locator('#o-go').click(); await p3.locator('#start').click();
     await p3.evaluate(() => { S.running = false; const a = pushJob(RAW_JOBS.find(j => j.kind === 'con')), b = pushJob({ ...RAW_JOBS.find(j => j.kind === 'con'), title: 'b' }); S.running = false;
       a.status = 'done'; a.doneAt = S.t; a.picked = 0; S.sel = a.n; S.b = b.n; if (MOBILE()) setTab('act'); dirty.q = dirty.detail = true; });
     await p3.locator('#nextbar [data-j]').click();
@@ -244,7 +247,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   // 另外開一頁：時間開到 ×8，每個人也要是走過來、走回去的，不會飛、不會憑空出現
   if (c.gl && c.name === '桌機') {
     const p2 = await (await browser.newContext(c.opt)).newPage(); await p2.route(/^https?:/, r => r.abort()); await p2.goto(URL_, { waitUntil: 'load' });
-    await p2.locator('#m-new').click(); await p2.locator('#start').click(); (await p2.evaluate(walkers)).slice(0, 6).forEach(m => errs.push('人物：' + m)); await p2.close(); }
+    await p2.locator('#m-new').click(); await p2.locator('#o-go').click(); await p2.locator('#start').click(); (await p2.evaluate(walkers)).slice(0, 6).forEach(m => errs.push('人物：' + m)); await p2.close(); }
   console.log(`${errs.length ? '✖' : '✔'} ${c.name}`); errs.slice(0, 8).forEach(e => console.log('    ' + e));
   bad += errs.length; await browser.close();
 }

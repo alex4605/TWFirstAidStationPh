@@ -33,9 +33,9 @@ function tickChores(dt){
     const botch = !skilled || (!rec.briefed && chance(.25));
     if (id==='count' && botch){
       // 沒受過訓練的人「數」出來的數字，比不數更危險
-      DRUGS.forEach(d=>{ if (d.st!=='ctrl' && chance(.35))
-        d.book = Math.max(0, d.have + (chance(.5)?rint(1,4):-rint(1,4))); });
-      S.counted=true;
+      DRUGS.forEach(d=>{ if (d.st!=='ctrl' && chance(.35)){
+        d.book = Math.max(0, d.have + (chance(.5)?rint(1,4):-rint(1,4))); d.counted=false; } });
+      S.counted=true; (S.counts=S.counts||[]).push({t:S.t,by:rec.h.name});
       log(`${rec.h.name} 回報盤點完成。數字看起來很整齊。`,'l-warn');
       say(rec.h.name, `我照架上數的，應該都對。`, 4200);
       mark('P4', false, `${rec.h.name} 的盤點結果未經覆核即採信`);

@@ -49,7 +49,7 @@ function giveUp(j){
     j.gone=`${j.by} 等不到藥，取消了這張處方。${j.pat.nm} 沒有拿到 ${rxShort(j)}。`;
     mark('P1',false,`#${num(j)} ${j.pat.nm} 的處方等候過久，被開立者取消`); log(`#${num(j)} ${j.by} 等不到，取消了。`,'l-warn'); return;
   }
-  d.have-=n; j.selfTaken=true; j.pat.given.push({d:d.id,t:S.t});                // 帳面沒有人改
+  d.have-=n; d.counted=false; j.selfTaken=true; j.pat.given.push({d:d.id,t:S.t});                // 帳面沒有人改
   j.gone=`${nurse} 自己進藥局拿走了 ${rxShort(j)}。沒有人核對處方，也沒有登記——帳面跟架上又差了一筆。`;
   mark('P1',false,`#${num(j)} ${j.pat.nm} 的藥沒有經過藥師核對就被拿走`);
   log(`※ #${num(j)} ${nurse} 等不到，自己進藥局拿了 ${rxShort(j)}。沒有核對，也沒有登記。`,'l-bad');
