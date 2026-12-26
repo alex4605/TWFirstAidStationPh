@@ -313,7 +313,7 @@ function dropStale(e){
 }
 function renderDetail(){ drawDetail(); renderCoach(); const k=panelKey(), j=selJob();
   document.body.classList.toggle('counting', !S.task && !!j && !!(j.counting||j.labeling));      // 數藥、核對標籤時，矮螢幕把高度讓出來
-  document.body.classList.toggle('reading', !S.over && !!j && j.kind==='rx' && j.status==='pending');      // 看處方時，直拿的手機也是
+  document.body.classList.toggle('reading', !S.over && !!j && j.kind!=='walk' && j.status==='pending');      // 看工作單時，直拿的手機也是
   if (k===panelOf) return;
   const rxDone=j && j.kind==='rx' && j.status!=='pending' && (panelOf==='task' || panelOf.startsWith(j.n+'|')), justDone=j && (panelOf==='task' || panelOf.startsWith(j.n+'|')) && j.status==='done' && j.kind!=='rx';
   panelOf=k; panelAt=performance.now();
@@ -426,11 +426,11 @@ function renderChecklistJob(j, cfg){
     <div class="acts">${j.pts.map((p,i)=>
       `<label class="chk ${j.picked.includes(i)?'on':''}"><input type="checkbox" data-ck="${i}" ${j.picked.includes(i)?'checked':''}>
         <span>${p.t}</span></label>`).join('')}</div>
-    ${cfg.gate && !atPlace(cfg.gate) ? `<div class="note warn">${j.pat.nm} 在${placeName(cfg.gate)}。用藥指導要當面做——走到床邊，才能完成。</div><div class="acts">${walkBtn(cfg.gate)}</div>` : ''}
-    <div class="btnrow cntfoot stick"><button class="pbtn" data-cmd="ckgo" ${ckReady(j)?'':'disabled'}>${cfg.go}</button>
-      <span class="ckn">${ckCount(j)}</span></div></div>`;
+    <div class="btnrow cntfoot stick">${cfg.gate && !atPlace(cfg.gate)
+      ? `<button class="pbtn" data-walk="${cfg.gate}">走到${placeName(cfg.gate)}</button><span class="ckn">${ckCount(j)}</span><span class="sm">${j.pat.nm} 在那裡，要當面做</span>`
+      : `<button class="pbtn" data-cmd="ckgo" ${ckReady(j)?'':'disabled'}>${cfg.go}</button><span class="ckn">${ckCount(j)}</span>`}</div></div>`;
   if (put('detail',h)){
-    $('detail').querySelector('[data-cmd="ckgo"]').onclick=()=>{
+    const go=$('detail').querySelector('[data-cmd="ckgo"]'); if (go) go.onclick=()=>{
       if (ckReady(j)) cfg.submit(j); };
   }
 }
@@ -597,7 +597,7 @@ function renderHelp(j){
     head+=`<div class="note ${j.verified==='doc'?(h.verify==='good'?'ok':'warn'):'warn'}"
       style="${j.verified==='doc'&&h.verify==='bad'?'border-left-color:var(--bad)':''}">
       <b>查核結果</b><br>${j.verified==='doc'?h.verifyTxt:'你沒有查核。你只知道對方自稱是什麼。'}</div>
-      <div class="note">勾選你要授權的項目。<b>授權超出對方資格或能力的項目會直接記入 P10</b>，而且${h.ta}真的會去做。</div>
+      <div class="note">勾選你要授權的項目。<b>授權超出對方資格或能力的項目會記在檢討裡</b>，而且${h.ta}真的會去做。</div>
       <div class="scopegrid">${Object.keys(SCOPES).map(s=>{
         const risky=h.risky.includes(s);
         return `<label class="scopeitem ${risky?'risky':''} ${j.scope.includes(s)?'on':''}">

@@ -90,6 +90,15 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     const hit = await page.evaluate(() => { const a = document.getElementById('speech').getBoundingClientRect(), b = document.getElementById('dpad').getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect();
       return !a.width ? '字條沒有出現' : a.right > b.left && a.bottom > b.top ? '字條蓋住方向鍵' : a.top < st.top ? '字條超出畫面' : ''; });
     expect(!hit, hit || '字條的位置'); }
+  // 鍵盤：看處方時按 Enter 不能送出收起來的「確認替代」；數藥時可以直接打數字、按 Enter 交付
+  if (c.name === '桌機') { const j = f => page.evaluate(f);
+    await j(() => { setSpeed(0); window.KJ = pushJob({ ...RAW_JOBS.find(x => x.kind === 'rx'), d: 'acet', dose: '500 mg PO q6h ×3 天份', flag: null }); window.KJ.drug.have = window.KJ.drug.book = 200; S.sel = window.KJ.n; dirty.detail = true; });
+    await page.waitForTimeout(900); await j(() => document.activeElement.blur()); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+    expect(await j(() => window.KJ.status === 'pending' && !S.task), '看處方時按 Enter 不會做任何事');
+    await page.keyboard.press('1'); await page.waitForTimeout(900); await j(() => document.activeElement.blur()); await page.keyboard.type('12', { delay: 80 }); await page.waitForTimeout(300);
+    expect(await j(() => window.KJ.cnt && window.KJ.cnt.total) === 12, '數藥時直接打數字'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+    expect(await j(() => window.KJ.counted && window.KJ.counted.total) === 12, '按 Enter 交付');
+    await j(() => { S.task = null; window.KJ.labeling = null; window.KJ.status = 'done'; window.KJ.doneAt = S.t; S.sel = null; dirty.q = dirty.detail = true; setSpeed(1); }); }
   await page.evaluate(() => { S.autopause = false; setSpeed(8); });
   const t0 = await page.evaluate(() => S.t);
   await page.waitForTimeout(1500);

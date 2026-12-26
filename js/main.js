@@ -276,8 +276,12 @@ function bindKeys(){
     if (modalOpen) return;                       // 對話框開著時，空白鍵不能讓背後的時間偷跑
     if (k==='escape' && S.started){ openPause(); return; }
     if (k==='n'){ nextJob(); return; }
+    // 數藥時直接打數字：游標跳進「幾顆」那一格，這個字就打進去
+    const cj=selJob(), cntIn=cj&&cj.counting&&!S.task&&/^\d$/.test(k)&&$('detail').querySelector('[data-set="total"]');
+    if (cntIn){ cntIn.focus(); cntIn.select(); return; }
     if (/^[1-9]$/.test(k)){ pickNth(+k,e.timeStamp); return; }
-    if (k==='enter' && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)){ const b=$('detail').querySelector('.pbtn:not(:disabled)'); if (b && !S.task && settled(e.timeStamp)) b.click(); return; }
+    if (k==='enter' && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)){ const b=[...$('detail').querySelectorAll('.pbtn:not(:disabled)')].find(x=>!x.closest('[hidden],.rxbar'));      // 收起來的表單、還沒核對的處方都不能用 Enter 送出
+      if (b && !S.task && settled(e.timeStamp)) b.click(); return; }
     if (k==='v'){ player.wide=!player.wide; e.preventDefault(); }
     if (k===' ' && e.target.tagName!=='BUTTON'){ setSpeed(S.running?0:(S.speed||1)); e.preventDefault(); } };
   window.addEventListener('keydown',e=>kd(e,true));

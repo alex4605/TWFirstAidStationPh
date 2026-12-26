@@ -69,8 +69,8 @@ body.inmenu #stage{height:100%!important;position:absolute!important;inset:0}
 #readtag{font:500 11px var(--sans);letter-spacing:.06em;color:#0f1a1c;background:var(--cold);padding:1px 6px;margin-left:8px;vertical-align:3px}
 
 /* 文字大小：只放大有字的區塊，3D 不動 */
-html[data-text="big"] :is(#left .scroll,#right .scroll,#stock .stockbody,#log,#bgbar,.modal:not(.menu) .sheet,#speech){zoom:1.12}
-html[data-text="huge"] :is(#left .scroll,#right .scroll,#stock .stockbody,#log,#bgbar,.modal:not(.menu) .sheet,#speech){zoom:1.25}
+html[data-text="big"] :is(#left .scroll,#right .scroll,#stock .stockbody,#coach,#log,#bgbar,.modal:not(.menu) .sheet,#speech){zoom:1.12}
+html[data-text="huge"] :is(#left .scroll,#right .scroll,#stock .stockbody,#coach,#log,#bgbar,.modal:not(.menu) .sheet,#speech){zoom:1.25}
 
 html.narrow .modal.menu{background:linear-gradient(0deg,rgba(6,8,9,.96) 0,rgba(6,8,9,.84) 60%,rgba(6,8,9,.1) 78%,transparent)}
 html.narrow .modal.menu .sheet{max-width:none;max-height:100%;justify-content:flex-end;padding:20px 22px max(20px,env(safe-area-inset-bottom));min-height:100%}

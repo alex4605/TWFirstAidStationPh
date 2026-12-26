@@ -170,3 +170,5 @@ html.narrow:is(.low,.short) .cntfoot{padding:6px 12px;margin-bottom:0}
 /* 直拿的手機在看處方、數藥時：場景縮矮、空檔工作列收起來，把高度讓給檯面 */
 html.narrow:not(.short) body.reading[data-tab="act"] #main{grid-template-rows:96px minmax(0,1fr)} html.narrow:not(.short) body.reading[data-tab="act"] #stage{min-height:96px}
 html.narrow:not(.short) body.reading[data-tab="act"] :is(#bgbar,.hud,#dpad){display:none}
+html.narrow:not(.short) body.reading[data-tab="act"] #speech{right:8px;zoom:1;max-width:none}
+html.narrow[data-text] .matchpair~.cntfoot button{flex:0 1 auto;min-width:0} html.narrow[data-text="huge"] .matchpair~.cntfoot button{white-space:normal}
