@@ -18,15 +18,15 @@ export const SCENES = `const SCENES = (()=>{
     const mark = (k,ok,t) => { out.marks.push([k,!!ok,t]); }, pushJob = j => { out.jobs.push(j); };
     const log = () => {}, narrate = log, startWork = log, closeModal = log, shuffleOpts = log, whenFree = f => f();
     let btns = [], shake = 0, debris = 0; const dirty = {};
-    const $ = id => id==='sheet' ? {querySelectorAll:()=>btns} : {value:yes?'理由':''};
+    const ui = {}, $ = id => id==='sheet' ? {querySelectorAll:()=>btns} : ui[id] ??= {value:yes?'理由':'', style:{}};
     const evtChoice = (title,k,body,opts) => { out.shown = {title, k:text(k), say:text(body), opts:opts.map(o=>({t:o.t, s:o.s, go:o.go}))}; };
     const openModal = (html,mount) => {
       const at = html.search(/<button class="opt"/), head = at<0 ? html : html.slice(0,at), get = r => text((r.exec(html)||[,''])[1]);
-      btns = [...html.matchAll(/<button class="opt" data-c="(\\w+)">([\\s\\S]*?)<\\/button>/g)].map(([,c,h])=>({dataset:{c}, h, querySelector:()=>({textContent:text(h)})}));
+      btns = [...html.matchAll(/<button class="opt" data-c="(\\w+)">([\\s\\S]*?)<\\/button>/g)].map(([,c,h])=>({dataset:{c}, h, classList:{toggle(){}}, querySelector:()=>({textContent:text(h)})}));
       if (mount) mount();
       out.shown = {title:get(/<h1>([\\s\\S]*?)<\\/h1>/), k:get(/<p class="kicker">([\\s\\S]*?)<\\/p>/).replace(/^\\d\\d:\\d\\d · /,''),
         say:text(head.replace(/<h1>[\\s\\S]*?<\\/h1>|<p class="kicker">[\\s\\S]*?<\\/p>/g,'')), hint:get(/placeholder="([^"]*)"/)||undefined,
-        opts:btns.map(b=>({t:text(b.h.split('<span>')[0]), s:text(b.h.split('<span>')[1]||''), go:()=>b.onclick()}))}; };
+        opts:btns.map(b=>({t:text(b.h.split('<span>')[0]), s:text(b.h.split('<span>')[1]||''), go:()=>{ b.onclick(); if (ui.coldgo) ui.coldgo.onclick(); }}))}; };      // 冷藏庫：選了還要按確認
     eval('('+fn+')')(arg);
     if (out.shown) out.shown.opts = out.shown.opts.map(({t,s,go})=>{ const n=out.marks.length; if (go) go(); return {t, s, marks:out.marks.splice(n)}; });
     return out;

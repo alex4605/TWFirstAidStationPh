@@ -915,3 +915,11 @@ test('整夜自己守著：不必勾叫醒條件，夜裡的事都經過你', ()
   assert.doesNotMatch(g.run("S.night.ev.map(e=>e.txt).join()"), /你被叫醒|回去睡|回床上|躺回去/);
   g.run("runNight('split',[],null)"); assert.equal(g.run("S.night.ev.filter(e=>/傷患04|傷患12/.test(e.title)&&e.ok==='bad').length"), 2, '去睡又沒交代的，還是會出事');
 });
+
+test('冷藏庫怎麼處理：選了可以改、可以寫理由，按確認才算', () => {
+  const g = open(); g.run("S.started=true; S.fridge=8.4; S.iceReady=true; openColdChoice()");
+  const opt = c => g.run(`[...$('sheet').querySelectorAll('.opt')].find(b=>b.dataset.c==='${c}').onclick()`);
+  opt('ins'); assert.ok(!g.run('S.coldSaved'), '點選項還沒有決定'); opt('ice');
+  g.run("$('coldwhy').value='先撐住再說'; $('coldgo').onclick()"); assert.ok(!g.run('S.coldSaved')); assert.ok(g.run('S.iceMin>=90'));
+  assert.equal(g.run('S.decisions.at(-1).txt'), '先撐住再說');
+});

@@ -23,7 +23,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
       sh.querySelectorAll('input').forEach(c => { if (r() < .5) { c.checked = true; if (c.onchange) c.onchange(); } });
       click(pick(opts)); click(D.get('hdone')); return;
     }
-    if (opts.length) { click(pick(opts)); return; }
+    if (opts.length) { click(pick(opts)); if (sh.querySelector('#coldgo')) click(D.get('coldgo')); return; }      // 冷藏庫：先選做法，再確認
     const btns = live(sh.querySelectorAll('button')).filter(b => !['nextday', 'again', 'readdoc'].includes(b.id));
     if (btns.length) click(btns[0]); else g.run('closeModal()');
   }
