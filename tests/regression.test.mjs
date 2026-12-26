@@ -932,3 +932,10 @@ test('搜刮的藥：還差幾項、漏了哪一項，寫在按鈕旁邊；物�
   g.run("{ const j=pushJob([...JOBS,...RAW_JOBS].find(x=>x.kind==='logi'&&x.c&&x.mode!=='give')||[...JOBS,...RAW_JOBS].find(x=>x.kind==='logi')); S.sel=S.jobs.at(-1).n; S.jobs.at(-1).mode='give'; }");
   assert.match(foot(), /這次不請求/); g.run('S.jobs.at(-1).picked=[ASK_ITEMS[0].id]'); assert.match(foot(), /提出請求/);
 });
+
+test('走進同一個區域：看見的東西各說一次，不會每次經過都重講', () => {
+  const g = open(); g.run("S.started=true; S.running=true; S.lastEnc=1e9");
+  g.run("const at={}; for (let x=-13;x<=13;x+=.25) for (let y=-13;y<=13;y+=.25){ const z=ZONES.find(z=>inZone([x,y],z.id)); if (z && !at[z.id]) at[z.id]=[x,y]; } for (let i=0;i<6;i++) for (const z of ['pharm','tx1']){ player.pos=at[z].slice(); stepPlayer(.01); }");
+  for (const line of g.run("JSON.stringify([...ZONE_LOOK.pharm,...ZONE_LOOK.tx1])").slice(2, -2).split('","'))
+    assert.equal(g.run(`S.log.filter(l=>l.m===${JSON.stringify(line)}).length`), 1, line);
+});

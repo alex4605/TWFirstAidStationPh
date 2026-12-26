@@ -587,7 +587,7 @@ function stepPlayer(dt){
     if (zid && ZONE_LOOK[zid]){
       const lines=ZONE_LOOK[zid];
       const i = (player.seen=player.seen||{}), k=i[zid]=(i[zid]||0);
-      narrate(lines[Math.min(k,lines.length-1)]);
+      if (lines[k]) narrate(lines[k]);      // 各說一次；之後再經過就安靜
       i[zid]=k+1;
       // 隨機遭遇：同一個地方每次不一定遇到同一件事
       if (S.t - (S.lastEnc||-99) > 45 && chance(.45)){   // rng-ok：走進新的區域才抽一次，不是每一幀
