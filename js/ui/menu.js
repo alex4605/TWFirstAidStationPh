@@ -19,7 +19,7 @@ function openMenu(){
     const fresh=()=>{ const want=($('m-seed').value||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,16)||SEED;
       // 沒有另外指定種子時：剛玩過的那一場不要再來一次
       const seed = want!==SEED ? want : (DAY>4 || (s && s.seed===SEED)) ? newSeed() : SEED;
-      if (seed===SEED && DAY===4) openBrief(); else reloadTo(seed,4,'new'); };
+      if (seed===SEED && DAY===4) openOrigin(); else reloadTo(seed,4,'new'); };
     $('m-new').onclick=()=>{ if (s) askOverwrite(cont,fresh); else fresh(); };
     $('m-cont').onclick=()=>{ if (!s) return;
       if (s.kind==='next') reloadTo(s.seed,s.day,'new');

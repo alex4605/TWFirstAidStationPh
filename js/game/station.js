@@ -635,7 +635,7 @@ function doTheft(rec){
   const targets = DRUGS.filter(d=>d.st==='ctrl' && d.have>0);
   if (!targets.length) return;
   const d = pick(targets), n = Math.min(d.have, rint(2,5));
-  d.have -= n;                       // 實際少了，帳面沒動——所以簿冊一定對不起來
+  d.have -= n; d.counted=false;      // 實際少了，帳面沒動——所以簿冊一定對不起來
   helperGone(rec);
   log(`※ ${rec.h.name} 不見了。`,'l-bad');
   say('吳志工', `藥師，剛剛那個人拿了東西就往樓梯間走了，我叫了也沒回頭。`, 6200);

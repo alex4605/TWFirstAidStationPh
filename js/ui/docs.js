@@ -52,6 +52,11 @@ function openDoc(back){
   <h2>版本沿革</h2>
   <details class="ver" open><summary>v1.11：累了、交付、明天</summary>
   <ul>
+    <li><b>開局三題。</b>開始之前先選：原先是什麼身分（七種）、還具備什麼身分、開戰第三天人在哪裡。
+      身分改變做每件事要花的時間；沒有 EMT-2 的人不會被派去做 EMT-2 的現場處置，由護理師過去，那 ${T.emtCover} 分鐘找不到第二個人核對；
+      地點就是難度：處方多寡、窗口多亂、對方肯等多久、盤旋來得多快。選了會有什麼差別，畫面上當場寫出來。劑量與正解對每個人都一樣。</li>
+    <li><b>盤點一天可以做很多次。</b>東西一直在進出：大量傷患時醫護自己進來拿、等不到藥自己拿走、打擊損毀，帳面都會再走鐘。
+      第一次 ${T.count} 分鐘，之後再盤 ${T.recount} 分鐘；有找出落差才會記一筆。</li>
     <li><b>主選單、存檔、設定。</b>開啟後先到主選單：開始遊戲、繼續遊戲、審題與題目細節、設定與音效。
       值班中會自動存檔，關掉分頁再回來可以從同一刻接著做；按 <code>Esc</code> 或「選單」隨時停下來。
       審題頁把題庫連同正解與解說整理在一起，可以逐題寫意見、一次複製。</li>
@@ -806,12 +811,12 @@ function openDoc(back){
 function openBrief(){
   const again=DAY>4;                   // 接續的人已經看過說明：先給昨天留下來的，說明收起來
   openModal(`<h1>${again?dayName(DAY)+'早上':'還開著'}</h1>
-  <p class="kicker">STILL OPEN　·　民防急救站 PCC 訓練模擬　v1.11　藥師視角（EMT-2）</p>
+  <p class="kicker">STILL OPEN　·　民防急救站 PCC 訓練模擬　v1.11　${meLine()}　·　${placeOf().n}（${placeOf().lv}）</p>
   <div class="note warn">本系統為決策訓練輔助工具，不能取代任何正式訓練、認證課程或臨床指導。
     所有調劑、給藥與現場處置決策，於實務中應依所屬機構規範、相關法規、現行臨床指引及醫療指導醫師之指示為準。</div>
   ${carryBriefHtml()}
   <p>對外轉診中斷${dayName(DAY)}。這是本區最後一個還開著的急救站，設在社區大樓的地下防空避難室，依「急救站設置參考指引」以第一類規格開設。</p>
-  <p><b>你是本站唯一的藥師，同時持有 EMT-2。</b>白班只有你一位藥師，夜班沒有。</p>
+  <p><b>${me().from==='none'?'你有藥師執照，但在這之前沒有執業過。':me().from?`這之前，你是${FROM[me().from].n}。`:''}現在你是本站唯一的藥師${cert()?`，同時持有 ${cert()}`:''}。</b>白班只有你一位藥師，夜班沒有。</p>
   <h2>怎麼玩</h2>
   <ol class="how"><li><b>工作佇列有單子進來。</b>處方、來問問題的人、要你幫忙的人，都排在一起。急的先做。</li>
     <li><b>核對，再決定。</b>處方箋、病人紀錄和庫存對得起來，就去數藥交付；有疑慮，就問開立者、換藥或退回。</li>
@@ -833,7 +838,7 @@ function openBrief(){
     <tr><td><span class="kind con">有人來問</span></td><td>其他職類的<b>諮詢</b>、病人與家屬的<b>用藥指導</b>、交付時在<b>窗口多問一句</b>的人、
       <b>語言不通</b>的傷患。答錯，有些會回頭變成一張錯的處方。</td></tr>
     <tr><td><span class="kind emt">走出藥局</span></td><td>有人倒下、護理師叫你幫忙、高警訊藥品的<b>床邊核對</b>、每兩小時的<b>冷藏溫度紀錄</b>、
-      留觀床邊的衛教。你有 EMT-2，也有執業範圍；你不在調劑檯前的時候，佇列在背後長高。</td></tr>
+      留觀床邊的衛教。${cert()?`你有 ${cert()}，也有執業範圍`:'你沒有救護證照，有人倒下時由護理師過去'}；你不在調劑檯前的時候，佇列在背後長高。</td></tr>
     <tr><td><span class="kind help">站上的人與物</span></td><td>來幫忙的避難民眾（查核 → 授權 → 作業簡介；有人的自述是假的）、
       來補給或來徵調的車、看不懂包裝的外來藥品、窗口前吼叫或發抖的人、支援性作業，以及可能的化學災害。</td></tr>
     <tr><td><span class="kind fu">錯誤之後</span></td><td>配錯的藥不會只留在紀錄上。半小時到一個半小時後，會有人回來找你——
@@ -858,10 +863,11 @@ function openBrief(){
   </table></div>
   <p style="color:var(--ink-faint)">白班 08:00–20:00。1 實秒 ＝ 0.4 遊戲分鐘，×1 全場約 30 分鐘。
     「新事件自動暫停」預設開啟——這是訓練工具，不是手速遊戲。</p></details>
-  <div class="btnrow"><button class="pbtn" id="start">我了解，開始白班</button>
+  <div class="btnrow"><button class="pbtn" id="start">我了解，開始白班</button>${again&&CARRY?'':'\n    <button class="gbtn" id="rewho">改身分與地點</button>'}
     <button class="gbtn" id="readdoc">先看設計文件 v1.11</button></div>`,
-  ()=>{ $('start').onclick=()=>{ S.started=true; closeModal(false); S.running=true; syncSpeed(); lastSave=S.t-SAVE_EVERY;
+  ()=>{ $('start').onclick=()=>{ applyWho(); S.started=true; closeModal(false); S.running=true; syncSpeed(); lastSave=S.t-SAVE_EVERY;
       log('白班開始。藥局開設，庫備醫藥品依附件六上架，管制藥品櫃已上鎖。','l-key');
       log(`冷藏庫 ${S.fridge.toFixed(1)}℃，帳面：Insulin ${drugById.ins.book} 支、破傷風類毒素 ${drugById.tt.book} ${drugById.tt.u}、Oxytocin ${drugById.oxy.book} 支。`,'l-cold'); };
+    if ($('rewho')) $('rewho').onclick=openOrigin;
     $('readdoc').onclick=()=>openDoc(openBrief); });
 }

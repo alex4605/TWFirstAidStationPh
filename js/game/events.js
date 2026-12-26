@@ -22,9 +22,17 @@ function evtChoice(title, kicker, body, opts){
       onMark=(good,txt)=>log(`${good?'✓':'✗'} ${txt}。`, good?'l-ok':'l-warn');
       try { o.go(); } finally { onMark=null; } }); }));
 }
+/** 大量傷患那一段，醫護直接從架上拿外傷用的東西。帳面沒有人改——再盤一次才對得回來 */
+function grabbed(){
+  const L=DRUGS.filter(d=>['tra','iv'].includes(d.cat) && !['ctrl','cold'].includes(d.st) && d.have>=8);
+  if (!L.length) return;
+  keyedShuffle(L,'grab').slice(0,3).forEach((d,i)=>{ d.have-=Math.max(1,Math.round(d.have*(.06+.08*keyedRand('grab'+i)))); d.counted=false; });
+  log('※ 剛才那一陣，醫護自己從架上拿了外傷用的東西，沒有人登記。帳面又不準了，有空要再盤一次。','l-warn'); dirty.stock=dirty.bg=true;
+}
 function fireEvent(id){
   if (id==='mci'){
     log('※ 街口爆炸，多名傷患同時抵達。處方將同時湧入。','l-bad');
+    S.pending.push({at:S.t+42, grab:true});            // 忙的時候大家自己進來拿，沒有人登記
     S.pending.push({at:S.t+10, draw:true});            // 過一會兒護理師會來拿急救注射藥
     whenFree(()=>openModal(`<h1>大量傷患</h1><p class="kicker">${clock(S.t)} · 街口爆炸</p>
       <p>檢傷掛號區同時湧入多名傷患。接下來幾分鐘內會有數張 <b>STAT</b> 處方同時進到你的佇列，其中包含管制藥品。</p>
@@ -238,7 +246,7 @@ function openColdChoice(){
       closeModal(); }; });
 }
 /* 發電機開著，熱訊號就一直累積；停下來才會退。每一天快慢不同：照常開，大約下午三點到六點半之間會挨一次。 */
-const heatRate = () => .17+.07*keyedRand('heat'+SEED+DAY);
+const heatRate = () => (.17+.07*keyedRand('heat'+SEED+DAY))*placeOf().heat;
 function tickThreat(dt){
   if (S.genPause>0){ S.genPause = S.genOn ? 0 : Math.max(0,S.genPause-dt);      // 中途補了油重開，就不算停機了
     if (!S.genPause && !S.genOn && S.fuel>0 && !S.genHit){ S.genOn=true; log('發電機重新啟動，冷藏庫開始降溫。','l-ok'); } }
@@ -273,7 +281,7 @@ function strike(){
   log('※ 打擊。配電室受損，發電機停機，藥品架部分倒塌。','l-bad');
   S.genOn=false; S.genHit=true;                 // 配電室受損：今天補了油也開不起來
   ['ceph','acet','ns','ibu'].forEach(id=>{ const d=drugById[id];
-    d.have = Math.max(0, Math.floor(d.have*0.72)); });
+    d.have = Math.max(0, Math.floor(d.have*0.72)); d.counted=false; });
   mark('P5',false,'打擊導致發電機停機');
   mark('P4',false,'打擊造成藥品架倒塌，部分品項損毀');
   dirty.stock=true;

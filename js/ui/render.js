@@ -157,11 +157,11 @@ const ROW={
       +(j.status!=='done'?'':j.score[2]?chip('err','以藥處理情緒'):passed(j)?chip('done','處理適當'):chip('ret','不完整'))}),
   lang:j=>({title:j.nm||'語言不通的病人', sub:`領藥窗口　·　${j.flagTxt}`, who:j.who, pat:`${j.age}歲${j.sex}・${j.dx}`,
     chips:j.status!=='done'?'':j.score&&j.score[2]?chip('err','涉及身分推測'):j.score&&passed(j)?chip('done','完整'):chip('ret','不完整')}),
-  emt2:j=>({title:j.title, sub:'EMT-2 支援　·　'+zoneById[j.zone].name, who:j.who, chips:vChip(j,'處置正確','不完整','處置錯誤'), pat:`「${cut(j.ask,30)}」`}),
+  emt2:j=>({title:j.title, sub:cert()+' 支援　·　'+zoneById[j.zone].name, who:j.who, chips:vChip(j,'處置正確','不完整','處置錯誤'), pat:`「${cut(j.ask,30)}」`}),
   help:j=>{ const sc=j.scope||[];
     return {title:`${j.h.name}（${j.h.tag}）`, sub:'有人走過來說想幫忙', who:'避難民眾', pat:`「${cut(j.h.say,26)}」`,
       chips:j.status!=='done'?'':j.declined?chip('ret','已婉拒'):chip(sc.some(s=>j.h.risky.includes(s))?'err':'done',sc.length?'已授權':'未授權')}; },
-  emt:stepRow('EMT-2 現場處置'), cbr:stepRow('CBRNE 應變'),
+  emt:stepRow('現場處置'), cbr:stepRow('CBRNE 應變'),
 };
 /** 佇列的順序：有人倒下與化災、STAT 與求援、十分鐘內就要逾時的、然後先來的先做 */
 const urgency=j=>j.kind==='emt'||j.kind==='cbr' ? 3 : j.stat||j.kind==='emt2' ? 2 : j.nagged || (j.due!=null && j.due-S.t<10) ? 1 : 0;
@@ -396,11 +396,11 @@ function renderCon(j){
 function renderEmt2(j){
   renderChoiceJob(j, {
     title:j.title,
-    sub:`EMT-2 支援　·　${j.who}　·　${zoneById[j.zone].name}　·　${clock(j.issued)}`,
+    sub:`${cert()} 支援　·　${j.who}　·　${zoneById[j.zone].name}　·　${clock(j.issued)}`,
     paper:'求援',
     rows:`<div class="prow"><span>${j.who}</span><b style="color:var(--ink-dim);font-weight:400">「${j.ask}」</b></div>`,
     doneLabel:'你的回應',
-    foot:`你持有 EMT-2：評估、給氧、基本氣道、CPR 與 AED、止血固定、建立靜脈路徑與輸液都在範圍內。
+    foot:`${cert()==='EMT-1'?'你持有 EMT-1：基礎的評估、搬運與固定找得到你。輸液與注射不在你的範圍內，請護理師來。':'你持有 EMT-2：評估、給氧、基本氣道、CPR 與 AED、止血固定、建立靜脈路徑與輸液都在範圍內。'}
       但「別人抽好的藥」不能直接接手就打，調整輸液速率與給藥仍需醫囑。<br>
       <span style="color:var(--ink-faint)">答應了就要離開藥局幾分鐘。佇列目前 ${pending().length} 項。</span>`,
     submit:answerEmt2});
@@ -823,15 +823,15 @@ function renderEmt(j){
 function idlePane(){
   const p=pending().length;
   return `<div class="pane"><h2 style="font-family:var(--serif);font-weight:600">調劑檯</h2>
-    <div class="sub">藥局・4 坪・獨立作業空間・白班藥師 1 人（EMT-2）</div>
+    <div class="sub">藥局・4 坪・獨立作業空間・白班藥師 1 人（${meLine()}）</div>
     <div class="note">${p?`佇列有 <b>${p}</b> 項工作。${MOBILE()?'到「工作」分頁':'從左側'}選一件開始。`:'目前沒有待處理的工作。可以趁現在盤點。'}</div>
     <div class="acts">
       ${Object.keys(BGJOBS).map(k=>{
         const dn=bgDone(k);
         return `<button class="act" data-cmd="bgstart" data-bgid="${k}" ${bgOpen(k)?'':'disabled'}>
-          <span class="an">${dn?'✓ ':''}${BGJOBS[k].n}
-          <span class="aw">${BGJOBS[k].min} 分鐘・空檔工作，有事會自動放下</span></span>
-          <span class="ac">${dn?'已完成':bgOpen(k)?((S.bgLeft||{})[k]<1?'繼續':'開始'):bgBy(k)?`${bgBy(k).h.name}在做`:'進行中'}</span></button>`;}).join('')}
+          <span class="an">${dn?'✓ ':''}${dn&&BGJOBS[k].again?'再盤點一次':BGJOBS[k].n}
+          <span class="aw">${BGJOBS[k].min} 分鐘・${dn&&BGJOBS[k].again?`${countNote()}。之後有沒登記的進出，再盤才對得回來`:'空檔工作，有事會自動放下'}</span></span>
+          <span class="ac">${dn&&!BGJOBS[k].again?'已完成':bgOpen(k)?((S.bgLeft||{})[k]<1?'繼續':'開始'):bgBy(k)?`${bgBy(k).h.name}在做`:'進行中'}</span></button>`;}).join('')}
       ${p||S.over?'':`<button class="act" data-cmd="skip" ${S.skip?'disabled':''}><span class="an">快轉到有人來
         <span class="aw">空檔工作會繼續做。一有新工作或突發事件，就回到原本的速度</span></span><span class="ac">${S.skip?'快轉中':'快轉'}</span></button>`}
       <button class="act" data-cmd="rest"><span class="an">短暫休息

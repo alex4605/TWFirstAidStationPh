@@ -317,6 +317,7 @@ function start(){
   layoutClass();
   // 第四天了，耗材不是只有藥會少。哪幾樣短缺由種子決定；接續的日子則帶著昨天的狀態開站
   const carried = applyCarry();
+  if (CARRY) setWho(CARRY.who);
   if (!carried) ['sharp','label','oral','book'].forEach(k=>{ if (chance(.34)) S.sup[k]=false; });
   $('dayname').textContent = dayName(DAY);
   // 沒有 WebGL（舊裝置、省電模式、three.js 沒載到）時，站內平面圖看不到，但值班照常進行
@@ -335,7 +336,7 @@ function start(){
   renderTop(); renderQueue(); renderHelpers(); renderShelf(); renderDetail(); renderLog();
   applySettings();
   const go=takeGo(), save=go==='resume' && readSave();
-  if (save) resumeSave(save); else if (go==='new') openBrief(); else openMenu();
+  if (save) resumeSave(save); else if (go==='new'){ if (CARRY) openBrief(); else openOrigin(); } else openMenu();
   // 第一格 3D 要編譯所有材質，慢的機器要好幾秒：先讓開場的文字畫出來，再開始算
   requestAnimationFrame(()=>setTimeout(()=>requestAnimationFrame(loop),30));
 }
