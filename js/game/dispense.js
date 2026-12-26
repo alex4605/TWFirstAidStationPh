@@ -182,24 +182,69 @@ function resumeParked(){ if (S.parked && !S.task && !S.over) goTo('pharm', unpar
 /** 你手上正在處理這一張：在配、在問、在數、在貼標籤 */
 const yours=j=>!!(j.counting || j.labeling || (S.parked&&S.parked.j===j) || (S.task&&S.task.j===j) || (S.taskStack||[]).some(t=>t.j===j));
 
-/** 上次剪剩、還可以用的那一截有幾顆 */
-const openLeft = d => (S.cutLeft||{})[d.id]||0;
-/** 剪這幾顆要怎麼剪：從剪剩的拿、一刀直線、還是要繞轉角（排裝都是上下兩列，雙數才能一刀剪到底） */
-const cutKind = (d,n) => !n ? '' : openLeft(d)>=n ? 'left' : n%2 ? 'odd' : 'even';
+/* ---------- 剪藥排 ----------
+   一排藥是上下兩列，用字串記每一格還在不在（'1' 在），第 i 格＝第 i>>1 直行、第 i&1 列。
+   玩家自己選剪哪幾顆；下幾刀、轉幾次彎，由剪下來的邊界算出來。 */
+const ones = m => m.split('1').length-1;
+/** 抽屜裡上次剪剩的（最多留兩截）。舊存檔只記了顆數 */
+function leftOf(d){
+  const v=(S.cutLeft||{})[d.id], n=d.pk.per;
+  return Array.isArray(v) ? v : v>0 ? ['1'.repeat(Math.min(v,n)).padEnd(n,'0')] : [];
+}
+const openLeft = d => leftOf(d).reduce((a,m)=>a+ones(m),0);
+/** 從 av 這一截剪下 sel：下幾刀、轉幾次彎 */
+function cutPath(av, sel){
+  const has=(m,c,r)=>c>=0&&r>=0&&r<2&&m[c*2+r]==='1', edge=(c,r,c2,r2)=>has(av,c,r)&&has(av,c2,r2)&&has(sel,c,r)!==has(sel,c2,r2);
+  const segs=[], n=Math.ceil(av.length/2);                               // 每一段直線：兩個端點（直行, 列）
+  for (let c=0;c<n;c++){ const top=edge(c,0,c+1,0), low=edge(c,1,c+1,1);
+    if (top&&low) segs.push([[c+1,0],[c+1,1],[c+1,2]]); else if (top) segs.push([[c+1,0],[c+1,1]]); else if (low) segs.push([[c+1,1],[c+1,2]]); }
+  for (let c=0,run=null;c<=n;c++){ if (edge(c,0,c,1)){ if (!run) segs.push(run=[[c,1]]); run.push([c+1,1]); } else run=null; }
+  const key=p=>p.join(), left=segs.map(s=>s.map(key)); let cuts=0;
+  while (left.length){ cuts++; const seen=new Set(left.pop());            // 連在一起的幾段算同一刀，中間是轉彎
+    for (let i=0;i<left.length;i++) if (left[i].some(k=>seen.has(k))){ left.splice(i,1)[0].forEach(k=>seen.add(k)); i=-1; } }
+  return {cuts, turns:segs.length-cuts};
+}
+/** 沒有自己選剪哪幾顆時（直接打數字），照順序拿：剪剩的先用，再剪新的一排 */
+function autoPick(d, n){
+  const per=d.pk.per, L=leftOf(d), full='1'.repeat(per), take=m=>[...m].map(x=>x==='1'&&n>0?(n--,'1'):'0').join('');
+  const one=L.findIndex(m=>ones(m)>=n), none='0'.repeat(per);
+  if (n>0 && one>=0) return [...L.map((m,i)=>i===one?take(m):none), none];
+  return [...L,full].map(take);
+}
+/** 目前選了剪哪幾顆：前面幾個是剪剩的，最後一個是新的一排 */
+function picksOf(d, c){
+  if (!c.picks || c.pickN!==c.loose || c.picks.length!==leftOf(d).length+1){ c.picks=autoPick(d,c.loose); c.pickN=c.loose; }
+  return c.picks;
+}
+function cutTime(d, c){
+  const per=d.pk.per, P=picksOf(d,c), L=leftOf(d);
+  return P.reduce((t,sel,i)=>{ if (!ones(sel)) return t;
+    const p=cutPath(L[i]||'1'.repeat(per), sel);
+    return t+(p.cuts ? p.cuts*T.cut+p.turns*T.cutTurn : L[i]?T.cutLeft:T.strip); },0);
+}
+/** 下剪刀的三種方式。i：點的那一格；回傳新的選法 */
+function snip(tool, av, sel, i){
+  const col=i>>1, row=i&1, inside={v:k=>k>>1<=col, h:k=>(k&1)===row, one:k=>k===i}[tool];
+  const hit=tool==='v'?(k=>k>>1===col):inside, off=[...av].every((x,k)=>x!=='1'||!hit(k)||sel[k]==='1');      // 已經剪到這裡了：再點一次是放回去
+  const back=tool==='v'?(k=>k>>1>=col):inside;
+  return [...av].map((x,k)=>x!=='1'?'0':off?(back(k)?'0':sel[k]):inside(k)?'1':sel[k]).join('');
+}
 /** 數好之後裝袋要多久。c：數藥台上目前拿了多少 */
 function packTime(j, c){
   const d=j.drug; let m;
   if (vialOf(j)) m=c.total*T.vial;
-  else if (d.pk.type==='blister') m=c.strips*T.strip + ({left:T.cutLeft, even:T.cut, odd:T.cutOdd}[cutKind(d,c.loose)]||0);
+  else if (d.pk.type==='blister') m=c.strips*T.strip + cutTime(d,c);
   else m=T.open+Math.ceil(c.total/5)*T.five;
   if (S.fatigue>60) m*=1.25;
   const h=activeWith('pack')||activeWith('dispense'); if (h) m*=h.briefed?.62:.78;
   return m;
 }
-/** 剪開一排之後，剩下的那一截留在抽屜裡，下一張可以先用 */
+/** 剪開之後，剩下的那一截留在抽屜裡，下一張可以先用 */
 function useStrips(d, c){
-  const k=cutKind(d,c.loose); if (!k) return;
-  const L=S.cutLeft=S.cutLeft||{}; L[d.id]=(((openLeft(d)-c.loose)%d.pk.per)+d.pk.per)%d.pk.per;
+  if (!c.loose) return;
+  const L=leftOf(d), full='1'.repeat(d.pk.per), P=picksOf(d,c);
+  const rest=P.map((sel,i)=>[...(L[i]||(ones(sel)?full:''))].map((x,k)=>x==='1'&&sel[k]!=='1'?'1':'0').join('')).filter(m=>ones(m));
+  (S.cutLeft=S.cutLeft||{})[d.id]=rest.sort((x,y)=>ones(y)-ones(x)).slice(0,2);
 }
 function dispTime(j){
   // 數過的：數藥已經花了你真正的時間，這裡只算剪、裝、貼。沒有空針時還要跑到別的區去找。
