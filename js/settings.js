@@ -11,6 +11,7 @@ const SETTINGS={
   pace:    {d:'std', n:'時間流速', of:{slow:'慢',std:'標準',fast:'快'}, hint:'×1 的時候，一秒是幾分鐘'},
   read:    {d:'slow', n:'讀新工作單時', of:{stop:'時間停下',slow:'時間放慢',off:'照常走'}, hint:'第一次打開一張單，先讓你看完。動手之後就照常走'},
   autopause:{d:'on', n:'新事件自動暫停', of:{on:'開',off:'關'}},
+  coach:   {d:'on', n:'新手提示', of:{on:'開',off:'關'}, hint:'第一次遇到一種工作時，用一句話說怎麼做'},
   speech:  {d:'std', n:'對話停留', of:{std:'標準',long:'久一點',hold:'點了才換'}},
   text:    {d:'std', n:'文字大小', of:{std:'標準',big:'大',huge:'特大'}},
   quality: {d:'auto', n:'畫質', of:{auto:'自動',high:'高',mid:'中',low:'省電'}},

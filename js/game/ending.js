@@ -58,10 +58,10 @@ function openHandover(){
     <label class="chk"><input type="checkbox" id="h3" data-eve="ctrl"><span><b>管制藥品清點與交接簽章</b><em class="evem">${need(cost.ctrl)}</em>
       <small>目前登記 ${S.ctrlLedger.length} 筆${S.ctrlSkipped?`，另有 ${S.ctrlSkipped} 次未登記即取出`:''}。</small></span></label>
 
-    <h2>什麼事要把你叫起來</h2>
+    <div id="wakewrap" hidden><h2>什麼事要把你叫起來</h2>
     <p class="evehint">每一項都可能真的把你叫醒一次。勾得越多，夜裡越安全，你也越沒睡。</p>
     <div class="scopegrid" id="wakebox">${WAKE.map(w=>
-      `<label class="scopeitem"><input type="checkbox" data-w="${w.id}"><span>${w.n}</span></label>`).join('')}</div>
+      `<label class="scopeitem"><input type="checkbox" data-w="${w.id}"><span>${w.n}</span></label>`).join('')}</div></div>
     <div class="field"><label>給夜班的一句話</label>
       <textarea id="hnote" placeholder="例：傷患04（6歲20kg）所有退燒止痛一律用藥水，成人錠不要動。傷患06 禁 NSAID。冷藏庫每小時記錄溫度，超過 8℃ 立刻叫我。"></textarea></div>
     <div class="btnrow"><button class="pbtn" id="hdone" disabled style="opacity:.4">先選擇你今晚怎麼過</button></div>`,
@@ -76,6 +76,7 @@ function openHandover(){
         mode=b.dataset.m;
         sh.querySelectorAll('.opt').forEach(x=>x.classList.remove('good'));
         b.classList.add('good');
+        $('wakewrap').hidden = mode!=='split';
         const d=$('hdone'); d.disabled=false; d.style.opacity='1'; d.textContent='就這樣過今晚';
       });
       sh.querySelectorAll('.chk').forEach(l=>{ const cb=l.querySelector('input');
@@ -88,7 +89,7 @@ function openHandover(){
       evening();
       $('hdone').onclick=()=>{
         if (!mode) return;
-        const wake=[...sh.querySelectorAll('[data-w]')].filter(c=>c.checked).map(c=>c.dataset.w);
+        const wake=[...sh.querySelectorAll('[data-w]')].filter(c=>mode==='split'&&c.checked).map(c=>c.dataset.w);
         const did=c=>c.checked && !c.disabled;
         S.handover={pack:did($('h1')),orders:did($('h2')),ctrl:did($('h3')),note:esc($('hnote').value.trim())};
         const n=[S.handover.pack,S.handover.orders,S.handover.ctrl].filter(Boolean).length;
@@ -102,12 +103,13 @@ function openHandover(){
 }
 function runNight(mode, wake, nh){
   const H=S.handover;
-  const has = id => wake.includes(id) && mode!=='delegate';
+  const awake = mode==='awake', has = id => awake || wake.includes(id) && mode!=='delegate';      // 整夜醒著的人不必被叫醒
   let woken=0; const wakeFor=id=>has(id) && !!++woken;            // 真的被叫醒了幾次
   const helperOK = nh && nh.briefed && !nh.h.risky.includes('night');
   const helperBad = nh && nh.h.risky.includes('night');
   const ev=[];
-  const push=(t,title,ok,txt)=>ev.push({t,title,ok,txt});
+  const up=x=>x.replace('你被叫醒','你醒著').replace('，然後回去睡','').replace('，然後回床上','').replace('該被叫醒的事','該親自做的事');
+  const push=(t,title,ok,txt)=>ev.push({t,title,ok,txt:awake?up(txt):txt});
 
   // 22:40 留觀區止痛
   if (H.pack && H.orders)
@@ -145,16 +147,16 @@ function runNight(mode, wake, nh){
     else
       push('04:50','冷藏庫溫度再次上升','bad','沒有人被交代要看溫度。早上你走過去的時候，面板顯示 14.6℃，已經這樣好幾個小時了。');
   }
-  if (wakeFor('new'))
+  if (!awake && wakeFor('new'))
     push('00:10','新收治一位傷患','mid','你被叫醒。護理師其實已經照常規處理好了，只是照你的交代讓你知道。你躺回去，花了一陣子才又睡著。');
   // 白天沒處理好的錯誤，晚上會再出現——這一段引用的是你實際犯的那一筆
-  if (wakeFor('doubt') && !unresolvedFollowUps().length)
+  if (!awake && wakeFor('doubt') && !unresolvedFollowUps().length)
     push('02:20','有人對藥品有疑義','mid','護理師拿著一個藥袋來問你上面的字是不是「飯後」。是。你躺回去的時候已經快三點。');
   unresolvedFollowUps().slice(0,2).forEach((f,i)=>{
     const s=f.src, dn=rxShort(s);
     const watched = has('doubt') || (H.orders && H.note);
     if (watched) push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${num(s)} ${dn}）`, 'mid',
-      `夜班照你留下的交代特別看了他。白天那筆沒有處理完整，但有人在看，狀況沒有再惡化。`);
+      `${awake?'你自己去看了他幾次。':'夜班照你留下的交代特別看了他。'}白天那筆沒有處理完整，但有人在看，狀況沒有再惡化。`);
     else push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${num(s)} ${dn}）`, 'bad',
       `白天那筆 ${dn} 沒有停藥評估、也沒有寫進紀錄。夜班不知道要看他，直到他的狀況變差才被發現。`);
   });
@@ -181,12 +183,12 @@ function runNight(mode, wake, nh){
     else if (e.ok==='ok') mark('P8',true,`${e.t} ${e.title}：安全處理`); });
 
   openModal(`<h1>夜間</h1><p class="kicker">20:00–08:00 · 夜班藥師編制 0 人 · ${NIGHT_N[mode]}</p>
-    <div class="note">${wake.length&&mode!=='delegate'?`叫醒條件：${wake.map(w=>WAKE.find(x=>x.id===w).n).join('、')}`:'未設定叫醒條件。'}</div>
+    <div class="note">${awake?'你整夜醒著，每件事都經過你。':wake.length?`叫醒條件：${wake.map(w=>WAKE.find(x=>x.id===w).n).join('、')}`:'未設定叫醒條件。'}</div>
     ${ev.map(e=>`<div class="note ${e.ok==='ok'?'ok':e.ok==='mid'?'warn':''}"
       style="${e.ok==='bad'?'border-left-color:var(--bad)':''}">
       <b>${e.t}　${e.title}</b><br>${e.txt}</div>`).join('')}
     <div class="note">隔日晨間疲勞：<b>${Math.round(fatigue)}／100</b></div>
-    <div class="btnrow"><button class="pbtn" id="toaar">產生 AAR</button></div>`,
+    <div class="btnrow"><button class="pbtn" id="toaar">看檢討報告</button></div>`,
     ()=>{ $('toaar').onclick=()=>{ closeModal(false); endGame(); }; });
 }
 
@@ -225,6 +227,9 @@ const catchRate=(flagged,caught)=>flagged.length?Math.round(caught.length/flagge
 const aarTable=(heads,rows)=>rows?`<div class="tblwrap"><table><tr>${heads.split(',').map(h=>`<th>${h}</th>`).join('')}</tr>${rows}</table></div>`:'';
 /** AAR 最上面的數字格：[標題, 數字]。一格一個，手機上自動折成幾排 */
 const statTiles=L=>`<dl class="stat">${L.map(([n,v])=>`<div><dt>${n}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+/** 其他的數字收起來；沒發生的（0、否）不佔格子，合成一行 */
+const moreStats=L=>{ const nil=([,v])=>v===0||v==='0／0'||v==='否', has=L.filter(x=>!nil(x)), no=L.filter(nil);
+  return `<details class="ver"><summary>更多數字</summary>${has.length?statTiles(has):''}${no.length?`<p class="evehint">沒有發生：${no.map(x=>x[0]).join('、')}</p>`:''}</details>`; };
 const doneJobs=kind=>S.jobs.filter(j=>j.kind===kind&&j.status==='done');
 /* 檢討報告的每一段怎麼寫：都是把今天做過的某一類工作排成表格列。沒有紀錄就回傳空字串 */
 const AAR={
@@ -232,9 +237,9 @@ const AAR={
   first:(missed,tally)=>{
     const L=[], worst=Object.keys(COMP).filter(k=>S.comp[k].bad && !(k==='P1'&&missed.length))
       .sort((a,b)=>verdict(b)-verdict(a) || S.comp[b].bad-S.comp[a].bad)[0], got=tally.ok[0];
-    if (missed.length) L.push(['bad',`${missed.length} 張有問題的處方流出去了`, missed.slice(0,3).map(j=>`#${num(j)} ${j.pat.nm}　${drugShort(j.drug)}：${REASON_N[j.flag]}`).join('<br>')]);
+    if (missed.length) L.push(['bad',`${missed.length} 張有問題的處方流出去了`, missed.slice(0,3).map(j=>`#${num(j)} ${j.pat.nm}　${drugShort(j.drug)}：${REASON_N[j.flag]}`).join('<br>')+(missed.length>3?`<br>另外 ${missed.length-3} 張列在下面的明細。`:'')]);
     const goal=todayGoal(), now=goal&&verdict(goal), was=goal&&CARRY.verdicts[goal];
-    if (worst){ const e=S.comp[worst].ev.filter(x=>!x.good).slice(-1)[0], n=COMP[worst][0];
+    if (worst){ const bad=S.comp[worst].ev.filter(x=>!x.good), e=bad.filter(x=>!x.env).slice(-1)[0]||bad.slice(-1)[0], n=COMP[worst][0];
       L.push(['warn',worst!==goal?`下一班先顧這一項：${n}`:now<was?`比昨天好，還沒到位：${n}`:`連續兩天沒做好，下一班先顧這一項：${n}`, e?(/^\d\d:\d\d/.test(e.txt)?e.txt:`${e.t}　${e.txt}`):COMP[worst][1]]); }
     if (goal && goal!==worst && now<3){ const n=COMP[goal][0];
       if (now===0) L.push(['ok',`昨天沒做好的，今天做到了：${n}`,`從「${VN[was]}」到「${VN[0]}」。`]);
@@ -383,11 +388,9 @@ function endGame(){
     <p class="kicker">藥師（EMT-2）· ${dayName(DAY)}白班 08:00–20:00 · 第一類急救站</p>
     ${AAR.first(missed,tally)}
     ${statTiles([['處方',rxs.length],['調劑',S.dispensed],['退回',S.returned],['正確攔截',S.blocked],['過度阻擋',S.wrongBlock],['給藥事件',S.errors],['攔截率',`<b>${rate}</b>`]])}
-    ${statTiles([['向開立者確認',rxs.filter(j=>j.asked).length],['促成更正',rxs.filter(j=>j.viaAsk).length],['替代品項',rxs.filter(j=>j.subTo).length],
-      ['先給第一劑',rxs.filter(j=>j.partial).length],['諮詢正確',S.conGood],['諮詢錯誤',S.conBad],['衛教完整',S.eduGood]])}
-    ${statTiles([['支援作業',`${S.assGood}／${S.assGood+S.assBad}`],['EMT 正確步驟',S.emtGood],['越權處置',S.scope],['打擊',S.strikes],['沒有等到你',S.jobs.filter(j=>j.status==='gone').length],
-      ['CBRNE 正確步驟',S.cbrGood],['急救站污染',S.contaminated?'<b style="color:var(--bad-tx)">是</b>':'否']])}
-    ${statTiles([['前來協助',S.jobs.filter(j=>j.kind==='help').length],['你授權',S.helpers.length],['完成作業簡介',S.briefed],['超出範圍的授權',S.overAuth]])}
+    ${moreStats([['向開立者確認',rxs.filter(j=>j.asked).length],['促成更正',rxs.filter(j=>j.viaAsk).length],['替代品項',rxs.filter(j=>j.subTo).length], ['先給第一劑',rxs.filter(j=>j.partial).length],['諮詢正確',S.conGood],['諮詢錯誤',S.conBad],['衛教完整',S.eduGood],
+      ['支援作業',`${S.assGood}／${S.assGood+S.assBad}`],['EMT 正確步驟',S.emtGood],['越權處置',S.scope],['打擊',S.strikes],['沒有等到你',S.jobs.filter(j=>j.status==='gone').length], ['CBRNE 正確步驟',S.cbrGood],['急救站污染',S.contaminated?'<b style="color:var(--bad-tx)">是</b>':'否'],
+      ['前來協助',S.jobs.filter(j=>j.kind==='help').length],['你授權',S.helpers.length],['完成作業簡介',S.briefed],['超出範圍的授權',S.overAuth]])}
     <h2>能力矩陣</h2><div class="cmat">${rows}</div>
     ${idle.length?`<p class="evehint" style="margin-top:8px">${VN[3]}：${idle.map(k=>`${k} ${COMP[k][0]}`).join('、')}</p>`:''}
     <p style="margin-top:9px;color:var(--ink-faint);font-size:12.5px">不給總分。這份表的用途是帶討論，不是排名。</p>

@@ -90,9 +90,20 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     const hit = await page.evaluate(() => { const a = document.getElementById('speech').getBoundingClientRect(), b = document.getElementById('dpad').getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect();
       return !a.width ? '字條沒有出現' : a.right > b.left && a.bottom > b.top ? '字條蓋住方向鍵' : a.top < st.top ? '字條超出畫面' : ''; });
     expect(!hit, hit || '字條的位置'); }
+  // 鍵盤：看處方時按 Enter 不能送出收起來的「確認替代」；數藥時可以直接打數字、按 Enter 交付
+  if (c.name === '桌機') { const j = f => page.evaluate(f);
+    await j(() => { setSpeed(0); window.KJ = pushJob({ ...RAW_JOBS.find(x => x.kind === 'rx'), d: 'acet', dose: '500 mg PO q6h ×3 天份', flag: null }); window.KJ.drug.have = window.KJ.drug.book = 200; S.sel = window.KJ.n; dirty.detail = true; });
+    await page.waitForTimeout(900); await j(() => document.activeElement.blur()); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+    expect(await j(() => window.KJ.status === 'pending' && !S.task), '看處方時按 Enter 不會做任何事');
+    await page.keyboard.press('1'); await page.waitForTimeout(900); await j(() => document.activeElement.blur()); await page.keyboard.type('12', { delay: 80 }); await page.waitForTimeout(300);
+    expect(await j(() => window.KJ.cnt && window.KJ.cnt.total) === 12, '數藥時直接打數字'); expect(await j(() => document.querySelectorAll('.ptrough .pill').length) === 12, '打數字時藥片跟著出現');
+    await j(() => { S.sup.label = false; }); for (let i = 0; i < 6; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(150); } await page.keyboard.up('Enter'); await page.waitForTimeout(400);      // 按住不放：只能前進一步
+    expect(await j(() => !!document.querySelector('[data-cmd="lbok"]')), '打完數字按 Enter，畫面會換到對標籤');
+    expect(await j(() => window.KJ.counted && window.KJ.counted.total) === 12, '按 Enter 交付');
+    await j(() => { S.task = null; window.KJ.labeling = null; S.sup.label = true; window.KJ.status = 'done'; window.KJ.doneAt = S.t; S.sel = null; dirty.q = dirty.detail = true; setSpeed(1); }); }
   await page.evaluate(() => { S.autopause = false; setSpeed(8); });
   const t0 = await page.evaluate(() => S.t);
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(1500); await twoFrames();      // 慢的機器 1.5 秒可能一格都還沒畫；時鐘真的停住的話，畫了也不會走
   expect(await page.evaluate(() => S.t) > t0, '時間有在走');
   await page.evaluate(() => { const p = pending()[0]; if (p) S.sel = p.n; dirty.detail = dirty.q = true; });
   await page.waitForTimeout(400);
@@ -182,6 +193,13 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await p3.waitForFunction(() => !S.b.cnt.fresh && !dirty.detail);      // 剛放上去的動畫收掉時會重畫一次，等它畫完再按
     await plus.scrollIntoViewIfNeeded(); await plus.hover(); await p3.mouse.down(); await p3.waitForTimeout(4000); await p3.mouse.up(); await p3.waitForTimeout(60);
     const held = await cnt(); expect(held >= 4, `按住要連續撥（${held}）`); await p3.waitForTimeout(500); expect(await cnt() === held, '放開就停');
+    // 文字調到特大：對話框不能比螢幕高，底下的按鈕要看得到
+    const tall = await p3.evaluate(() => { const old = SET.text; setOption('text', 'huge'); openBrief(); const R = $('sheet').getBoundingClientRect(), t = R.top < 0 || R.bottom > innerHeight; S.modalQ.length = 0; closeModal(false); setOption('text', old); S.running = false; return t ? `${R.top.toFixed(0)}～${R.bottom.toFixed(0)}／${innerHeight}` : ''; });
+    expect(!tall, `特大字時對話框超出螢幕 ${tall}`);
+    // 文字調到特大：一行十顆和旁邊的數字都要留在數藥盤裡
+    const spill = await p3.evaluate(() => { const old = SET.text; setOption('text', 'huge'); S.b.cnt.total = 60; dirty.detail = true; uiClock = -1e9; flushUI();
+      const R = document.querySelector('.ptrough').getBoundingClientRect().right, out = Math.max(...[...document.querySelectorAll('.prow10 b')].map(x => x.getBoundingClientRect().right - R)); setOption('text', old); dirty.detail = true; uiClock = -1e9; flushUI(); return out; });
+    expect(spill <= 0, `特大字時數藥盤的數字跑出盤子 ${spill.toFixed(0)}px`);
     // 剪藥排：橫剪一刀五顆，再單顆加一顆；針劑點架上的就拿、點拿出來的就放回
     const tray = (id, dose) => p3.evaluate(([id, dose]) => { S.task = null; S.cutLeft = {}; const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'rx'), d: id, dose, flag: null }); S.running = false; j.drug.have = j.drug.book = 100; j.counting = true; j.cnt = { total: 0, strips: 0, loose: 0 };
       S.sel = j.n; S.b = j; dirty.detail = true; uiClock = -1e9; flushUI(); panelAt = -1e9; }, [id, dose]);

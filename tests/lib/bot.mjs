@@ -23,7 +23,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
       sh.querySelectorAll('input').forEach(c => { if (r() < .5) { c.checked = true; if (c.onchange) c.onchange(); } });
       click(pick(opts)); click(D.get('hdone')); return;
     }
-    if (opts.length) { click(pick(opts)); return; }
+    if (opts.length) { click(pick(opts)); if (sh.querySelector('#coldgo')) click(D.get('coldgo')); return; }      // 冷藏庫：先選做法，再確認
     const btns = live(sh.querySelectorAll('button')).filter(b => !['nextday', 'again', 'readdoc'].includes(b.id));
     if (btns.length) click(btns[0]); else g.run('closeModal()');
   }
@@ -52,7 +52,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     }
     [...inDetail('#askreason'), ...inDetail('#retreason')].forEach(s => {      // 問開立者、退回之前要先說出懷疑哪一點
       s.value = g.run(`(x=>x.flag&&${r() < skill}?x.flag:'dose')(S.jobs.find(x=>x.n===S.sel))`); s.onchange(); });
-    const cmds = inDetail('button').filter(b => !['ret', 'subs', 'ask', 'cntno'].includes(b.dataset.cmd) && !b.dataset.j
+    const cmds = inDetail('button').filter(b => !['ret', 'subs', 'ask', 'cntno', 'doubt'].includes(b.dataset.cmd) && !b.dataset.j
       && !['retno', 'subno', 'askno'].includes(b.id));
     if (cmds.length) {
       const b = pick(cmds);

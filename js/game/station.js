@@ -454,7 +454,7 @@ function renderScav(j){
     <div class="paper" data-t="一箱"><div class="prow"><span>${f.who}</span>
       <b style="color:var(--ink-dim);font-weight:400">「${f.say}」</b></div></div>`;
   const rowHead=(r,i)=>`<div class="scav-h"><b>${i+1}. ${r.name}</b>${r.maker?`<small>${r.maker}</small>`:''}</div>
-      <div class="scav-p"><div class="scav-art">${scavArt(r)}</div>
+      <div class="scav-p"><div class="scav-art ${/膠囊/.test(r.name)?'f-cap':/^Acetaminophen/.test(r.name)?'f-caplet':/^Ibuprofen/.test(r.name)?'f-rhomb':''}">${scavArt(r)}</div>
         <span>${r.packTxt||''}${r.tell?(r.packTxt?'<br>':'')+r.tell:''}</span></div>`;
   if (done){
     const R=j.result;
@@ -469,7 +469,7 @@ function renderScav(j){
         ${v.note?`<div class="scav-w">${v.note}</div>`:''}</div>`; });
     put('detail',h+'</div>'); return;
   }
-  const helper=availHelper('count');
+  const helper=availHelper('count'), left=j.rows.filter((r,i)=>!j.ch[i]).length;
   h+=`<div class="note">每一項決定怎麼處理。<b>併入庫存</b>的要寫出總數——這一箱裡每排的錠數不一樣，有整盒、有散排、也有吃過一半的。
       <br><span style="color:var(--ink-faint)">能不能併，看的是成分、含量、劑型與效期是不是跟本站那一項完全一樣，不是看「是不是止痛藥」。</span></div>
     ${helper?`<div class="note ok">${helper.h.name} 可以幫你一起數。</div>`:''}`;
@@ -485,8 +485,7 @@ function renderScav(j){
   });
   h+=`<label class="chk ${j.rec?'on':''}" style="margin-top:8px"><input type="checkbox" id="sc-rec" ${j.rec?'checked':''}>
       <span><b>登記來源：地點、帶回的人、時間，請志工簽名</b><small>這批藥不是從供應鏈來的。之後出了問題，你要能說出它從哪裡來</small></span></label>
-    ${j.err?`<div class="note" style="border-left-color:var(--bad)">${j.err}</div>`:''}
-    <div class="btnrow"><button class="pbtn" data-cmd="scgo">清點完成（${SCAV_MIN(j)} 分鐘${helper?`・${helper.h.name} 協助`:''}）</button></div></div>`;
+    <div class="btnrow cntfoot stick"><button class="pbtn" data-cmd="scgo" ${left?'style="opacity:.45"':''}>清點完成（${SCAV_MIN(j)} 分鐘${helper?`・${helper.h.name} 協助`:''}）</button><span class="sm"${j.err?' style="color:var(--bad-tx)"':''}>${j.err||`已決定 <b>${j.rows.length-left}</b>／${j.rows.length} 項`}</span></div></div>`;
   if (put('detail',h)){
     const D=$('detail');
     // j 是單一真相來源：選擇與數字隨時寫回 j，重繪時從 j 讀回來
@@ -498,10 +497,11 @@ function renderScav(j){
 }
 function answerScav(j){
   // 送出前先確認每一項都決定了、要併入的都填了數字
+  const show=i=>{ const x=$('detail').querySelectorAll('.scav')[i]; if (x && x.scrollIntoView) x.scrollIntoView({block:'center'}); };
   const miss=j.rows.findIndex((r,i)=>!j.ch[i]);
-  if (miss>=0){ j.err=`第 ${miss+1} 項還沒決定怎麼處理。`; dirty.detail=true; return; }
+  if (miss>=0){ j.err=`第 ${miss+1} 項還沒決定怎麼處理。`; dirty.detail=true; show(miss); return; }
   const noN=j.rows.findIndex((r,i)=>j.ch[i]==='in' && !(String(j.cnt[i]||'').trim().match(/^\d+$/)));
-  if (noN>=0){ j.err=`第 ${noN+1} 項要併入庫存，請填上總數（整數）。`; dirty.detail=true; return; }
+  if (noN>=0){ j.err=`第 ${noN+1} 項要併入庫存，請填上總數（整數）。`; dirty.detail=true; show(noN); return; }
   const ch=j.ch.slice(), cnt=j.cnt.map(x=>x==null?null:parseInt(x,10)), rec=!!j.rec;
   const helper=availHelper('count'), hn=helper?helper.h.name:null;
   startWork(`清點搜刮回來的藥（${j.from.where}）${hn?`・${hn}協助`:''}`, SCAV_MIN(j), ()=>{

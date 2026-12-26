@@ -149,7 +149,7 @@ function step(dt){
     const age = S.t-j.issued;
     if (j.stat && age>30 && !j.lateFlag){ j.lateFlag=true;
       mark('P1',false,`#${num(j)}（STAT）等待逾 30 分鐘`);
-      log(`#${num(j)} 為立即處方，已等待 ${Math.round(age)} 分鐘。`,'l-warn'); }
+      log(`#${num(j)} 是 STAT，已經等超過 30 分鐘，會記進檢討報告。`,'l-warn'); }
   }
   // 19:00：夜班的護理師開始問了
   if (S.t>=660 && !S.packReady && !S.eveAsked){ S.eveAsked=true;

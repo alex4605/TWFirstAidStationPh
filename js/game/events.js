@@ -222,8 +222,11 @@ function openColdChoice(){
     <button class="opt" data-c="ins"${drugById.ins.have>0?'':' disabled'}><b>只保 Insulin，其餘放棄</b><span>${drugById.ins.have} 支移入保冷箱。TT 與 Oxytocin 脫鏈報廢。</span></button>
     <button class="opt" data-c="tt"${drugById.tt.have>0?'':' disabled'}><b>只保破傷風疫苗，其餘放棄</b><span>${drugById.tt.have} ${drugById.tt.u}移入保冷箱。Insulin 與 Oxytocin 脫鏈報廢。</span></button>
     <div class="field"><label>決策理由（會進入紀錄與 AAR）</label>
-      <textarea id="coldwhy" placeholder="例：TT 影響 12 名以上外傷患；Insulin 只影響 2 人，且其中一人的存活路徑本來就是後送透析。"></textarea></div>`,
-    ()=>{ shuffleOpts('cold'); $('sheet').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      <textarea id="coldwhy" placeholder="例：TT 影響 12 名以上外傷患；Insulin 只影響 2 人，且其中一人的存活路徑本來就是後送透析。"></textarea></div>
+    <div class="btnrow"><button class="pbtn" id="coldgo" disabled style="opacity:.4">先選一個做法</button></div>`,
+    ()=>{ shuffleOpts('cold'); const all=[...$('sheet').querySelectorAll('.opt')], go=$('coldgo'); let b=null;
+      all.forEach(x=>x.onclick=()=>{ b=x; all.forEach(o=>o.classList.toggle('good',o===x)); go.disabled=false; go.style.opacity='1'; go.textContent='就這樣處理'; });
+      go.onclick=()=>{ if (!b) return;
       const c=b.dataset.c, why=esc($('coldwhy').value.trim());
       if (c==='ups'){ S.fridgeBackup=true; log('冰箱改由行動電源供電。通訊與監測改用備援。','l-cold'); }
       if (c==='ice'){ if (S.iceReady){ S.iceMin+=90; log('投入預先備妥的保冷袋。','l-cold'); }
@@ -232,7 +235,7 @@ function openColdChoice(){
       if (c==='tt'){ S.coldSaved='tt'; log('選擇保破傷風疫苗。','l-cold'); }
       S.decisions.push({t:clock(S.t),cold:true,choice:b.querySelector('b').textContent,txt:why});
       mark('P5',!!why, why?'冷鏈處置決策已記錄理由':'冷鏈處置未記錄理由');
-      closeModal(); }); });
+      closeModal(); }; });
 }
 /* 發電機開著，熱訊號就一直累積；停下來才會退。每一天快慢不同：照常開，大約下午三點到六點半之間會挨一次。 */
 const heatRate = () => .17+.07*keyedRand('heat'+SEED+DAY);

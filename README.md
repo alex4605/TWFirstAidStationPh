@@ -108,6 +108,7 @@ js/
   ui/
     docs.js           開場簡報與設計文件
     rx-paper.js       六種處方箋格式
+    coach.js          第一次遇到某種工作時的一句提示
     tray.js           數藥台與藥品包裝的圖（安瓿、小瓶、輸液袋、藥包……）
     render.js         各面板的繪製
     review.js         審題與題目細節
