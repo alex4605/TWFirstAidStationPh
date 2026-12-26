@@ -45,7 +45,7 @@ const visitorWho=j=>j.kind==='scav'?j.from.who:j.who;
 function comeOver(key, who, col, box){
   const npc=M.npcs.find(n=>n.name===who);
   if (npc){ if (npc.errand) return false;
-    npc.errand=true; npc.going=false; npc.carry=!!box; giveBag(npc.g); visitors.push({g:npc.g,npc,key}); return true; }
+    npc.errand=true; npc.going=false; npc.carry=!!box; giveBag(npc.g); visitors.push({g:npc.g,npc,key,fresh:true}); return true; }
   const g=spareBody(); if (!g) return false;
   g.visible=true; g.position.set(DOOR[0],0,DOOR[1]); g.userData.off=null; g.userData.walk=null; if (g.userData.limbs) g.userData.limbs.lp=null;
   g.userData.body.material.color.setHex(col); visitors.push({g,key,carry:!!box}); return true;
@@ -69,6 +69,7 @@ function stepVisitors(dt,now){
     const v=visitors[i], job=v.key.kind && !v.key.job, at=job?line.indexOf(v.key):-1;
     if (!v.out && job && at<0) v.out=true;                       // 事情辦完了
     if (!v.out && !job && v.dwell>1.4 && v.key.phase!=='wait') v.out=true;
+    if (v.fresh){ v.fresh=false; continue; }                     // 剛被叫來：這一格他已經照自己的路走過一步了
     if (v.out){
       if (v.g.userData.bag && !job && v.key.kind==='take') v.g.userData.bag.visible=true;
       if (v.npc){ v.npc.errand=false; if (v.npc.carry) putDown(v.npc); else v.npc.going=true; visitors.splice(i,1); continue; }      // 隊員回去做自己的事

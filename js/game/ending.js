@@ -227,6 +227,9 @@ const catchRate=(flagged,caught)=>flagged.length?Math.round(caught.length/flagge
 const aarTable=(heads,rows)=>rows?`<div class="tblwrap"><table><tr>${heads.split(',').map(h=>`<th>${h}</th>`).join('')}</tr>${rows}</table></div>`:'';
 /** AAR 最上面的數字格：[標題, 數字]。一格一個，手機上自動折成幾排 */
 const statTiles=L=>`<dl class="stat">${L.map(([n,v])=>`<div><dt>${n}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+/** 其他的數字收起來；沒發生的（0、否）不佔格子，合成一行 */
+const moreStats=L=>{ const nil=([,v])=>v===0||v==='0／0'||v==='否', has=L.filter(x=>!nil(x)), no=L.filter(nil);
+  return `<details class="ver"><summary>更多數字</summary>${has.length?statTiles(has):''}${no.length?`<p class="evehint">沒有發生：${no.map(x=>x[0]).join('、')}</p>`:''}</details>`; };
 const doneJobs=kind=>S.jobs.filter(j=>j.kind===kind&&j.status==='done');
 /* 檢討報告的每一段怎麼寫：都是把今天做過的某一類工作排成表格列。沒有紀錄就回傳空字串 */
 const AAR={
@@ -385,11 +388,9 @@ function endGame(){
     <p class="kicker">藥師（EMT-2）· ${dayName(DAY)}白班 08:00–20:00 · 第一類急救站</p>
     ${AAR.first(missed,tally)}
     ${statTiles([['處方',rxs.length],['調劑',S.dispensed],['退回',S.returned],['正確攔截',S.blocked],['過度阻擋',S.wrongBlock],['給藥事件',S.errors],['攔截率',`<b>${rate}</b>`]])}
-    ${statTiles([['向開立者確認',rxs.filter(j=>j.asked).length],['促成更正',rxs.filter(j=>j.viaAsk).length],['替代品項',rxs.filter(j=>j.subTo).length],
-      ['先給第一劑',rxs.filter(j=>j.partial).length],['諮詢正確',S.conGood],['諮詢錯誤',S.conBad],['衛教完整',S.eduGood]])}
-    ${statTiles([['支援作業',`${S.assGood}／${S.assGood+S.assBad}`],['EMT 正確步驟',S.emtGood],['越權處置',S.scope],['打擊',S.strikes],['沒有等到你',S.jobs.filter(j=>j.status==='gone').length],
-      ['CBRNE 正確步驟',S.cbrGood],['急救站污染',S.contaminated?'<b style="color:var(--bad-tx)">是</b>':'否']])}
-    ${statTiles([['前來協助',S.jobs.filter(j=>j.kind==='help').length],['你授權',S.helpers.length],['完成作業簡介',S.briefed],['超出範圍的授權',S.overAuth]])}
+    ${moreStats([['向開立者確認',rxs.filter(j=>j.asked).length],['促成更正',rxs.filter(j=>j.viaAsk).length],['替代品項',rxs.filter(j=>j.subTo).length], ['先給第一劑',rxs.filter(j=>j.partial).length],['諮詢正確',S.conGood],['諮詢錯誤',S.conBad],['衛教完整',S.eduGood],
+      ['支援作業',`${S.assGood}／${S.assGood+S.assBad}`],['EMT 正確步驟',S.emtGood],['越權處置',S.scope],['打擊',S.strikes],['沒有等到你',S.jobs.filter(j=>j.status==='gone').length], ['CBRNE 正確步驟',S.cbrGood],['急救站污染',S.contaminated?'<b style="color:var(--bad-tx)">是</b>':'否'],
+      ['前來協助',S.jobs.filter(j=>j.kind==='help').length],['你授權',S.helpers.length],['完成作業簡介',S.briefed],['超出範圍的授權',S.overAuth]])}
     <h2>能力矩陣</h2><div class="cmat">${rows}</div>
     ${idle.length?`<p class="evehint" style="margin-top:8px">${VN[3]}：${idle.map(k=>`${k} ${COMP[k][0]}`).join('、')}</p>`:''}
     <p style="margin-top:9px;color:var(--ink-faint);font-size:12.5px">不給總分。這份表的用途是帶討論，不是排名。</p>
