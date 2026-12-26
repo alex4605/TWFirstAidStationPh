@@ -142,7 +142,7 @@ function bindCount(j,total,submit){
     sfx(n<was?'back':k==='loose'?'cut':k==='strips'?'strip':!v?'pill':j.drug.f==='輸液'?'bag':'vial');
     dirty.detail=true; uiClock=0; flushUI();
     setTimeout(()=>{ if (c.fresh){ c.fresh=''; dirty.detail=true; } },260); };      // 只有剛放上去的那一下會動，之後重畫不再動
-  box.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>set(b.dataset.st,(c[b.dataset.st]||0)+ +b.dataset.v));
+  const bindSt=el=>el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>set(b.dataset.st,(c[b.dataset.st]||0)+ +b.dataset.v)); bindSt(box);
   box.querySelectorAll('[data-snip]').forEach(b=>b.onclick=()=>{ c.tool=b.dataset.snip; dirty.detail=true; uiClock=0; flushUI(); });
   const at=b=>b.dataset.cut.split(':').map(Number), next=(s,i)=>snip(c.tool||'v', leftOf(j.drug)[s]||'1'.repeat(j.drug.pk.per), picksOf(j.drug,c)[s], i);
   const cells=[...box.querySelectorAll('[data-cut]')], show=(s,want)=>cells.forEach(x=>{ const [t,k]=at(x), now=t===s&&picksOf(j.drug,c)[s][k]==='1', will=t===s&&want&&want[k]==='1';
@@ -154,7 +154,9 @@ function bindCount(j,total,submit){
     sfx(n<was?'back':'cut'); dirty.detail=true; uiClock=0; flushUI(); });
   box.querySelectorAll('[data-set]').forEach(inp=>{
     inp.oninput=()=>{ c[inp.dataset.set]=Math.max(0,parseInt(inp.value||'0',10)||0);
-      const ok=c.total||c.strips||c.loose, b=q('cntgo'); b.disabled=!ok; b.style.opacity=ok?'1':'.4'; };
+      const ok=c.total||c.strips||c.loose, b=q('cntgo'); b.disabled=!ok; b.style.opacity=ok?'1':'.4';
+      if (inp.dataset.set!=='total') return;                                      // 罐裝與針劑：邊打，檯面上邊出現（只換檯面，不動到游標）
+      const t=document.createElement('div'); t.innerHTML=v?vialPane(j,v):pillPane(j,false); const now=t.querySelector('.tray'), old=box.querySelector('.tray'); if (now&&old){ old.replaceWith(now); bindSt(now); } };
     inp.onkeydown=e=>{ if (e.key!=='Enter' || e.isComposing) return; e.preventDefault(); inp.oninput(); q('cntgo').click(); };      // 打完數字按 Enter 就交付
     inp.onchange=()=>{ dirty.detail=true; }; });                                     // 打完才重畫檯面，打到一半不搶游標
   q('cntgo').onclick=()=>{ const n=total(); if (n<=0) return; j.counting=false; submit(n); };

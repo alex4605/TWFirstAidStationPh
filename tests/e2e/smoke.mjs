@@ -96,9 +96,11 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await page.waitForTimeout(900); await j(() => document.activeElement.blur()); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
     expect(await j(() => window.KJ.status === 'pending' && !S.task), '看處方時按 Enter 不會做任何事');
     await page.keyboard.press('1'); await page.waitForTimeout(900); await j(() => document.activeElement.blur()); await page.keyboard.type('12', { delay: 80 }); await page.waitForTimeout(300);
-    expect(await j(() => window.KJ.cnt && window.KJ.cnt.total) === 12, '數藥時直接打數字'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+    expect(await j(() => window.KJ.cnt && window.KJ.cnt.total) === 12, '數藥時直接打數字'); expect(await j(() => document.querySelectorAll('.ptrough .pill').length) === 12, '打數字時藥片跟著出現');
+    await j(() => { S.sup.label = false; }); await page.keyboard.press('Enter'); await page.waitForTimeout(700);
+    expect(await j(() => !!document.querySelector('[data-cmd="lbok"]')), '打完數字按 Enter，畫面會換到對標籤');
     expect(await j(() => window.KJ.counted && window.KJ.counted.total) === 12, '按 Enter 交付');
-    await j(() => { S.task = null; window.KJ.labeling = null; window.KJ.status = 'done'; window.KJ.doneAt = S.t; S.sel = null; dirty.q = dirty.detail = true; setSpeed(1); }); }
+    await j(() => { S.task = null; window.KJ.labeling = null; S.sup.label = true; window.KJ.status = 'done'; window.KJ.doneAt = S.t; S.sel = null; dirty.q = dirty.detail = true; setSpeed(1); }); }
   await page.evaluate(() => { S.autopause = false; setSpeed(8); });
   const t0 = await page.evaluate(() => S.t);
   await page.waitForTimeout(1500);
