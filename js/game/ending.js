@@ -242,6 +242,8 @@ const AAR={
     if (got) L.push(['ok',`有問題的 ${tally.all.length} 張裡，你處理對了 ${tally.ok.length} 張`, `例如 #${num(got)} ${got.pat.nm}　${drugShort(got.drug)}：${REASON_N[got.flag]}`]);
     return L.length?`<h2>先看這幾件</h2>${L.map(([c,t,x])=>`<div class="note ${c==='bad'?'':c}"${c==='bad'?' style="border-left-color:var(--bad)"':''}><b>${t}</b><br>${x}</div>`).join('')}<h2>今天的數字</h2>`:'';
   },
+  gone:()=>S.jobs.filter(j=>j.status==='gone').map(j=>`<tr><td>${clock(j.issued)}</td><td>${clock(j.doneAt)}</td>
+    <td class="kw">#${num(j)}　${ROW[j.kind](j).title}</td><td>${j.gone}</td></tr>`).join(''),
   returned:()=>S.decisions.filter(d=>!d.cold).map(d=>`<tr><td>${d.t}</td>
     <td class="kw">#${String(d.rx).padStart(2,'0')} ${d.pat}</td>
     <td>${d.reason}<br><span class="sm">${d.txt||'（未附替代建議）'}</span></td>
@@ -383,7 +385,7 @@ function endGame(){
     ${statTiles([['處方',rxs.length],['調劑',S.dispensed],['退回',S.returned],['正確攔截',S.blocked],['過度阻擋',S.wrongBlock],['給藥事件',S.errors],['攔截率',`<b>${rate}</b>`]])}
     ${statTiles([['向開立者確認',rxs.filter(j=>j.asked).length],['促成更正',rxs.filter(j=>j.viaAsk).length],['替代品項',rxs.filter(j=>j.subTo).length],
       ['先給第一劑',rxs.filter(j=>j.partial).length],['諮詢正確',S.conGood],['諮詢錯誤',S.conBad],['衛教完整',S.eduGood]])}
-    ${statTiles([['支援作業',`${S.assGood}／${S.assGood+S.assBad}`],['EMT 正確步驟',S.emtGood],['越權處置',S.scope],['打擊',S.strikes],
+    ${statTiles([['支援作業',`${S.assGood}／${S.assGood+S.assBad}`],['EMT 正確步驟',S.emtGood],['越權處置',S.scope],['打擊',S.strikes],['沒有等到你',S.jobs.filter(j=>j.status==='gone').length],
       ['CBRNE 正確步驟',S.cbrGood],['急救站污染',S.contaminated?'<b style="color:var(--bad-tx)">是</b>':'否']])}
     ${statTiles([['前來協助',S.jobs.filter(j=>j.kind==='help').length],['你授權',S.helpers.length],['完成作業簡介',S.briefed],['超出範圍的授權',S.overAuth]])}
     <h2>能力矩陣</h2><div class="cmat">${rows}</div>
@@ -398,6 +400,7 @@ function endGame(){
       <br><br><span style="color:var(--ink-faint)">這一欄不是用來檢討醫師的。是用來說明一件事：
       把人放到他不熟的位置上，錯誤會落在可以預測的那幾格裡——知道會落在哪幾格，正是藥師站在這裡的理由。</span></div>`)}
     ${missRows?fold('帶著問題流出藥局的處方',aarTable('處方,品項,問題',missRows),missed.length,true):'<p>沒有帶著問題流出藥局的處方。</p>'}
+    ${sect('沒有等到你的事',aarTable('進來,結束,是什麼,後來',AAR.gone()))}
     ${sect('錯誤之後',aarTable('時間,誰來找你,發生什麼,你的處理',AAR.followUps()))}
     ${sect('退回決策回放',aarTable('時間,處方,你的理由,判定',AAR.returned()))}
     ${sections}

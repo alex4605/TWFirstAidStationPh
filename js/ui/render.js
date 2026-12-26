@@ -69,6 +69,8 @@ function renderSpeech(){
   $('sp-who').textContent=speech.cur.who?speech.cur.who+'：':'';
   $('sp-tx').textContent=speech.cur.text;
 }
+/** 發電機那一格：開著寫剩多少油，停了寫為什麼停 */
+const fuelTxt=()=>S.genPause>0?`停機 ${Math.ceil(S.genPause)} 分`:S.genHit?'發電機受損':Math.round(S.fuel)+'L';
 function renderTop(){
   $('clock').textContent=clock(S.t);
   const hfat=$('hud-fat'), fv=Math.round(S.fatigue);
@@ -76,8 +78,8 @@ function renderTop(){
   hfat.className=S.fatigue>=EXHAUSTED?'crit':S.fatigue>=TIRED?'hot':'';
   const f=$('g-fridge'); f.textContent=S.fridge.toFixed(1)+'℃';
   f.className=S.fridge>12?'crit':S.fridge>8?'hot':'';
-  const fu=$('g-fuel'); fu.textContent=S.genPause>0?`停機 ${Math.ceil(S.genPause)} 分`:Math.round(S.fuel)+'L';
-  fu.className=S.fuel<20?'crit':S.fuel<60?'hot':'';
+  const fu=$('g-fuel'); fu.textContent=fuelTxt();
+  fu.className=S.genHit||S.fuel<20?'crit':S.fuel<60?'hot':'';
   $('g-queue').textContent=pending().length;
   const d=$('expodots').children;
   for (let i=0;i<4;i++) d[i].className=i<S.stage?('on'+(S.stage===4?' s4':'')):'';
@@ -85,7 +87,7 @@ function renderTop(){
   hf.textContent=S.fridge.toFixed(1)+'℃';
   hf.className=S.fridge>12?'crit':S.fridge>8?'hot':'';
   $('fridge-sub').textContent = MOBILE()
-    ? `${S.genPause>0?`停機 ${Math.ceil(S.genPause)} 分`:`油 ${Math.round(S.fuel)}L`} · Ins ${drugById.ins.have} · TT ${drugById.tt.have}`
+    ? `${S.genOn?'油 ':''}${fuelTxt()} · Ins ${drugById.ins.have} · TT ${drugById.tt.have}`
     : `Insulin ${drugById.ins.have} · TT ${drugById.tt.have} · Oxytocin ${drugById.oxy.have}`;
 }
 const qFilter={kind:'all', pendOnly:false, done:false};

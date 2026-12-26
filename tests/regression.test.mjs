@@ -848,3 +848,8 @@ test('舊存檔裡已經等很久的工作：先來催，至少再給十五分�
   assert.equal(g.run('a.status'), 'pending'); assert.ok(g.run('a.nagged && waitLeft(a)>=15'));
   g.run('S.t+=16; tickWaiting()'); assert.equal(g.run('a.status'), 'gone');
 });
+
+test('檢討報告列得出沒有等到你的事', () => {
+  const g = open(); g.run(`S.started=true; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.drug.have=a.drug.book=200; giveUp(a)`);
+  assert.match(g.run('AAR.gone()'), /自己進藥局拿走了 Ibuprofen/); g.run('endGame()'); assert.match(g.run("$('sheet').innerHTML"), /沒有等到你的事/);
+});
