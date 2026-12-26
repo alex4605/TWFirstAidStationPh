@@ -1,7 +1,7 @@
 /* 數藥台的檯面 */
 .tray{background:#1a2023;border:1px solid var(--line-hi);box-shadow:inset 0 2px 8px rgba(0,0,0,.45);padding:12px;margin:8px 0}
 .tray-strips{display:flex;flex-wrap:wrap;gap:8px}
-.tray .blister{gap:3px;padding:5px} .tray .blister i{width:12px;height:12px;background:var(--tint)}
+.tray .blister{gap:3px;padding:5px} .tray .blister .pill{height:15px;width:auto;max-width:12px;margin:auto}
 .tray-none{margin:2px 0;color:var(--ink-faint);font-size:12.5px}
 .tray-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
 .tray-act button{background:var(--panel-3);border:1px solid var(--line-hi);padding:6px 11px;color:var(--ink)}
@@ -9,13 +9,13 @@
 .cutbox{margin-top:13px;padding-top:12px;border-top:1px dashed var(--line-hi)} .cutbox p{margin:7px 0 0;font-size:12.5px;color:var(--ink-dim)}
 .cutstrip{display:inline-grid;background:#9da4a6;border-radius:5px;padding:4px;max-width:100%}
 .cutstrip button{background:none;display:grid;place-items:center}
-.cutstrip i{width:20px;height:20px;border-radius:50%;background:var(--tint);opacity:.55;box-shadow:0 1px 0 rgba(0,0,0,.35);transition:transform .12s ease-out}
-.cutstrip button.on{background:#e6b45f} .cutstrip button.on i{opacity:1} .cutstrip button:hover:not(:disabled) i{transform:scale(1.12);opacity:1}
+.cutstrip .pill{width:auto;height:25px;max-width:20px;opacity:.6;transition:transform .12s ease-out}
+.cutstrip button.on{background:#e6b45f} .cutstrip button.on .pill{opacity:1} .cutstrip button:hover:not(:disabled) .pill{transform:scale(1.12);opacity:1}
 .cutstrip button{border:2px solid transparent;padding:4px} .cutstrip button.cr{border-right:2px dashed #14191b} .cutstrip button.cb{border-bottom:2px dashed #14191b}
 .cutones{display:flex;flex-wrap:wrap;gap:0 16px} .cutone{margin-top:9px} .cutone p{margin:0 0 4px!important} .cutone b{font-weight:500;color:var(--ink)}
 .wholes .tray-act button{padding-left:9px;padding-right:9px} .wholes{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px} .wholes .tray-act{margin:0}
 .snips{display:flex;flex-wrap:wrap;align-items:center;gap:0} .cutbox .snips p{margin:0 0 0 11px} .snips button{background:var(--panel-3);border:1px solid var(--line-hi);padding:6px 12px;color:var(--ink-dim);touch-action:manipulation} .snips button+button{border-left:0} .snips button.on{background:var(--amber);color:#14181a;font-weight:700}
-.cutstrip button.gone i{background:transparent;box-shadow:inset 0 0 0 1px #5a6264;opacity:1}
+.cutstrip button.gone .pill{opacity:.16;filter:brightness(0)}
 .packt{align-self:center;color:var(--ink-faint);font-size:12.5px}
 .tray .new{animation:settle .2s cubic-bezier(.2,.8,.3,1)} @keyframes settle{from{transform:translateY(-9px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.tray .new{animation:none}}
@@ -34,16 +34,18 @@ html.narrow .cutstrip button{padding:6px 5px} html.narrow .snips button{padding:
 .slot{display:block} .slot .pic{filter:brightness(0)!important;opacity:.13}
 @media(hover:hover){.pbox button:hover .pic{transform:translateY(-3px)} .pout button:hover .pic{opacity:.7}} .pick button .pic{transition:transform .12s ease-out}
 /* 數藥盤：罐裝的倒出來，刮刀撥進旁邊的槽 */
-.ptray{display:grid;grid-template-columns:minmax(88px,33%) 1fr;min-height:112px;background:#2d6670;border:2px solid #437f89;border-radius:7px;box-shadow:inset 0 2px 8px rgba(0,0,0,.4)}
-.pheap{position:relative;background:none;border:0;border-right:3px solid #437f89;padding:0;cursor:pointer;min-height:108px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-.pill{display:block;width:14px;height:14px;border-radius:50%;flex:none;background:linear-gradient(90deg,transparent 45%,rgba(0,0,0,.2) 45% 55%,transparent 55%),var(--tint);box-shadow:0 1px 2px rgba(0,0,0,.5),inset -2px -2px 2px rgba(0,0,0,.16)}
-.pheap .pill{position:absolute;margin:-7px 0 0 -7px}
+.ptray{display:grid;grid-template-columns:minmax(88px,33%) 1fr;min-height:138px;background:#2d6670;border:2px solid #437f89;border-radius:7px;box-shadow:inset 0 2px 8px rgba(0,0,0,.4)}
+.pheap{position:relative;background:none;border:0;border-right:3px solid #437f89;padding:0;cursor:pointer;min-height:108px;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
+.pill{display:block;flex:none;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+.pb{fill:var(--pill);stroke:rgba(0,0,0,.28);stroke-width:.6} .p2{fill:var(--pill2);stroke:rgba(0,0,0,.28);stroke-width:.6} .pl{fill:none;stroke:rgba(0,0,0,.3);stroke-width:.8} .pe{fill:none;stroke:rgba(0,0,0,.13);stroke-width:.8} .ph{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round;opacity:.5}
+.pheap .pill{position:absolute}
+.plabel{margin:0 0 9px;font-size:12px;color:var(--ink-faint)} .plabel b{color:var(--ink);font-weight:600;margin-right:9px}
 .pjar{position:absolute;left:5px;top:-14px;width:30px;z-index:1;transform:rotate(-24deg);filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .pspat{position:absolute;width:62px;right:-20px;bottom:14px;z-index:2;transform:rotate(-14deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))} .pspat.go{animation:sweep .24s ease-out}
 @keyframes sweep{from{transform:translateX(-44px) rotate(-14deg)}}
 @media(hover:hover){.pheap:hover .pspat{transform:translateX(-8px) rotate(-14deg)}}
 .ptrough{padding:9px 6px;display:flex;flex-direction:column;gap:5px;min-width:0;background:rgba(0,0,0,.16)} .ptrough .tray-none{color:#c5dadd}
-.prow10{display:flex;align-items:center;gap:1px} .prow10 .pill:nth-of-type(5){margin-right:4px}
+.ptrough .pill{max-width:13px} .prow10{display:flex;align-items:center;gap:2px} .prow10 .pill:nth-child(5){margin-right:4px}
 .prow10 b{margin-left:auto;font:500 11px var(--mono);color:#dcebed}
 .ptrough .pill.new{animation:slide .22s ease-out} @keyframes slide{from{transform:translateX(-46px)}}
 @media (prefers-reduced-motion:reduce){.pspat.go,.ptrough .pill.new{animation:none}}
@@ -55,6 +57,13 @@ html.narrow .cutstrip button{padding:6px 5px} html.narrow .snips button{padding:
 /* 藥架清單：品名前面的小圖 */
 .dp{display:grid;place-items:center} .dp .pic{max-width:20px;max-height:24px;width:auto;height:24px} .drow.out .dp{opacity:.25}
 /* 滑鼠移過去，先看這一刀會剪到哪裡 */
-.cutstrip button.pre{background:rgba(230,180,95,.42)} .cutstrip button.pre i{opacity:.9} .cutstrip button.on.unpre{background:rgba(230,180,95,.42)}
+.cutstrip button.pre{background:rgba(230,180,95,.42)} .cutstrip button.pre .pill{opacity:.9} .cutstrip button.on.unpre{background:rgba(230,180,95,.42)}
 html.narrow:not(.short) .cutstrip button{padding:5px 4px}
-.cuttip{display:flex;gap:12px;align-items:center} .cuttip p{margin:0} .cuttip .cutstrip{flex:none} .cuttip .cutstrip b{padding:3px;display:block} .cuttip .cutstrip b.on{background:#e6b45f} .cuttip .cutstrip i{display:block;width:11px;height:11px} .cuttip b.on i{opacity:1} .cuttip b.gone i{opacity:.12}
+.cuttip{display:flex;gap:12px;align-items:center} .cuttip p{margin:0} .cuttip .cutstrip{flex:none} .cuttip .cutstrip b{padding:3px;display:block} .cuttip .cutstrip b.on{background:#e6b45f} .cuttip .cutstrip .pill{width:auto;height:25px;max-width:20px;opacity:.6;transition:transform .12s ease-out} .cuttip b.on i{opacity:1} .cuttip b.gone i{opacity:.12}
+/* 處方：調劑與「有疑慮」固定在底下，不必往下找 */
+.rxbar{margin:14px 0 0!important} html.narrow .rxbar{margin:12px -12px 0!important} .rxbar .gbtn{white-space:nowrap} .rxbar .packt{min-width:0}
+.dhead{margin:16px 0 7px;font-size:12.5px;color:var(--ink-dim)} .dhead b{color:var(--amber-hi);font-weight:700;margin-right:9px}
+/* 第一次遇到的工作：一句怎麼做 */
+#coach{flex:none;display:flex;gap:12px;align-items:flex-start;padding:10px 14px 10px 16px;background:#16282c;border-bottom:1px solid #2f5a63;font-size:13px;line-height:1.55;color:#cfe3e6}
+#coach[hidden]{display:none} #coach b{color:#8fd3dd;font-weight:700} #coach span{flex:1;min-width:0} #coach button{flex:none;background:none;border:1px solid #2f5a63;color:#8fd3dd;padding:4px 10px;font-size:12px}
+html.narrow #coach button{padding:9px 12px} html.narrow.short #coach{padding:6px 12px;font-size:12px}

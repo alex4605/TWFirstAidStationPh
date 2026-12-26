@@ -167,6 +167,6 @@ html.narrow .matchpair~.cntfoot{flex-wrap:nowrap} html.narrow .matchpair~.cntfoo
 html.narrow:is(.low,.short) .counttop>div{padding:4px 8px} html.narrow:is(.low,.short) .counttop span{display:inline;margin-right:6px}
 html.narrow:is(.low,.short) .counttop b{font-size:14px} html.narrow:is(.low,.short) .counttop .pkg b{font-size:12.5px}
 html.narrow:is(.low,.short) .cntfoot{padding:6px 12px;margin-bottom:0}
-/* 直拿的手機在數藥時：場景縮矮、空檔工作列收起來，把高度讓給檯面 */
-html.narrow:not(.short) body.counting[data-tab="act"] #main{grid-template-rows:96px minmax(0,1fr)} html.narrow:not(.short) body.counting[data-tab="act"] #stage{min-height:96px}
-html.narrow:not(.short) body.counting[data-tab="act"] :is(#bgbar,.hud,#dpad){display:none}
+/* 直拿的手機在看處方、數藥時：場景縮矮、空檔工作列收起來，把高度讓給檯面 */
+html.narrow:not(.short) body.reading[data-tab="act"] #main{grid-template-rows:96px minmax(0,1fr)} html.narrow:not(.short) body.reading[data-tab="act"] #stage{min-height:96px}
+html.narrow:not(.short) body.reading[data-tab="act"] :is(#bgbar,.hud,#dpad){display:none}

@@ -171,15 +171,19 @@ function bindDetail(){
 }
 /** 數藥台的加減鈕按住會連續撥。每撥一次面板就重畫、按鈕換成新的，所以認的是「哪一顆」，不是那個元素 */
 function bindHold(){
-  let timer=0, held=-1e9;
+  let timer=0, held=-1e9, heap=null;
   const stop=()=>{ if (timer) clearTimeout(timer); timer=0; };
   $('detail').addEventListener('pointerdown',e=>{
     const b=e.target.closest('[data-st]'); if (!b || b.disabled || e.button>0) return;
-    const sel=`[data-st="${b.dataset.st}"][data-v="${b.dataset.v}"]`, of=S.sel; stop();
+    const sel=`[data-st="${b.dataset.st}"][data-v="${b.dataset.v}"]`, of=S.sel; stop(); heap=b.classList.contains('pheap')?{x:e.clientX,at:performance.now()}:null;
     const again=()=>{ const x=$('detail').querySelector(sel); if (!x || x.disabled || S.sel!==of || !$('modal').hidden){ stop(); return; }
       held=performance.now(); x.click(); timer=setTimeout(again,110); };
     timer=setTimeout(again,420); });
   ['pointerup','pointercancel','blur'].forEach(t=>window.addEventListener(t,stop));
+  window.addEventListener('pointermove',e=>{ if (heap && Math.abs(e.clientX-heap.x)>10) stop(); });      // 在拖了，就不是按住
+  // 數藥盤：從藥堆往右拖，放開時撥 5 顆（按太久的已經自動撥過了）
+  window.addEventListener('pointerup',e=>{ const h=heap; heap=null; if (!h || e.clientX-h.x<30 || held>h.at) return;
+    const b=$('detail').querySelector('.pheap'); if (b && $('modal').hidden){ held=performance.now(); b.click(); } });
   // 放開的那一下不要再多算一次
   $('detail').addEventListener('click',e=>{ if (e.isTrusted && e.target.closest('[data-st]') && performance.now()-held<250){ e.preventDefault(); e.stopPropagation(); } },true);
 }
@@ -188,7 +192,7 @@ const settled=(at=performance.now())=>at-panelAt>=350;
 /** 數字鍵：選第幾個選項（畫面上有標號碼） */
 function pickNth(n,at){
   if (!$('modal').hidden){ const b=[...$('sheet').querySelectorAll('.opt')][n-1]; if (b && !b.disabled && at-modalAt>=400) b.click(); return; }
-  const el=[...$('detail').querySelectorAll('.acts>.opt,.acts>.act,.acts>.chk')][n-1];
+  const el=[...$('detail').querySelectorAll('.rxbar .pbtn,.acts>.opt,.acts>.act,.acts>.chk')].sort((a,b)=>!!b.closest('.rxbar')-!!a.closest('.rxbar'))[n-1];      // 處方：1 是調劑
   if (el && !el.disabled && !S.task && settled(at)) el.click();
 }
 /** 換到下一件：急的在前，按一次換一件 */

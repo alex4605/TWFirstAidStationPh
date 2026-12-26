@@ -867,3 +867,24 @@ test('自己選好剪法之後按加減，只多一顆或少一顆，不會整�
   assert.equal(go('1010101010', 0), '0000000000');
   assert.deepEqual([...g.run(`S.cutLeft={ibu:['1110000000']}; var c={loose:4,picks:['0000000000','1010100000'],pickN:3}; picksOf(drugById.ibu,c)`)], ['0000000000', '1110100000'], '加在正在剪的那一截');
 });
+
+test('每一種口服藥都有自己的外形，長條錠、菱形錠與膠囊看得出差別', () => {
+  const g = open(); assert.equal(g.run("DRUGS.filter(d=>d.f==='口服' && !(d.id in LOOK && LOOK[d.id][0] in PILL)).map(d=>d.id).join()"), '');
+  assert.equal(g.run("[lookOf(drugById.acet)[0],lookOf(drugById.ibu)[0],lookOf(drugById.ceph)[0]].join()"), 'caplet,rhomb,cap');
+  assert.equal(g.run("DRUGS.filter(d=>d.f==='口服' && !ART[packOf(d)]).length"), 0, '架上的小圖都畫得出來');
+  assert.match(g.run("pillTray(drugById.acet,{total:12})"), /art-p-caplet/);
+});
+
+test('處方的主要動作固定在底下，數字鍵 1 仍然是調劑', () => {
+  const g = open(); g.run(`S.started=true; S.atBench=true; var a=rx({d:'acet',dose:'500 mg PO q6h ×3 天份'}); a.drug.have=a.drug.book=900; S.sel=a.n; dirty.detail=true; uiClock=-1e9; flushUI()`);
+  const h = g.run("$('detail').innerHTML"); assert.ok(h.indexOf('rxbar') > h.indexOf('data-cmd="ret"'), '在最後面才黏得住');
+  assert.match(h, /沒問題，去數藥/); assert.match(h, /有疑慮/);
+});
+
+test('新手提示：第一次才出現，知道了就不再出現，設定可以關', () => {
+  const g = open(), show = () => g.run("dirty.detail=true; uiClock=-1e9; flushUI(); coachNow");
+  g.run(`S.started=true; S.atBench=true; coached.clear(); SET.coach='on'; var a=rx({d:'acet',dose:'500 mg PO q6h ×3 天份'}); a.drug.have=a.drug.book=900; S.sel=a.n`);
+  assert.equal(show(), 'rx'); g.run('a.counting=true; a.cnt={strips:0,total:0,loose:0}'); assert.equal(show(), 'bottle'); assert.ok(g.run("coached.has('rx')"), '做過去就算學會');
+  g.run("coachDone('bottle')"); assert.equal(show(), ''); g.run("coached.clear(); SET.coach='off'"); assert.equal(show(), '');
+  assert.equal(g.run("Object.keys(KN).filter(k=>!COACH[k]).join()"), '', '每一種工作都有一句');
+});

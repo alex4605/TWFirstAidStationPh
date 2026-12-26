@@ -58,6 +58,10 @@ function openDoc(back){
     <li><b>讀單的時間。</b>第一次打開一張工作單時，時鐘會放慢幾秒到二十幾秒（看字數），讓你讀得完；×4 以上不放慢，設定裡可以調整或關掉。</li>
     <li><b>數藥台。</b>口服藥與針劑都排成一列一列、五個一組，看得出拿了多少；志工搜刮回來的盒裝與散排也畫出來，可以照著數。罐裝的倒在數藥盤上用刮刀撥，
       安瓿、小瓶、輸液袋從架上一支一支拿。</li>
+    <li><b>藥片有自己的樣子。</b>長條錠、菱形錠、膠囊、圓錠、小圓錠分開畫，數藥盤、藥排和藥架上都是同一個外形（示意，不代表廠牌）。
+      數藥盤可以從藥堆往右拖，一次撥 5 顆。</li>
+    <li><b>處方的主要動作固定在底下。</b>「沒問題」與「有疑慮」隨時看得到；有疑慮的五種處理方式收在一起。</li>
+    <li><b>新手提示。</b>第一次遇到一種工作時，用一句話說怎麼操作，之後不再出現，設定裡可以關。開場先說怎麼玩，其他說明收起來。</li>
     <li><b>剪法自己選。</b>排裝可以直剪、橫剪、一顆一顆挑。一刀到底最快，每多一刀、多轉一次彎就慢一點；做完會告訴你有沒有更省的剪法；剪剩的那一截照原來的形狀留在抽屜裡，下一張可以先用。</li>
     <li><b>工作不會永遠等你。</b>放太久先有人來催，佇列上會寫還剩幾分鐘；再放下去，護理師會自己進藥局拿藥——沒有人核對、也沒有登記，
       窗口的人會走掉，管制藥品會被取消。以前放到交班都沒事。</li>
@@ -795,15 +799,19 @@ function openBrief(){
   ${carryBriefHtml()}
   <p>對外轉診中斷${dayName(DAY)}。這是本區最後一個還開著的急救站，設在社區大樓的地下防空避難室，依「急救站設置參考指引」以第一類規格開設。</p>
   <p><b>你是本站唯一的藥師，同時持有 EMT-2。</b>白班只有你一位藥師，夜班沒有。</p>
-  ${again?'<details class="ver"><summary>開藥的人、你的一天、操作（看過的可以略過）</summary>':''}
-  <h2>今天開藥的是這些人</h2>
+  <h2>怎麼玩</h2>
+  <ol class="how"><li><b>工作佇列有單子進來。</b>處方、來問問題的人、要你幫忙的人，都排在一起。急的先做。</li>
+    <li><b>核對，再決定。</b>處方箋、病人紀錄和庫存對得起來，就去數藥交付；有疑慮，就問開立者、換藥或退回。</li>
+    <li><b>每件事都要花時間。</b>放太久，對方會不等你。做到 20:00，交代今晚，再看今天的檢討。</li></ol>
+  <p style="color:var(--ink-faint)">第一次遇到的工作，畫面上會提示怎麼操作。<b style="color:var(--ink-dim)">空白鍵</b>隨時可以暫停。</p>
+  <details class="ver"><summary>今天開藥的是這些人</summary>
   <div class="tblwrap"><table class="stack">
     ${PRESCRIBERS.map(d=>`<tr><td style="white-space:nowrap"><b>${d.n}</b></td>
       <td style="color:var(--ink-faint);white-space:nowrap">${d.sp}</td><td>${d.tell}</td></tr>`).join('')}
   </table></div>
   <p style="color:var(--ink-faint)">大部分的處方是對的。你要找的不是「今天有幾張錯」，
-    而是「錯會落在誰的手上、落在哪一格」——那是待久了才看得出來的東西。</p>
-  <h2>你的一天</h2>
+    而是「錯會落在誰的手上、落在哪一格」——那是待久了才看得出來的東西。</p></details>
+  <details class="ver"><summary>你的一天：會遇到哪些事</summary>
   <div class="tblwrap"><table>
     <tr><td><span class="kind rx">處方</span></td><td>五對核對，然後選一條路：<b>配</b>、<b>配並註記疑慮</b>、<b>先問開立者</b>、
       <b>改用替代品項</b>（要口頭醫囑）、<b>先給第一劑</b>、或<b>退回並說明理由</b>。
@@ -818,13 +826,13 @@ function openBrief(){
     <tr><td><span class="kind fu">錯誤之後</span></td><td>配錯的藥不會只留在紀錄上。半小時到一個半小時後，會有人回來找你——
       那時候怎麼回應，也是一個決定。</td></tr>
   </table></div>
-  <h2>同時你要顧的</h2>
+  </details><details class="ver"><summary>同時你要顧的</summary>
   <ul><li><b>冰箱。</b>Insulin 全站 ${drugById.ins.book} 支、破傷風類毒素帳面 ${drugById.tt.book} ${drugById.tt.u}，都在同一台掛在發電機上的冰箱裡。</li>
     <li><b>管制藥品。</b>上鎖、逐筆登記、雙人核對。大量傷患時第一個被跳過的就是它。</li>
     <li><b>紀錄不完整。</b>病人在吃什麼、有沒有在餵母奶，要開口問才知道。</li>
     <li><b>你自己。</b>疲勞到 ${TIRED}，五對不會自己跳出來；到 ${EXHAUSTED}，數藥台也不幫你算。累了就去坐十分鐘。</li>
-    <li><b>今晚。</b>你不會下班——路在監視下，而這是${dayName(DAY)}。20:00 之後的問題是：你要怎麼撐過今晚，還能有明天早上。</li></ul>
-  <h2>操作</h2>
+    <li><b>今晚。</b>你不會下班——路在監視下，而這是${dayName(DAY)}。20:00 之後的問題是：你要怎麼撐過今晚，還能有明天早上。</li></ul></details>
+  <details class="ver"><summary>按鍵與操作</summary>
   <div class="tblwrap"><table>
     <tr><td><code>W A S D</code></td><td>移動。<b>調劑必須在藥局內完成</b>。工作單上的「前往」按鈕會帶你走過去（走路要時間）。</td></tr>
     <tr><td><code>Q E</code></td><td>轉動視角</td></tr>
@@ -836,7 +844,7 @@ function openBrief(){
     <tr><td>手機／平板</td><td>用畫面上的方向鍵移動與轉向，下方分頁切換「工作／處置／藥品／紀錄」。</td></tr>
   </table></div>
   <p style="color:var(--ink-faint)">白班 08:00–20:00。1 實秒 ＝ 0.4 遊戲分鐘，×1 全場約 30 分鐘。
-    「新事件自動暫停」預設開啟——這是訓練工具，不是手速遊戲。</p>${again?'</details>':''}
+    「新事件自動暫停」預設開啟——這是訓練工具，不是手速遊戲。</p></details>
   <div class="btnrow"><button class="pbtn" id="start">我了解，開始白班</button>
     <button class="gbtn" id="readdoc">先看設計文件 v1.11</button></div>`,
   ()=>{ $('start').onclick=()=>{ S.started=true; closeModal(false); S.running=true; syncSpeed(); lastSave=S.t-SAVE_EVERY;

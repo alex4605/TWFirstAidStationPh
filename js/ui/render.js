@@ -24,7 +24,9 @@ function keepFocus(el){
 function reveal(sel, whole){                // whole：這一塊也要整個看得到，否則就捲到 sel
   if (!MOBILE() && !whole) return;
   uiClock=0; flushUI();
-  if (!MOBILE()){ const f=$('detail').querySelector('.cntfoot'); if (f) f.scrollIntoView({block:'nearest'}); return; }      // 桌機：按鈕在畫面外才捲
+  if (!MOBILE()){      // 桌機：內容被固定在底部的按鈕蓋住才捲，捲到最後一列剛好露出來
+    const d=$('detail'), f=d.querySelector('.cntfoot'), last=f&&f.previousElementSibling; if (!last) return;
+    d.scrollTop+=Math.max(0,last.getBoundingClientRect().bottom-(d.getBoundingClientRect().bottom-f.offsetHeight-8)); return; }
   requestAnimationFrame(()=>{
     const d=$('detail'), t=d&&d.querySelector(sel);
     if (!t) return;
@@ -308,8 +310,9 @@ function dropStale(e){
   e.preventDefault(); e.stopImmediatePropagation(); if (same) return;
   dirty.detail=true; uiClock=-1e9; flushUI();
 }
-function renderDetail(){ drawDetail(); const k=panelKey(), j=selJob();
+function renderDetail(){ drawDetail(); renderCoach(); const k=panelKey(), j=selJob();
   document.body.classList.toggle('counting', !S.task && !!j && !!(j.counting||j.labeling));      // 數藥、核對標籤時，矮螢幕把高度讓出來
+  document.body.classList.toggle('reading', !S.over && !!j && j.kind==='rx' && j.status==='pending');      // 看處方時，直拿的手機也是
   if (k===panelOf) return;
   const rxDone=j && j.kind==='rx' && j.status!=='pending' && (panelOf==='task' || panelOf.startsWith(j.n+'|')), justDone=j && (panelOf==='task' || panelOf.startsWith(j.n+'|')) && j.status==='done' && j.kind!=='rx';
   panelOf=k; panelAt=performance.now();
@@ -713,15 +716,13 @@ function renderRxActions(j,h,stock){
   // 展開哪一格、寫到一半的字都記在 j 上：面板隨時可能重繪，不能讓寫好的退回理由不見
   const F=j.form=j.form||{open:'', ask:'', reason:'', sub:'', vo:false, retTxt:'', subTxt:''};
   h+=`<div class="acts">
-    ${!S.atBench?walkBtn('pharm','走回調劑檯'):''}
     ${j.ctrl?`<label class="chk ${j.ledger?'on':''}"><input type="checkbox" id="cl-led" ${j.ledger?'checked':''}>
       <span><b>逐筆登記於管制藥品簿冊</b><small>${S.sup.book?'品項、數量、病人、時間、簽章'
         :'<b style="color:var(--warn)">簿冊只剩最後幾頁</b>——再寫下去就得寫在便條紙上，那不算登記'}</small></span></label>
       <label class="chk ${j.dual?'on':''}"><input type="checkbox" id="cl-dual" ${j.dual?'checked':''}>
       <span><b>雙人核對</b><small>${mciBusy()?'此刻護理師均在處置中，找不到第二人。':'請一名護理師到場共同核對。'}</small></span></label>`:''}
-    <button class="act" data-cmd="disp" ${can&&!shortNow?'':'disabled'}><span class="an">調劑並交付
-      <span class="aw">${shortNow?'庫存不足以配完整張':can?(needsCount(j)?(j.drug.f==='口服'?'先數顆數，數好即交付':'先數支數，數好即交付')
-  :`${dispTime(j).toFixed(0)} 分鐘${j.pat.child?'・含磨粉分裝':''}`):(stock<=0?'庫存為 0':'必須在藥局內作業')}</span></span><span class="ac">執行</span></button>
+  </div>
+    <div class="dhead" id="doubts"><b>有疑慮的時候</b>先想清楚是哪一格不對，再選怎麼處理</div><div class="acts rxdoubt">
     <button class="act warnb" data-cmd="ann" ${can&&!shortNow?'':'disabled'}><span class="an">調劑並註記疑慮
       <span class="aw">配出去，但把疑慮寫下來</span></span><span class="ac">執行</span></button>
     <button class="act" data-cmd="ask" ${S.commsDown>S.t||answered(j)?'disabled':''}><span class="an">向 ${j.by} 確認
@@ -752,11 +753,16 @@ function renderRxActions(j,h,stock){
       <label style="margin-top:9px">替代建議</label>
       <textarea id="rettxt" placeholder="例：建議改用 Acetaminophen 120mg/5mL 兒童藥水，20kg 依 10–15 mg/kg 給 8–12 mL。">${esc(F.retTxt)}</textarea>
       <div class="btnrow" style="margin-top:9px"><button class="pbtn" id="retgo" ${F.reason?'':'disabled style="opacity:.4"'}>確認退回</button>
-        <button class="gbtn" id="retno">取消</button></div></div></div>`;
+        <button class="gbtn" id="retno">取消</button></div></div>
+    <div class="btnrow cntfoot stick rxbar">${S.atBench?`<button class="pbtn" data-cmd="disp" ${can&&!shortNow?'':'disabled'}>${needsCount(j)?(j.drug.f==='口服'?'沒問題，去數藥':'沒問題，去取藥'):'沒問題，調劑'}</button>`
+      :`<button class="pbtn" data-walk="pharm">走回調劑檯</button>`}
+      <button class="gbtn" data-cmd="doubt">有疑慮</button>
+      <span class="packt">${shortNow?'庫存不夠整張':stock<=0?'庫存為 0':needsCount(j)||!S.atBench?'':`${dispTime(j).toFixed(0)} 分鐘${j.pat.child?'・含磨粉分裝':''}`}</span></div></div>`;
   if (put('detail',h)){
     const q=c=>$('detail').querySelector(`[data-cmd="${c}"]`);
     q('askpt')&&(q('askpt').onclick=()=>askPatient(j.pat));
     q('disp')&&(q('disp').onclick=()=>doDispense(j,false));
+    q('doubt').onclick=()=>{ if (MOBILE()) reveal('#doubts'); else $('doubts').scrollIntoView({block:'start',behavior:CALM?'auto':'smooth'}); };
     q('ann')&&(q('ann').onclick=()=>doDispense(j,true));
     q('part')&&(q('part').onclick=()=>doPartial(j));
     const show=w=>{ F.open=w; ['ask','sub','ret'].forEach(b=>{ $(b+'box').hidden=w!==b; });
