@@ -109,7 +109,7 @@ html.narrow #hud-place{right:8px;top:8px;font-size:10.5px;line-height:1.5;
 html.narrow #speech{left:8px;right:142px;bottom:8px;padding:8px 10px}      /* 右邊留給方向鍵 */
 html.narrow .sp-tx{font-size:13px}
 html.narrow .pane{padding:11px 12px}
-html.narrow .sheet{max-height:92vh;padding:20px 17px}
+html.narrow .sheet{max-height:calc(92vh/var(--z,1));padding:20px 17px}
 /* 手機上簡報／文件／結束白班都很長：把最後那排按鈕釘在底部，
    不用滑到最下面才找得到「開始白班」。 */
 html.narrow .sheet>.btnrow:last-child{position:sticky;bottom:-20px;margin:16px -17px -20px;

@@ -193,6 +193,9 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await p3.waitForFunction(() => !S.b.cnt.fresh && !dirty.detail);      // 剛放上去的動畫收掉時會重畫一次，等它畫完再按
     await plus.scrollIntoViewIfNeeded(); await plus.hover(); await p3.mouse.down(); await p3.waitForTimeout(4000); await p3.mouse.up(); await p3.waitForTimeout(60);
     const held = await cnt(); expect(held >= 4, `按住要連續撥（${held}）`); await p3.waitForTimeout(500); expect(await cnt() === held, '放開就停');
+    // 文字調到特大：對話框不能比螢幕高，底下的按鈕要看得到
+    const tall = await p3.evaluate(() => { const old = SET.text; setOption('text', 'huge'); openBrief(); const R = $('sheet').getBoundingClientRect(), t = R.top < 0 || R.bottom > innerHeight; S.modalQ.length = 0; closeModal(false); setOption('text', old); S.running = false; return t ? `${R.top.toFixed(0)}～${R.bottom.toFixed(0)}／${innerHeight}` : ''; });
+    expect(!tall, `特大字時對話框超出螢幕 ${tall}`);
     // 文字調到特大：一行十顆和旁邊的數字都要留在數藥盤裡
     const spill = await p3.evaluate(() => { const old = SET.text; setOption('text', 'huge'); S.b.cnt.total = 60; dirty.detail = true; uiClock = -1e9; flushUI();
       const R = document.querySelector('.ptrough').getBoundingClientRect().right, out = Math.max(...[...document.querySelectorAll('.prow10 b')].map(x => x.getBoundingClientRect().right - R)); setOption('text', old); dirty.detail = true; uiClock = -1e9; flushUI(); return out; });

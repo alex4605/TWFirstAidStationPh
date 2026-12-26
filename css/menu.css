@@ -44,7 +44,7 @@ body.inmenu #stage{height:100%!important;position:absolute!important;inset:0}
 .sheet .setfoot{color:var(--ink-faint);font-size:12.5px;margin-top:18px}
 
 /* 審題：左邊清單，右邊一題 */
-.modal.review .sheet{max-width:1180px;height:88vh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+.modal.review .sheet{max-width:1180px;height:calc(88vh/var(--z,1));display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
 .rvtop p{margin:2px 0 12px} .rvbar{display:flex;gap:10px;flex-wrap:wrap}
 .rvbar input{flex:1 1 220px;background:#0e1214;border:1px solid var(--line-hi);color:var(--ink);padding:8px 11px;font:inherit}
 .rvcats{display:flex;flex-wrap:wrap;gap:2px 14px;margin:10px 0 12px}
@@ -68,7 +68,8 @@ body.inmenu #stage{height:100%!important;position:absolute!important;inset:0}
 /* 時鐘旁邊：讀單中 */
 #readtag{font:500 11px var(--sans);letter-spacing:.06em;color:#0f1a1c;background:var(--cold);padding:1px 6px;margin-left:8px;vertical-align:3px}
 
-/* 文字大小：只放大有字的區塊，3D 不動 */
+/* 文字大小：只放大有字的區塊，3D 不動。--z 讓對話框的高度上限除回來，不然放大後會比螢幕高、按鈕被切掉 */
+html[data-text="big"]{--z:1.12} html[data-text="huge"]{--z:1.25}
 html[data-text="big"] :is(#left .scroll,#right .scroll,#stock .stockbody,#coach,#log,#bgbar,.modal:not(.menu) .sheet,#speech){zoom:1.12}
 html[data-text="huge"] :is(#left .scroll,#right .scroll,#stock .stockbody,#coach,#log,#bgbar,.modal:not(.menu) .sheet,#speech){zoom:1.25}
 
