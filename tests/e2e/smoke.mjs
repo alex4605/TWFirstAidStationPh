@@ -103,7 +103,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await j(() => { S.task = null; window.KJ.labeling = null; S.sup.label = true; window.KJ.status = 'done'; window.KJ.doneAt = S.t; S.sel = null; dirty.q = dirty.detail = true; setSpeed(1); }); }
   await page.evaluate(() => { S.autopause = false; setSpeed(8); });
   const t0 = await page.evaluate(() => S.t);
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(1500); await twoFrames();      // 慢的機器 1.5 秒可能一格都還沒畫；時鐘真的停住的話，畫了也不會走
   expect(await page.evaluate(() => S.t) > t0, '時間有在走');
   await page.evaluate(() => { const p = pending()[0]; if (p) S.sel = p.n; dirty.detail = dirty.q = true; });
   await page.waitForTimeout(400);
