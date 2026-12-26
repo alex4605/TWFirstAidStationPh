@@ -213,8 +213,17 @@ function autoPick(d, n){
 }
 /** 目前選了剪哪幾顆：前面幾個是剪剩的，最後一個是新的一排 */
 function picksOf(d, c){
-  if (!c.picks || c.pickN!==c.loose || c.picks.length!==leftOf(d).length+1){ c.picks=autoPick(d,c.loose); c.pickN=c.loose; }
-  return c.picks;
+  const L=leftOf(d);
+  const stale=!c.picks || c.picks.length!==L.length+1;
+  if (stale || (c.pickN!==c.loose && !c.pickN)) c.picks=autoPick(d,c.loose);          // 還沒選過：照順序拿
+  else if (c.pickN!==c.loose){                                          // 按加減：從現在的剪法多拿或放回，不整個重排
+    const P=c.picks.map(m=>[...m]), av=s=>L[s]||'1'.repeat(d.pk.per), order=P.map((m,s)=>s).sort((a,b)=>P[b].filter(x=>x==='1').length-P[a].filter(x=>x==='1').length);
+    let k=c.loose-c.pickN;
+    for (const s of order) for (let i=0;i<P[s].length&&k>0;i++) if (av(s)[i]==='1'&&P[s][i]!=='1'){ P[s][i]='1'; k--; }
+    for (const s of order.reverse()) for (let i=P[s].length-1;i>=0&&k<0;i--) if (P[s][i]==='1'){ P[s][i]='0'; k++; }
+    c.picks=P.map(m=>m.join(''));
+  }
+  c.pickN=c.loose; return c.picks;
 }
 function cutTime(d, c){
   const per=d.pk.per, P=picksOf(d,c), L=leftOf(d);

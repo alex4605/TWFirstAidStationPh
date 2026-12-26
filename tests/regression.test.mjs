@@ -860,3 +860,10 @@ test('最省的剪法：五顆橫剪一刀、七顆轉一次彎，剪剩剛好�
   g.run(`S.fatigue=0; S.cutLeft={}; d.have=d.book=200; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.dose='200 mg PO qd ×5 天份'; a.cnt={strips:0,total:0,loose:5}; submitCount(a,5,0,5)`);
   assert.ok(g.run('a.cutTip && a.cutTip.mine>a.cutTip.t')); assert.match(g.run('cutTip(a)'), /一刀到底，0\.4 分/);
 });
+
+test('自己選好剪法之後按加減，只多一顆或少一顆，不會整個重排', () => {
+  const g = open(), go = (sel, n) => [...g.run(`S.cutLeft={}; var c={loose:${n},picks:['${sel}'],pickN:5}; picksOf(drugById.ibu,c)`)][0];
+  assert.equal(go('1010101010', 6), '1110101010'); assert.equal(go('1010101010', 4), '1010101000');
+  assert.equal(go('1010101010', 0), '0000000000');
+  assert.deepEqual([...g.run(`S.cutLeft={ibu:['1110000000']}; var c={loose:4,picks:['0000000000','1010100000'],pickN:3}; picksOf(drugById.ibu,c)`)], ['0000000000', '1110100000'], '加在正在剪的那一截');
+});
