@@ -280,6 +280,7 @@ function bindKeys(){
     const cj=selJob(), cntIn=cj&&cj.counting&&!S.task&&/^\d$/.test(k)&&$('detail').querySelector('[data-set="total"]');
     if (cntIn){ cntIn.focus(); cntIn.select(); return; }
     if (/^[1-9]$/.test(k)){ pickNth(+k,e.timeStamp); return; }
+    if (k==='enter' && e.repeat){ e.preventDefault(); return; }      // 按住不放不能一路送出去，下一步要重新按
     if (k==='enter' && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)){ const b=[...$('detail').querySelectorAll('.pbtn:not(:disabled)')].find(x=>!x.closest('[hidden],.rxbar'));      // 收起來的表單、還沒核對的處方都不能用 Enter 送出
       if (b && !S.task && settled(e.timeStamp)) b.click(); return; }
     if (k==='v'){ player.wide=!player.wide; e.preventDefault(); }

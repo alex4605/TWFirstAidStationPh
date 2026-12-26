@@ -157,7 +157,7 @@ function bindCount(j,total,submit){
       const ok=c.total||c.strips||c.loose, b=q('cntgo'); b.disabled=!ok; b.style.opacity=ok?'1':'.4';
       if (inp.dataset.set!=='total') return;                                      // 罐裝與針劑：邊打，檯面上邊出現（只換檯面，不動到游標）
       const t=document.createElement('div'); t.innerHTML=v?vialPane(j,v):pillPane(j,false); const now=t.querySelector('.tray'), old=box.querySelector('.tray'); if (now&&old){ old.replaceWith(now); bindSt(now); } };
-    inp.onkeydown=e=>{ if (e.key!=='Enter' || e.isComposing) return; e.preventDefault(); inp.oninput(); q('cntgo').click(); };      // 打完數字按 Enter 就交付
+    inp.onkeydown=e=>{ if (e.key!=='Enter' || e.isComposing || e.repeat) return; e.preventDefault(); inp.oninput(); q('cntgo').click(); };      // 打完數字按 Enter 就交付
     inp.onchange=()=>{ dirty.detail=true; }; });                                     // 打完才重畫檯面，打到一半不搶游標
   q('cntgo').onclick=()=>{ const n=total(); if (n<=0) return; j.counting=false; submit(n); };
   q('cntno').onclick=()=>{ j.counting=false; j.cnt=null; dirty.detail=true; };
