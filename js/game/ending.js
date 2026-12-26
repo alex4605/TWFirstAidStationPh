@@ -188,7 +188,7 @@ function runNight(mode, wake, nh){
       style="${e.ok==='bad'?'border-left-color:var(--bad)':''}">
       <b>${e.t}　${e.title}</b><br>${e.txt}</div>`).join('')}
     <div class="note">隔日晨間疲勞：<b>${Math.round(fatigue)}／100</b></div>
-    <div class="btnrow"><button class="pbtn" id="toaar">產生 AAR</button></div>`,
+    <div class="btnrow"><button class="pbtn" id="toaar">看檢討報告</button></div>`,
     ()=>{ $('toaar').onclick=()=>{ closeModal(false); endGame(); }; });
 }
 
@@ -237,7 +237,7 @@ const AAR={
   first:(missed,tally)=>{
     const L=[], worst=Object.keys(COMP).filter(k=>S.comp[k].bad && !(k==='P1'&&missed.length))
       .sort((a,b)=>verdict(b)-verdict(a) || S.comp[b].bad-S.comp[a].bad)[0], got=tally.ok[0];
-    if (missed.length) L.push(['bad',`${missed.length} 張有問題的處方流出去了`, missed.slice(0,3).map(j=>`#${num(j)} ${j.pat.nm}　${drugShort(j.drug)}：${REASON_N[j.flag]}`).join('<br>')]);
+    if (missed.length) L.push(['bad',`${missed.length} 張有問題的處方流出去了`, missed.slice(0,3).map(j=>`#${num(j)} ${j.pat.nm}　${drugShort(j.drug)}：${REASON_N[j.flag]}`).join('<br>')+(missed.length>3?`<br>另外 ${missed.length-3} 張列在下面的明細。`:'')]);
     const goal=todayGoal(), now=goal&&verdict(goal), was=goal&&CARRY.verdicts[goal];
     if (worst){ const bad=S.comp[worst].ev.filter(x=>!x.good), e=bad.filter(x=>!x.env).slice(-1)[0]||bad.slice(-1)[0], n=COMP[worst][0];
       L.push(['warn',worst!==goal?`下一班先顧這一項：${n}`:now<was?`比昨天好，還沒到位：${n}`:`連續兩天沒做好，下一班先顧這一項：${n}`, e?(/^\d\d:\d\d/.test(e.txt)?e.txt:`${e.t}　${e.txt}`):COMP[worst][1]]); }

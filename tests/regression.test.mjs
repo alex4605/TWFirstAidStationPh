@@ -939,3 +939,8 @@ test('走進同一個區域：看見的東西各說一次，不會每次經過�
   for (const line of g.run("JSON.stringify([...ZONE_LOOK.pharm,...ZONE_LOOK.tx1])").slice(2, -2).split('","'))
     assert.equal(g.run(`S.log.filter(l=>l.m===${JSON.stringify(line)}).length`), 1, line);
 });
+
+test('檢討報告的重點：漏掉的處方超過三張時，寫明還有幾張、在哪裡看', () => {
+  const g = open(); const top = n => g.run(`{ const L=[]; for (let i=0;i<${n};i++){ rx({flag:'dose'}); L.push(S.jobs.at(-1)); } AAR.first(L,{ok:[]}); }`);
+  assert.match(top(5), /另外 2 張列在下面的明細/); assert.doesNotMatch(top(3), /另外/);
+});
