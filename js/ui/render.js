@@ -546,7 +546,7 @@ function renderLogi(j){
     <div class="field"><label>${give?'你的請求理由與數量依據':'同意或拒絕的理由'}</label>
       <textarea id="lg-why" placeholder="${give?'例：Insulin 全站剩 2 支，站內有 2 名胰島素依賴者與 1 名高血鉀，請求補 10 支。'
         :'例：TXA 可調出三分之一；Morphine 為本站最主要的強效止痛，且今日已有 1 名重傷，無法調出。'}">${j.why||''}</textarea></div>
-    <div class="btnrow cntfoot stick"><button class="pbtn" data-cmd="lggo">${give?'提出請求':'回覆對方'}</button><span class="sm">已勾 ${j.picked.length} 項${j.why?'':'　·　還沒寫理由'}</span></div></div>`;
+    <div class="btnrow cntfoot stick"><button class="pbtn" data-cmd="lggo">${!give?'回覆對方':j.picked.length?'提出請求':'這次不請求'}</button><span class="sm">已勾 ${j.picked.length} 項${j.why?'':'　·　還沒寫理由'}</span></div></div>`;
   if (put('detail',h)){
     // j 是單一真相來源：勾選狀態由 onchange 維護，送出時不要再從 DOM 回讀覆蓋
     $('detail').querySelector('[data-cmd="lggo"]').onclick=()=>{

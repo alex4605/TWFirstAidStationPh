@@ -923,3 +923,12 @@ test('冷藏庫怎麼處理：選了可以改、可以寫理由，按確認才�
   g.run("$('coldwhy').value='先撐住再說'; $('coldgo').onclick()"); assert.ok(!g.run('S.coldSaved')); assert.ok(g.run('S.iceMin>=90'));
   assert.equal(g.run('S.decisions.at(-1).txt'), '先撐住再說');
 });
+
+test('搜刮的藥：還差幾項、漏了哪一項，寫在按鈕旁邊；物流一項都沒勾時按鈕說清楚', () => {
+  const g = open(); g.run("S.started=true; { const j=pushJob([...JOBS,...RAW_JOBS].find(x=>x.kind==='scav')); S.sel=j?j.n:S.jobs.at(-1).n; dirty.detail=true; uiClock=-1e9; flushUI(); }");
+  const foot = () => { g.run('dirty.detail=true; uiClock=-1e9; flushUI()'); const h = g.run("$('detail').innerHTML"); return h.slice(h.lastIndexOf('cntfoot')); };
+  assert.match(foot(), /已決定 <b>0<\/b>／\d+ 項/);
+  g.run('answerScav(S.jobs.at(-1))'); assert.match(foot(), /第 1 項還沒決定/);
+  g.run("{ const j=pushJob([...JOBS,...RAW_JOBS].find(x=>x.kind==='logi'&&x.c&&x.mode!=='give')||[...JOBS,...RAW_JOBS].find(x=>x.kind==='logi')); S.sel=S.jobs.at(-1).n; S.jobs.at(-1).mode='give'; }");
+  assert.match(foot(), /這次不請求/); g.run('S.jobs.at(-1).picked=[ASK_ITEMS[0].id]'); assert.match(foot(), /提出請求/);
+});
