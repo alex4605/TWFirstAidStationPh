@@ -888,3 +888,16 @@ test('新手提示：第一次才出現，知道了就不再出現，設定可�
   g.run("coachDone('bottle')"); assert.equal(show(), ''); g.run("coached.clear(); SET.coach='off'"); assert.equal(show(), '');
   assert.equal(g.run("Object.keys(KN).filter(k=>!COACH[k]).join()"), '', '每一種工作都有一句');
 });
+
+test('對標籤時發現數量不對，可以回去重數；對錯到真的交付才算', () => {
+  const g = open(); g.run(`S.started=true; S.atBench=true; S.fatigue=0; toBench(); S.sup.label=0; var a=rx({d:'ibu',dose:'400 mg PO tid ×5 天份'}); a.dose='400 mg PO tid ×5 天份'; a.flag=null; a.drug.have=a.drug.book=200; S.sel=a.n;
+    var bad=()=>S.comp.P2.ev.filter(x=>!x.good&&/數量錯誤/.test(x.txt)).length; a.cnt={strips:1,loose:5,total:0}; a._annotate=false; submitCount(a,15,1,5)`);
+  assert.ok(g.run('a.labeling')); assert.equal(g.run('bad()'), 0, '還沒交出去，先不判'); assert.match(g.run('labelPane(a)'), /回去重數/);
+  g.run('recount(a)'); assert.ok(g.run('a.counting && !a.labeling && a.cnt.strips===1')); g.run('a.counting=false; submitCount(a,30,3,0); a.label.err=null; labelDecide(a,false)');
+  assert.equal(g.run('bad()'), 0); assert.ok(g.run("S.comp.P2.ev.some(x=>x.good&&/數量正確/.test(x.txt))"));
+});
+
+test('檢討的「先顧這一項」舉你自己的錯，不舉缺東西', () => {
+  const g = open(); g.run("S.started=true; mark('P2',false,'#1 數量錯誤：給了 15'); mark('P2',false,'標籤紙用盡',true)");
+  assert.match(g.run("AAR.first([],{all:[],ok:[]})"), /數量錯誤：給了 15/);
+});

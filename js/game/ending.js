@@ -234,7 +234,7 @@ const AAR={
       .sort((a,b)=>verdict(b)-verdict(a) || S.comp[b].bad-S.comp[a].bad)[0], got=tally.ok[0];
     if (missed.length) L.push(['bad',`${missed.length} 張有問題的處方流出去了`, missed.slice(0,3).map(j=>`#${num(j)} ${j.pat.nm}　${drugShort(j.drug)}：${REASON_N[j.flag]}`).join('<br>')]);
     const goal=todayGoal(), now=goal&&verdict(goal), was=goal&&CARRY.verdicts[goal];
-    if (worst){ const e=S.comp[worst].ev.filter(x=>!x.good).slice(-1)[0], n=COMP[worst][0];
+    if (worst){ const bad=S.comp[worst].ev.filter(x=>!x.good), e=bad.filter(x=>!x.env).slice(-1)[0]||bad.slice(-1)[0], n=COMP[worst][0];
       L.push(['warn',worst!==goal?`下一班先顧這一項：${n}`:now<was?`比昨天好，還沒到位：${n}`:`連續兩天沒做好，下一班先顧這一項：${n}`, e?(/^\d\d:\d\d/.test(e.txt)?e.txt:`${e.t}　${e.txt}`):COMP[worst][1]]); }
     if (goal && goal!==worst && now<3){ const n=COMP[goal][0];
       if (now===0) L.push(['ok',`昨天沒做好的，今天做到了：${n}`,`從「${VN[was]}」到「${VN[0]}」。`]);

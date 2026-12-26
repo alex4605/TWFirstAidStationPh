@@ -43,7 +43,7 @@ function labelPane(j){
       <div class="prow"><span>品名</span><b>${L.drug}</b></div>
       <div class="prow"><span>用法</span><b>${L.freq}</b></div>
       <div class="prow"><span>數量</span><b>${L.qty}</b></div></div></div>
-    <div class="note">交付前最後一次核對：標籤上的每一格，都要跟處方箋一致。</div>
+    <div class="note">交付前最後一次核對：標籤上的每一格，都要跟處方箋一致。${j.counted?`<br><button class="sbtn" data-cmd="recount">數量不對，回去重數</button>`:''}</div>
     <div class="btnrow cntfoot"><button class="pbtn" data-cmd="lbok">標籤無誤，交付</button>
       <button class="gbtn" data-cmd="lbfix">標籤有錯，重寫（1 分鐘）</button></div>`;
 }

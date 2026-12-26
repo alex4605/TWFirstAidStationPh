@@ -312,13 +312,10 @@ function foundShort(j, n){
   }
   j.short = n; dirty.stock=dirty.detail=true;
 }
-function submitCount(j, total, strips, loose){
-  const sig=sigOf(j), d=j.drug;
-  const right = total===sig.total;
-  const blister = d.pk.type==='blister';
-  const packRight = !blister || (strips*d.pk.per+loose===total && loose<d.pk.per);
-  j.counted={total, strips, loose, want:sig.total, right, packRight};
-  if (blister && right && j.cnt && j.cnt.loose && j.cnt.loose<d.pk.per){ const mine=cutTime(d,j.cnt), b=bestCut(d,j.cnt.loose); j.cutTip = b && b.t<mine-.05 ? {...b, mine, n:j.cnt.loose} : null; }
+/** 數得對不對，到真的交出去才算：對標籤時發現了，還可以回去重數 */
+function judgeCount(j){
+  const c=j.counted; if (!c || !c.want || c.judged) return; c.judged=true;
+  if (c.vial) return judgeVial(j,c); const d=j.drug, sig=sigOf(j), {total,strips,loose,right,packRight}=c;
   if (right && packRight){
     mark('P2', true, `#${num(j)} ${drugShort(d)} 數量正確（${sig.per}顆 × ${sig.perDay}次 × ${sig.days}日 = ${sig.total}）`);
   } else if (!right){
@@ -328,12 +325,21 @@ function submitCount(j, total, strips, loose){
     mark('P2', false, `#${num(j)} 排裝換算錯誤：${strips} 排又 ${loose} 顆 ≠ ${total}`);
     log(`※ #${num(j)} 排裝換算不符。`,'l-warn');
   }
+}
+/** 對標籤時覺得數量不對：回數藥台，剛才數的還在檯面上 */
+function recount(j){ j.labeling=null; j.counted=null; j.counting=true; dirty.detail=true; reveal('.counttop','.tray'); }
+function submitCount(j, total, strips, loose){
+  const sig=sigOf(j), d=j.drug;
+  const right = total===sig.total;
+  const blister = d.pk.type==='blister';
+  const packRight = !blister || (strips*d.pk.per+loose===total && loose<d.pk.per);
+  j.counted={total, strips, loose, want:sig.total, right, packRight};
+  if (blister && right && j.cnt && j.cnt.loose && j.cnt.loose<d.pk.per){ const mine=cutTime(d,j.cnt), b=bestCut(d,j.cnt.loose); j.cutTip = b && b.t<mine-.05 ? {...b, mine, n:j.cnt.loose} : null; }
   doDispense(j, j._annotate, total);
 }
 /* 針劑的數量核對。這一題的答案常常不是 1。 */
-function submitVial(j, got, vl){
-  const d=j.drug, right = got===vl.need;
-  j.counted={total:got, want:vl.need, right, packRight:true, vial:true, unit:vl.unit};
+function judgeVial(j, {total:got, right, vl}){
+  const d=j.drug;
   const how=`${vl.amt}${vl.u} ÷ 一支 ${vl.per}${vl.u}`
     + (vl.days>0?` × ${vl.perDay}次 × ${vl.days}日`:(vl.doses>1?` × ${vl.doses} 次`:''))
     + ` = ${vl.need} ${vl.unit}`;
@@ -350,6 +356,10 @@ function submitVial(j, got, vl){
       if (d.st==='ctrl') mark('P3', false, `#${num(j)} 管制藥品取出量與處方不符（多取 ${got-vl.need} ${vl.unit}）`);
     }
   }
+}
+function submitVial(j, got, vl){
+  const right = got===vl.need;
+  j.counted={vl, total:got, want:vl.need, right, packRight:true, vial:true, unit:vl.unit};
   doDispense(j, j._annotate, got);
 }
 function doDispense(j, annotate, units){
@@ -366,6 +376,7 @@ function doDispense(j, annotate, units){
   if (!j.labelDone && labelApplies(j)){ j.labeling={annotate, units}; j.label=makeLabel(j, units);
     dirty.detail=true; reveal('.matchpair','.f-label'); return; }
   if (secondLook(j, annotate)) return;
+  judgeCount(j);
   if (j.ctrl && !j.ledger){ S.ctrlSkipped++;
     mark('P3',false,`#${num(j)} ${j.drug.n} 未完成逐筆登記即取出`);
     log(`※ 管制藥品 ${j.drug.n} 未登記即取出。`,'l-bad'); }
@@ -403,10 +414,10 @@ function doDispense(j, annotate, units){
     }
     // 耗材的缺口不會讓你配不出藥，但會改變交出去的東西長什麼樣
     if (!S.sup.label && !S.supWarn.label){ S.supWarn.label=1;
-      mark('P2',false,'藥袋與標籤紙用盡，標籤改為手寫（品名劑量易誤讀）');
+      mark('P2',false,'藥袋與標籤紙用盡，標籤改為手寫（品名劑量易誤讀）',true);
       log('※ 標籤紙用完了。從這一張開始，藥袋上的字是你手寫的。','l-warn'); }
     if (!S.sup.oral && j.pat.child && j.drug.f==='藥水' && !S.supWarn.oral){ S.supWarn.oral=1;
-      mark('P2',false,'無口服注射器與量藥杯，兒童藥水無法精確計量');
+      mark('P2',false,'無口服注射器與量藥杯，兒童藥水無法精確計量',true);
       log('※ 沒有量藥杯。你只能跟家屬說「大概到這裡」。','l-bad'); }
     startPickup(j);   // 有人會走過來拿
     // 幫手的失誤：未經作業簡介、或被授權超出其範圍的人參與調劑

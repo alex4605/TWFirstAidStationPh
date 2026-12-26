@@ -26,7 +26,8 @@ function reveal(sel, whole){                // whole：這一塊也要整個看�
   uiClock=0; flushUI();
   if (!MOBILE()){      // 桌機：內容被固定在底部的按鈕蓋住才捲，捲到最後一列剛好露出來
     const d=$('detail'), f=d.querySelector('.cntfoot'), last=f&&f.previousElementSibling; if (!last) return;
-    d.scrollTop+=Math.max(0,last.getBoundingClientRect().bottom-(d.getBoundingClientRect().bottom-f.offsetHeight-8)); return; }
+    const dr=d.getBoundingClientRect(), y=d.scrollTop, t=d.querySelector(sel), top=t?y+t.getBoundingClientRect().top-dr.top-10:y;
+    d.scrollTop=Math.max(y+last.getBoundingClientRect().bottom-(dr.bottom-f.offsetHeight-8), Math.min(y,top)); return; }
   requestAnimationFrame(()=>{
     const d=$('detail'), t=d&&d.querySelector(sel);
     if (!t) return;
@@ -426,7 +427,7 @@ function renderChecklistJob(j, cfg){
       `<label class="chk ${j.picked.includes(i)?'on':''}"><input type="checkbox" data-ck="${i}" ${j.picked.includes(i)?'checked':''}>
         <span>${p.t}</span></label>`).join('')}</div>
     ${cfg.gate && !atPlace(cfg.gate) ? `<div class="note warn">${j.pat.nm} 在${placeName(cfg.gate)}。用藥指導要當面做——走到床邊，才能完成。</div><div class="acts">${walkBtn(cfg.gate)}</div>` : ''}
-    <div class="btnrow"><button class="pbtn" data-cmd="ckgo" ${ckReady(j)?'':'disabled'}>${cfg.go}</button>
+    <div class="btnrow cntfoot stick"><button class="pbtn" data-cmd="ckgo" ${ckReady(j)?'':'disabled'}>${cfg.go}</button>
       <span class="ckn">${ckCount(j)}</span></div></div>`;
   if (put('detail',h)){
     $('detail').querySelector('[data-cmd="ckgo"]').onclick=()=>{
@@ -644,6 +645,16 @@ function renderRx(j){
   let h=`<div class="pane"><h2>處方 #${num(j)}</h2>
     <div class="sub">${j.by} 開立於 ${clock(j.issued)}${pend?`　·　已等待 ${age} 分鐘`:`　·　${j.status==='done'?'已調劑':'已退回'}`}</div>
 `;
+  // 做完的：先說這張做得如何，再看處方
+  if (!pend) h+=
+    `<div class="note rxres ${j.status!=='done'?'':leaked(j)||j.labelBad||(j.counted&&!(j.counted.right&&j.counted.packRight))?'warn':'ok'}">${j.status==='done'
+      ? (leaked(j)?`此處方帶著問題流出藥局：<b style="color:var(--bad-tx)">${REASON_N[j.flag]}</b><br>${j.why||''}`
+          :j.subTo?`已改用替代品項：<b>${j.subTo}</b>。`:'已完成調劑與給藥指導。')
+        + (j.counted?`<br><br>${j.counted.vial?'取量':'數藥'}：給了 <b>${j.counted.total}</b> ${j.counted.unit||'顆'}${
+            j.counted.right&&j.counted.packRight
+            ?'（正確）':`，<b style="color:var(--bad-tx)">應為 ${j.counted.want} ${j.counted.unit||'顆'}</b>`}`:'')
+        + (j.labelBad?`<br><b style="color:var(--bad-tx)">標籤的${LABEL_ERR[j.label.err]}寫錯了</b>，沒有在交付前發現`:'')
+      : `已退回，理由：<b>${REASON_N[j.reason]}</b>${j.txt?'<br>'+j.txt:''}`}</div>${j.status==='done'?cutTip(j):''}`;
   // 核對標籤：標籤跟處方箋擺在一起，其他的先收起來
   h+=pend && j.labeling ? labelPane(j) : `${rxPaper(j)}
     ${pend && samePatientPending(j).length ? `<div class="note">同一位病人還有 ${samePatientPending(j).map(x=>`<button class="sbtn" data-j="${x.n}">#${num(x)} ${rxShort(x)}</button>`).join(' ')} 在等。
@@ -681,20 +692,13 @@ function renderRx(j){
     ${j.askRes?`<div class="note ${j.askRes.v==='fix'?'ok':j.askRes.v==='ok'?'':'warn'}">
       <b>你問過了。</b>　${clock(j.askAt)}<br>${j.askRes.txt}</div>`:''}
     ${j.partial?`<div class="note warn"><b>已先給第一劑。</b>其餘暫緩，等確認。</div>`:''}`;
-  if (!pend){
-    h+=`<div class="note">${j.status==='done'
-      ? (leaked(j)?`此處方帶著問題流出藥局：<b style="color:var(--bad-tx)">${REASON_N[j.flag]}</b><br>${j.why||''}`
-          :j.subTo?`已改用替代品項：<b>${j.subTo}</b>。`:'已完成調劑與給藥指導。')
-        + (j.counted?`<br><br>${j.counted.vial?'取量':'數藥'}：給了 <b>${j.counted.total}</b> ${j.counted.unit||'顆'}${
-            j.counted.right&&j.counted.packRight
-            ?'（正確）':`，<b style="color:var(--bad-tx)">應為 ${j.counted.want} ${j.counted.unit||'顆'}</b>`}`:'')
-      : `已退回，理由：<b>${REASON_N[j.reason]}</b>${j.txt?'<br>'+j.txt:''}`}</div>${j.status==='done'?cutTip(j):''}</div>`;
+  if (!pend){ h+='</div>';
     put('detail',h); return;
   }
   // 交付前的標籤核對
   if (j.labeling){
     if (put('detail',h+'</div>')){ const q=c=>$('detail').querySelector(`[data-cmd="${c}"]`);
-      q('lbok').onclick=()=>labelDecide(j,false); q('lbfix').onclick=()=>labelDecide(j,true); }
+      q('lbok').onclick=()=>labelDecide(j,false); q('lbfix').onclick=()=>labelDecide(j,true); if (q('recount')) q('recount').onclick=()=>recount(j); }
     return;
   }
   if (j.counting){
