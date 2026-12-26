@@ -853,3 +853,10 @@ test('檢討報告列得出沒有等到你的事', () => {
   const g = open(); g.run(`S.started=true; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.drug.have=a.drug.book=200; giveUp(a)`);
   assert.match(g.run('AAR.gone()'), /自己進藥局拿走了 Ibuprofen/); g.run('endGame()'); assert.match(g.run("$('sheet').innerHTML"), /沒有等到你的事/);
 });
+
+test('最省的剪法：五顆橫剪一刀、七顆轉一次彎，剪剩剛好的整截拿', () => {
+  const g = open(); g.run('S.cutLeft={}; const d=drugById.ibu'); const b = n => g.run(`bestCut(d,${n}).t`);
+  assert.equal(b(4), .4); assert.equal(b(5), .4); assert.ok(Math.abs(b(7) - .7) < 1e-9, b(7)); g.run('S.cutLeft.ibu=["1110000000"]'); assert.equal(b(3), .2);
+  g.run(`S.fatigue=0; S.cutLeft={}; d.have=d.book=200; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.dose='200 mg PO qd ×5 天份'; a.cnt={strips:0,total:0,loose:5}; submitCount(a,5,0,5)`);
+  assert.ok(g.run('a.cutTip && a.cutTip.mine>a.cutTip.t')); assert.match(g.run('cutTip(a)'), /一刀到底，0\.4 分/);
+});

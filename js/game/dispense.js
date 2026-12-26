@@ -222,6 +222,15 @@ function cutTime(d, c){
     const p=cutPath(L[i]||'1'.repeat(per), sel);
     return t+(p.cuts ? p.cuts*T.cut+p.turns*T.cutTurn : L[i]?T.cutLeft:T.strip); },0);
 }
+/** 同樣拿 n 顆，從哪一截、怎麼剪最省時間。一截最多 14 格，全部試一遍 */
+function bestCut(d, n){
+  const full='1'.repeat(d.pk.per); let best=null;
+  [...leftOf(d),full].forEach((av,s,all)=>{ const at=[...av].map((x,k)=>x==='1'?k:-1).filter(k=>k>=0); if (at.length<n) return;
+    for (let m=0;m<1<<at.length;m++){ let c=0; for (let x=m;x;x&=x-1) c++; if (c!==n) continue;
+      const a=av.split('').fill('0'); at.forEach((k,i)=>{ if (m>>i&1) a[k]='1'; }); const sel=a.join(''), p=cutPath(av,sel);
+      const t=p.cuts?p.cuts*T.cut+p.turns*T.cutTurn:s<all.length-1?T.cutLeft:T.strip; if (!best||t<best.t-1e-9) best={t,av,sel}; } });
+  return best;
+}
 /** 下剪刀的三種方式。i：點的那一格；回傳新的選法 */
 function snip(tool, av, sel, i){
   const col=i>>1, row=i&1, inside={v:k=>k>>1<=col, h:k=>(k&1)===row, one:k=>k===i}[tool];
@@ -300,6 +309,7 @@ function submitCount(j, total, strips, loose){
   const blister = d.pk.type==='blister';
   const packRight = !blister || (strips*d.pk.per+loose===total && loose<d.pk.per);
   j.counted={total, strips, loose, want:sig.total, right, packRight};
+  if (blister && right && j.cnt && j.cnt.loose && j.cnt.loose<d.pk.per){ const mine=cutTime(d,j.cnt), b=bestCut(d,j.cnt.loose); j.cutTip = b && b.t<mine-.05 ? {...b, mine, n:j.cnt.loose} : null; }
   if (right && packRight){
     mark('P2', true, `#${num(j)} ${drugShort(d)} 數量正確（${sig.per}顆 × ${sig.perDay}次 × ${sig.days}日 = ${sig.total}）`);
   } else if (!right){

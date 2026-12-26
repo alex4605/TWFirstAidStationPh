@@ -19,9 +19,12 @@ const ART={
   syrup: ['0 0 32 60', `<rect x="9.5" y="1.5" width="13" height="9" rx="1.4" fill="#e8e4d8" stroke="#a7a294" stroke-width=".6"/><path d="M12 2V10M15 2V10M18 2V10M21 2V10" stroke="#a7a294" stroke-width=".6"/><path d="M11 10.5H21V14Q29 16.5 29 23V54Q29 58.5 25 58.5H7Q3 58.5 3 54V23Q3 16.5 11 14Z" fill="url(#gBrown)" stroke="#4a2c16" stroke-width=".7"/><rect x="3" y="26" width="26" height="24" style="fill:var(--tint)"/><path d="M7 31H25M7 35.5H21M7 40H24M7 44.5H18" stroke="#3b4246" stroke-width="1.1" opacity=".65"/>`],
   tub:   ['0 0 44 40', `<rect x="2" y="2" width="40" height="10" rx="2" fill="#e8e4d8" stroke="#a7a294" stroke-width=".7"/><path d="M4 12H40V34Q40 38 36 38H8Q4 38 4 34Z" fill="#d9d6cc" stroke="#a7a294" stroke-width=".7"/><rect x="4" y="16" width="36" height="15" style="fill:var(--tint)"/><path d="M9 20H34M9 24H28M9 28H31" stroke="#3b4246" stroke-width="1.1" opacity=".65"/>`],
   jar:   ['0 0 44 62', `<rect x="7" y="1.5" width="30" height="11" rx="2" fill="#e8e4d8" stroke="#a7a294" stroke-width=".7"/><path d="M11 2V12M15 2V12M19 2V12M23 2V12M27 2V12M31 2V12" stroke="#b8b3a4" stroke-width=".8"/><path d="M8 12.5H36Q42 15 42 21V56Q42 60.5 37.5 60.5H6.5Q2 60.5 2 56V21Q2 15 8 12.5Z" fill="#e9e7df" stroke="#a7a294" stroke-width=".7"/><rect x="2" y="24" width="40" height="26" style="fill:var(--tint)"/><path d="M7 29.5H36M7 34.5H30M7 39.5H34M7 44.5H25" stroke="#3b4246" stroke-width="1.3" opacity=".65"/>`],
-  strip: ['0 0 60 28', `<rect x="1" y="1" width="58" height="26" rx="2.5" fill="#9da4a6" stroke="#6d7577" stroke-width=".7"/><g style="fill:var(--tint)"><circle cx="9" cy="8.5" r="4"/><circle cx="19.5" cy="8.5" r="4"/><circle cx="30" cy="8.5" r="4"/><circle cx="40.5" cy="8.5" r="4"/><circle cx="51" cy="8.5" r="4"/><circle cx="9" cy="19.5" r="4"/><circle cx="19.5" cy="19.5" r="4"/><circle cx="30" cy="19.5" r="4"/><circle cx="40.5" cy="19.5" r="4"/><circle cx="51" cy="19.5" r="4"/></g>`],
   spatula:['0 0 64 14', `<path d="M1 3Q1 1 3 1H24L28 5H61Q63.4 5 63.4 7T61 9H28L24 13H3Q1 13 1 11Z" fill="url(#gMetal)" stroke="#5c6668" stroke-width=".6"/>`],
 };
+/* 排裝：一排幾顆就畫幾顆（上下兩列） */
+for (const per of new Set(DRUGS.filter(d=>d.pk&&d.pk.type==='blister').map(d=>d.pk.per))){ const n=Math.ceil(per/2), w=n*10.5+7;
+  ART['strip'+per]=[`0 0 ${w} 28`,`<rect x="1" y="1" width="${w-2}" height="26" rx="2.5" fill="#9da4a6" stroke="#6d7577" stroke-width=".7"/><g style="fill:var(--tint)">${
+    Array.from({length:per},(_,i)=>`<circle cx="${8.75+(i>>1)*10.5}" cy="${i&1?19.5:8.5}" r="4"/>`).join('')}</g>`]; }
 const grad=(id,L,y)=>`<linearGradient id="${id}" x2="${y?0:1}" y2="${y||0}">${L.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}"${a?` stop-opacity="${a}"`:''}/>`).join('')}</linearGradient>`;
 document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${
   grad('gGlass',[[0,'#e4f1f3'],[.25,'#b5d0d6'],[.75,'#9dbcc3'],[1,'#7c9ca4']])}${grad('gMetal',[[0,'#eef0f0'],[.45,'#a9b1b3'],[1,'#767f81']],1)}${
@@ -32,7 +35,7 @@ const pic=(k,cls='')=>`<svg class="pic ${cls}" viewBox="${ART[k][0]}" aria-hidde
 function packOf(d){
   if (d.f==='輸液') return 'bag'; if (d.f==='霧化') return 'neb'; if (d.f==='外用') return 'tub';
   if (d.f==='藥水') return d.u==='包'?'sachet':'syrup';
-  if (d.f==='口服') return d.pk&&d.pk.type==='blister'?'strip':'jar';
+  if (d.f==='口服') return d.pk&&d.pk.type==='blister'?'strip'+d.pk.per:'jar';
   if (/\/Vial/i.test(d.n)) return 'powder';
   if (d.u==='罐' || d.id==='ins') return 'vial';
   return d.vial&&d.vial.u==='mL'&&d.vial.a>=10?'big':'amp';
@@ -87,6 +90,10 @@ function cutStrip(d,c){
   return `<div class="cutbox"><div class="snips" role="group" aria-label="怎麼剪">${Object.entries(SNIP).map(([k,[nm]])=>`<button data-snip="${k}" aria-pressed="${k===tool}" class="${k===tool?'on':''}">${nm}</button>`).join('')}<p>${SNIP[tool][1]}</p></div>
     <div class="cutones">${P.map(strip).join('')}</div></div>`;
 }
+/** 做完之後：有更省的剪法就畫出來 */
+const cutTip=j=>{ const b=j.cutTip; if (!b) return ''; const n=Math.ceil(b.av.length/2);
+  return `<div class="note cuttip" style="--tint:${tintOf(j.drug)}"><div class="cutstrip" style="grid-template-columns:repeat(${n},1fr)">${times(2,r=>times(n,c=>{ const i=c*2+r; return `<b class="${b.sel[i]==='1'?'on':''} ${b.av[i]!=='1'?'gone':''}"><i></i></b>`; }))}</div>
+    <p><b>同樣 ${b.n} 顆，這樣剪比較快。</b><br>${cutWords(cutPath(b.av,b.sel))}，${b.t.toFixed(1)} 分；你剛才剪了 ${b.mine.toFixed(1)} 分。</p></div>`; };
 /** 數藥台：口服藥數的是顆數。排裝看幾排、另取幾顆；罐裝五顆五顆撥 */
 function pillPane(j,bl){
   const d=j.drug, c=j.cnt, sig=sigOf(j), per=d.pk.per;
@@ -134,6 +141,6 @@ function bindCount(j,total,submit){
 function packing(j,pct){
   if (!j || j.kind!=='rx' || !j.drug || j.status!=='pending') return '';
   const d=j.drug, art=packOf(d), k=j.counted, c=j.cnt||{}, jar=art==='jar';
-  const n=Math.min(jar?30:12, !k?1:art==='strip'?c.strips+(c.loose?1:0):k.total), done=Math.floor(n*pct/100);
+  const n=Math.min(jar?30:12, !k?1:art.startsWith('strip')?c.strips+(c.loose?1:0):k.total), done=Math.floor(n*pct/100);
   return `<div class="packing" style="--tint:${tintOf(d)}">${times(n,i=>{ const cls=i<done?'in':''; return jar?`<i class="pill ${cls}"></i>`:pic(art,cls); })}<p>${drugShort(d)}，裝進藥袋</p></div>`;
 }

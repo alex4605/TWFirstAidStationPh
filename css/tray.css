@@ -57,3 +57,4 @@ html.narrow .cutstrip button{padding:6px 5px} html.narrow .snips button{padding:
 /* 滑鼠移過去，先看這一刀會剪到哪裡 */
 .cutstrip button.pre{background:rgba(230,180,95,.42)} .cutstrip button.pre i{opacity:.9} .cutstrip button.on.unpre{background:rgba(230,180,95,.42)}
 html.narrow:not(.short) .cutstrip button{padding:5px 4px}
+.cuttip{display:flex;gap:12px;align-items:center} .cuttip p{margin:0} .cuttip .cutstrip{flex:none} .cuttip .cutstrip b{padding:3px;display:block} .cuttip .cutstrip b.on{background:#e6b45f} .cuttip .cutstrip i{display:block;width:11px;height:11px} .cuttip b.on i{opacity:1} .cuttip b.gone i{opacity:.12}
