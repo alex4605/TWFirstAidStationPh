@@ -45,8 +45,8 @@ html.narrow .cutstrip button{padding:6px 5px} html.narrow .snips button{padding:
 @keyframes sweep{from{transform:translateX(-44px) rotate(-14deg)}}
 @media(hover:hover){.pheap:hover .pspat{transform:translateX(-8px) rotate(-14deg)}}
 .ptrough{padding:9px 6px;display:flex;flex-direction:column;gap:5px;min-width:0;background:rgba(0,0,0,.16)} .ptrough .tray-none{color:#c5dadd}
-.ptrough .pill{max-width:13px} .prow10{display:flex;align-items:center;gap:2px} .prow10 .pill:nth-child(5){margin-right:4px}
-.prow10 b{margin-left:auto;font:500 11px var(--mono);color:#dcebed}
+.ptrough .pill{max-width:13px;flex:0 1 13px;min-width:0} .prow10{display:flex;align-items:center;gap:2px} .prow10 .pill:nth-child(5){margin-right:4px}
+.prow10 b{margin-left:auto;flex:none;font:500 11px var(--mono);color:#dcebed}
 .ptrough .pill.new{animation:slide .22s ease-out} @keyframes slide{from{transform:translateX(-46px)}}
 @media (prefers-reduced-motion:reduce){.pspat.go,.ptrough .pill.new{animation:none}}
 /* 裝袋中：一個一個放進藥袋 */

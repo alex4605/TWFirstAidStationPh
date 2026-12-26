@@ -193,6 +193,10 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await p3.waitForFunction(() => !S.b.cnt.fresh && !dirty.detail);      // 剛放上去的動畫收掉時會重畫一次，等它畫完再按
     await plus.scrollIntoViewIfNeeded(); await plus.hover(); await p3.mouse.down(); await p3.waitForTimeout(4000); await p3.mouse.up(); await p3.waitForTimeout(60);
     const held = await cnt(); expect(held >= 4, `按住要連續撥（${held}）`); await p3.waitForTimeout(500); expect(await cnt() === held, '放開就停');
+    // 文字調到特大：一行十顆和旁邊的數字都要留在數藥盤裡
+    const spill = await p3.evaluate(() => { const old = SET.text; setOption('text', 'huge'); S.b.cnt.total = 60; dirty.detail = true; uiClock = -1e9; flushUI();
+      const R = document.querySelector('.ptrough').getBoundingClientRect().right, out = Math.max(...[...document.querySelectorAll('.prow10 b')].map(x => x.getBoundingClientRect().right - R)); setOption('text', old); dirty.detail = true; uiClock = -1e9; flushUI(); return out; });
+    expect(spill <= 0, `特大字時數藥盤的數字跑出盤子 ${spill.toFixed(0)}px`);
     // 剪藥排：橫剪一刀五顆，再單顆加一顆；針劑點架上的就拿、點拿出來的就放回
     const tray = (id, dose) => p3.evaluate(([id, dose]) => { S.task = null; S.cutLeft = {}; const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'rx'), d: id, dose, flag: null }); S.running = false; j.drug.have = j.drug.book = 100; j.counting = true; j.cnt = { total: 0, strips: 0, loose: 0 };
       S.sel = j.n; S.b = j; dirty.detail = true; uiClock = -1e9; flushUI(); panelAt = -1e9; }, [id, dose]);
