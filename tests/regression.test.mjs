@@ -826,3 +826,19 @@ test('停機 20 分鐘不會超過 8℃；補油重開就不算停機', () => {
   assert.ok(g.run('top') < 8, g.run('top')); assert.ok(g.run('S.genOn'));
   g.run('S.genOn=true; S.genPause=30; tickThreat(1)'); assert.equal(g.run('S.genPause'), 0);
 });
+
+test('放著不做：先來催，再放就自己拿走（沒核對、帳面不改）；管制藥取消；窗口的人走掉', () => {
+  const g = open({ seed: 'WAIT1' }); g.run(`S.started=true; const pass=m=>{ S.t+=m; tickWaiting(); }; const d=drugById.ibu; d.have=d.book=200;
+    var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份',flag:'dose'}), m=rx({d:'mor',dose:'5 mg IV'}), c=pushJob({...RAW_JOBS.find(j=>j.kind==='con')}); S.sel=null; pass(T.nagRx)`);
+  assert.ok(g.run('a.nagged && a.status==="pending" && waitLeft(a)>0'));
+  g.run('pass(T.goneRx-T.nagRx)');
+  assert.equal(g.run('a.status+a.selfTaken'), 'gonetrue'); assert.equal(g.run('d.book-d.have'), 18); assert.ok(g.run('leaked(a) && S.pending.some(p=>p.fu&&p.fu.j===a)'), '有問題的處方會回來找你');
+  assert.equal(g.run('m.status+!!m.selfTaken'), 'gonefalse'); assert.equal(g.run('c.status'), 'gone');
+  g.run('S.sel=a.n; dirty.detail=dirty.q=true; uiClock=-1e9; flushUI()'); assert.match(g.run("$('detail').innerHTML"), /沒有等到你/);
+});
+
+test('正在做、正打開來看的不會被拿走；放開之後還有幾分鐘', () => {
+  const g = open(); g.run(`S.started=true; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.drug.have=a.drug.book=200; S.sel=null; a.counting=true; S.t+=300; tickWaiting()`);
+  assert.equal(g.run('a.status'), 'pending'); g.run('a.counting=false; S.t+=5; tickWaiting()'); assert.equal(g.run('a.status'), 'pending');
+  g.run('S.t+=6; tickWaiting()'); assert.equal(g.run('a.status'), 'gone');
+});

@@ -182,6 +182,15 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await p3.waitForFunction(() => !S.b.cnt.fresh && !dirty.detail);      // 剛放上去的動畫收掉時會重畫一次，等它畫完再按
     await plus.scrollIntoViewIfNeeded(); await plus.hover(); await p3.mouse.down(); await p3.waitForTimeout(4000); await p3.mouse.up(); await p3.waitForTimeout(60);
     const held = await cnt(); expect(held >= 4, `按住要連續撥（${held}）`); await p3.waitForTimeout(500); expect(await cnt() === held, '放開就停');
+    // 剪藥排：橫剪一刀五顆，再單顆加一顆；針劑點架上的就拿、點拿出來的就放回
+    const tray = (id, dose) => p3.evaluate(([id, dose]) => { S.task = null; S.cutLeft = {}; const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'rx'), d: id, dose, flag: null }); S.running = false; j.drug.have = j.drug.book = 100; j.counting = true; j.cnt = { total: 0, strips: 0, loose: 0 };
+      S.sel = j.n; S.b = j; dirty.detail = true; uiClock = -1e9; flushUI(); panelAt = -1e9; }, [id, dose]);
+    await tray('ibu', '400 mg PO tid ×3 天份'); await p3.locator('[data-snip="h"]').click(); await p3.locator('[data-cut="0:0"]').click();
+    expect(await p3.evaluate(() => S.b.cnt.loose === 5 && cutTime(S.b.drug, S.b.cnt) === T.cut), '橫剪一刀要拿到五顆');
+    await p3.locator('[data-snip="one"]').click(); await p3.locator('[data-cut="0:1"]').click(); expect(await p3.evaluate(() => S.b.cnt.loose) === 6, '單顆再加一顆');
+    await tray('txa', '1 g IV over 10 min'); const n3 = () => p3.evaluate(() => S.b.cnt.total);
+    await p3.locator('.pbox button').first().click(); await p3.waitForFunction(() => !S.b.cnt.fresh && !dirty.detail); await p3.locator('.pbox button').first().click(); expect(await n3() === 2, `點架上的安瓿要拿起來（${await n3()}）`);
+    await p3.waitForFunction(() => !S.b.cnt.fresh && !dirty.detail); await p3.locator('.pout button').first().click(); expect(await n3() === 1, '點拿出來的要放回去');
     await p3.evaluate(() => { document.activeElement.blur(); S.b = S.sel; }); await p3.keyboard.press('n'); expect(await p3.evaluate(() => S.sel !== S.b && selJob().status === 'pending'), 'N 換到下一件');
     // 數字鍵選答案：剛換過來的那一下不算，之後才算
     await p3.evaluate(() => { S.task = null; const j = pushJob({ ...RAW_JOBS.find(x => x.kind === 'con') }); S.running = false; S.sel = j.n; S.b = j; dirty.detail = true; uiClock = 0; flushUI(); panelAt = performance.now() + 5000; });

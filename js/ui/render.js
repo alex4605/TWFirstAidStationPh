@@ -158,7 +158,7 @@ const ROW={
   emt:stepRow('EMT-2 現場處置'), cbr:stepRow('CBRNE 應變'),
 };
 /** 佇列的順序：有人倒下與化災、STAT、十分鐘內就要逾時的、然後先來的先做 */
-const urgency=j=>j.kind==='emt'||j.kind==='cbr' ? 3 : j.stat ? 2 : j.due!=null && j.due-S.t<10 ? 1 : 0;
+const urgency=j=>j.kind==='emt'||j.kind==='cbr' ? 3 : j.stat ? 2 : j.nagged || (j.due!=null && j.due-S.t<10) ? 1 : 0;
 const byUrgency=(a,b)=>urgency(b)-urgency(a) || a.issued-b.issued;
 /** 手上這一件做完了：直接接下一件，不必回佇列找。佇列空了就快轉，或回去做空檔工作 */
 function renderNext(){
@@ -201,7 +201,7 @@ function renderQueue(){
     return `<button class="job k-${j.kind} ${j.status!=='pending'?'done':''}"
       data-j="${j.n}" aria-selected="${S.sel===j.n}">
       <span class="j-h"><b>${kd}#${num(j)}${j.kind==='rx'?'　'+j.pat.nm:''}</b><span>${who}</span></span>
-      <span class="j-t">${title}${chips}</span><span class="j-s">${sub}</span>
+      <span class="j-t">${title}${chips}${j.status==='gone'?chip('err',j.selfTaken?'沒核對就拿走':'沒有等到你'):j.nagged&&j.status==='pending'?chip('hot','來催過了'):''}</span><span class="j-s">${sub}</span>
       <span class="j-p">${pat}</span>
       ${j.status==='pending'?`<span class="age" data-age="${j.n}"></span>`:''}
     </button>`;
@@ -227,10 +227,11 @@ function glowNew(){
 let queueTimes=[];
 function tickQueueTimes(){
   for (const x of queueTimes){
-    const m=Math.max(0,Math.round(x.left ? x.j.due-S.t : S.t-x.j.issued));
+    const gone=!x.left && x.j.nagged ? waitLeft(x.j) : null;
+    const m=Math.max(0,Math.round(x.left ? x.j.due-S.t : gone!=null ? gone : S.t-x.j.issued));
     if (m===x.m) continue;
-    x.m=m; x.el.textContent=`${x.left?'剩':'等待'} ${m} 分`;
-    x.el.classList.toggle('late', x.left ? m<10 : m>(x.j.stat?15:25));      // STAT 等到 30 分就算延誤，要早一點變色
+    x.m=m; x.el.textContent=gone!=null?`再 ${m} 分就不等了`:`${x.left?'剩':'等待'} ${m} 分`;
+    x.el.classList.toggle('late', gone!=null || (x.left ? m<10 : m>(x.j.stat?15:25)));      // STAT 等到 30 分就算延誤，要早一點變色
   }
 }
 const shelfUI = {open:{}, q:'', lowOnly:false, collapsed:false};
@@ -341,6 +342,9 @@ function drawDetail(){
   if (S.parked && S.parked.j===j){ put('detail',`<div class="pane"><h2>先放下的事</h2><div class="sub">${S.parked.n}</div>
       <div class="note">做到一半，還要 <b>${S.parked.remain.toFixed(1)}</b> 分鐘。STAT 都處理完會自己接回來。
         <div class="btnrow"><button class="pbtn" data-cmd="unpark">現在就接著做</button></div></div></div>`); return; }
+  if (j.status==='gone'){ const r=ROW[j.kind](j);
+    put('detail',`<div class="pane"><h2>${r.title}</h2><div class="sub">#${num(j)}　·　${clock(j.issued)} 進來，${clock(j.doneAt)} 結束</div>
+      <div class="note warn"><b>這件事沒有等到你。</b><br>${j.gone}${leaked(j)?`<br><br>那張處方其實有問題：<b style="color:var(--bad-tx)">${REASON_N[j.flag]}</b><br>${j.why||''}`:''}</div></div>`); return; }
   const draw=DETAIL[j.kind]; if (draw) draw(j);
 }
 

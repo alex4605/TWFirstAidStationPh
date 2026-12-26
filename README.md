@@ -97,6 +97,7 @@ js/
     station.js        領藥、走動所見、維安、支援／CBRNE／語言／窗口／物流／搜刮藥品
     helpers.js        幫手的獨立作業、對話與作息
     aftermath.js      錯誤之後：配錯的藥回來找你
+    waiting.js        放著不做：有人來催、自己進來拿、走掉
     rounds.js         問病人、走路、床邊核對、冷藏溫度紀錄
     routine.js        標籤核對、窗口一問、同一病人合併
     events.js         突發事件、冷鏈、空襲威脅

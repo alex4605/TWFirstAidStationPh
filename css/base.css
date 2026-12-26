@@ -127,6 +127,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .chip.cold{color:var(--cold);border-color:var(--cold)}
 .chip.stat{color:var(--bad-tx);border-color:var(--t1)}
 .chip.done{color:var(--ok);border-color:var(--ok)}
+.chip.hot{color:var(--amber-hi);border-color:var(--amber)}
 .chip.ret{color:var(--warn);border-color:var(--warn)}
 .chip.err{color:var(--bad-tx);border-color:var(--bad);background:#2a1413}
 .age{position:absolute;right:11px;bottom:7px;font-size:10.5px;color:var(--ink-faint)}

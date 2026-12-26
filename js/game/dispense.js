@@ -246,7 +246,8 @@ function useStrips(d, c){
   const rest=P.map((sel,i)=>[...(L[i]||(ones(sel)?full:''))].map((x,k)=>x==='1'&&sel[k]!=='1'?'1':'0').join('')).filter(m=>ones(m));
   (S.cutLeft=S.cutLeft||{})[d.id]=rest.sort((x,y)=>ones(y)-ones(x)).slice(0,2);
 }
-function dispTime(j){
+const dispTime = j => dispBase(j)*(S.genOn?1:T.dark);
+function dispBase(j){
   // 數過的：數藥已經花了你真正的時間，這裡只算剪、裝、貼。沒有空針時還要跑到別的區去找。
   if (needsCount(j)) return ((j.drug.f==='針劑' && !S.sup.sharp && !activeWith('runner')) ? 2 : 0) + (j.cnt?packTime(j,j.cnt):0);
   let m = j.drug.f==='藥水'?2.5 : 2;
@@ -412,7 +413,7 @@ function doDispense(j, annotate, units){
   }, j);
 }
 /** 這張處方是不是帶著問題流出去了。換對了品項、或缺貨時先給一劑，都不算 */
-const leaked = j => j.kind==='rx' && !!j.flag && j.status==='done' && !j.subOk && !(j.partialOnly && j.flag==='stock');
+const leaked = j => j.kind==='rx' && !!j.flag && (j.status==='done'||j.selfTaken) && !j.subOk && !(j.partialOnly && j.flag==='stock');
 /* 相近的退回理由：切點不同但攔截是對的，不該當成判斷錯誤。 */
 const NEAR = {
   dose:['ped','renal'], ped:['dose','old'], renal:['dose','inter'],
