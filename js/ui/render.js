@@ -655,6 +655,15 @@ function renderRx(j){
             ?'（正確）':`，<b style="color:var(--bad-tx)">應為 ${j.counted.want} ${j.counted.unit||'顆'}</b>`}`:'')
         + (j.labelBad?`<br><b style="color:var(--bad-tx)">標籤的${LABEL_ERR[j.label.err]}寫錯了</b>，沒有在交付前發現`:'')
       : `已退回，理由：<b>${REASON_N[j.reason]}</b>${j.txt?'<br>'+j.txt:''}`}</div>${j.status==='done'?cutTip(j):''}`;
+  // 別人剛跟你說的話放最上面：回到這張單時，第一眼要看到的就是它
+  if (!(pend && j.labeling)) h+=`
+    ${j.second&&pend?`<div class="note warn"><b>${j.second} 叫住了你。</b>處方、數量、標籤，從頭再對一次。對過了還是要交付，就再按一次調劑。</div>`:''}
+    ${j.raised?`<div class="note warn"><b>${j.raisedBy} 把這張攔下來了。</b><br>
+      理由是：「${j.why?j.why.split('。')[0]+'。':'我覺得有問題，我不敢配。'}」<br>
+      這是作業簡介換來的——對方知道遇到不確定就停下來問你。最後要怎麼處理，還是你的決定。</div>`:''}
+    ${j.askRes?`<div class="note ${j.askRes.v==='fix'?'ok':j.askRes.v==='ok'?'':'warn'}">
+      <b>你問過了。</b>　${clock(j.askAt)}<br>${j.askRes.txt}</div>`:''}
+  `;
   // 核對標籤：標籤跟處方箋擺在一起，其他的先收起來
   h+=pend && j.labeling ? labelPane(j) : `${rxPaper(j)}
     ${pend && samePatientPending(j).length ? `<div class="note">同一位病人還有 ${samePatientPending(j).map(x=>`<button class="sbtn" data-j="${x.n}">#${num(x)} ${rxShort(x)}</button>`).join(' ')} 在等。
@@ -683,14 +692,8 @@ function renderRx(j){
       ${given?`<br>此病人今日已給同品項 <b>${given}</b> 次`:''}</div></div>
     ${j.cold?`<div class="note cold">冷藏品項。冷藏庫目前 <b>${S.fridge.toFixed(1)}℃</b>${S.fridge>8?'　—　已脫離 2–8℃，效價存疑。':'　—　冷鏈正常。'}</div>`:''}
     ${j.ctrl?`<div class="note ctrl">管制藥品。須上鎖存放、逐筆登記、雙人核對。目前登記 ${S.ctrlLedger.length} 筆。</div>`:''}
-    ${j.second&&pend?`<div class="note warn"><b>${j.second} 叫住了你。</b>處方、數量、標籤，從頭再對一次。對過了還是要交付，就再按一次調劑。</div>`:''}
-    ${j.raised?`<div class="note warn"><b>${j.raisedBy} 把這張攔下來了。</b><br>
-      理由是：「${j.why?j.why.split('。')[0]+'。':'我覺得有問題，我不敢配。'}」<br>
-      這是作業簡介換來的——對方知道遇到不確定就停下來問你。最後要怎麼處理，還是你的決定。</div>`:''}
     ${j.taken&&j.status==='pending'?`<div class="note">${j.taken.h.name} 正在配這一張。你也可以自己接手。</div>`:''}
     ${j.byHelper?`<div class="note">這張是 <b>${j.byHelper}</b> 獨立完成的。</div>`:''}
-    ${j.askRes?`<div class="note ${j.askRes.v==='fix'?'ok':j.askRes.v==='ok'?'':'warn'}">
-      <b>你問過了。</b>　${clock(j.askAt)}<br>${j.askRes.txt}</div>`:''}
     ${j.partial?`<div class="note warn"><b>已先給第一劑。</b>其餘暫緩，等確認。</div>`:''}`;
   if (!pend){ h+='</div>';
     put('detail',h); return;
@@ -758,7 +761,7 @@ function renderRxActions(j,h,stock){
       <textarea id="rettxt" placeholder="例：建議改用 Acetaminophen 120mg/5mL 兒童藥水，20kg 依 10–15 mg/kg 給 8–12 mL。">${esc(F.retTxt)}</textarea>
       <div class="btnrow" style="margin-top:9px"><button class="pbtn" id="retgo" ${F.reason?'':'disabled style="opacity:.4"'}>確認退回</button>
         <button class="gbtn" id="retno">取消</button></div></div>
-    <div class="btnrow cntfoot stick rxbar">${S.atBench?`<button class="pbtn" data-cmd="disp" ${can&&!shortNow?'':'disabled'}>${needsCount(j)?(j.drug.f==='口服'?'沒問題，去數藥':'沒問題，去取藥'):'沒問題，調劑'}</button>`
+    <div class="btnrow cntfoot stick rxbar" id="rxbar" ${F.open?'hidden':''}>${S.atBench?`<button class="pbtn" data-cmd="disp" ${can&&!shortNow?'':'disabled'}>${needsCount(j)?(j.drug.f==='口服'?'沒問題，去數藥':'沒問題，去取藥'):'沒問題，調劑'}</button>`
       :`<button class="pbtn" data-walk="pharm">走回調劑檯</button>`}
       <button class="gbtn" data-cmd="doubt">有疑慮</button>
       <span class="packt">${shortNow?'庫存不夠整張':stock<=0?'庫存為 0':needsCount(j)||!S.atBench?'':`${dispTime(j).toFixed(0)} 分鐘${j.pat.child?'・含磨粉分裝':''}`}</span></div></div>`;
@@ -766,10 +769,10 @@ function renderRxActions(j,h,stock){
     const q=c=>$('detail').querySelector(`[data-cmd="${c}"]`);
     q('askpt')&&(q('askpt').onclick=()=>askPatient(j.pat));
     q('disp')&&(q('disp').onclick=()=>doDispense(j,false));
-    q('doubt').onclick=()=>{ if (MOBILE()) reveal('#doubts'); else $('doubts').scrollIntoView({block:'start',behavior:CALM?'auto':'smooth'}); };
+    q('doubt').onclick=()=>{ if (MOBILE()) reveal('#doubts','.rxdoubt'); else $('doubts').scrollIntoView({block:'start',behavior:CALM?'auto':'smooth'}); };
     q('ann')&&(q('ann').onclick=()=>doDispense(j,true));
     q('part')&&(q('part').onclick=()=>doPartial(j));
-    const show=w=>{ F.open=w; ['ask','sub','ret'].forEach(b=>{ $(b+'box').hidden=w!==b; });
+    const show=w=>{ F.open=w; ['ask','sub','ret'].forEach(b=>{ $(b+'box').hidden=w!==b; }); $('rxbar').hidden=!!w;
       if (!w) return; const id=w+'box'; if (MOBILE()) reveal('#'+id); else $(id).scrollIntoView({block:'nearest'}); };
     q('ask').onclick=()=>show('ask');  $('askno').onclick=()=>show('');
     q('subs').onclick=()=>show('sub'); $('subno').onclick=()=>show('');

@@ -61,7 +61,8 @@ html.narrow .cutstrip button{padding:6px 5px} html.narrow .snips button{padding:
 html.narrow:not(.short) .cutstrip button{padding:5px 4px}
 .cuttip{display:flex;gap:12px;align-items:center} .cuttip p{margin:0} .cuttip .cutstrip{flex:none} .cuttip .cutstrip b{padding:3px;display:block} .cuttip .cutstrip b.on{background:#e6b45f} .cuttip .cutstrip .pill{width:auto;height:25px;max-width:20px;opacity:.6;transition:transform .12s ease-out} .cuttip b.on i{opacity:1} .cuttip b.gone i{opacity:.12}
 /* 處方：調劑與「有疑慮」固定在底下，不必往下找 */
-.rxbar{margin:14px 0 0!important} html.narrow .rxbar{margin:12px -12px 0!important} .rxbar .gbtn{white-space:nowrap} .rxbar .packt{min-width:0}
+.rxbar{margin:14px 0 0!important} html.narrow .rxbar{margin:12px -12px 0!important} .rxbar .gbtn{white-space:nowrap} .rxbar .packt{min-width:0} .rxbar[hidden]{display:none}
+#detail:has(.stick){scroll-padding-bottom:72px}
 .dhead{margin:16px 0 7px;font-size:12.5px;color:var(--ink-dim)} .dhead b{color:var(--amber-hi);font-weight:700;margin-right:9px}
 /* 催過的工作：右下角的字比較長 */
 .job.nag .j-p{padding-right:106px}
@@ -73,3 +74,5 @@ html.narrow:not(.short) .cutstrip button{padding:5px 4px}
 #coach{flex:none;display:flex;gap:12px;align-items:flex-start;padding:10px 14px 10px 16px;background:#16282c;border-bottom:1px solid #2f5a63;font-size:13px;line-height:1.55;color:#cfe3e6}
 #coach[hidden]{display:none} #coach b{color:#8fd3dd;font-weight:700} #coach span{flex:1;min-width:0} #coach button{flex:none;background:none;border:1px solid #2f5a63;color:#8fd3dd;padding:4px 10px;font-size:12px}
 html.narrow #coach button{padding:9px 12px} html.narrow.short #coach{padding:6px 12px;font-size:12px}
+/* 快速鍵的號碼：處方的「沒問題」是 1，其他選項接著往下編 */
+@media(hover:hover) and (pointer:fine){#detail .pane:has(.rxbar){counter-reset:o 1} .rxbar .pbtn::before{content:'1';font:500 11px var(--mono);margin-right:9px;opacity:.65}}
