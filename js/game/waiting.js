@@ -1,14 +1,16 @@
 "use strict";
 /* 還開著 STILL OPEN — 放著不做
-   工作不會永遠等你。先有人來催一次；再放下去，護理師會自己進藥局拿藥、窗口的人會走掉。
+   工作不會永遠等你。先有人來催一次；再放下去，護理師會自己進藥局拿藥、窗口的人會走掉、
+   現場的事由別人放下手上的來接手。
    STAT、先放下的、手上正在做的、幫手正在處理的，都不受影響到你做完為止。 */
 const WAIT = {                       // [來催, 不等了]（分鐘，寫在 T）
   rx:()=>[T.nagRx,T.goneRx], stat:()=>[T.nagStat,T.goneStat], con:()=>[T.nagWin,T.goneWin], edu:()=>[T.nagWin,T.goneWin], lang:()=>[T.nagWin,T.goneWin],
+  emt:()=>[T.nagEmt,T.goneEmt], emt2:()=>[T.nagHelp,T.goneHelp], crowd:()=>[T.nagCrowd,T.goneCrowd],
 };
 const waitOf = j => { const f=WAIT[j.kind==='rx'&&j.stat?'stat':j.kind]; return f?f():null; };
 /** 再放幾分鐘對方就不等了（沒有期限的工作回傳 null） */
 const waitLeft = j => { const w=waitOf(j); return w&&j.status==='pending' ? w[1]+(j.grace||0)-(S.t-j.issued) : null; };
-const beingDone = j => yours(j) || !!j.taken || S.helpers.some(r=>(r.job&&r.job.j===j)||(r.edu&&r.edu.j===j));
+const beingDone = j => yours(j) || j.step>0 || !!j.taken || S.helpers.some(r=>(r.job&&r.job.j===j)||(r.edu&&r.edu.j===j));
 function tickWaiting(){
   for (const j of pending()){
     const w=waitOf(j); if (!w) continue;
@@ -20,7 +22,11 @@ function tickWaiting(){
     if (waitLeft(j)<=0) giveUp(j);
   }
 }
+/** 現場的事：不是等不到就走，是別人放下手上的來接手 */
+const SCENE={ emt:['P9','那邊還沒有人過去！你離得最近，先過去看一下！'], emt2:['P6','剛才請你幫的忙，還可以嗎？不行的話我找別人。'], crowd:['P15','窗口那邊越來越大聲了，你先出來一下好嗎？'] };
 function nag(j){
+  if (SCENE[j.kind]){ const left=Math.round(waitLeft(j)); say(j.kind==='emt2'?j.who:pick2(NURSES,j), SCENE[j.kind][1], 4200);
+    log(`#${num(j)} ${j.title} 還沒有人處理。再 ${left} 分鐘左右，就得找別人接手。`,'l-warn'); dirty.q=true; return; }
   const left=Math.round(waitLeft(j)), who=j.kind==='rx' ? j.by : j.kind==='con' ? j.who : j.pat ? j.pat.nm : j.nm||'窗口的病人';
   say(j.kind==='rx'?pick2(NURSES,j):who, j.kind==='rx'?`${j.pat.nm} 那張 ${rxShort(j)}，好了嗎？${j.ctrl||j.cold?'再等下去，醫師說要取消了。':'再不好我就自己進去拿了。'}`:'請問還要等很久嗎？', 4200);
   log(`#${num(j)} 有人來催了。再放 ${left} 分鐘左右，對方就不等了。`,'l-warn'); dirty.q=true;
@@ -29,6 +35,10 @@ const pick2=(arr,j)=>arr[Math.floor(keyedRand('wait'+j.n)*arr.length)];        /
 /** 不等了。管制與冷藏藥品有上鎖、有看管，架上也可能不夠：這幾種拿不走，只能取消 */
 function giveUp(j){
   j.status='gone'; j.doneAt=S.t; dirty.q=dirty.detail=dirty.stock=true;
+  if (SCENE[j.kind]){
+    j.gone=`${pick2(NURSES,j)} 放下手上的事過去接手了。這件事在你面前放了 ${Math.round(S.t-j.issued)} 分鐘。`;
+    mark(SCENE[j.kind][0],false,`#${num(j)} ${j.title}：等了 ${Math.round(S.t-j.issued)} 分鐘沒有過去，由別人接手`); log(`#${num(j)} ${j.title}：別人過去接手了。`,'l-warn'); return;
+  }
   if (j.kind!=='rx'){
     const k=j.kind==='lang'?'P13':j.kind==='edu'?'P6':'P7', who=j.kind==='edu'?j.pat.nm:j.who||j.nm||'窗口的病人';
     j.gone=`等了 ${Math.round(S.t-j.issued)} 分鐘，沒有人理會，就走了。要問的事沒有問到。`;

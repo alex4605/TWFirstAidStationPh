@@ -901,3 +901,10 @@ test('檢討的「先顧這一項」舉你自己的錯，不舉缺東西', () =>
   const g = open(); g.run("S.started=true; mark('P2',false,'#1 數量錯誤：給了 15'); mark('P2',false,'標籤紙用盡',true)");
   assert.match(g.run("AAR.first([],{all:[],ok:[]})"), /數量錯誤：給了 15/);
 });
+
+test('現場、求援、窗口糾紛也不會永遠等你：先催，再由別人接手；做到一半的不會', () => {
+  const g = open(); g.run(`S.started=true; S.sel=null; var mk=k=>{ const j=pushJob({kind:k,t:S.t,who:'李護理師',title:'測試',intro:'',ask:'',zone:'pub',steps:[],step:0,res:[],opts:[],pts:[],picked:[]}); S.sel=null; return j; }; var a=mk('emt'), b=mk('emt2'), c=mk('crowd'), d=mk('emt'); d.step=1; S.t+=26; tickWaiting()`);
+  assert.ok(g.run('a.nagged && b.nagged && c.nagged && !d.nagged')); assert.equal(g.run('a.status'), 'pending', '催過之後還有時間');
+  g.run('S.t+=16; tickWaiting()'); assert.equal(g.run('a.status'), 'gone'); assert.match(g.run('a.gone'), /接手/); assert.equal(g.run('d.status'), 'pending');
+  g.run('S.t+=40; tickWaiting()'); assert.equal(g.run('c.status'), 'gone'); assert.ok(g.run("S.comp.P9.ev.some(x=>/由別人接手/.test(x.txt))"));
+});

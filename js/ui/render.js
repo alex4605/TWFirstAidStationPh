@@ -162,8 +162,8 @@ const ROW={
       chips:j.status!=='done'?'':j.declined?chip('ret','已婉拒'):chip(sc.some(s=>j.h.risky.includes(s))?'err':'done',sc.length?'已授權':'未授權')}; },
   emt:stepRow('EMT-2 現場處置'), cbr:stepRow('CBRNE 應變'),
 };
-/** 佇列的順序：有人倒下與化災、STAT、十分鐘內就要逾時的、然後先來的先做 */
-const urgency=j=>j.kind==='emt'||j.kind==='cbr' ? 3 : j.stat ? 2 : j.nagged || (j.due!=null && j.due-S.t<10) ? 1 : 0;
+/** 佇列的順序：有人倒下與化災、STAT 與求援、十分鐘內就要逾時的、然後先來的先做 */
+const urgency=j=>j.kind==='emt'||j.kind==='cbr' ? 3 : j.stat||j.kind==='emt2' ? 2 : j.nagged || (j.due!=null && j.due-S.t<10) ? 1 : 0;
 const byUrgency=(a,b)=>urgency(b)-urgency(a) || a.issued-b.issued;
 /** 手上這一件做完了：直接接下一件，不必回佇列找。佇列空了就快轉，或回去做空檔工作 */
 function renderNext(){
@@ -182,7 +182,7 @@ function renderQueue(){
     ['ass','支援'],['logi','物流'],['scav','物資'],['idn','辨識'],['lang','語言'],['crowd','現場'],['cbr','CBRNE'],['help','幫手']];
   put('qfilter', FK.map(([k,n])=>{
     if (k==='all') return `<button class="qf" data-qf="all" aria-pressed="${qFilter.kind==='all'}">全部<b>${pend}</b></button>`;
-    const c=counts[k]; if(!c) return '';
+    const c=counts[k]; if (!c || !c.p && qFilter.kind!==k) return '';      // 沒有在等的那一類不佔位子
     return `<button class="qf ${c.p?'':'zero'}" data-qf="${k}" aria-pressed="${qFilter.kind===k}">${n}<b>${c.p}</b></button>`;
   }).join('') + `<button class="qf" data-qf="__pend" aria-pressed="${qFilter.pendOnly}">只看待處理</button>`);
   const all=S.jobs.filter(j=>{
@@ -203,7 +203,7 @@ function renderQueue(){
   const rebuilt=put('joblist', list.map(j=>{
     const k=KN[j.kind], {title,sub,who,chips,pat}=ROW[j.kind](j);
     const kd=`<span class="kind ${k[1]}">${k[0]}</span>`;
-    return `<button class="job k-${j.kind} ${j.status!=='pending'?'done':''}"
+    return `<button class="job k-${j.kind} ${j.status!=='pending'?'done':j.nagged?'nag':''}"
       data-j="${j.n}" aria-selected="${S.sel===j.n}">
       <span class="j-h"><b>${kd}#${num(j)}${j.kind==='rx'?'　'+j.pat.nm:''}</b><span>${who}</span></span>
       <span class="j-t">${title}${chips}${j.status==='gone'?chip('err',j.selfTaken?'沒核對就拿走':'沒有等到你'):j.nagged&&j.status==='pending'?chip('hot','來催過了'):''}</span><span class="j-s">${sub}</span>
@@ -235,7 +235,7 @@ function tickQueueTimes(){
     const gone=!x.left && x.j.nagged ? waitLeft(x.j) : null;
     const m=Math.max(0,Math.round(x.left ? x.j.due-S.t : gone!=null ? gone : S.t-x.j.issued));
     if (m===x.m) continue;
-    x.m=m; x.el.textContent=gone!=null?`再 ${m} 分就不等了`:`${x.left?'剩':'等待'} ${m} 分`;
+    x.m=m; x.el.textContent=gone!=null?`再 ${m} 分${SCENE[x.j.kind]?'換人接手':'就不等了'}`:`${x.left?'剩':'等待'} ${m} 分`;
     x.el.classList.toggle('late', gone!=null || (x.left ? m<10 : m>(x.j.stat?15:25)));      // STAT 等到 30 分就算延誤，要早一點變色
   }
 }
@@ -603,7 +603,7 @@ function renderHelp(j){
         return `<label class="scopeitem ${risky?'risky':''} ${j.scope.includes(s)?'on':''}">
           <input type="checkbox" data-sc="${s}" ${j.scope.includes(s)?'checked':''}>
           <span><b>${SCOPES[s].n}</b><small>${SCOPES[s].d}</small></span></label>`;}).join('')}</div>
-      <div class="btnrow"><button class="pbtn" id="scgo">確認授權範圍</button>
+      <div class="btnrow cntfoot stick"><button class="pbtn" id="scgo">確認授權範圍</button>
         <button class="gbtn" id="scno">還是婉拒</button></div></div>`;
     if (put('detail',head)){
       $('scgo').onclick=()=>helperAuthorize(j);
@@ -803,7 +803,7 @@ function renderEmt(j){
   const st=j.steps[j.step];
   const prev=j.res.length?`<div class="note ${j.res[j.res.length-1].v==='good'?'ok':'warn'}"
     style="${j.res[j.res.length-1].v==='bad'?'border-left-color:var(--bad)':''}">${j.res[j.res.length-1].fb}${better(j.steps[j.res.length-1].opts,j.res[j.res.length-1])}</div>`:'';
-  h+=prev+`<div class="paper" data-t="現場"><div class="prow"><span>狀況</span><b>${st.q}</b></div></div>
+  h+=prev+`<p class="stepq">${st.q}</p>
     <div class="acts">${st.opts.map((o,i)=>`<button class="opt" data-emt="${i}"><b>${o.t}</b></button>`).join('')}</div>
     ${isCbr
       ? `<div class="note" style="border-left-color:var(--k-cbr)">你手上有的：Atropine 1mg/1ml <b>${drugById.atr.have}</b> 支、

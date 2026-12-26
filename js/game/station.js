@@ -454,7 +454,7 @@ function renderScav(j){
     <div class="paper" data-t="一箱"><div class="prow"><span>${f.who}</span>
       <b style="color:var(--ink-dim);font-weight:400">「${f.say}」</b></div></div>`;
   const rowHead=(r,i)=>`<div class="scav-h"><b>${i+1}. ${r.name}</b>${r.maker?`<small>${r.maker}</small>`:''}</div>
-      <div class="scav-p"><div class="scav-art">${scavArt(r)}</div>
+      <div class="scav-p"><div class="scav-art ${/膠囊/.test(r.name)?'f-cap':/^Acetaminophen/.test(r.name)?'f-caplet':/^Ibuprofen/.test(r.name)?'f-rhomb':''}">${scavArt(r)}</div>
         <span>${r.packTxt||''}${r.tell?(r.packTxt?'<br>':'')+r.tell:''}</span></div>`;
   if (done){
     const R=j.result;
@@ -486,7 +486,7 @@ function renderScav(j){
   h+=`<label class="chk ${j.rec?'on':''}" style="margin-top:8px"><input type="checkbox" id="sc-rec" ${j.rec?'checked':''}>
       <span><b>登記來源：地點、帶回的人、時間，請志工簽名</b><small>這批藥不是從供應鏈來的。之後出了問題，你要能說出它從哪裡來</small></span></label>
     ${j.err?`<div class="note" style="border-left-color:var(--bad)">${j.err}</div>`:''}
-    <div class="btnrow"><button class="pbtn" data-cmd="scgo">清點完成（${SCAV_MIN(j)} 分鐘${helper?`・${helper.h.name} 協助`:''}）</button></div></div>`;
+    <div class="btnrow cntfoot stick"><button class="pbtn" data-cmd="scgo">清點完成（${SCAV_MIN(j)} 分鐘${helper?`・${helper.h.name} 協助`:''}）</button></div></div>`;
   if (put('detail',h)){
     const D=$('detail');
     // j 是單一真相來源：選擇與數字隨時寫回 j，重繪時從 j 讀回來

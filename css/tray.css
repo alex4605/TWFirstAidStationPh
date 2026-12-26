@@ -63,6 +63,12 @@ html.narrow:not(.short) .cutstrip button{padding:5px 4px}
 /* 處方：調劑與「有疑慮」固定在底下，不必往下找 */
 .rxbar{margin:14px 0 0!important} html.narrow .rxbar{margin:12px -12px 0!important} .rxbar .gbtn{white-space:nowrap} .rxbar .packt{min-width:0}
 .dhead{margin:16px 0 7px;font-size:12.5px;color:var(--ink-dim)} .dhead b{color:var(--amber-hi);font-weight:700;margin-right:9px}
+/* 催過的工作：右下角的字比較長 */
+.job.nag .j-p{padding-right:106px}
+.stepq{margin:12px 0 9px;font-size:15px;line-height:1.55;color:var(--ink);font-weight:600}
+/* 搜刮回來的藥：外形跟著品名走 */
+.f-caplet .blister i{width:6px;height:12px;border-radius:3px;margin:auto} .f-rhomb .blister i{width:8px;height:13px;border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.f-cap .blister i:not(.x){width:6px;height:13px;border-radius:3px;margin:auto;background:linear-gradient(#c9756a 50%,#f1ede2 50%)} .f-cap .blister i.x{width:6px;height:13px;border-radius:3px}
 /* 第一次遇到的工作：一句怎麼做 */
 #coach{flex:none;display:flex;gap:12px;align-items:flex-start;padding:10px 14px 10px 16px;background:#16282c;border-bottom:1px solid #2f5a63;font-size:13px;line-height:1.55;color:#cfe3e6}
 #coach[hidden]{display:none} #coach b{color:#8fd3dd;font-weight:700} #coach span{flex:1;min-width:0} #coach button{flex:none;background:none;border:1px solid #2f5a63;color:#8fd3dd;padding:4px 10px;font-size:12px}
