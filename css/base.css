@@ -207,7 +207,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .dgrp .gc{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);font-variant-numeric:tabular-nums}
 .dgrp .gc b{color:var(--warn);font-weight:400}
 .dgrp .gx{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);width:10px;text-align:center}
-.drow{display:grid;grid-template-columns:3px 1fr 78px;gap:6px;align-items:center;
+.drow{display:grid;grid-template-columns:3px 20px 1fr 78px;gap:6px;align-items:center;
   padding:3px 8px 3px 0;background:var(--panel-2);border-bottom:1px solid #151a1c}
 .drow i{display:block;height:100%;min-height:17px}
 .drow .dn{font-family:var(--mono);font-size:10.5px;line-height:1.35;overflow-wrap:anywhere}   /* 品名與含量要完整：寧可多佔一行，不要切掉 */
@@ -428,7 +428,7 @@ html.compact .brand span,html.compact .brand i,html.compact .tbtn .lg{display:no
 /* 兩側的欄位讓一點寬度給中間：1280 的筆電上，3D 原本只剩兩百多 px */
 html.compact #main{grid-template-columns:300px minmax(0,1fr) 344px auto}
 html.compact #stock:not(.closed){width:264px}
-html.compact .drow{grid-template-columns:3px 1fr 70px}
+html.compact .drow{grid-template-columns:3px 20px 1fr 70px}
 /* 1180 以下（橫放的平板、縮小的視窗）：藥品架平常收成一條，打開時蓋在上面，不擠壓別欄 */
 html.tight #main{position:relative}
 html.tight #stock:not(.closed){position:absolute;right:0;top:0;bottom:0;z-index:20;box-shadow:-14px 0 34px rgba(0,0,0,.65)}

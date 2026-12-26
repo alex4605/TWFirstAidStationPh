@@ -12,9 +12,11 @@ const beingDone = j => yours(j) || !!j.taken || S.helpers.some(r=>(r.job&&r.job.
 function tickWaiting(){
   for (const j of pending()){
     const w=waitOf(j); if (!w) continue;
-    if (S.t-j.issued>=w[0] && !j.nagged){ j.nagged=true; nag(j); }
     // 有人在做就等他做完；剛做完或正打開來看的，再給幾分鐘
     if (beingDone(j) || S.sel===j.n){ j.grace=Math.max(j.grace||0, S.t-j.issued-w[1]+T.goneGrace); continue; }
+    if (S.t-j.issued>=w[0] && !j.nagged){ j.nagged=true;
+      if (waitLeft(j)<T.nagMin) j.grace=S.t-j.issued-w[1]+T.nagMin;                    // 催過之後一定還有時間處理（讀回舊存檔時，有的已經等很久了）
+      nag(j); }
     if (waitLeft(j)<=0) giveUp(j);
   }
 }

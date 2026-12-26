@@ -75,7 +75,7 @@ function pillTray(d,c){
       <div class="ptrough">${rows||'<p class="tray-none">點左邊那一堆，刮刀一次撥 5 顆過來。</p>'}</div></div>${more(c.total)}`;
 }
 /** 剪藥排：先選怎麼下剪刀，再點藥片。虛線是剪刀會走的地方 */
-const SNIP={v:['直剪','從左邊剪到你點的那一直行'], h:['橫剪','剪下一整條橫的'], one:['單顆','一顆一顆挑']};
+const SNIP={v:['直剪','剪到點的那一行'], h:['橫剪','剪下一整條'], one:['單顆','一顆一顆挑']};
 const cutWords=({cuts,turns})=>!cuts?'整截拿走，不用剪':cuts>1||turns?`剪 ${cuts} 刀${turns?`、轉 ${turns} 次彎`:''}`:'一刀到底';
 function cutStrip(d,c){
   const per=d.pk.per, n=Math.ceil(per/2), L=leftOf(d), P=picksOf(d,c), tool=c.tool||'v';
@@ -85,7 +85,7 @@ function cutStrip(d,c){
     const p=cutPath(av,sel), k=ones(sel);
     return `<div class="cutone"><p>${L[s]?`剪剩的 ${ones(av)} 顆`:'新的一排'}　<b>${k?`拿 ${k} 顆：${cutWords(p)}`:''}</b></p><div class="cutstrip" style="grid-template-columns:repeat(${n},1fr)">${times(2,row=>times(n,col=>cell(col,row)))}</div></div>`; };
   return `<div class="cutbox"><div class="snips" role="group" aria-label="怎麼剪">${Object.entries(SNIP).map(([k,[nm]])=>`<button data-snip="${k}" aria-pressed="${k===tool}" class="${k===tool?'on':''}">${nm}</button>`).join('')}<p>${SNIP[tool][1]}</p></div>
-    ${P.map(strip).join('')}</div>`;
+    <div class="cutones">${P.map(strip).join('')}</div></div>`;
 }
 /** 數藥台：口服藥數的是顆數。排裝看幾排、另取幾顆；罐裝五顆五顆撥 */
 function pillPane(j,bl){
@@ -114,8 +114,12 @@ function bindCount(j,total,submit){
     setTimeout(()=>{ if (c.fresh){ c.fresh=''; dirty.detail=true; } },260); };      // 只有剛放上去的那一下會動，之後重畫不再動
   box.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>set(b.dataset.st,(c[b.dataset.st]||0)+ +b.dataset.v));
   box.querySelectorAll('[data-snip]').forEach(b=>b.onclick=()=>{ c.tool=b.dataset.snip; dirty.detail=true; uiClock=0; flushUI(); });
-  box.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{ const d=j.drug, [s,i]=b.dataset.cut.split(':').map(Number);
-    const P=[...picksOf(d,c)]; P[s]=snip(c.tool||'v', leftOf(d)[s]||'1'.repeat(d.pk.per), P[s], i);
+  const at=b=>b.dataset.cut.split(':').map(Number), next=(s,i)=>snip(c.tool||'v', leftOf(j.drug)[s]||'1'.repeat(j.drug.pk.per), picksOf(j.drug,c)[s], i);
+  const cells=[...box.querySelectorAll('[data-cut]')], show=(s,want)=>cells.forEach(x=>{ const [t,k]=at(x), now=t===s&&picksOf(j.drug,c)[s][k]==='1', will=t===s&&want&&want[k]==='1';
+    x.classList.toggle('pre',!!will&&!now); x.classList.toggle('unpre',!!want&&now&&!will); });
+  cells.forEach(b=>{ const [s,i]=at(b); b.onpointerenter=e=>{ if (e.pointerType==='mouse') show(s,next(s,i)); }; b.onpointerleave=()=>show(s,null); });
+  cells.forEach(b=>b.onclick=()=>{ const d=j.drug, [s,i]=at(b);
+    const P=[...picksOf(d,c)]; P[s]=next(s,i);
     const was=c.loose, n=P.reduce((a,m)=>a+ones(m),0); c.picks=P; c.pickN=c.loose=n; c.fresh='';
     sfx(n<was?'back':'cut'); dirty.detail=true; uiClock=0; flushUI(); });
   box.querySelectorAll('[data-set]').forEach(inp=>{

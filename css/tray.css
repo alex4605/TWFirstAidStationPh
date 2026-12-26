@@ -12,8 +12,8 @@
 .cutstrip i{width:20px;height:20px;border-radius:50%;background:var(--tint);opacity:.55;box-shadow:0 1px 0 rgba(0,0,0,.35);transition:transform .12s ease-out}
 .cutstrip button.on{background:#e6b45f} .cutstrip button.on i{opacity:1} .cutstrip button:hover:not(:disabled) i{transform:scale(1.12);opacity:1}
 .cutstrip button{border:2px solid transparent;padding:4px} .cutstrip button.cr{border-right:2px dashed #14191b} .cutstrip button.cb{border-bottom:2px dashed #14191b}
-.cutone{margin-top:9px} .cutone p{margin:0 0 4px!important} .cutone b{font-weight:500;color:var(--ink)}
-.wholes{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px} .wholes .tray-act{margin:0}
+.cutones{display:flex;flex-wrap:wrap;gap:0 16px} .cutone{margin-top:9px} .cutone p{margin:0 0 4px!important} .cutone b{font-weight:500;color:var(--ink)}
+.wholes .tray-act button{padding-left:9px;padding-right:9px} .wholes{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px} .wholes .tray-act{margin:0}
 .snips{display:flex;flex-wrap:wrap;align-items:center;gap:0} .cutbox .snips p{margin:0 0 0 11px} .snips button{background:var(--panel-3);border:1px solid var(--line-hi);padding:6px 12px;color:var(--ink-dim);touch-action:manipulation} .snips button+button{border-left:0} .snips button.on{background:var(--amber);color:#14181a;font-weight:700}
 .cutstrip button.gone i{background:transparent;box-shadow:inset 0 0 0 1px #5a6264;opacity:1}
 .packt{align-self:center;color:var(--ink-faint);font-size:12.5px}
@@ -52,3 +52,8 @@ html.narrow .cutstrip button{padding:6px 5px} html.narrow .snips button{padding:
 .packing p{flex-basis:100%;margin:0;font-size:12.5px;color:var(--ink-faint)}
 /* 處方上的品項：旁邊畫出它的包裝 */
 .stockline{display:flex;gap:13px;align-items:center} .stockline>.pic{height:46px;width:auto;flex:none;max-width:62px} .stockline>div{min-width:0}
+/* 藥架清單：品名前面的小圖 */
+.dp{display:grid;place-items:center} .dp .pic{max-width:20px;max-height:24px;width:auto;height:24px} .drow.out .dp{opacity:.25}
+/* 滑鼠移過去，先看這一刀會剪到哪裡 */
+.cutstrip button.pre{background:rgba(230,180,95,.42)} .cutstrip button.pre i{opacity:.9} .cutstrip button.on.unpre{background:rgba(230,180,95,.42)}
+html.narrow:not(.short) .cutstrip button{padding:5px 4px}

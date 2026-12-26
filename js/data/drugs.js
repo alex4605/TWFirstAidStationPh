@@ -126,7 +126,7 @@ const T = {
   reqList:3,                               // 要求對方補一張書面需求清單
   scav:3, scavRow:1.2,                     // 搜刮回來的藥：清點基本時間＋每一項
   ice:8,                                   // 冷鏈出事時才臨時製冰
-  nagStat:20, goneStat:45, nagRx:60, goneRx:100, nagWin:50, goneWin:85, goneGrace:10,   // 放著不做：幾分鐘來催、幾分鐘不等了；做完手上的再寬限幾分鐘
+  nagStat:20, goneStat:45, nagRx:60, goneRx:100, nagWin:50, goneWin:85, goneGrace:10, nagMin:15,   // 放著不做：幾分鐘來催、幾分鐘不等了；做完手上的再寬限幾分鐘
   dark:1.25,                               // 發電機停著，調劑檯只剩手電筒：配藥慢這麼多倍
   genLong:60, genShort:20,                 // 躲空襲：把發電機停下來多久
   look:2,                                  // 諮詢前先查手冊

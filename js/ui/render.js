@@ -272,6 +272,7 @@ function renderShelf(){
       return `<div class="drow ${cls} ${d.counted?'':'unc'} ${d.id===hi?'hi':''}"
         title="${d.n}｜${CATS[d.cat].n}・${d.f}${tags?'・'+tags:''}${d.note?'・'+d.note:''}｜${d.counted?'實際':'帳面'} ${v} / 七日儲備 ${d.q} ${d.u}${d.counted?'':'（尚未盤點，帳面未必準）'}">
         <i style="background:${CATS[d.cat].c}"></i>
+        <span class="dp" style="--tint:${tintOf(d)}">${pic(packOf(d))}</span>
         <span class="dn">${d.n}<small>${d.f}${tags?'・'+tags:''}${d.note?'・'+d.note:''}</small></span>
         <span class="dq"><b>${v}</b>/${d.q}</span></div>`;
     }).join('');

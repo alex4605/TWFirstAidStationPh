@@ -838,7 +838,13 @@ test('放著不做：先來催，再放就自己拿走（沒核對、帳面不�
 });
 
 test('正在做、正打開來看的不會被拿走；放開之後還有幾分鐘', () => {
-  const g = open(); g.run(`S.started=true; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.drug.have=a.drug.book=200; S.sel=null; a.counting=true; S.t+=300; tickWaiting()`);
+  const g = open(); g.run(`S.started=true; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.drug.have=a.drug.book=200; S.sel=null; a.counting=true; S.t+=300; tickWaiting()`); assert.ok(!g.run('a.nagged'), '正在做就不催');
   assert.equal(g.run('a.status'), 'pending'); g.run('a.counting=false; S.t+=5; tickWaiting()'); assert.equal(g.run('a.status'), 'pending');
-  g.run('S.t+=6; tickWaiting()'); assert.equal(g.run('a.status'), 'gone');
+  assert.ok(g.run('a.nagged')); g.run('S.t+=16; tickWaiting()'); assert.equal(g.run('a.status'), 'gone');
+});
+
+test('舊存檔裡已經等很久的工作：先來催，至少再給十五分鐘才走', () => {
+  const g = open(); g.run(`S.started=true; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.drug.have=a.drug.book=200; S.sel=null; S.t+=300; tickWaiting()`);
+  assert.equal(g.run('a.status'), 'pending'); assert.ok(g.run('a.nagged && waitLeft(a)>=15'));
+  g.run('S.t+=16; tickWaiting()'); assert.equal(g.run('a.status'), 'gone');
 });
