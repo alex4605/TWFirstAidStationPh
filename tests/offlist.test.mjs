@@ -98,11 +98,11 @@ test('另外存放的每一項都有人會來要，品名對得上', () => {
 
 test('社區處方藥：每排顆數照指定的、每種含量都是架上的一項、每一箱至少有一種', () => {
   const g = loadGame(), per = JSON.parse(g.run("JSON.stringify(Object.fromEntries(SCAV_CHRONIC.map(x=>[x.k,[x.mg.length,...x.per]])))"));
-  const want = { rosu: [3, 14], losa: [3, 14], loam: [3, 14], lah: [3, 14], ezet: [1, 14], pita: [2, 14, 7], ator: [3, 7], biso: [2, 10], carv: [2, 10], feno: [1, 10], pio: [2, 10], levo: [2, 100], dapa: [1, 14], empa: [2, 10], emme: [2, 10], ezro: [2, 10], sime: [2, 7], dame: [1, 7] };
+  const want = { rosu: [3, 14], losa: [3, 14], loam: [3, 14], lah: [3, 14], ezet: [1, 14], pita: [2, 14, 7], ator: [3, 7], biso: [2, 10], carv: [2, 10], feno: [1, 10], pio: [2, 10], levo: [2, 100], dapa: [1, 14], empa: [2, 10], emme: [2, 10], ezro: [2, 10], sime: [2, 7], dame: [1, 7], alpra: [2, 10], mirt: [1, 10], pseu: [1, 10], dphe: [1, 10], cpc: [1, 10], benz: [1, 1] };
   for (const [k, v] of Object.entries(want)) assert.deepEqual(per[k], v, k);
   assert.deepEqual(JSON.parse(g.run("JSON.stringify(SCAV_CHRONIC.flatMap(x=>x.mg.filter(m=>!OFFLIST[chronicId(x,m)]||OFFLIST[chronicId(x,m)].n!==chronicName(x,m))))")), []);
   const n = JSON.parse(g.run("JSON.stringify(Array.from({length:60},()=>{ const L=makeScav().rows; return [L.length, L.filter(r=>SCAV_CHRONIC.some(x=>r.name.startsWith(x.n+' '))).length, L.filter(r=>SCAV_PENS.some(p=>p.n===r.name)).length, L.every(r=>oddFromScav.length===3&&(r.ok!=='sep'||r.total>0))]; }))"));
-  assert.ok(n.every(x => x[1] >= 1 && x[2] <= 1 && x[3] && x[0] <= 9), JSON.stringify(n)); assert.ok(n.some(x => x[2] === 1));
+  assert.ok(n.every(x => x[1] >= 1 && x[2] <= 1 && x[3] && x[0] <= 10), JSON.stringify(n)); assert.ok(n.some(x => x[2] === 1));
   assert.match(g.run("scavPackText({per:100,bottles:2}).txt+scavPackText({per:100,bottles:2}).total"), /2 罐（每罐 100 錠）.*200$/);
   assert.match(g.run('blisterSvg(28,28)'), /repeat\(7,1fr\)/); assert.match(g.run('blisterSvg(21,21)'), /repeat\(7,1fr\)/);
 });

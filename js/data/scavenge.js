@@ -81,6 +81,7 @@ const SCAV_FROM = [
 function scavPackText(p){
   const parts=[]; let total=0;
   if (p.pens) return {txt:`${p.pens} 支，沒有開過，放在保冷袋裡帶回來`, total:p.pens};
+  if (p.sprays) return {txt:`${p.sprays} 瓶，封口完整`, total:p.sprays};
   if (p.bottles) return {txt:`${p.bottles} 罐（每罐 ${p.per} 錠），封口完整`, total:p.bottles*p.per};
   if (p.needles) return {txt:`${p.boxes} 盒（每盒 ${p.needles} 支），外盒完整`, total:p.boxes*p.needles};
   if (p.sachet){
@@ -117,14 +118,14 @@ function makeScav(){
     const pk=scavPackText(p);
     rows.push({ok:'sep', target:t.like, name:t.name, unit:'顆', per, pack:p, packTxt:pk.txt, total:pk.total, why:t.why});
   });
-  // 社區最常見的處方藥：每一箱一到兩種，含量隨機（資料在 chronic.js）
+  // 社區最常見的處方藥：每一箱兩種，含量隨機（資料在 chronic.js）
   // 一半的箱子裡有一種筆針或針頭，那時候處方藥就只放一種，箱子才不會太長
-  const more=rint(1,2), pen=chance(.5)?pick(SCAV_PENS):null;
+  const pen=chance(.5)?pick(SCAV_PENS):null;
   if (pen){ const p=pen.box?{needles:pen.box, boxes:1}:{pens:rint(1,3)}, pk=scavPackText(p);
     rows.push({ok:'sep', target:pen.like||null, name:pen.n, unit:'支', per:0, pack:p, packTxt:pk.txt, total:pk.total, why:pen.why}); }
-  sample(SCAV_CHRONIC, pen?1:more).forEach(t=>{
-    const per=pick(t.per), p=t.bottle?{per, bottles:rint(1,2)}:{per, boxes:rint(0,1), perBox:per>20?1:2, loose:rint(1,2), part:0}, pk=scavPackText(p);
-    rows.push({ok:'sep', target:t.like||null, name:chronicName(t,pick(t.mg)), unit:'顆', per, pack:p, packTxt:pk.txt, total:pk.total, why:t.why});
+  sample(SCAV_CHRONIC, pen?1:2).forEach(t=>{
+    const per=pick(t.per), p=t.spray?{sprays:rint(1,3)}:t.bottle?{per, bottles:rint(1,2)}:{per, boxes:rint(0,1), perBox:per>20?1:2, loose:rint(1,2), part:0}, pk=scavPackText(p);
+    rows.push({ok:'sep', target:t.like||null, name:chronicName(t,pick(t.mg)), unit:t.spray?'瓶':'顆', per, pack:p, packTxt:pk.txt, total:pk.total, why:t.why});
   });
   sample(SCAV_NO, rint(1,2)).forEach(t=>{
     rows.push({ok:'no', target:t.target||null, name:t.name, unit:t.unit||'顆', per:t.per, tell:t.tell, why:t.why,
