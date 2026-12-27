@@ -698,7 +698,7 @@ function renderRx(j){
     <div class="note stockline ${stock<=0?'warn':''}" style="--tint:${tintOf(j.drug)}">${pic(packOf(j.drug))}<div>
       ${sure?'實際庫存':'<b style="color:var(--warn)">帳面</b>庫存'}　<b>${stock} / 七日儲備 ${j.drug.q} ${j.drug.u}</b>${j.drug.note?'　·　'+j.drug.note:''}
       ${sure?'':`<br><span style="color:var(--ink-faint)">${dayName(DAY)}了，這個數字還沒有人核對過。架上不一定有這麼多。</span>`}
-      ${j.drug.pk?`<br>包裝：${j.drug.pk.type==='blister'?`排裝，每排 ${j.drug.pk.per} 顆`:'罐裝，散裝計數'}`:''}
+      ${j.drug.pk?`<br>包裝：${j.drug.pk.type==='blister'?`排裝，${stripTxt(j.drug.pk.per)}`:'罐裝，散裝計數'}`:''}
       ${given?`<br>此病人今日已給同品項 <b>${given}</b> 次`:''}</div></div>
     ${j.cold?`<div class="note cold">冷藏品項。冷藏庫目前 <b>${S.fridge.toFixed(1)}℃</b>${S.fridge>8?'　—　已脫離 2–8℃，效價存疑。':'　—　冷鏈正常。'}</div>`:''}
     ${j.ctrl?`<div class="note ctrl">管制藥品。須上鎖存放、逐筆登記、雙人核對。目前登記 ${S.ctrlLedger.length} 筆。</div>`:''}

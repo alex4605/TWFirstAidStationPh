@@ -430,16 +430,20 @@ function doIdentify(j, doIt){
 /** 一排鋁箔的小圖：per 個孔，left 之後的是被壓掉的空孔 */
 function blisterSvg(per,left){
   if (!per) return '';
-  const rows = per<=8 ? 1 : 2, cols=Math.ceil(per/rows);
+  const rows = per%7===0&&per>14 ? per/7 : per<=8 ? 1 : 2, cols=Math.ceil(per/rows);      // 避孕藥一片 21／28 顆：一列一個星期
   let h=`<span class="blister" style="grid-template-columns:repeat(${cols},1fr)" aria-label="${per} 錠一排${left<per?`，剩 ${left} 錠`:''}">`;
   for (let i=0;i<per;i++) h+=`<i class="${i<left?'':'x'}"></i>`;
-  return h+'</span>';
+  return h+(per%2&&rows===2?'<i class="nil"></i>':'')+'</span>';                       // 單數的排：最後一格本來就沒有藥
 }
 /** 箱子裡實際的樣子：每一盒、每一散排、吃過的那一排都畫出來，可以照著數 */
 function scavArt(r){
   const p=r.pack, many=(n,html)=>Array.from({length:n||0},()=>html).join('');
   if (!p){ const all=r.per?many(r.total/r.per, blisterSvg(r.per,r.per)):'';            // 不收的那幾項沒有包裝明細：照總數畫
     return all && /^盒裝/.test(r.tell||'') ? `<span class="carton"><b>1 盒</b>${all}</span>` : all; }
+  if (p.pens) return many(p.pens, '<span class="penart"><i></i></span>');
+  if (p.units) return many(p.units, p.u==='條'?'<span class="tubeart"></span>':'<span class="botart"><b>噴</b></span>');
+  if (p.bottles) return many(p.bottles, `<span class="botart"><b>${p.per}</b></span>`);
+  if (p.needles) return many(p.boxes, `<span class="carton"><b>${p.needles} 支</b></span>`);
   if (p.sachet) return many(p.boxes, `<span class="carton"><b>${p.per} 包</b></span>`);
   return many(p.boxes, `<span class="carton"><b>1 盒</b>${many(p.perBox, blisterSvg(p.per,p.per))}</span>`)
     + many(p.loose, blisterSvg(p.per,p.per)) + (p.part?blisterSvg(p.per,p.part):'');
@@ -454,7 +458,7 @@ function renderScav(j){
     <div class="paper" data-t="一箱"><div class="prow"><span>${f.who}</span>
       <b style="color:var(--ink-dim);font-weight:400">「${f.say}」</b></div></div>`;
   const rowHead=(r,i)=>`<div class="scav-h"><b>${i+1}. ${r.name}</b>${r.maker?`<small>${r.maker}</small>`:''}</div>
-      <div class="scav-p"><div class="scav-art ${/膠囊/.test(r.name)?'f-cap':/^Acetaminophen/.test(r.name)?'f-caplet':/^Ibuprofen/.test(r.name)?'f-rhomb':''}">${scavArt(r)}</div>
+      <div class="scav-p"><div class="scav-art ${/膠囊/.test(r.name)?'f-cap':/^Acetaminophen/.test(r.name)?'f-caplet':/^Ibuprofen/.test(r.name)?'f-rhomb':/^Glimepiride/.test(r.name)?'f-caplet f-green':''}">${scavArt(r)}</div>
         <span>${r.packTxt||''}${r.tell?(r.packTxt?'<br>':'')+r.tell:''}</span></div>`;
   if (done){
     const R=j.result;

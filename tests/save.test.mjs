@@ -87,6 +87,13 @@ test('審題頁：每一類都列得出來，每一題都有內容，搜尋與�
   assert.match(g.run('reviewCard(reviewList()[0])'), /&lt;b&gt;劑量/);
 });
 
+test('審題頁分成兩大類：題目處方、藥品品項；搜尋只找目前這一類，另一類告訴你找到幾項', () => {
+  const g = open('REVG'); g.run('openReview(openMenu)');
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify([Object.values(RV_GROUP),catsOf("quiz").length+catsOf("drug").length===Object.keys(REVIEW).length])')), [['題目處方維護', '藥品品項維護'], true]);
+  g.run("reviewUI.cat='chron'; reviewUI.only='all'; reviewUI.q='Bisoprolol'");
+  assert.ok(g.run("reviewList().every(x=>/^(chron|scav|stock|shelf|pens)\\|/.test(x.id))")); assert.ok(g.run("reviewList().length")>=2); assert.ok(g.run("reviewList('quiz').length")>=1);
+});
+
 test('存檔時是暫停的，按「繼續值班」之後時間要走；清單上寫的是真的等了幾分鐘', () => {
   const a = open('RESU');
   a.run(`S.started=true; closeModal(false); S.autopause=false; S.t=100; pushJob(RAW_JOBS.find(x=>x.kind==='rx')); S.t=112; S.running=false; S.modalQ.length=0; if (!$('modal').hidden) closeModal(false); var ok=saveGame()`); assert.equal(a.run('ok'), true);

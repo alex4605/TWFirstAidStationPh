@@ -7,7 +7,7 @@ AI 寫程式很快，但常常「看起來對」：改 A 壞了 B、把測試改
 | 什麼時候 | 誰在擋 | 擋什麼 |
 | --- | --- | --- |
 | AI 開始動手前 | `CLAUDE.md` | 告訴它這個專案的規矩、哪些不能自己決定 |
-| AI 動手時 | `.claude/settings.json` | 改 `js/data/`、檢查工具、CI 要先問你；不能改 `vendor/`、不能直接推 `main` |
+| AI 動手時 | `.claude/settings.json` | 改 CI、權限設定、臨床鎖要先問你（改題庫和檢查工具已設成預設允許）；不能改 `vendor/`、不能直接推 `main` |
 | AI 要提交、要說「做完了」時 | `.claude/hooks/gate.mjs` | 自動跑檢查，沒過就退回去修 |
 | 合併前 | GitHub Actions（`.github/workflows/check.yml`） | 在乾淨的機器上全部重跑一次，加上真的瀏覽器 |
 

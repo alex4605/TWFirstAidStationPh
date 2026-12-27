@@ -197,7 +197,7 @@ const ones = m => m.split('1').length-1;
 /** 抽屜裡上次剪剩的（最多留兩截）。舊存檔只記了顆數 */
 function leftOf(d){
   const v=(S.cutLeft||{})[d.id], n=d.pk.per;
-  return Array.isArray(v) ? v : v>0 ? ['1'.repeat(Math.min(v,n)).padEnd(n,'0')] : [];
+  return Array.isArray(v) ? v.map(m=>m.padEnd(n,'0').slice(0,n)) : v>0 ? ['1'.repeat(Math.min(v,n)).padEnd(n,'0')] : [];
 }
 const openLeft = d => leftOf(d).reduce((a,m)=>a+ones(m),0);
 /** 從 av 這一截剪下 sel：下幾刀、轉幾次彎 */
@@ -239,7 +239,7 @@ function cutTime(d, c){
     const p=cutPath(L[i]||'1'.repeat(per), sel);
     return t+(p.cuts ? p.cuts*T.cut+p.turns*T.cutTurn : L[i]?T.cutLeft:T.strip); },0);
 }
-/** 同樣拿 n 顆，從哪一截、怎麼剪最省時間。一截最多 14 格，全部試一遍 */
+/** 同樣拿 n 顆，從哪一截、怎麼剪最省時間。一截最多 15 格，全部試一遍 */
 function bestCut(d, n){
   const full='1'.repeat(d.pk.per); let best=null;
   [...leftOf(d),full].forEach((av,s,all)=>{ const at=[...av].map((x,k)=>x==='1'?k:-1).filter(k=>k>=0); if (at.length<n) return;

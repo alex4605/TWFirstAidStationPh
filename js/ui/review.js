@@ -12,6 +12,7 @@ const REVIEW=(()=>{
     return {id:`rx|${r.pid}|${r.d}|${r.dose}`, t:`${patById[r.pid].nm}　${drugShort(d)}　${r.dose}`, bad:!!r.flag,
       tag:r.flag?REASON_N[r.flag]:'可以配', q:[who(r.pid), `品項：${d.n}`, v?`取量：${v.need} ${v.unit}`:s?`顆數：${s.per} 顆 × ${s.perDay} 次 × ${s.stat?'單次':s.days+' 日'} ＝ ${s.total} 顆`:'', patById[r.pid].ask.length?`問了才知道：${patById[r.pid].ask.join('；')}`:''],
       note:[r.why, r.alt?`建議：${r.alt}`:'', r.fx?`配錯的後果：${r.fx}`:'']}; };
+  const stockArt=d=>`<span style="--tint:${tintOf(d)};${pillVars(d)}">${pic(packOf(d))}${d.f==='口服'?pill(d):''}</span>`;
   const need=n=>`複選，要選到 ${n} 項對的、不能選到錯的`;
   return {
     rx: {n:'處方', L:()=>[...raw('rx'),...RX_CLEAN,...RX_FLAGGED,...RX_BAGS.flatMap(b=>b.items.map(it=>({...it,pid:b.pid})))].map(rx)},
@@ -25,11 +26,23 @@ const REVIEW=(()=>{
     cbr:{n:'化學災害', L:()=>[{t:CBRNE.title, q:[CBRNE.intro], steps:steps(CBRNE.steps)}]},
     odd:{n:'非標準品項', L:()=>Object.entries(OFF_CASES).map(([id,c])=>({t:OFFLIST[id].n, tag:OFFLIST[id].src, q:[OFFLIST[id].tell, `${c.who}：「${c.q}」`, c.ctx], ans:opts(c.opts)}))},
     mix:{n:'臨場調製', L:()=>MIX_JOBS.map(m=>({t:m.title, tag:m.who, q:[m.ask, m.calc, `答案：${m.ans} ${m.unit}${m.lo===m.hi?'':`（${m.lo}～${m.hi} 都算對）`}。${m.how}`, need(m.need)], ans:pts(m.pts)}))},
-    scav:{n:'外來藥品', L:()=>[...SCAV_IN.map(x=>({t:x.name, tag:'併入庫存', q:[`包裝：每排 ${x.per.join(' 或 ')} ${x.unit||'錠'}`]})),
+    /* ---- 以下是藥品品項：東西本身長什麼樣子、怎麼包裝、放在哪一類 ---- */
+    stock:{g:'drug', n:'本站清單', L:()=>DRUGS.map(d=>{ const used=[...raw('rx'),...RX_CLEAN,...RX_FLAGGED].filter(r=>r.d===d.id).length, v=VIAL[d.id];
+      return {id:`stock|${d.id}`, t:d.n, tag:`${CATS[d.cat].n}・${d.f}`, art:stockArt(d), q:[`七日儲備：${d.q} ${d.u}`, `保存：${({rt:'室溫',cold:'冷藏 2–8℃',ctrl:'管制藥品櫃，上鎖'})[d.st]}`,
+        d.pk?`包裝：${d.pk.type==='blister'?`排裝，${stripTxt(d.pk.per)}`:'罐裝'}`:v?'包裝：依針劑規格計算支數':'', `目前有 ${used} 張處方用到`], note:[d.note]}; })},
+    chron:{g:'drug', n:'社區常見藥品', L:()=>SCAV_CHRONIC.flatMap(x=>x.mg.map(mg=>{ const id=chronicId(x,mg);
+      return {id:`chron|${id}`, t:`${x.n} ${mg}`, tag:(x.otc?'成藥・':'')+x.use, art:x.each?scavArt({pack:{units:1,u:x.each}}):x.bottle?scavArt({pack:{per:x.per[0],bottles:1}}):x.per.map(p=>blisterSvg(p,p)).join(' '), q:[`劑型：${x.f}`, `包裝：${chronicPack(x)}`, '搜刮回來時：另外標示存放', x.like?`最容易併錯的品項：${drugById[x.like].n}`:'', OFF_CASES[id]?'有人會來要這一項，題目在「非標準品項」':'目前沒有對應的題目'], note:[x.why]}; }))},
+    pens:{g:'drug', n:'筆針與針頭', L:()=>SCAV_PENS.map(x=>({id:`pens|${x.id}`, t:x.n, tag:x.use, art:scavArt({pack:x.box?{needles:x.box,boxes:1}:{pens:1}}),
+      q:[`保存：${x.box?'室溫':'冷藏 2–8℃，一支只給一個人用'}`, '搜刮回來時：另外標示存放', x.like?`最容易併錯的品項：${drugById[x.like].n}`:'', OFF_CASES[x.id]?'有人會來要這一項，題目在「非標準品項」':'目前沒有對應的題目'], note:[x.why]}))},
+    shelf:{g:'drug', n:'其他非標準品項', L:()=>Object.entries(OFFLIST).filter(([id])=>!SCAV_PENS.some(x=>x.id===id) && !SCAV_CHRONIC.some(x=>x.mg.some(m=>chronicId(x,m)===id))).map(([id,o])=>({id:`shelf|${id}`, t:o.n, tag:o.src,
+      q:[o.tell, `數量：${o.q} ${o.u}`, `開站時可能出現：${o.at.length?o.at.map(p=>PLACE[p].n).join('、'):'不會，要搜刮時另外存放才有'}`]}))},
+    scav:{g:'drug', n:'搜刮箱的判斷', L:()=>[...SCAV_IN.map(x=>({t:x.name, tag:'併入庫存', q:[`包裝：每排 ${x.per.join(' 或 ')} ${x.unit||'錠'}`]})),
       ...SCAV_SEP.map(x=>({t:x.name, tag:'另外存放', bad:true, note:[x.why]})), ...SCAV_NO.map(x=>({t:x.name, tag:'不收', bad:true, q:[x.tell], note:[x.why]})),
       ...FOREIGN_TAGS.map(x=>({t:x.b, tag:'包裝辨識', note:[x.note]}))]},
   };
 })();
+/* 兩大類：題目與處方（考什麼、對不對）、藥品品項（東西本身的資料） */
+const RV_GROUP={quiz:'題目處方維護', drug:'藥品品項維護'}, groupOf=k=>REVIEW[k].g||'quiz', catsOf=g=>Object.keys(REVIEW).filter(k=>groupOf(k)===g);
 const reviewUI={cat:'rx', q:'', only:'all', at:null};
 let reviewNotes=(()=>{ try { const x=JSON.parse(localStorage.getItem(REVIEW_KEY)||'{}'); return x&&typeof x==='object'?x:{}; } catch(e){ return {}; } })();
 const plain=s=>String(s||'').replace(/<[^>]+>/g,'');
@@ -40,9 +53,9 @@ function reviewItems(cat){
     return {...x, id:n>1?`${id}|${n}`:id}; });
 }
 const reviewText=x=>plain([x.t,x.tag,...(x.q||[]),...(x.note||[]),...(x.ans||[]).flatMap(a=>[a.t,a.fb]),...(x.steps||[]).flatMap(s=>[s.h,...s.ans.map(a=>a.t)])].join(' ')).toLowerCase();
-function reviewList(){
+function reviewList(g=groupOf(reviewUI.cat)){
   const q=reviewUI.q.trim().toLowerCase();
-  const cats=q?Object.keys(REVIEW):[reviewUI.cat];                  // 搜尋的時候找全部
+  const cats=q?catsOf(g):g===groupOf(reviewUI.cat)?[reviewUI.cat]:catsOf(g);                  // 搜尋的時候，找這一大類的全部
   return cats.flatMap(reviewItems).filter(x=>(!q||reviewText(x).includes(q))
     && (reviewUI.only==='all' || (reviewUI.only==='noted' ? !!reviewNotes[x.id] : !!x.bad)));
 }
@@ -52,10 +65,11 @@ function reviewCard(x){
   const n=reviewNotes[x.id];
   return `<h2>${x.t}</h2>
     ${x.tag?`<p class="rvtag ${x.bad?'bad':''}">${x.tag}</p>`:''}
+    ${x.art?`<div class="rvart">${x.art}</div>`:''}
     ${(x.q||[]).filter(Boolean).map(p=>`<p>${p}</p>`).join('')}
     ${x.ans?ansHtml(x.ans):''}${(x.steps||[]).map(s=>`<h3>${s.h}</h3>${ansHtml(s.ans)}`).join('')}
     ${(x.note||[]).filter(Boolean).map(p=>`<div class="note">${p}</div>`).join('')}
-    <div class="field"><label for="rvnote">你的意見（只存在這台瀏覽器，不會改到題目）</label>
+    <div class="field"><label for="rvnote">你的意見（只存在這台瀏覽器，不會改到遊戲）</label>
       <textarea id="rvnote" placeholder="哪裡有疑問、建議怎麼改、依據是什麼">${esc(n||'')}</textarea></div>`;
 }
 function saveReviewNotes(){ try { localStorage.setItem(REVIEW_KEY,JSON.stringify(reviewNotes)); } catch(e){ /* 存不了：關掉頁面就沒了 */ } }
@@ -67,24 +81,28 @@ function openReview(back){
       <p>這裡有全部的正解。還沒玩過的人，先去玩一場再回來看。</p>
       <div class="rvbar"><input type="text" id="rvq" placeholder="搜尋藥名、傷患、關鍵字" value="${esc(reviewUI.q)}" autocomplete="off">
         <span class="seg" id="rvonly" role="group" aria-label="篩選">${[['all','全部'],['bad','有問題的'],['noted','我寫過意見的']].map(([k,n])=>`<button data-only="${k}">${n}</button>`).join('')}</span></div>
+      <div class="rvgrps" id="rvgrps" role="group" aria-label="大類"></div>
       <div class="rvcats" id="rvcats"></div></div>
     <div class="rvmain"><div id="rvlist"></div><div id="rvbody" tabindex="-1"></div></div>
     <div class="btnrow"><button class="pbtn" id="rvback" data-esc>回上一頁</button><button class="gbtn" id="rvcopy">複製我的意見</button></div>`,
   ()=>{
     let L=[];
     const body=()=>{ const x=L.find(i=>i.id===reviewUI.at);
-      $('rvbody').innerHTML=x?reviewCard(x):'<p class="rvnone">從清單選一題。</p>'; $('rvbody').scrollTop=0;
+      $('rvbody').innerHTML=x?reviewCard(x):'<p class="rvnone">從清單選一項。</p>'; $('rvbody').scrollTop=0;
       if (x) $('rvnote').oninput=e=>{ const v=e.target.value.trim(); if (v) reviewNotes[x.id]=v; else delete reviewNotes[x.id]; saveReviewNotes();
         const b=$('rvlist').querySelector('[aria-pressed="true"]'); if (b) b.classList.toggle('noted',!!v); }; };
     const list=()=>{ L=reviewList();
       if (!L.some(x=>x.id===reviewUI.at)) reviewUI.at=MOBILE()||!L.length?null:L[0].id;
       $('rvlist').innerHTML=L.map((x,i)=>`<button data-rv="${i}" class="${x.bad?'bad':''} ${reviewNotes[x.id]?'noted':''}" aria-pressed="${x.id===reviewUI.at}"><b>${x.t}</b>${x.tag?`<span>${x.tag}</span>`:''}</button>`).join('')
-        ||`<p class="rvnone">${reviewUI.only==='noted'?'還沒有寫過意見。':'沒有符合的題目。'}</p>`;
-      $('rvcats').innerHTML=Object.entries(REVIEW).map(([k,c])=>`<button data-cat="${k}" aria-pressed="${!reviewUI.q&&k===reviewUI.cat}">${c.n} <b>${c.L().length}</b></button>`).join('');
+        ||`<p class="rvnone">${reviewUI.only==='noted'?'還沒有寫過意見。':'這一大類沒有符合的。'}</p>`;
+      const g=groupOf(reviewUI.cat), hits=reviewUI.q.trim();
+      $('rvgrps').innerHTML=Object.entries(RV_GROUP).map(([k,n])=>`<button data-grp2="${k}" aria-pressed="${k===g}">${n} <b>${hits?`找到 ${reviewList(k).length}`:catsOf(k).reduce((a,c)=>a+REVIEW[c].L().length,0)}</b></button>`).join('');
+      $('rvcats').innerHTML=catsOf(g).map(k=>[k,REVIEW[k]]).map(([k,c])=>`<button data-cat="${k}" aria-pressed="${!reviewUI.q&&k===reviewUI.cat}">${c.n} <b>${c.L().length}</b></button>`).join('');
       $('rvonly').querySelectorAll('[data-only]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.only===reviewUI.only)));
       $('sheet').classList.toggle('reading',!!reviewUI.at); body(); };
     $('rvq').oninput=e=>{ reviewUI.q=e.target.value; reviewUI.at=null; list(); };
     $('rvonly').onclick=e=>{ const b=e.target.closest('[data-only]'); if (b){ reviewUI.only=b.dataset.only; list(); } };
+    $('rvgrps').onclick=e=>{ const b=e.target.closest('[data-grp2]'); if (b){ reviewUI.cat=catsOf(b.dataset.grp2)[0]; reviewUI.at=null; list(); } };
     $('rvcats').onclick=e=>{ const b=e.target.closest('[data-cat]'); if (b){ reviewUI.cat=b.dataset.cat; reviewUI.q=$('rvq').value=''; reviewUI.at=null; list(); } };
     $('rvlist').onclick=e=>{ const b=e.target.closest('[data-rv]'); if (!b) return; reviewUI.at=L[+b.dataset.rv].id;
       $('rvlist').querySelectorAll('[data-rv]').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); $('sheet').classList.add('reading'); body(); };

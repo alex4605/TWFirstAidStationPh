@@ -79,3 +79,35 @@ test('交戰區外圍、第一天到、自己也有慢性病：一整班跑得�
   const g = loadGame({ seed: 'ODD9' }); playShift(g, { seed: 3, skill: .7, who: { ...BASE, place: 'front', site: 'first', body: 'chronic' } });
   assert.ok(g.run('S.over')); assert.ok(g.run('S.jobs.some(j=>j.kind==="odd"&&j.status==="done") && S.jobs.some(j=>j.kind==="mix"&&j.status==="done")'));
 });
+
+test('Glimepiride 一片 8×2 格、有一格沒有藥，總共 15 顆；剪、拿、剩下的都照 15 顆算', () => {
+  const g = start({}); g.run("const d=drugById.glim; d.have=d.book=90; const c={strips:1,loose:6,total:0}, j={kind:'rx',drug:d,pat:PATIENTS[0],dose:'5 mg PO qd ×21 天份',cnt:c}");
+  assert.equal(g.run('d.pk.per'), 15); assert.equal(g.run('sigOf(j).total'), 21); assert.equal(g.run('c.strips*d.pk.per+c.loose'), 21);
+  assert.ok(g.run('picksOf(d,c).every(m=>m.length===15)'));
+  assert.equal(g.run("JSON.stringify(cutPath('1'.repeat(15),'0'.repeat(14)+'1'))"), '{"cuts":1,"turns":0}', '空格旁邊那一顆，一刀就能剪下來');
+  g.run('useStrips(d,c)'); assert.equal(g.run('openLeft(d)'), 9);
+  g.run("S.cutLeft.glim=['1111100000']"); assert.ok(g.run('leftOf(d)[0].length===15 && openLeft(d)===5'), '上一版存檔記的是 10 格');
+  assert.match(g.run('pillPane(j,true)'), /8×2 格，有一格沒有藥/); assert.equal(g.run("blisterSvg(15,15).split('class=\"nil\"').length-1"), 1);
+  const t = +g.run('(()=>{const a=Date.now(); S.cutLeft.glim=["1".repeat(13)+"00","1".repeat(12)+"000"]; bestCut(d,7); return Date.now()-a;})()'); assert.ok(t < 1500, `找最省的剪法花了 ${t} 毫秒`);
+});
+
+test('另外存放的每一項都有人會來要，品名對得上', () => {
+  const g = start({}); const miss = J(g, "SCAV_SEP.filter(s=>!Object.values(OFFLIST).some(o=>o.scav===s.name)).map(s=>s.name)");
+  assert.deepEqual(miss, []); assert.ok(g.run("Object.values(OFFLIST).every(o=>!o.scav||SCAV_SEP.some(s=>s.name===o.scav)||SCAV_CHRONIC.some(x=>x.mg.some(m=>chronicName(x,m)===o.scav))||SCAV_PENS.some(p=>p.n===o.scav))"));
+});
+
+test('社區處方藥：每排顆數照指定的、每種含量都是架上的一項、每一箱至少有一種', () => {
+  const g = loadGame(), per = JSON.parse(g.run("JSON.stringify(Object.fromEntries(SCAV_CHRONIC.map(x=>[x.k,[x.mg.length,...x.per]])))"));
+  const want = { rosu: [3, 14], losa: [3, 14], loam: [3, 14], lah: [3, 14], ezet: [1, 14], pita: [2, 14, 7], ator: [3, 7], biso: [2, 10], carv: [2, 10], feno: [1, 10], pio: [2, 10], levo: [2, 100], dapa: [1, 14], empa: [2, 10], emme: [2, 10], ezro: [2, 10], sime: [2, 7], dame: [1, 7], alpra: [2, 10], mirt: [1, 10], pseu: [1, 10], dphe: [1, 10], cpc: [1, 10], benz: [1, 1], colc: [1, 10], tams: [1, 10], lina: [1, 10], lime: [1, 10], warf: [1, 10], salb: [1, 1], zolp: [1, 10], acyo: [1, 1], alen: [1, 4], sild: [1, 4], glic: [2, 10], acar: [2, 10], flud: [1, 10], calt: [1, 10], repa: [1, 10] };
+  for (const [k, v] of Object.entries(want)) assert.deepEqual(per[k], v, k);
+  assert.deepEqual(JSON.parse(g.run("JSON.stringify(SCAV_CHRONIC.flatMap(x=>x.mg.filter(m=>!OFFLIST[chronicId(x,m)]||OFFLIST[chronicId(x,m)].n!==chronicName(x,m))))")), []);
+  const n = JSON.parse(g.run("JSON.stringify(Array.from({length:60},()=>{ const L=makeScav().rows; return [L.length, L.filter(r=>SCAV_CHRONIC.some(x=>r.name.startsWith(x.n+' '))).length, L.filter(r=>SCAV_PENS.some(p=>p.n===r.name)).length, L.every(r=>oddFromScav.length===3&&(r.ok!=='sep'||r.total>0))]; }))"));
+  assert.ok(n.every(x => x[1] >= 1 && x[2] <= 1 && x[3] && x[0] <= 10), JSON.stringify(n)); assert.ok(n.some(x => x[2] === 1));
+  assert.match(g.run("scavPackText({per:100,bottles:2}).txt+scavPackText({per:100,bottles:2}).total"), /2 罐（每罐 100 錠）.*200$/);
+  assert.match(g.run('blisterSvg(28,28)'), /repeat\(7,1fr\)/); assert.match(g.run('blisterSvg(21,21)'), /repeat\(7,1fr\)/);
+});
+
+test('有人來要的題目：恰好一個正解、四個選項都有回饋；用掉的數量不超過架上的', () => {
+  const bad = JSON.parse(loadGame().run("JSON.stringify(Object.entries(OFF_CASES).filter(([id,c])=>!OFFLIST[id]||c.opts.length!==4||c.opts.filter(o=>o.v==='good').length!==1||c.opts.some(o=>!o.t||!o.fb||!['good','mid','bad'].includes(o.v))||(c.use>OFFLIST[id].q)).map(x=>x[0]))"));
+  assert.deepEqual(bad, []);
+});

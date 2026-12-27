@@ -76,3 +76,6 @@ html.narrow:not(.short) .cutstrip button{padding:5px 4px}
 html.narrow #coach button{padding:9px 12px} html.narrow.short #coach{padding:6px 12px;font-size:12px}
 /* 快速鍵的號碼：處方的「沒問題」是 1，其他選項接著往下編 */
 @media(hover:hover) and (pointer:fine){#detail .pane:has(.rxbar){counter-reset:o 1} .rxbar .pbtn::before{content:'1';font:500 11px var(--mono);margin-right:9px;opacity:.65}}
+/* 這一格本來就沒有藥（Glimepiride 一片 8×2 只有 15 顆）：平的鋁箔，跟吃掉的空孔要分得出來 */
+.blister i.nil,.f-caplet .blister i.nil{background:none;box-shadow:none;border-radius:0;clip-path:none} .cutstrip .nil{align-self:stretch;margin:4px;border-radius:3px;background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(20,24,27,.10) 4px 5px)}
+.f-green .blister i:not(.x):not(.nil){background:#a9d08f}
