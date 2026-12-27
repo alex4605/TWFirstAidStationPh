@@ -111,6 +111,10 @@ function step(dt){
     if (c.follow){ pushJob({...FOLLOWUP[c.follow], t:S.t}); log('先前的諮詢回覆帶回了一張處方。','l-warn'); continue; }
     if (c.steal){ doTheft(c.steal); continue; }
     if (c.fam){ familyTime(c); continue; }
+    if (c.own){ ownMeds(c); continue; }
+    if (c.odd){ spawnOdd(c); continue; }                 // 清單以外的東西：有人來要、調好的有人來拿
+    if (c.mixed){ pickMixed(c.mixed); continue; }
+    if (c.boom){ farBoom(); continue; }
     if (c.grab){ grabbed(); continue; }
     if (c.draw){ fetchDrawn(); continue; }
     if (c.fu){ spawnFollowUp(c.fu); continue; }        // 給錯的藥，從別人的嘴裡回來

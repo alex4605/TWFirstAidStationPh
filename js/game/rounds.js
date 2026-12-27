@@ -23,7 +23,7 @@ const SPOT = {
 };
 const spotOf = id => SPOT[id] || zc(zoneById[id]);
 const placeName = id => id==='fridge' ? '冷藏庫' : id==='pharm' ? '調劑檯' : zoneById[id].name;
-function walkMins(to){ const d=Math.hypot(to[0]-player.pos[0], to[1]-player.pos[1]); return Math.max(1, Math.round(d/7)); }
+function walkMins(to){ const d=Math.hypot(to[0]-player.pos[0], to[1]-player.pos[1]); return Math.max(1, Math.round(d/T.pace)); }
 const atPlace = id => id==='fridge'
   ? Math.hypot(player.pos[0]-SPOT.fridge[0], player.pos[1]-SPOT.fridge[1])<3.2
   : inZone(player.pos, id);

@@ -158,6 +158,7 @@ const SFX={
   call: ()=>[{noise:false,type:'sine',f0:740,f1:735,dur:.18,vol:.08,fFrom:4000,fTo:2000}],
   stat: ()=>[0,.16].map(delay=>({noise:false,type:'square',f0:980,f1:975,dur:.09,vol:.11,delay,fFrom:3000,fTo:1800})),
   bad:  ()=>[{noise:false,type:'triangle',f0:196,f1:165,dur:.30,vol:.11,fFrom:1400,fTo:500}],           // 出了事：低低的一聲
+  far:  ()=>[0,.5,.9].map((delay,i)=>({fFrom:260,fTo:40,dur:1.5,vol:.34-i*.08,delay})),      // 遠處的砲擊：悶的
   ui:   ()=>[{noise:false,type:'triangle',f0:420,f1:380,dur:.04,vol:.07,fFrom:2500,fTo:1200}],
 };
 const sfxAt={};                                   // 同一種聲音擠在一起（同一刻好幾件事）只響一次

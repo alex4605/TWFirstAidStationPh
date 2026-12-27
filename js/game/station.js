@@ -527,10 +527,10 @@ function answerScav(j){
       } else if (c==='sep'){
         if (r.ok==='in'){ v='mid'; note='可以用，也可以直接併入——另外放沒有錯，但它沒進帳，下一個人不知道架上還有這些。'; }
         else if (r.ok==='no'){ v='bad'; note=r.why; mark('P4', false, `留下了不能用的藥：${r.name}`); }
-        else { (S.sepShelf=S.sepShelf||[]).push({name:r.name, n:r.total, t:S.t}); }
+        else oddFromScav(r.name, r.total, true);
       } else {
         if (r.ok==='in'){ v='mid'; note=`這是可以用的，而且本站正缺。退掉的是 ${r.total} ${r.unit}。`; }
-        else if (r.ok==='sep'){ v='mid'; note='它可以用，只是不能併入既有品項。另外標示存放就好，不必丟掉。'; }
+        else if (r.ok==='sep'){ v='mid'; oddFromScav(r.name, r.total, false); note='它可以用，只是不能併入既有品項。另外標示存放就好，不必丟掉。'; }
       }
       if (v==='good' && r.why && r.ok!=='in') note=r.why;
       R[v]++; R.rows.push({v, label, should, note});

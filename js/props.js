@@ -329,7 +329,7 @@ function buildEntrance(small){
     const g=new THREE.ShapeGeometry(q), p=g.attributes.position, uv=g.attributes.uv;
     for (let i=0;i<p.count;i++) uv.setXY(i,.5+p.getX(i)/(w*1.6),1+p.getY(i)/4.4);
     const o=new THREE.Mesh(g,M.day.inn); o.rotation.x=-Math.PI/2; o.position.set(x,.034,z+.25); o.renderOrder=2; scene.add(o); }
-  buildAmbulance(7.5,-13.0,-Math.PI/2);
+  buildAmbulance(7.5,-13.0,-Math.PI/2); buildOutside();
   // 牌子：門內是出口，門外是急救站
   const sign=(t,bg,fg,a,b,px,py,pz,ry)=>{ const o=new THREE.Mesh(new THREE.PlaneGeometry(a,b),new THREE.MeshBasicMaterial({map:textTex(t,bg,fg),transparent:true})); o.position.set(px,py,pz); o.rotation.y=ry; scene.add(o); };
   sign('車道口　出口','#0f1518','#7fbf8f',1.3,.34,x,2.72,z+.48,0); sign('急救站　FIRST AID','#5c1f1a','#f0dcc4',3.6,.5,x,3.05,z-.27,Math.PI);
@@ -337,24 +337,86 @@ function buildEntrance(small){
 }
 /** 坡道頂端那一片天：靠近地面最亮、雲一條一條的、樓房的剪影、兩道煙。只有明暗，顏色由 stepDaylight 染上去。
     fire 是另外一張：天黑之後遠處燒著的地方，加法混合。看得到的只有坡道上緣（v .12）往上一小條，東西都要畫在低處 */
-const skyline=()=>{ const r=mulberry(119), L=[]; for (let x=-4;x<260;){ const w=9+r()*17; L.push([x,w,.17+r()*.13,r()]); x+=w+(r()<.3?r()*9:0); } return L; };
+const skyline0=()=>{ const r=mulberry(119), L=[]; for (let x=-4;x<260;){ const w=9+r()*17; L.push([x,w,.17+r()*.13,r()]); x+=w+(r()<.3?r()*9:0); } return L; };
 const skyTex=()=>canvasTex(256,128,c=>{ const Y=v=>128-v*128, g=c.createLinearGradient(0,128,0,0), r=mulberry(7);
   [[0,'#fff'],[.16,'#fff'],[.34,'#c4c4c4'],[.7,'#8a8a8a'],[1,'#6a6a6a']].forEach(([t,f])=>g.addColorStop(t,f)); c.fillStyle=g; c.fillRect(0,0,256,128);
   for (let i=0;i<26;i++){ c.fillStyle=`rgba(${i%3?'60,60,60':'255,255,255'},${.05+r()*.09})`; c.beginPath(); c.ellipse(r()*256,Y(.2+r()*.6),18+r()*46,1.2+r()*3.4,0,0,7); c.fill(); }
-  [[62,1],[176,.7]].forEach(([x,k])=>{ for (let i=0;i<30;i++){ const t=i/30; c.fillStyle=`rgba(38,38,38,${.20*k*(1-t*.75)})`; c.beginPath(); c.arc(x+t*t*44+Math.sin(i*1.7)*2.4,Y(.16+t*.62),2+t*11,0,7); c.fill(); } });
-  skyline().forEach(([x,w,h,q])=>{ c.fillStyle=q<.5?'#262626':'#343434'; c.fillRect(x,Y(h),w,128); if (q>.35) c.fillRect(x+w*.2,Y(h+.028),w*.24,5); if (q>.75){ c.fillRect(x+w*.7,Y(h+.06),1,9); } }); });
+  ({rural:[[214,.45]],town:[[62,1],[176,.7]],city:[[30,.7],[120,.9],[205,.8]],front:[[28,1.7],[84,1.3],[146,1.9],[216,1.5]]})[OUT].forEach(([x,k])=>{ for (let i=0;i<30;i++){ const t=i/30; c.fillStyle=`rgba(38,38,38,${.20*k*(1-t*.75)})`; c.beginPath(); c.arc(x+t*t*44+Math.sin(i*1.7)*2.4,Y(.16+t*.62),2+t*11,0,7); c.fill(); } });
+  if (OUT!=='town'){ SKY[OUT](c,Y); return; }
+  skyline0().forEach(([x,w,h,q])=>{ c.fillStyle=q<.5?'#262626':'#343434'; c.fillRect(x,Y(h),w,128); if (q>.35) c.fillRect(x+w*.2,Y(h+.028),w*.24,5); if (q>.75){ c.fillRect(x+w*.7,Y(h+.06),1,9); } }); });
 const fireTex=()=>canvasTex(256,128,c=>{ const Y=v=>128-v*128; c.fillStyle='#000'; c.fillRect(0,0,256,128);
-  [[62,46,1],[176,30,.7]].forEach(([x,q,k])=>{ const g=c.createRadialGradient(x,Y(.17),0,x,Y(.17),q); g.addColorStop(0,`rgba(255,150,60,${.62*k})`); g.addColorStop(.35,`rgba(190,70,24,${.42*k})`); g.addColorStop(1,'rgba(90,20,0,0)'); c.fillStyle=g; c.fillRect(0,0,256,128); });
-  c.fillStyle='#000'; skyline().forEach(([x,w,h])=>c.fillRect(x,Y(h),w,128)); });
+  ({rural:[[214,18,.5]],town:[[62,46,1],[176,30,.7]],city:[[30,30,.7],[120,40,1],[205,34,.8]],front:[[28,50,1.3],[84,40,1.1],[146,60,1.5],[216,46,1.3]]})[OUT].forEach(([x,q,k])=>{ const g=c.createRadialGradient(x,Y(.17),0,x,Y(.17),q); g.addColorStop(0,`rgba(255,150,60,${.62*k})`); g.addColorStop(.35,`rgba(190,70,24,${.42*k})`); g.addColorStop(1,'rgba(90,20,0,0)'); c.fillStyle=g; c.fillRect(0,0,256,128); });
+  if (OUT!=='town'){ SKY[OUT](c,Y,'#000'); return; }
+  c.fillStyle='#000'; skyline0().forEach(([x,w,h])=>c.fillRect(x,Y(h),w,128)); });
+/* 別的地點看出去的樣子。dark：畫火光那一張時，前面的東西要全黑 */
+let OUT='town';
+const SKY={
+  // 城郊：兩層丘陵、幾間農舍、樹和電線桿
+  rural(c,Y,dark){
+    const hill=(f,base,amp,k)=>{ c.fillStyle=dark||f; c.beginPath(); c.moveTo(0,128); for (let x=0;x<=256;x+=4) c.lineTo(x,Y(base+amp*Math.sin(x/k)+amp*.5*Math.sin(x/(k*.37)+1))); c.lineTo(256,128); c.fill(); };
+    hill('#8b8b8b',.32,.045,41); hill('#636363',.225,.03,27); hill('#3a3a3a',.165,.012,19); const r=mulberry(31), f=dark||'#232323';
+    [[34,13],[118,16],[186,11]].forEach(([x,w])=>{ c.fillStyle=f; c.fillRect(x,Y(.215),w,9); c.beginPath(); c.moveTo(x-2,Y(.215)); c.lineTo(x+w/2,Y(.262)); c.lineTo(x+w+2,Y(.215)); c.fill(); });
+    for (let i=0;i<22;i++){ const x=r()*256, h=2+r()*3.4; c.fillStyle=f; c.beginPath(); c.arc(x,Y(.178)-h*.5,h,0,7); c.fill(); }
+    c.strokeStyle=f; c.lineWidth=1; let px=null; for (let x=12;x<256;x+=46){ c.fillStyle=f; c.fillRect(x,Y(.335),1.4,26); c.fillRect(x-3,Y(.325),7,1); if (px!=null){ c.beginPath(); c.moveTo(px,Y(.325)); c.quadraticCurveTo((px+x)/2,Y(.300),x,Y(.325)); c.stroke(); } px=x; }
+  },
+  // 城市：兩層高樓、窗格、塔吊
+  city(c,Y,dark){
+    const r=mulberry(77), row=(f,lo,hi,w0,w1,win)=>{ for (let x=-6;x<258;){ const w=w0+r()*(w1-w0), h=lo+r()*(hi-lo); c.fillStyle=dark||f; c.fillRect(x,Y(h),w,128);
+      if (win && !dark){ for (let y=Y(h)+3;y<Y(.13);y+=4) for (let k=x+2;k<x+w-2;k+=3.4){ const q=r(); c.fillStyle=q<.10?'#8f8f8f':q<.5?'#1c1c1c':f; c.fillRect(k,y,1.8,2); } } if (r()<.3){ c.fillStyle=dark||f; c.fillRect(x+w*.4,Y(h+.05),1,7); } x+=w+(win?r()*2:r()*5); } };
+    row('#7c7c7c',.32,.50,8,17); row('#303030',.20,.40,12,24,true);
+    c.fillStyle=dark||'#4a4a4a'; c.fillRect(150,Y(.52),1.6,50); c.fillRect(134,Y(.505),40,1.4); c.fillRect(136,Y(.505),1,8);
+  },
+  // 交戰區外圍：打剩半邊的樓、歪掉的電線桿、空的窗洞
+  front(c,Y,dark){
+    const r=mulberry(53), L=[[-4,30,.26],[34,24,.34],[66,30,.19],[104,22,.30],[132,34,.21],[176,26,.36],[208,20,.17],[232,30,.27]];
+    c.fillStyle=dark||'#5a5a5a'; c.beginPath(); c.moveTo(0,128); for (let x=0;x<=256;x+=6) c.lineTo(x,Y(.155+r()*.035)); c.lineTo(256,128); c.fill();
+    L.forEach(([x,w,h])=>{ c.fillStyle=dark||'#262626'; c.beginPath(); c.moveTo(x,128); c.lineTo(x,Y(h)); const n=5, lean=r()<.5?1:-1; for (let i=1;i<=n;i++) c.lineTo(x+w*i/n,Y(h-(lean>0?i/n:1-i/n)*h*.42+r()*.05)); c.lineTo(x+w,128); c.fill();
+      if (!dark) for (let y=Y(h*.62);y<Y(.13);y+=6) for (let k=x+3;k<x+w-4;k+=6){ if (r()<.7){ c.fillStyle='#9a9a9a'; c.fillRect(k,y,2.4,3); } } });
+    c.strokeStyle=dark||'#1e1e1e'; c.lineWidth=1.3; [[60,5],[126,-7],[202,9]].forEach(([x,d])=>{ c.beginPath(); c.moveTo(x,Y(.12)); c.lineTo(x+d,Y(.36)); c.moveTo(x+d-4,Y(.35)); c.lineTo(x+d+4,Y(.34)); c.stroke(); });
+    for (let i=0;i<30;i++){ c.fillStyle=dark||'#2e2e2e'; const w=3+r()*8; c.fillRect(r()*256,Y(.125+r()*.03),w,3+r()*4); }
+  },
+};
+/* 車道口外面擺的東西：每個地點一組，烘成一個網格，只顯示選到的那一組。全部靠牆，不擋人走的路 */
+function buildOutside(){
+  const B=(L,w,h,d,c,x,y,z,ry,rz)=>{ const o=box(w,h,d,c,{rough:.9}); o.position.set(x,y,z); o.rotation.set(0,ry||0,rz||0); L.push(o); return o; };
+  const R=(L,r,h,c,x,y,z,rx,rz)=>{ const o=rod(r,h,c,{seg:12,rough:.8}); o.position.set(x,y,z); o.rotation.set(rx||0,0,rz||0); L.push(o); };
+  const sets={
+    rural(L){      // 農用搬運車、疊起來的菜籃
+      const x=-2.0, z=-14.3; B(L,1.5,.09,2.5,0x5b6a48,x,.62,z); [-.72,.72].forEach(q=>B(L,.05,.30,2.5,0x4c5a3c,x+q,.80,z)); B(L,1.4,.6,.55,0xa8562f,x,.88,z+1.5); B(L,.7,.10,.42,0x20262a,x,1.24,z+1.42); R(L,.03,.62,0x20262a,x,1.35,z+1.72,.4); R(L,.17,.03,0x20262a,x,1.63,z+1.60,.5);
+      [[-.72,-.8],[.72,-.8],[-.72,1.35],[.72,1.35]].forEach(([a,b])=>R(L,.31,.20,0x14181a,x+a,.31,z+b,0,Math.PI/2));
+      [[-.35,.75,-.8],[.35,.75,-.75],[-.3,1.02,-.8],[.3,.75,-.15]].forEach(([a,y,b],i)=>B(L,.58,.25,.42,[0x2f6f8f,0xb8842f,0x2f6f8f,0x7a3b35][i],x+a,y+.04,z+b,i*.06));
+      [[9.0,-15.1,0],[9.0,-15.1,1],[9.0,-15.1,2],[8.4,-15.2,0]].forEach(([a,b,k])=>B(L,.56,.24,.40,k%2?0xb8842f:0x2f6f8f,a,.13+k*.25,b,k*.1)); },
+    town(){},
+    city(L){       // 一排機車、交通錐
+      [-15.0,-14.2,-13.4].forEach((z,i)=>{ const c=[0x8a2f2a,0x37506a,0x9aa19c][i], x=-2.5; [-.58,.58].forEach(q=>R(L,.23,.09,0x14181a,x+q,.23,z,Math.PI/2)); B(L,.62,.10,.26,c,x+.06,.34,z); B(L,.62,.34,.28,c,x-.32,.58,z); B(L,.66,.09,.27,0x1c2124,x-.28,.80,z); B(L,.12,.62,.30,c,x+.44,.66,z,0,.25); R(L,.022,.56,0x20262a,x+.38,1.02,z,Math.PI/2); B(L,.10,.12,.16,0xdfe5e0,x+.50,.92,z); });
+      [[-.6,-15.0],[0,-15.2],[5.0,-15.3],[8.8,-15.2]].forEach(([x,z])=>{ B(L,.34,.04,.34,0x20262a,x,.02,z); const o=rod(.13,.58,0xd05a28,{top:.03,seg:12,rough:.7}); o.position.set(x,.33,z); L.push(o); const w=rod(.10,.10,0xe8e4d8,{top:.075,seg:12,rough:.7}); w.position.set(x,.36,z); L.push(w); }); },
+    front(L){      // 鋼樑拒馬、水泥護欄、碎塊、堆高的沙包
+      [[-2.3,-13.0],[-1.2,-14.9]].forEach(([x,z],k)=>[[0,.8],[2.1,.8],[4.2,-.8]].forEach(([ry,rz])=>{ const o=box(.13,1.7,.13,0x6b4a38,{rough:.75,metal:.4}); o.position.set(x,.58,z); o.rotation.set(rz,ry+k,rz*.7); L.push(o); }));
+      [[5.0,-15.25],[7.4,-15.3]].forEach(([x,z],i)=>{ B(L,2.1,.28,.62,0x7d827e,x,.14,z,i*.05); B(L,2.1,.62,.30,0x878c88,x,.56,z,i*.05); B(L,.30,.16,.31,0xb89a2c,x-.5,.62,z+.004,i*.05); });
+      const r=mulberry(9); for (let i=0;i<26;i++){ const s=.08+r()*.24, side=r()<.6; const o=box(1,1,1,[0x6e726e,0x5c605c,0x7d6a5c][i%3],{rough:1}); o.scale.set(s,s*.7,s*.9); o.position.set(side?-3.2+r()*2.2:8.6+r()*1.5,s*.3,-12.2-r()*3.4); o.rotation.set(r()*3,r()*3,r()*3); L.push(o); }
+      for (let row=0;row<5;row++) for (let i=0;i<4-(row>3?1:0);i++){ const o=new THREE.Mesh(geo('sbag',()=>softGeo(.57,.19,.34,4,10,4)),stdMat([0x7a6e55,0x6e6450,0x847659,0x6a604c][(i+row)%4],.98)); o.position.set(-3.15,.09+row*.17,-11.6-i*.56-(row%2)*.28); o.rotation.y=Math.PI/2; L.push(o); } },
+  };
+  M.outside={};
+  for (const k in sets){ const L=[]; sets[k](L); if (!L.length) continue; L.forEach(o=>o.updateMatrixWorld(true));
+    const m=new THREE.Mesh(bakeGeo(L,o=>o.matrixWorld,false,true),bakedShader(new THREE.MeshStandardMaterial({vertexColors:true}))); m.receiveShadow=true; m.castShadow=true; m.visible=false; m.userData.nav=0; scene.add(m); M.outside[k]=m; }
+}
+/** 換成現在選的地點看出去的樣子 */
+function dressOutside(){
+  if (!renderer || !M.day) return;
+  for (const k in M.outside) M.outside[k].visible=k===me().place;
+  if (OUT!==me().place){ OUT=me().place; [[M.day.sky,skyTex],[M.day.fire,fireTex]].forEach(([m,f])=>{ m.map.dispose(); m.map=f(); m.needsUpdate=true; }); M.day.k=-1; }
+  renderer.shadowMap.needsUpdate=true;
+}
 /** 天光的顏色跟著遊戲裡的時間走。變了才寫進材質 */
 function stepDaylight(){
   const D=M.day; if (!D) return;
+  if (M.farFlash>0){ M.farFlash=Math.max(0,M.farFlash-.03); D.k=-1; }                      // 遠處的砲擊：天邊亮一下
   const h=8+S.t/60, haze=M.haze||0, k=Math.round(h*30)+Math.round(haze*50)*1e4; if (k===D.k) return; D.k=k;
   const dim=1-haze*.8;                          // 打擊之後煙塵很濃，外面的光透不太進來
   const stops=[[8,.62,.72,.80,.75],[11,.80,.86,.88,1],[15.5,.82,.82,.76,.95],[17.3,.92,.50,.20,.80],[18.4,.42,.24,.30,.45],[19.3,.10,.14,.22,.18],[24,.08,.11,.18,.14]];
   let i=0; while (i<stops.length-2 && stops[i+1][0]<h) i++;
   const a=stops[i], b=stops[i+1], f=Math.max(0,Math.min(1,(h-a[0])/(b[0]-a[0]))), v=j=>a[j]+(b[j]-a[j])*f;
-  D.fire.opacity=Math.max(0,.62-v(4))*1.5*dim;                  // 天越黑，遠處的火光越看得出來
+  D.fire.opacity=Math.min(1,Math.max(OUT==='front'?.22:0,.62-v(4))*1.5*dim+(M.farFlash||0)*(CALM?.2:.8));                  // 天越黑，遠處的火光越看得出來
   { const q=.52*v(4)*dim; D.sky.color.setRGB(v(1)*q,v(2)*q,v(3)*q); }
   D.out.color.setRGB(v(1),v(2),v(3)); D.inn.color.copy(D.out.color); D.out.opacity=.42*v(4)*dim; D.inn.opacity=.30*v(4)*dim;
 }

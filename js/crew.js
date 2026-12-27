@@ -10,7 +10,7 @@ const WALK=1.7, HURRY=2.6, RUN=3.4;                       // 公尺／秒：平�
 /* 窗口前排隊的位置（第一個就在窗口），以及來領藥的人站的那一側 */
 const LINE=[[WINDOW[0]+.4,WINDOW[1]],[-1.3,-6.35],[-.45,-6.5],[.45,-6.6]], ASIDE=[[-1.95,-7.15],[-1.95,-8.0]];
 const AWAY_AT=[[4.4,-3.2],[3.4,4.9],[-3.0,4.2],[4.4,1.6]];       // 幫手說「我去那邊看一下」的時候，真的去了那邊
-const WAITING=new Set(['con','help','crowd','lang','scav']);     // 會站在窗口前等你的工作
+const WAITING=new Set(['con','help','crowd','lang','scav','odd']);     // 會站在窗口前等你的工作
 const visitors=[];                                         // 正在來、正在等、正在走的人：{g, npc, key, out, dwell}
 
 /** 避難民眾的身體，用完了留給下一個人 */

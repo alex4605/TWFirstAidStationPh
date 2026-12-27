@@ -818,7 +818,7 @@ function openBrief(){
   ${carryBriefHtml()}
   <p>對外轉診中斷${dayName(DAY)}。這是本區最後一個還開著的急救站，設在社區大樓的地下防空避難室，依「急救站設置參考指引」以第一類規格開設。</p>
   <p><b>${me().from==='none'?'你有藥師執照，但在這之前沒有執業過。':me().from?`這之前，你是${FROM[me().from].n}。`:''}現在你是本站唯一的藥師${cert()?`，同時持有 ${cert()}`:''}。</b>白班只有你一位藥師，夜班沒有。</p>
-  ${bgLine()?`<p style="color:var(--ink-dim)">${['years','sleep','family','bag'].filter(k=>me()[k]!==ME0[k]).map(k=>WHO_OF[k][me()[k]].d).join('')}</p>`:''}
+  ${bgLine()?`<p style="color:var(--ink-dim)">${MORE.filter(k=>me()[k]!==ME0[k]).map(k=>WHO_OF[k][me()[k]].d).join('')}</p>`:''}
   <h2>怎麼玩</h2>
   <ol class="how"><li><b>工作佇列有單子進來。</b>處方、來問問題的人、要你幫忙的人，都排在一起。急的先做。</li>
     <li><b>核對，再決定。</b>處方箋、病人紀錄和庫存對得起來，就去數藥交付；有疑慮，就問開立者、換藥或退回。</li>

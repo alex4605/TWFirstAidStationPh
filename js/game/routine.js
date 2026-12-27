@@ -76,7 +76,7 @@ function spawnWindowQ(c){
 }
 function answerWq(j, i){
   const o=j.opts[i];
-  startWork(`回答窗口的問題`, 1, ()=>{
+  startWork(`回答窗口的問題`, T.wq, ()=>{
     j.status='done'; j.doneAt=S.t; j.picked=i;
     const dn=drugShort(j.src.drug);
     if (o.v==='good'){ mark('P6', true, `窗口交付 ${dn} 時回答正確`); log(`回答 ${j.who}：${dn} 的問題。`,'l-ok'); }
@@ -92,7 +92,7 @@ function renderWq(j){
     paper:'窗口',
     rows:`<div class="prow"><span>${j.who}</span><b class="big" style="font-size:13.5px;line-height:1.5">「${j.q}」</b></div>
       <div class="prow"><span>剛拿到</span><b style="color:var(--ink-dim)">${j.src.drug.n}　${j.src.dose}</b></div>`,
-    doneLabel:'你的回答', foot:'回答只要一分鐘，但他會照你說的去做。', submit:answerWq});
+    doneLabel:'你的回答', foot:`回答需要 ${T.wq} 分鐘。他會照你說的去做。`, submit:answerWq});
 }
 
 /* ---------- 同一位病人的幾張 ----------

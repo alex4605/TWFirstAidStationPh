@@ -23,6 +23,8 @@ const REVIEW=(()=>{
     lang:{n:'語言不通', L:()=>LANG_CASES.map(j=>({t:`${j.flagTxt}　${j.who}`, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
     crowd:{n:'現場秩序', L:()=>CROWD_CASES.map(j=>({t:j.title, tag:j.who, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
     cbr:{n:'化學災害', L:()=>[{t:CBRNE.title, q:[CBRNE.intro], steps:steps(CBRNE.steps)}]},
+    odd:{n:'非標準品項', L:()=>Object.entries(OFF_CASES).map(([id,c])=>({t:OFFLIST[id].n, tag:OFFLIST[id].src, q:[OFFLIST[id].tell, `${c.who}：「${c.q}」`, c.ctx], ans:opts(c.opts)}))},
+    mix:{n:'臨場調製', L:()=>MIX_JOBS.map(m=>({t:m.title, tag:m.who, q:[m.ask, m.calc, `答案：${m.ans} ${m.unit}${m.lo===m.hi?'':`（${m.lo}～${m.hi} 都算對）`}。${m.how}`, need(m.need)], ans:pts(m.pts)}))},
     scav:{n:'外來藥品', L:()=>[...SCAV_IN.map(x=>({t:x.name, tag:'併入庫存', q:[`包裝：每排 ${x.per.join(' 或 ')} ${x.unit||'錠'}`]})),
       ...SCAV_SEP.map(x=>({t:x.name, tag:'另外存放', bad:true, note:[x.why]})), ...SCAV_NO.map(x=>({t:x.name, tag:'不收', bad:true, q:[x.tell], note:[x.why]})),
       ...FOREIGN_TAGS.map(x=>({t:x.b, tag:'包裝辨識', note:[x.note]}))]},

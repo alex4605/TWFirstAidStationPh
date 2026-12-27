@@ -49,6 +49,8 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     inDetail('[data-sc]').forEach(c => { if (r() < .3) check(c, 'detail'); });
     ['lg-rec', 'lg-book', 'cl-led', 'cl-dual'].forEach(id => {
       const c = D.get('detail').querySelector('#' + id); if (c && !c.checked && r() < .7) check(c, 'detail'); });
+    const mx = inDetail('#mix-n')[0];                        // 臨場調製：算對或算錯
+    if (mx) { mx.value = g.run(`String(S.jobs.find(x=>x.n===S.sel).ans*${r() < skill ? 1 : 2})`); mx.oninput(); }
     if (inDetail('[data-scv]').length) {                     // 搜刮回來的藥
       g.run(`{ const j=S.jobs.find(x=>x.n===S.sel);
         j.rows.forEach((x,i)=>{ j.ch[i]=x.ok; j.cnt[i]=String(x.total); }); j.rec=${r() < .7}; dirty.detail=true; }`);

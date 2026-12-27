@@ -66,6 +66,7 @@ function optimizeStatic(){
   const K=o=>{ if (o && o.isObject3D) keep.add(o); };
   [M.player,M.bench,M.lock,M.genLed,M.pool,M.cone,M.work,M.winLight,M.fglow,dust,debrisPts,M.motes]
     .forEach(K);
+  Object.values(M.outside||{}).forEach(K);                              // 只顯示選到的地點那一組，不能併進大塊
   Object.values(M.glows||{}).forEach(K);
   if (M.emg) [...M.emg.glows,...M.emg.exit].forEach(K);
   [M.baskets,M.labels,M.occ,M.sec,M.lights,...M.occ.map(m=>m.userData.hang)].forEach(a=>(a||[]).forEach(K));

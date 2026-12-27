@@ -4,10 +4,10 @@
    現場的事由別人放下手上的來接手。
    STAT、先放下的、手上正在做的、幫手正在處理的，都不受影響到你做完為止。 */
 const WAIT = {                       // [來催, 不等了]（分鐘，寫在 T）
-  rx:()=>[T.nagRx,T.goneRx], stat:()=>[T.nagStat,T.goneStat], con:()=>[T.nagWin,T.goneWin], edu:()=>[T.nagWin,T.goneWin], lang:()=>[T.nagWin,T.goneWin],
+  rx:()=>[T.nagRx,T.goneRx], stat:()=>[T.nagStat,T.goneStat], con:()=>[T.nagWin,T.goneWin], edu:()=>[T.nagWin,T.goneWin], lang:()=>[T.nagWin,T.goneWin], odd:j=>j.stat?[T.nagStat,T.goneStat]:[T.nagWin,T.goneWin],
   emt:()=>[T.nagEmt,T.goneEmt], emt2:()=>[T.nagHelp,T.goneHelp], crowd:()=>[T.nagCrowd,T.goneCrowd],
 };
-const waitOf = j => { const f=WAIT[j.kind==='rx'&&j.stat?'stat':j.kind]; return f?f():null; };
+const waitOf = j => { const f=WAIT[j.kind==='rx'&&j.stat?'stat':j.kind]; return f?f(j):null; };
 /** 再放幾分鐘對方就不等了（沒有期限的工作回傳 null） */
 const waitLeft = j => { const w=waitOf(j); return w&&j.status==='pending' ? w[1]+(j.grace||0)-(S.t-j.issued) : null; };
 const beingDone = j => yours(j) || j.step>0 || !!j.taken || S.helpers.some(r=>(r.job&&r.job.j===j)||(r.edu&&r.edu.j===j));
@@ -27,7 +27,7 @@ const SCENE={ emt:['P9','那邊還沒有人過去！你離得最近，先過去�
 function nag(j){
   if (SCENE[j.kind]){ const left=Math.round(waitLeft(j)); say(j.kind==='emt2'?j.who:pick2(NURSES,j), SCENE[j.kind][1], 4200);
     log(`#${num(j)} ${j.title} 還沒有人處理。再 ${left} 分鐘左右，就得找別人接手。`,'l-warn'); dirty.q=true; return; }
-  const left=Math.round(waitLeft(j)), who=j.kind==='rx' ? j.by : j.kind==='con' ? j.who : j.pat ? j.pat.nm : j.nm||'窗口的病人';
+  const left=Math.round(waitLeft(j)), who=j.kind==='rx' ? j.by : j.kind==='con'||j.kind==='odd' ? j.who : j.pat ? j.pat.nm : j.nm||'窗口的病人';
   say(j.kind==='rx'?pick2(NURSES,j):who, j.kind==='rx'?`${j.pat.nm} 那張 ${rxShort(j)}，好了嗎？${j.ctrl||j.cold?'再等下去，醫師說要取消了。':'再不好我就自己進去拿了。'}`:'請問還要等很久嗎？', 4200);
   log(`#${num(j)} 有人來催了。再放 ${left} 分鐘左右，對方就不等了。`,'l-warn'); dirty.q=true;
 }
@@ -40,7 +40,7 @@ function giveUp(j){
     mark(SCENE[j.kind][0],false,`#${num(j)} ${j.title}：等了 ${Math.round(S.t-j.issued)} 分鐘沒有過去，由別人接手`); log(`#${num(j)} ${j.title}：別人過去接手了。`,'l-warn'); return;
   }
   if (j.kind!=='rx'){
-    const k=j.kind==='lang'?'P13':j.kind==='edu'?'P6':'P7', who=j.kind==='edu'?j.pat.nm:j.who||j.nm||'窗口的病人';
+    const k=j.kind==='lang'?'P13':j.kind==='edu'?'P6':j.kind==='odd'?OFF_CASES[j.id].k:'P7', who=j.kind==='edu'?j.pat.nm:j.who||j.nm||'窗口的病人';
     j.gone=`等了 ${Math.round(S.t-j.issued)} 分鐘，沒有人理會，就走了。要問的事沒有問到。`;
     mark(k,false,`#${num(j)} ${who} 等不到人，沒有問到就離開`); log(`#${num(j)} ${who} 等不到人，走了。`,'l-warn'); return;
   }

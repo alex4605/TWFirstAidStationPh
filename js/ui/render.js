@@ -96,7 +96,7 @@ function renderTop(){
 }
 const qFilter={kind:'all', pendOnly:false, done:false};
 const KN={wq:['窗口','wq'],walk:['巡視','walk'],fu:['後續','fu'],rx:['RX','rx'],con:['CON','con'],edu:['EDU','edu'],emt:['EMT','emt'],emt2:['EMT','emt'],logi:['物流','logi'],lang:['語言','lang'],
-  ass:['ASS','ass'],cbr:['CBRNE','cbr'],help:['幫手','help'],crowd:['現場','crowd'],idn:['辨識','idn'],scav:['物資','scav']};
+  ass:['ASS','ass'],cbr:['CBRNE','cbr'],help:['幫手','help'],crowd:['現場','crowd'],idn:['辨識','idn'],scav:['物資','scav'],odd:['非標','odd'],mix:['調製','mix']};
 function renderHelpers(){
   const hm=$('hmeta');
   hm.className = S.overAuth?'hot':'';
@@ -150,6 +150,8 @@ const ROW={
   scav:j=>{ const R=j.result;
     return {title:`搜刮回來的藥 ${j.rows.length} 項`, sub:`志工帶回　·　${j.from.where}`, who:j.from.who, pat:`「${cut(j.from.say,30)}」`,
       chips:j.status==='done'?chip(R.bad?'err':R.mid?'ret':'done',`正確 ${R.good}／${j.rows.length}`):''}; },
+  odd:j=>({title:OFFLIST[j.id].n, sub:'非標準品項　·　清單上沒有', who:j.who, pat:`「${cut(j.q,34)}」`, chips:(j.stat&&j.status==='pending'?chip('stat','STAT'):'')+vChip(j,'判斷正確','不完整','判斷錯誤')}),
+  mix:j=>({title:j.title, sub:'臨場調製', who:j.who, pat:cut(j.ask,38), chips:j.status==='done'?chip(mixRight(j)&&passed(j)?'done':'err',!mixRight(j)?'算錯了':passed(j)?'調製正確':'步驟有誤'):''}),
   idn:j=>({title:`${j.items.length} 項不熟悉的包裝`, sub:`待辨識區　·　${j.from}`, who:j.who, pat:cut(j.items.map(x=>x.brand.split('（')[0]).join('、'),34),
     chips:j.status==='done'?(j.skipped?chip('err','未辨識即上架'):chip('done','已辨識上架')):''}),
   crowd:j=>({title:j.title, sub:'領藥窗口　·　現場狀況', who:j.who, pat:cut(j.intro.replace(/<[^>]+>/g,' '),34),
@@ -180,7 +182,7 @@ function renderQueue(){
     counts[k]=counts[k]||{all:0,p:0}; counts[k].all++;
     if (j.status==='pending'){ counts[k].p++; pend++; } });
   const FK=[['all','全部'],['wq','窗口'],['walk','巡視'],['fu','後續'],['rx','處方'],['con','諮詢'],['edu','衛教'],['emt','EMT'],
-    ['ass','支援'],['logi','物流'],['scav','物資'],['idn','辨識'],['lang','語言'],['crowd','現場'],['cbr','CBRNE'],['help','幫手']];
+    ['ass','支援'],['logi','物流'],['scav','物資'],['odd','非標'],['mix','調製'],['idn','辨識'],['lang','語言'],['crowd','現場'],['cbr','CBRNE'],['help','幫手']];
   put('qfilter', FK.map(([k,n])=>{
     if (k==='all') return `<button class="qf" data-qf="all" aria-pressed="${qFilter.kind==='all'}">全部<b>${pend}</b></button>`;
     const c=counts[k]; if (!c || !c.p && qFilter.kind!==k) return '';      // 沒有在等的那一類不佔位子
@@ -221,13 +223,14 @@ function renderQueue(){
 }
 /* 「等待 N 分」「剩 N 分」一直在變，單獨改字就好。以前寫在佇列的 HTML 裡，每秒整塊重建兩三次：
    按下與放開之間按鈕被換掉，那一下點擊就不見了，鍵盤的焦點也留不住。 */
+const shownAt=new WeakMap();                         // 每一列第一次出現的時間：是畫面的事，不能寫進工作單（會跟著存檔走）
 /* 剛進來的那幾列亮一下再暗掉。寫成動畫而不是 class：清單隨時會整塊重建，重建之後從剩下的時間接著播 */
 function glowNew(){
   const now=performance.now(), MS=1500;
   $('joblist').querySelectorAll('[data-j]').forEach(el=>{
     const j=S.jobs.find(x=>x.n===+el.dataset.j); if (!j || j.status!=='pending') return;
-    if (j.shownAt==null) j.shownAt=now;
-    const age=now-j.shownAt; if (age>=MS || CALM || !el.animate) return;
+    if (!shownAt.has(j)) shownAt.set(j,now);
+    const age=now-shownAt.get(j); if (age>=MS || CALM || !el.animate) return;
     el.animate([{boxShadow:'inset 0 0 0 200px rgba(224,160,72,.26)'},{boxShadow:'inset 0 0 0 200px rgba(224,160,72,0)'}],{duration:MS,easing:'ease-out'}).currentTime=age; });
 }
 let queueTimes=[];
@@ -283,6 +286,7 @@ function renderShelf(){
         <span class="dq"><b>${v}</b>/${d.q}</span></div>`;
     }).join('');
   }
+  if (!shelfUI.lowOnly){ const h=oddShelf(q); html+=h; if (h) shown++; }
   if (!shown) html = `<div class="dempty">沒有符合「${esc(shelfUI.q)}」的品項。</div>`;
   put('shelf', html);
   // 換到另一張處方時，把該品項捲到看得見的地方（只做一次，不打斷你自己的捲動）
@@ -300,7 +304,7 @@ function renderLog(){
 /* 每一種工作由誰畫。新增一種 kind 時，這裡、ROW（佇列那一列）、KN（佇列標籤）與 pushJob 都要加 */
 const DETAIL = {rx:renderRx, con:renderCon, edu:renderEdu, emt:renderEmt, cbr:renderEmt, ass:renderAss, emt2:renderEmt2,
   logi:renderLogi, lang:renderLang, crowd:renderCrowd, idn:renderIdn, scav:renderScav, help:renderHelp,
-  fu:renderFu, walk:renderWalk, wq:renderWq};
+  fu:renderFu, walk:renderWalk, wq:renderWq, odd:renderOdd, mix:renderMix};
 /* 面板隔 0.2 秒才重畫一次。這段空檔裡，畫面上的按鈕還是上一件工作、上一題的：
    連點兩下會替你回答還沒看到的下一題。所以記住「現在畫著的是哪一件的哪一步」，對不上就不收。 */
 const panelKey=()=>{ if (S.task) return 'task'; const j=selJob(); return j?`${j.n}|${j.step||0}|${j.status}`:''; };
@@ -390,7 +394,7 @@ function renderCon(j){
       ${j.ctx?`<div class="prow"><span>你手上的資訊</span><b style="color:var(--ink-dim)">${j.ctx}</b></div>`:''}`,
     pre: j.needCount?`<div class="note ${S.counted?'ok':'warn'}">${S.counted
       ?'你今天已完成盤點，可以給出清單。':'你今天還沒盤點——沒有盤點的人只能給印象，不能給清單。'}</div>`:'',
-    doneLabel:'你的回覆', foot:`回覆需要 ${T.con} 分鐘。這段時間佇列不會停。`,
+    doneLabel:'你的回覆', foot:`回覆需要 ${askMins(j)} 分鐘。這段時間佇列不會停。`,
     submit:answerConsult});
 }
 function renderEmt2(j){

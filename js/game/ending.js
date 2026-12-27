@@ -322,6 +322,8 @@ const AAR={
       <td>${j.items.map(x=>x.brand).join('<br>')}</td>
       <td class="verd ${j.skipped?'v2':'v0'}">${j.skipped?'未辨識即上架':'已比對後入庫'}</td></tr>`
     ).join(''),
+  offlist:()=>doneJobs('odd').map(j=>{ const o=j.opts[j.picked]; return `<tr><td>${clock(j.doneAt)}</td><td>${j.who}</td><td>${OFFLIST[j.id].n}</td><td>${o.t}${o.v==='good'?'':`<br><span class="sm">${o.fb}</span>`}</td><td class="verd ${byV(o.v,'v0','v1','v2')}">${byV(o.v,'正確','不完整','錯誤')}</td></tr>`; }).join(''),
+  mixed:()=>doneJobs('mix').map(j=>{ const v=!mixRight(j)?2:passed(j)?0:1; return `<tr><td>${clock(j.doneAt)}</td><td>${j.title}</td><td>${mixNum(j)} ${j.unit}${mixRight(j)?'':`<br><span class="sm">應該是 ${j.ans} ${j.unit}。${j.how}</span>`}</td><td class="verd v${v}">${['正確','步驟有誤','算錯了'][v]}</td></tr>`; }).join(''),
   scavenged:()=>doneJobs('scav').map(j=>`
     <p style="color:var(--ink-faint);font-size:13px">${clock(j.doneAt)}　·　${j.from.who}　·　${j.from.where}　·
     ${j.recAt?'來源已登記':'<b style="color:var(--warn)">來源未登記</b>'}</p>
@@ -379,6 +381,8 @@ function endGame(){
     sect('CBRNE 應變',AAR.cbrne()),
     sect('外來品項辨識',aarTable('時間,來源,品項,判定',AAR.foreign())),
     sect('志工搜刮回來的藥',AAR.scavenged()),
+    sect('非標準品項',aarTable('時間,誰來要,品項,你的處理,判定',AAR.offlist())),
+    sect('臨場調製',aarTable('時間,調什麼,你算的,判定',AAR.mixed())),
     sect('物資調撥與外部協調',aarTable('時間,對象,結果,理由',AAR.supplies())),
     sect('現場秩序與情緒處理',aarTable('時間,狀況,誰到場,判定',AAR.crowd())),
     sect('語言障礙下的用藥安全',aarTable('時間,對象,判定',AAR.language())),
