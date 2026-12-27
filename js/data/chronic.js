@@ -47,6 +47,12 @@ const SCAV_CHRONIC = [
    why:'本站庫存沒有這一項。跟甲狀腺素的作用相反，兩種一定要分開放。'},
   {k:'cort', n:'Cortisone acetate', mg:['25mg'], per:[10], f:'錠', use:'腎上腺功能不足的補充', like:'pred',
    why:'同樣是類固醇，但跟 Prednisolone 不能一顆換一顆。靠它補充的人，一天都不能斷。'},
+  {k:'flud', n:'Fludrocortisone', mg:['0.1mg'], per:[10], f:'錠', use:'腎上腺功能不足，留住鹽分', like:'pred',
+   why:'名字很像類固醇消炎藥，作用是留住鹽分。不能頂替 Prednisolone，也不能頂替 Cortisone acetate。'},
+  {k:'calt', n:'Calcitriol', mg:['0.25mcg'], per:[10], f:'軟膠囊', use:'副甲狀腺低下、低血鈣',
+   why:'本站庫存沒有這一項。單位是 mcg，不是 mg；它是活性維生素 D，跟一般保健食品不一樣。'},
+  {k:'repa', n:'Repaglinide', mg:['1mg'], per:[10], f:'錠', use:'降血糖，飯前吃', like:'glim',
+   why:'跟 Glimepiride 一樣會低血糖，但成分不同，是一餐配一次。沒有吃飯，那一次就不能吃。'},
   {k:'desm', n:'Desmopressin', mg:['0.1mg'], per:[10], f:'錠', use:'尿崩症',
    why:'本站庫存沒有這一項。吃的人不能斷，但喝太多水又會水中毒，標示要寫清楚。'},
   {k:'alen', n:'Alendronate', mg:['70mg'], per:[4], f:'錠', use:'骨質疏鬆，一週一次',
@@ -128,7 +134,7 @@ SCAV_CHRONIC.forEach(x=>x.mg.forEach(mg=>{
 }));
 /* 開站時就可能在架上的：前三天已經搬回來過 */
 Object.entries({losa25:['rural','town'], loam50_5:['town','city'], lah100_5_25:['rural'], rosu10:['city'], ator40:['front','city'], biso5:['rural','town'],
-  carv25:['city','front'], amox250:['rural','town','front'], amox500:['front'], pio15:['town','rural'], feno160:['city'], glic60:['rural','town'], acar50:['town','city'], lina5:['city','rural'], 'lime2.5_850':['town'], meth5:['rural','city'], cort25:['town','front'], 'desm0.1':['city'], alen70:['rural','town'], 'colc0.5':['rural','front'], 'tams0.4':['rural','city'], apix5:['city','front'], leve500:['town','front'], warf5:['rural','city'], salb100:['town','front','rural'], zolp10:['city'], sild50:['city','town'], acyc400:['rural','city'], acyo5:['town'], 'neom0.5':['rural','front'], trip:['town','front'], 'alpra0.5':['town','front'], mirt30:['city','rural'], pseu60:['town','city'], dphe25:['rural','front'], 'cpc1.5':['rural','town'], 'benz0.15':['city','front'], ezro10_10:['city','town'], dapa10:['town','rural'], empa10:['city','front'], dame10_1000:['town'], sime50_500:['rural','city'], levo50:['rural','town','city'], pasp:['town','city'], pglar:['rural','front'], pdeg:['city'], psema:['town','city'], ptirz10:['city'], pneedle:['rural','town','front'], 'lng0.15_0.03':['town','city'], 'drsp3_0.02':['city']}).forEach(([id,at])=>{ OFFLIST[id].at=at; });
+  carv25:['city','front'], amox250:['rural','town','front'], amox500:['front'], pio15:['town','rural'], feno160:['city'], glic60:['rural','town'], acar50:['town','city'], lina5:['city','rural'], 'lime2.5_850':['town'], meth5:['rural','city'], cort25:['town','front'], 'desm0.1':['city'], 'flud0.1':['city'], 'calt0.25':['town','front'], repa1:['rural','town'], alen70:['rural','town'], 'colc0.5':['rural','front'], 'tams0.4':['rural','city'], apix5:['city','front'], leve500:['town','front'], warf5:['rural','city'], salb100:['town','front','rural'], zolp10:['city'], sild50:['city','town'], acyc400:['rural','city'], acyo5:['town'], 'neom0.5':['rural','front'], trip:['town','front'], 'alpra0.5':['town','front'], mirt30:['city','rural'], pseu60:['town','city'], dphe25:['rural','front'], 'cpc1.5':['rural','town'], 'benz0.15':['city','front'], ezro10_10:['city','town'], dapa10:['town','rural'], empa10:['city','front'], dame10_1000:['town'], sime50_500:['rural','city'], levo50:['rural','town','city'], pasp:['town','city'], pglar:['rural','front'], pdeg:['city'], psema:['town','city'], ptirz10:['city'], pneedle:['rural','town','front'], 'lng0.15_0.03':['town','city'], 'drsp3_0.02':['city']}).forEach(([id,at])=>{ OFFLIST[id].at=at; });
 
 Object.assign(OFF_CASES, {
   losa25:{who:'避難民眾', role:'民眾', k:'P2', use:6,
@@ -539,4 +545,28 @@ Object.assign(OFF_CASES, {
       {t:'現在不要給，搜刮來的管制藥品還沒有登記，請他忍耐到天亮，再問醫師',v:'mid',fb:'沒有給是對的，登記也是對的。但沒有人去看他為什麼睡不著，可能是痛，也可能是尿不出來。'},
       {t:'可以，剝一半給 5 mg，長輩本來就是吃半顆，天亮以後再請醫師補處方',v:'bad',fb:'5 mg 這個數字沒錯，但時間不對、剛吃過 Tramadol，也沒有處方。管制藥品不能先給再補。'},
       {t:'可以，他在家裡就在吃，給一顆 10 mg，再把床欄拉起來就不會跌倒',v:'bad',fb:'長輩的劑量是 5 mg。床欄拉起來，他半夢半醒會爬過去，跌得更重。'}]},
+  repa1:{who:'避難民眾', role:'民眾', k:'P2', use:6,
+    q:'醫師開 Repaglinide 1 mg，三餐飯前各一顆，先給三天。可是這裡一天只發兩餐，中午沒有東西吃。中午那顆我還是照吃，血糖才會穩，對吧？',
+    ctx:'63 歲，血糖 168，腎功能正常，沒有吃 Clopidogrel。避難所只發早餐和晚餐，連續三天都這樣。',
+    opts:[
+      {t:'不對，沒有吃飯那一餐就不要吃藥。給 6 顆，早晚飯前 30 分鐘內各一顆',v:'good',fb:'這個藥是一餐配一次，沒吃飯還吃藥會低血糖。現在一天兩餐，1 顆 × 2 餐 × 3 天 ＝ 6 顆；中午如果有飯吃，再回來拿。'},
+      {t:'不對，中午不要吃。還是照處方給 9 顆，多的先帶在身上，有吃飯才吃',v:'mid',fb:'道理講對了。但多出來的 3 顆在身上，很容易習慣性地照三餐吃下去。'},
+      {t:'對，血糖藥要定時吃，給 9 顆；中午沒有飯，就喝一點水配藥吞下去',v:'bad',fb:'沒有吃飯還吃，下午就會低血糖。'},
+      {t:'早上一次吃兩顆，把中午的先吃掉，一樣是一天三顆，給 9 顆剛剛好',v:'bad',fb:'早上那一餐只能配一次的量，兩顆一起吃，早上就可能低血糖。'}]},
+  'calt0.25':{who:'避難民眾', role:'民眾', k:'P7', stat:true, use:0,
+    q:'我三個月前甲狀腺全部拿掉，每天要吃 Calcitriol 和鈣片，斷了五天。現在嘴唇和手指一直麻，手還會抽筋，扳不開。給我兩顆，吃了應該就好了吧？',
+    ctx:'39 歲女性，手腕彎著、手指併在一起伸不直，人清醒，血壓 118/76。本站抽不到血鈣。',
+    opts:[
+      {t:'光吃這個來不及。這像是血鈣太低，現在就請醫師看，可能要打鈣、接監測',v:'good',fb:'手術後副甲狀腺沒有作用，斷藥後血鈣會一直掉，嚴重會全身抽筋、喉嚨縮緊。口服的要好幾個小時以上才有效。之後兩種都要接回去，不能再斷。'},
+      {t:'給兩顆，再給鈣片，請她坐在旁邊等半個小時，沒有好的話再去叫醫師',v:'mid',fb:'兩種都要接回去，這是對的。但手已經抽筋，要馬上有人看，不能先等半小時。'},
+      {t:'手麻抽筋是太緊張、呼吸太快，拿紙袋罩著慢慢呼吸，等一下就會好了',v:'bad',fb:'剛拿掉甲狀腺、又斷了五天的藥，要先想到低血鈣。用紙袋還可能缺氧。'},
+      {t:'可能是缺鉀，給一瓶運動飲料，補充電解質，再把手指按摩開就好了',v:'bad',fb:'她缺的是鈣，運動飲料補不到。'}]},
+  'flud0.1':{who:'避難民眾', role:'民眾', k:'P7', stat:true, use:0,
+    q:'我有愛迪生氏症，平常吃 Cortisone acetate 和這個 Fludrocortisone。兩種都斷兩天了，你們說只找到這個？那我一次吃三顆，把另一種的份補起來。',
+    ctx:'47 歲，很累、沒有胃口，站起來會頭暈，血壓 96/62，沒有吐。架上只有 Fludrocortisone 0.1 mg，急救藥箱裡有 Hydrocortisone 針劑。',
+    opts:[
+      {t:'不能這樣補，兩種的作用不一樣。現在就請醫師看，先把缺的類固醇接上',v:'good',fb:'Fludrocortisone 是留住鹽分，頂不了 Cortisone 的作用。他斷了兩天、血壓偏低，已經有危險，醫師可能要先用 Hydrocortisone。兩種都要接回去，平常也不要刻意少吃鹽。'},
+      {t:'不能這樣補，照原本的一天一顆就好，另一種等補給車來，到了再通知他',v:'mid',fb:'沒有讓他亂加是對的。但他最不能斷的就是 Cortisone，不能等補給車。'},
+      {t:'可以，名字都有「cortisone」，是同一類的類固醇，一次吃三顆先撐著',v:'bad',fb:'名字像，作用不一樣。多吃只會水腫、血壓高、血鉀掉下來。'},
+      {t:'斷兩天沒有關係，身體自己會做出來，先多喝水、多休息，明天再看看',v:'bad',fb:'他的腎上腺做不出來，這就是他每天要吃藥的原因。'}]},
 });
