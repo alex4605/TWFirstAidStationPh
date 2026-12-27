@@ -27,7 +27,7 @@ const PLACE = {
   rural:{n:'城郊', lv:'較輕鬆', d:'人比較少，天上也比較安靜。路遠，補給車不太來。', t:{}, x:timesBy(LONG,1.25), heat:.75, rx:-.25, crowd:-1, convoy:-1, fuel:-50, odd:3, mix:2},
   town: {n:'城鎮', lv:'標準', d:'本區最後一個還開著的站。該來的都會來。', t:{}, x:{}, heat:1, rx:0, odd:3, mix:2},
   city: {n:'城市', lv:'困難', d:'人多，等不了那麼久，頭頂上的東西也多。別的站會來跟你要藥。', t:{}, x:timesBy(LONG,.8), heat:1.25, rx:.25, crowd:2, take:1, odd:3, mix:2},
-  front:{n:'交戰區外圍', lv:'最困難', d:'砲聲聽得出遠近。傷患從前面直接送下來，車子不太敢進來，誰都等不了。', t:{}, x:timesBy(LONG,.7), heat:1.5, rx:.3, stat:2, crowd:1, convoy:-1, take:1, fuel:-60, raid:1, boom:6, odd:4, mix:3},
+  front:{n:'交戰區外圍', lv:'最困難', d:'砲聲聽得出遠近。傷患從前面直接送下來，車子不太敢進來，誰都等不了。', t:{}, x:{...timesBy(LONG,.7),nagStat:.7,goneStat:.7}, heat:1.5, rx:.3, crowd:1, convoy:-1, take:1, fuel:-60, raid:1, boom:6, odd:4, mix:3},
 };
 /* 更多背景：不選就是中間那一個，沒有差別 */
 const YEARS = {
@@ -141,8 +141,7 @@ function applyWho(){
     keyedShuffle(unused(RAW_JOBS.filter(j=>j.kind==='rx'&&!j.flag).concat(RX_CLEAN)),'more').slice(0,n-1).forEach((j,i)=>addRx(j,'more'+i));
     keyedShuffle(unused(RX_FLAGGED).filter(j=>!j.lockBy),'morebad').slice(0,1).forEach(j=>addRx(j,'morebad'));
   }
-  // 交戰區外圍：多幾張 STAT、多一次警報、遠處的砲聲
-  if (p.stat) keyedShuffle(RAW_JOBS.filter(j=>j.kind==='rx').concat(RX_CLEAN).filter(a=>a.stat && !a.dep && !a.flag && !JOBS.some(b=>b.kind==='rx'&&same(a,b))),'stat').slice(0,p.stat).forEach((j,i)=>addRx(j,'stat'+i));
+  // 交戰區外圍：一定會有一次警報，還有遠處的砲聲
   if (p.raid && !JOBS.some(j=>j.kind==='evt'&&j.id==='raid')) JOBS.push({kind:'evt', id:'raid', t:freeTime('raid',200,560)});
   for (let i=0;i<(p.boom||0);i++) S.pending.push({at:30+(i+keyedRand('boom'+i))*650/p.boom, boom:true});
   // 窗口前的人
@@ -218,7 +217,9 @@ function effects(o){
   if (o.crowd) out.push([o.crowd<0, `窗口前的狀況${o.crowd<0?'少':'多'} ${Math.abs(o.crowd)} 件`]);
   if (x.goneRx) out.push([x.goneRx>1, `一般處方等到 ${Math.round(T_BASE.goneRx*x.goneRx)} 分鐘才會走人（標準 ${T_BASE.goneRx}）`]);
   if (o.heat && o.heat!==1) out.push([o.heat<1, `被盤旋鎖定的速度${o.heat<1?'慢':'快'} ${Math.round(Math.abs(o.heat-1)*100)}%`]);
-  if (o.stat) out.push([false,`多 ${o.stat} 張 STAT，還會有空襲警報`]);
+  if (x.goneStat) out.push([false,`STAT 只等 ${Math.round(T_BASE.goneStat*x.goneStat)} 分鐘（標準 ${T_BASE.goneStat}）`]);
+  if (o.raid) out.push([false,'一定會遇到空襲警報']);
+  if (o.odd>3 || o.mix>2) out.push([false,'清單以外的東西和臨場調製都比較多']);
   if (o.take) out.push([false,'多一次來徵調藥品的車']);
   if (o.convoy<0) out.push([false,'補給或徵調的車少來一趟']);
   if (o.fuel) out.push([false, `發電機油少 ${-o.fuel} L`]);

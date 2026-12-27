@@ -94,12 +94,16 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     const hit = await page.evaluate(() => { const a = document.getElementById('speech').getBoundingClientRect(), b = document.getElementById('dpad').getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect();
       return !a.width ? '字條沒有出現' : a.right > b.left && a.bottom > b.top ? '字條蓋住方向鍵' : a.top < st.top ? '字條超出畫面' : ''; });
     expect(!hit, hit || '字條的位置'); }
+  // 非標準品項：品名那一欄要有正常的寬度，不能被擠成一個字一行
+  if (c.name === '桌機') { const w = await page.evaluate(() => { addOdd('pen', 1); dirty.stock = true; uiClock = 0; flushUI(); const e = document.querySelector('.oddrow .dn'); return e ? Math.round(e.getBoundingClientRect().width) : 0; });
+    expect(w > 90, `非標準品項的品名欄只有 ${w}px 寬`); }
   // 鍵盤：看處方時按 Enter 不能送出收起來的「確認替代」；數藥時可以直接打數字、按 Enter 交付
   if (c.name === '桌機') { const j = f => page.evaluate(f);
     await j(() => { setSpeed(0); window.KJ = pushJob({ ...RAW_JOBS.find(x => x.kind === 'rx'), d: 'acet', dose: '500 mg PO q6h ×3 天份', flag: null }); window.KJ.drug.have = window.KJ.drug.book = 200; S.sel = window.KJ.n; dirty.detail = true; });
     await page.waitForTimeout(900); await j(() => document.activeElement.blur()); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
     expect(await j(() => window.KJ.status === 'pending' && !S.task), '看處方時按 Enter 不會做任何事');
-    await page.keyboard.press('1'); await page.waitForTimeout(900); await j(() => document.activeElement.blur()); await page.keyboard.type('12', { delay: 80 }); await page.waitForTimeout(300);
+    await page.keyboard.press('1'); await page.waitForTimeout(900); await j(() => document.activeElement.blur()); await page.keyboard.press('1'); await j(() => document.activeElement.blur()); await page.keyboard.press('2'); await page.waitForTimeout(300);      // 兩個字之間畫面剛好重畫：游標不見了也要接得起來
+   
     expect(await j(() => window.KJ.cnt && window.KJ.cnt.total) === 12, '數藥時直接打數字'); expect(await j(() => document.querySelectorAll('.ptrough .pill').length) === 12, '打數字時藥片跟著出現');
     await j(() => { S.sup.label = false; }); for (let i = 0; i < 6; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(150); } await page.keyboard.up('Enter'); await page.waitForTimeout(400);      // 按住不放：只能前進一步
     expect(await j(() => !!document.querySelector('[data-cmd="lbok"]')), '打完數字按 Enter，畫面會換到對標籤');

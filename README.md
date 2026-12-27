@@ -90,6 +90,7 @@ js/
     field.js          物流到訪、語言不通的傷患、領藥窗口、EMT 協助
     scavenge.js       志工搜刮回來的外來 OTC 藥品清點題庫
     rx-bank.js        處方題庫
+    offlist.js        非標準品項與臨場調製的題目
     window-q.js       交付時窗口多問的一句
   scenario.js         以種子隨機編排這一場
   game/               遊戲規則
@@ -102,6 +103,7 @@ js/
     rounds.js         問病人、走路、床邊核對、冷藏溫度紀錄
     routine.js        標籤核對、窗口一問、同一病人合併
     origin.js         開局三題：身分與地點帶來的差別
+    offlist.js        非標準品項與臨場調製
     events.js         突發事件、冷鏈、空襲威脅
     loop.js           主迴圈與畫質自動調整
     ending.js         20:00 交班、夜間、AAR
