@@ -58,6 +58,12 @@ const SCAV_CHRONIC = [
    why:'本站庫存沒有這一項。剛開始吃容易站起來頭暈，膠囊不能打開或咬碎。'},
   {k:'apix', n:'Apixaban', mg:['2.5mg','5mg'], per:[10], f:'膜衣錠', use:'抗凝血',
    why:'本站庫存沒有口服抗凝血藥。它跟 Aspirin、Clopidogrel 不同類，停掉會中風，混吃會大出血。'},
+  {k:'warf', n:'Warfarin', mg:['5mg'], per:[10], f:'錠', use:'抗凝血',
+   why:'本站庫存沒有口服抗凝血藥。每個人的劑量不一樣，要靠抽血調整，這裡抽不到。'},
+  {k:'salb', n:'Salbutamol', mg:['100mcg'], per:[1], each:'支', f:'定量噴霧吸入劑', use:'氣喘發作',
+   why:'本站氣喘用的是要接霧化器的 Terbutaline 和 Ipratropium。這一支不用電，成分不同，另外放。'},
+  {k:'zolp', n:'Zolpidem', mg:['10mg'], per:[10], f:'膜衣錠', use:'安眠藥，管制藥品', like:'lora',
+   why:'管制藥品：兩個人點收、登記、上鎖。它跟 Lorazepam 不是同一種藥，不能併進同一筆帳。'},
   {k:'leve', n:'Levetiracetam', mg:['500mg'], per:[10], f:'膜衣錠', use:'癲癇',
    why:'本站庫存沒有口服抗癲癇藥。吃的人突然斷藥會發作，留著會有人需要。'},
   {k:'sild', n:'Sildenafil', mg:['50mg'], per:[4], f:'膜衣錠', use:'勃起功能障礙',
@@ -122,7 +128,7 @@ SCAV_CHRONIC.forEach(x=>x.mg.forEach(mg=>{
 }));
 /* 開站時就可能在架上的：前三天已經搬回來過 */
 Object.entries({losa25:['rural','town'], loam50_5:['town','city'], lah100_5_25:['rural'], rosu10:['city'], ator40:['front','city'], biso5:['rural','town'],
-  carv25:['city','front'], amox250:['rural','town','front'], amox500:['front'], pio15:['town','rural'], feno160:['city'], glic60:['rural','town'], acar50:['town','city'], lina5:['city','rural'], 'lime2.5_850':['town'], meth5:['rural','city'], cort25:['town','front'], 'desm0.1':['city'], alen70:['rural','town'], 'colc0.5':['rural','front'], 'tams0.4':['rural','city'], apix5:['city','front'], leve500:['town','front'], sild50:['city','town'], acyc400:['rural','city'], acyo5:['town'], 'neom0.5':['rural','front'], trip:['town','front'], 'alpra0.5':['town','front'], mirt30:['city','rural'], pseu60:['town','city'], dphe25:['rural','front'], 'cpc1.5':['rural','town'], 'benz0.15':['city','front'], ezro10_10:['city','town'], dapa10:['town','rural'], empa10:['city','front'], dame10_1000:['town'], sime50_500:['rural','city'], levo50:['rural','town','city'], pasp:['town','city'], pglar:['rural','front'], pdeg:['city'], psema:['town','city'], ptirz10:['city'], pneedle:['rural','town','front'], 'lng0.15_0.03':['town','city'], 'drsp3_0.02':['city']}).forEach(([id,at])=>{ OFFLIST[id].at=at; });
+  carv25:['city','front'], amox250:['rural','town','front'], amox500:['front'], pio15:['town','rural'], feno160:['city'], glic60:['rural','town'], acar50:['town','city'], lina5:['city','rural'], 'lime2.5_850':['town'], meth5:['rural','city'], cort25:['town','front'], 'desm0.1':['city'], alen70:['rural','town'], 'colc0.5':['rural','front'], 'tams0.4':['rural','city'], apix5:['city','front'], leve500:['town','front'], warf5:['rural','city'], salb100:['town','front','rural'], zolp10:['city'], sild50:['city','town'], acyc400:['rural','city'], acyo5:['town'], 'neom0.5':['rural','front'], trip:['town','front'], 'alpra0.5':['town','front'], mirt30:['city','rural'], pseu60:['town','city'], dphe25:['rural','front'], 'cpc1.5':['rural','town'], 'benz0.15':['city','front'], ezro10_10:['city','town'], dapa10:['town','rural'], empa10:['city','front'], dame10_1000:['town'], sime50_500:['rural','city'], levo50:['rural','town','city'], pasp:['town','city'], pglar:['rural','front'], pdeg:['city'], psema:['town','city'], ptirz10:['city'], pneedle:['rural','town','front'], 'lng0.15_0.03':['town','city'], 'drsp3_0.02':['city']}).forEach(([id,at])=>{ OFFLIST[id].at=at; });
 
 Object.assign(OFF_CASES, {
   losa25:{who:'避難民眾', role:'民眾', k:'P2', use:6,
@@ -509,4 +515,28 @@ Object.assign(OFF_CASES, {
       {t:'擦藥膏不夠，先打一劑破傷風類毒素，傷口用紗布蓋著，晚一點有空再換藥',v:'mid',fb:'想到破傷風很好。但傷口還沒有沖，狗又跑掉了，狂犬病的風險也要有人評估。'},
       {t:'可以，厚厚擦一層再貼 OK 繃，一天換兩次，如果紅腫了再來找我',v:'bad',fb:'等到紅腫就晚了。深的咬傷封起來，細菌會在裡面長。'},
       {t:'可以，先用酒精倒進洞裡消毒，再把藥膏擠進去，這樣比較徹底',v:'bad',fb:'酒精會傷到組織，藥膏塞進去也沖不出來。要用清水沖。'}]},
+  warf5:{who:'避難民眾', role:'民眾', k:'P7', stat:true, use:0,
+    q:'我換過心臟瓣膜，Warfarin 5 mg 前天吃完了。你們有喔？給我三天份。對了，有沒有胃藥？這兩天大便黑黑的，頭有點暈。',
+    ctx:'66 歲，血壓 98/60，脈搏 112，臉色白。這幾天膝蓋痛，自己跟別人要 Ibuprofen 來吃。本站抽不到 INR。',
+    opts:[
+      {t:'先不要給。大便黑、頭暈、心跳快，可能是腸胃在出血，現在就請醫師看',v:'good',fb:'Warfarin 加上 Ibuprofen，很容易腸胃出血。但他有人工瓣膜，也不能一直停，什麼時候接回去要由醫師決定，並且安排後送。'},
+      {t:'先不要給，Ibuprofen 也不要再吃，回去多休息，大便不黑了再回來拿藥',v:'mid',fb:'兩種都停下來是對的。但他血壓已經偏低、心跳很快，不能讓他自己回去等。'},
+      {t:'給 3 顆，一天一顆，再加胃藥。瓣膜的病人絕對不能斷藥，已經斷兩天了',v:'bad',fb:'瓣膜的病人不能隨便斷，這句話沒錯。但正在出血的時候再吃，會出更多血。'},
+      {t:'給 6 顆，前兩天沒有吃到的要補回來，大便黑可能是吃到鐵劑或豬血',v:'bad',fb:'漏掉的不能加倍補。大便黑又頭暈、心跳快，要先當成出血。'}]},
+  salb100:{who:'一位爸爸', role:'民眾', k:'P7', stat:true, use:1,
+    q:'我兒子氣喘發作，吸入器丟在家裡！你們霧化的地方剛好停電。架上這一支可以用嗎？要怎麼噴？他自己不太會吸。',
+    ctx:'兒子 14 歲，喘得講話要分兩三段，血氧 93%，清醒，兩邊都聽得到咻咻聲。平常就是用 Salbutamol。手邊有吸藥輔助艙。',
+    opts:[
+      {t:'可以，接輔助艙，一次噴 1 下、吸幾口氣，先噴 4 下。同時請醫師過來看',v:'good',fb:'接輔助艙，效果跟霧化差不多，也不用電。20 分鐘內沒有好就再噴，醫師會決定次數；講不出話、想睡、聽不到咻咻聲，都是更嚴重，不是好轉。'},
+      {t:'可以，接輔助艙，一次連續噴 4 下，再慢慢吸進去，這樣做比較快',v:'mid',fb:'藥對、輔助艙也對。但要噴 1 下、吸幾口，再噴下一下，一次全部噴進去，吸到的反而少。也沒有請醫師來看。'},
+      {t:'不行，這是搜刮來的，不能用在病人身上，等電來了再做霧化就好',v:'bad',fb:'封口完整、效期內、他平常就用這個藥。氣喘發作不能等電來。'},
+      {t:'可以，直接對著嘴巴噴 2 下，等一個小時，還喘的話再噴 2 下看看',v:'bad',fb:'他不太會吸，直接噴，大部分會留在嘴巴裡；發作的時候也不能等一個小時。'}]},
+  zolp10:{who:'周護理師', role:'護理師', k:'P3', use:0,
+    q:'留觀區那位阿公吵著睡不著，說家裡都吃 Zolpidem。現在凌晨三點半，架上剛好有 10 mg 的，先給他一顆，大家都好睡？',
+    ctx:'81 歲，剛吃過 Tramadol，走路要人扶。廁所在走廊另一頭，今天晚上空襲警報響過兩次。',
+    opts:[
+      {t:'現在不要給。剛吃過 Tramadol，又可能要疏散。先看是不是痛或想上廁所',v:'good',fb:'兩種加在一起會壓住呼吸，也容易跌倒，警報響了叫不醒。真的要用，由醫師開；長輩一次是 5 mg，而且後面要有七、八個小時可以睡。'},
+      {t:'現在不要給，搜刮來的管制藥品還沒有登記，請他忍耐到天亮，再問醫師',v:'mid',fb:'沒有給是對的，登記也是對的。但沒有人去看他為什麼睡不著，可能是痛，也可能是尿不出來。'},
+      {t:'可以，剝一半給 5 mg，長輩本來就是吃半顆，天亮以後再請醫師補處方',v:'bad',fb:'5 mg 這個數字沒錯，但時間不對、剛吃過 Tramadol，也沒有處方。管制藥品不能先給再補。'},
+      {t:'可以，他在家裡就在吃，給一顆 10 mg，再把床欄拉起來就不會跌倒',v:'bad',fb:'長輩的劑量是 5 mg。床欄拉起來，他半夢半醒會爬過去，跌得更重。'}]},
 });
