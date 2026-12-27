@@ -433,7 +433,7 @@ function blisterSvg(per,left){
   const rows = per<=8 ? 1 : 2, cols=Math.ceil(per/rows);
   let h=`<span class="blister" style="grid-template-columns:repeat(${cols},1fr)" aria-label="${per} 錠一排${left<per?`，剩 ${left} 錠`:''}">`;
   for (let i=0;i<per;i++) h+=`<i class="${i<left?'':'x'}"></i>`;
-  return h+'</span>';
+  return h+(per%2&&rows===2?'<i class="nil"></i>':'')+'</span>';                       // 單數的排：最後一格本來就沒有藥
 }
 /** 箱子裡實際的樣子：每一盒、每一散排、吃過的那一排都畫出來，可以照著數 */
 function scavArt(r){
@@ -454,7 +454,7 @@ function renderScav(j){
     <div class="paper" data-t="一箱"><div class="prow"><span>${f.who}</span>
       <b style="color:var(--ink-dim);font-weight:400">「${f.say}」</b></div></div>`;
   const rowHead=(r,i)=>`<div class="scav-h"><b>${i+1}. ${r.name}</b>${r.maker?`<small>${r.maker}</small>`:''}</div>
-      <div class="scav-p"><div class="scav-art ${/膠囊/.test(r.name)?'f-cap':/^Acetaminophen/.test(r.name)?'f-caplet':/^Ibuprofen/.test(r.name)?'f-rhomb':''}">${scavArt(r)}</div>
+      <div class="scav-p"><div class="scav-art ${/膠囊/.test(r.name)?'f-cap':/^Acetaminophen/.test(r.name)?'f-caplet':/^Ibuprofen/.test(r.name)?'f-rhomb':/^Glimepiride/.test(r.name)?'f-caplet f-green':''}">${scavArt(r)}</div>
         <span>${r.packTxt||''}${r.tell?(r.packTxt?'<br>':'')+r.tell:''}</span></div>`;
   if (done){
     const R=j.result;

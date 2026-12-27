@@ -1,5 +1,5 @@
 "use strict";
-/* 還開著 STILL OPEN — 志工從外面搜刮回來的藥（OTC）
+/* 還開著 STILL OPEN — 志工從外面搜刮回來的藥（成藥，也有從藥局搬回來的處方藥）
 
    巷口那間藥局的鐵門被震開了，便利商店沒人顧，鄰居的家也空了。
    志工冒險出去，抱回來一箱藥。裡面有能用的，也有不能用的；
@@ -27,6 +27,12 @@ const SCAV_IN = [
    per:[12,10], make:p=>({boxes:rint(1,2), perBox:2, loose:rint(0,2), part:chance(.6)?rint(2,p-2):0})},
   {target:'asa', name:'Aspirin 100mg 腸溶錠', maker:'丁廠',
    per:[14,7], make:p=>({boxes:rint(1,3), perBox:p===7?4:2, loose:rint(0,1), part:chance(.5)?rint(2,p-1):0})},
+  {target:'glim', name:'Glimepiride 5mg 錠', maker:'己廠',
+   per:[15], make:p=>({boxes:rint(0,1), perBox:2, loose:rint(1,3), part:chance(.6)?rint(2,p-2):0})},
+  {target:'metf', name:'Metformin 500mg 膜衣錠', maker:'庚廠',
+   per:[10,20], make:p=>({boxes:rint(0,2), perBox:2, loose:rint(1,2), part:chance(.6)?rint(2,p-2):0})},
+  {target:'lanso', name:'Lansoprazole 30mg 腸溶膠囊', maker:'辛廠',
+   per:[14,7], make:p=>({boxes:rint(0,1), perBox:2, loose:rint(1,2), part:chance(.5)?rint(2,p-1):0})},
   {target:'ors', name:'口服補液鹽 粉包', maker:'戊廠', unit:'包',
    per:[6,10], make:p=>({boxes:rint(1,3), perBox:1, loose:0, part:0, sachet:true})},
 ];
@@ -44,6 +50,12 @@ const SCAV_SEP = [
    why:'本站藥品清單沒有這一項。可以用（蕁麻疹、過敏性鼻炎），但要另外標示、登記、存放。'},
   {like:null, name:'制酸劑咀嚼錠（氫氧化鋁／氫氧化鎂）', per:[12,10],
    why:'本站清單沒有。可以另外標示存放，給胃不舒服的人用；但它會影響其他口服藥吸收，要寫在標示上。'},
+  {like:'glim', name:'Glimepiride 2mg 錠', per:[15],
+   why:'含量跟本站的 5mg 不一樣。併進去之後，拿到 2mg 的人血糖降不下來，以為自己吃 2mg 的人拿到 5mg 會低血糖。'},
+  {like:'lanso', name:'Famotidine 20mg 膜衣錠', per:[10],
+   why:'也是抑制胃酸的藥，但不是 Lansoprazole，用法與劑量都不同。本站清單沒有這一項，另外標示存放。'},
+  {like:null, name:'Bisacodyl 5mg 腸溶錠', per:[10],
+   why:'本站清單沒有這一項。便祕可以用，但有些肚子痛不能吃瀉藥，要另外標示存放，給之前先問。'},
 ];
 /* 不能收的（no）。kind 決定畫面上的描述 */
 const SCAV_NO = [
@@ -53,6 +65,9 @@ const SCAV_NO = [
   {name:'剪成小片的鋁箔 4 片（3、2、4、1 錠）', per:0, tell:'是從整排剪下來的，<b>每一片上都看不到品名、含量與效期</b>。', why:'鋁箔片上沒有品名與效期，就跟散裝錠一樣無法確認，不收。'},
   {target:'acetp', n:1, unit:'瓶', name:'兒童退燒糖漿 Acetaminophen 120mg/5mL 60mL', per:0, tell:'<b>已開封</b>，剩約一半，瓶口黏黏的，不知道開了多久。', why:'開封過、保存條件不明的藥水，不收。'},
   {name:'Acetaminophen 125mg 肛門塞劑', per:0, tell:'放在車上曬了一整天，<b>軟化變形、黏在包裝上</b>。', why:'塞劑對溫度很敏感，變形就不能用。'},
+  {name:'一週藥盒，七格都裝著藥', per:0, tell:'每一格混著 3～5 顆，<b>沒有藥名，也不知道是誰的</b>。', why:'離開原包裝、混在一起的藥，無法確認每一顆是什麼。認得出外形也不算確認。'},
+  {target:'ins', n:1, unit:'瓶', name:'胰島素 10mL 小瓶', per:0, tell:'在人家冰箱的<b>冷凍庫</b>找到的，拿出來時<b>瓶子裡結了冰</b>，現在已經退冰，看起來正常。', why:'胰島素結過冰就不能用，退冰之後看起來正常也一樣。缺胰島素的時候最容易捨不得丟。'},
+  {name:'眼藥水 5mL', n:1, unit:'瓶', per:0, tell:'<b>瓶蓋已經開過</b>，瓶身寫著別人的名字。', why:'眼藥水開封後容易被污染，也不能兩個人共用。'},
 ];
 /* 誰帶回來、從哪裡 */
 const SCAV_FROM = [

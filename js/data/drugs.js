@@ -73,7 +73,8 @@ const drugById = Object.fromEntries(DRUGS.map(d=>[d.id,d]));
    d.have = 架上真正有幾個（你看不到，除非你盤點或真的去數）
    d.book = 帳面數字（左側藥品架顯示的就是它） */
 const BLISTER = {ibu:10,tram:10,cod:10,lanso:14,meto:10,loper:10,amlo:10,furo:10,asa:10,
-  clop:7,lora:10,azi:6,augm:10,cipro:10,glim:10,txao:10,miso:4};
+  clop:7,lora:10,azi:6,augm:10,cipro:10,glim:15,   // Glimepiride：一片 8×2 格，其中一格本來就沒有藥
+txao:10,miso:4};
 DRUGS.forEach(d=>{
   d.u = d.u || (d.f==='口服'?'顆':d.f==='針劑'?'支':'份');
   if (d.f==='口服') d.pk = BLISTER[d.id] ? {type:'blister', per:BLISTER[d.id]} : {type:'bottle'};

@@ -79,3 +79,19 @@ test('交戰區外圍、第一天到、自己也有慢性病：一整班跑得�
   const g = loadGame({ seed: 'ODD9' }); playShift(g, { seed: 3, skill: .7, who: { ...BASE, place: 'front', site: 'first', body: 'chronic' } });
   assert.ok(g.run('S.over')); assert.ok(g.run('S.jobs.some(j=>j.kind==="odd"&&j.status==="done") && S.jobs.some(j=>j.kind==="mix"&&j.status==="done")'));
 });
+
+test('Glimepiride 一片 8×2 格、有一格沒有藥，總共 15 顆；剪、拿、剩下的都照 15 顆算', () => {
+  const g = start({}); g.run("const d=drugById.glim; d.have=d.book=90; const c={strips:1,loose:6,total:0}, j={kind:'rx',drug:d,pat:PATIENTS[0],dose:'5 mg PO qd ×21 天份',cnt:c}");
+  assert.equal(g.run('d.pk.per'), 15); assert.equal(g.run('sigOf(j).total'), 21); assert.equal(g.run('c.strips*d.pk.per+c.loose'), 21);
+  assert.ok(g.run('picksOf(d,c).every(m=>m.length===15)'));
+  assert.equal(g.run("JSON.stringify(cutPath('1'.repeat(15),'0'.repeat(14)+'1'))"), '{"cuts":1,"turns":0}', '空格旁邊那一顆，一刀就能剪下來');
+  g.run('useStrips(d,c)'); assert.equal(g.run('openLeft(d)'), 9);
+  g.run("S.cutLeft.glim=['1111100000']"); assert.ok(g.run('leftOf(d)[0].length===15 && openLeft(d)===5'), '上一版存檔記的是 10 格');
+  assert.match(g.run('pillPane(j,true)'), /8×2 格，有一格沒有藥/); assert.equal(g.run("blisterSvg(15,15).split('class=\"nil\"').length-1"), 1);
+  const t = +g.run('(()=>{const a=Date.now(); S.cutLeft.glim=["1".repeat(13)+"00","1".repeat(12)+"000"]; bestCut(d,7); return Date.now()-a;})()'); assert.ok(t < 1500, `找最省的剪法花了 ${t} 毫秒`);
+});
+
+test('另外存放的每一項都有人會來要，品名對得上', () => {
+  const g = start({}); const miss = J(g, "SCAV_SEP.filter(s=>!Object.values(OFFLIST).some(o=>o.scav===s.name)).map(s=>s.name)");
+  assert.deepEqual(miss, []); assert.ok(g.run("Object.values(OFFLIST).every(o=>!o.scav||SCAV_SEP.some(s=>s.name===o.scav))"));
+});

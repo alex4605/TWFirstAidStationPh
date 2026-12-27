@@ -21,7 +21,7 @@ const ART={
   jar:   ['0 0 44 62', `<rect x="7" y="1.5" width="30" height="11" rx="2" fill="#e8e4d8" stroke="#a7a294" stroke-width=".7"/><path d="M11 2V12M15 2V12M19 2V12M23 2V12M27 2V12M31 2V12" stroke="#b8b3a4" stroke-width=".8"/><path d="M8 12.5H36Q42 15 42 21V56Q42 60.5 37.5 60.5H6.5Q2 60.5 2 56V21Q2 15 8 12.5Z" fill="#e9e7df" stroke="#a7a294" stroke-width=".7"/><rect x="2" y="24" width="40" height="26" style="fill:var(--tint)"/><path d="M7 29.5H36M7 34.5H30M7 39.5H34M7 44.5H25" stroke="#3b4246" stroke-width="1.3" opacity=".65"/>`],
   spatula:['0 0 64 14', `<path d="M1 3Q1 1 3 1H24L28 5H61Q63.4 5 63.4 7T61 9H28L24 13H3Q1 13 1 11Z" fill="url(#gMetal)" stroke="#5c6668" stroke-width=".6"/>`],
 };
-/* 藥片的外形：示意用，只分劑型，不代表哪一家廠牌。[外形, 顏色, 膠囊另一半的顏色] */
+/* 藥片的外形：示意用，只分劑型，不代表哪一家廠牌（Glimepiride 是作者照實物指定的：綠色長條錠，圓邊，中間有刻痕）。[外形, 顏色, 膠囊另一半的顏色] */
 const PILL={
   caplet:['0 0 11 24', '<rect x=".6" y=".6" width="9.8" height="22.8" rx="4.9" class="pb"/><path d="M2 12H9" class="pl"/>'],
   rhomb: ['0 0 13 25', '<path d="M6.5 .7Q8.4 .7 9.4 3L12 10Q12.8 12.5 12 15L9.4 22Q8.4 24.3 6.5 24.3T3.6 22L1 15Q.2 12.5 1 10L3.6 3Q4.6 .7 6.5 .7Z" class="pb"/><path d="M6.5 3.4L9.8 12.5L6.5 21.6L3.2 12.5Z" class="pe"/>'],
@@ -33,7 +33,7 @@ const PILL={
   hex:   ['0 0 17 16', '<path d="M4.7 .7H12.3L16.3 8L12.3 15.3H4.7L.7 8Z" class="pb"/><path d="M2.4 8H14.6" class="pl"/>'],
 };
 const LOOK={
-  acet:['caplet','#f6f3ec'], ibu:['rhomb','#f3ece0'], cipro:['caplet','#f2efe6'], metf:['caplet','#f4f2ee'], augm:['oval','#f1ecdf'], azi:['oval','#e9dfe6'], glim:['oval','#cfe0c6'],
+  acet:['caplet','#f6f3ec'], ibu:['rhomb','#f3ece0'], cipro:['caplet','#f2efe6'], metf:['caplet','#f4f2ee'], augm:['oval','#f1ecdf'], azi:['oval','#e9dfe6'], glim:['caplet','#a9d08f'],
   tram:['cap','#e9d9a0','#6f9a7d'], lanso:['cap','#f0ece2','#cf8f93'], loper:['cap','#b7bfc0','#6f9a83'], ceph:['cap','#dfe3e2','#c96f58'], txao:['cap','#f3e7b8','#e2b85c'],
   cod:['round','#f3f0ea'], pred:['round','#f4efe2'], meto:['round','#f5f2ea'], amlo:['round','#f7f5ef'], furo:['round','#f3f1e6'], asa:['coat','#f0d9d2'], clop:['coat','#e3b3ae'], vitb:['coat','#d98d7f'],
   lora:['tiny','#d7e2ea'], ntg:['tiny','#f6f4ee'], miso:['hex','#f5f3ee'],
@@ -100,13 +100,15 @@ function pillTray(d,c){
   return `<p class="plabel"><b>${d.n}</b>罐裝，倒在數藥盤上數</p><div class="ptray"><button class="pheap" data-st="total" data-v="5" tabindex="-1" aria-label="用刮刀撥 5 顆">${pic('jar','pjar')}${heap}${pic('spatula',c.fresh==='total'?'pspat go':'pspat')}</button>
       <div class="ptrough">${rows||'<p class="tray-none">點左邊那一堆，或往右拖過來，刮刀一次撥 5 顆。按住會一直撥。</p>'}</div></div>${more(c.total)}`;
 }
+/** 一排幾顆。單數的排，鋁箔上有一格本來就是空的 */
+const stripTxt=per=>`${per} 顆／排${per%2&&per>8?`（${Math.ceil(per/2)}×2 格，有一格沒有藥）`:''}`;
 /** 剪藥排：先選怎麼下剪刀，再點藥片。虛線是剪刀會走的地方 */
 const SNIP={v:['直剪','剪到點的那一行'], h:['橫剪','剪下一整條'], one:['單顆','一顆一顆挑']};
 const cutWords=({cuts,turns})=>!cuts?'整截拿走，不用剪':cuts>1||turns?`剪 ${cuts} 刀${turns?`、轉 ${turns} 次彎`:''}`:'一刀到底';
 function cutStrip(d,c){
   const per=d.pk.per, n=Math.ceil(per/2), L=leftOf(d), P=picksOf(d,c), tool=c.tool||'v';
   const strip=(sel,s)=>{ const av=L[s]||'1'.repeat(per), cut=(i,k)=>av[i]==='1'&&av[k]==='1'&&sel[i]!==sel[k];
-    const cell=(col,row)=>{ const i=col*2+row, gone=av[i]!=='1'; if (i>=per) return '';
+    const cell=(col,row)=>{ const i=col*2+row, gone=av[i]!=='1'; if (i>=per) return '<i class="nil" title="這一格本來就沒有藥"></i>';
       return `<button data-cut="${s}:${i}" class="${sel[i]==='1'?'on':''} ${gone?'gone':''} ${cut(i,i+2)?'cr':''} ${row===0&&cut(i,i+1)?'cb':''}" ${gone?'disabled':''} aria-label="第 ${col+1} 直行${row?'下':'上'}排" aria-pressed="${sel[i]==='1'}">${pill(d)}</button>`; };
     const p=cutPath(av,sel), k=ones(sel);
     return `<div class="cutone"><p>${L[s]?`剪剩的 ${ones(av)} 顆`:'新的一排'}　<b>${k?`拿 ${k} 顆：${cutWords(p)}`:''}</b></p><div class="cutstrip" style="grid-template-columns:repeat(${n},1fr)">${times(2,row=>times(n,col=>cell(col,row)))}</div></div>`; };
@@ -115,19 +117,19 @@ function cutStrip(d,c){
 }
 /** 做完之後：有更省的剪法就畫出來 */
 const cutTip=j=>{ const b=j.cutTip; if (!b) return ''; const n=Math.ceil(b.av.length/2);
-  return `<div class="note cuttip" style="--tint:${tintOf(j.drug)}"><div class="cutstrip" style="grid-template-columns:repeat(${n},1fr)">${times(2,r=>times(n,c=>{ const i=c*2+r; return `<b class="${b.sel[i]==='1'?'on':''} ${b.av[i]!=='1'?'gone':''}">${pill(j.drug)}</b>`; }))}</div>
+  return `<div class="note cuttip" style="--tint:${tintOf(j.drug)}"><div class="cutstrip" style="grid-template-columns:repeat(${n},1fr)">${times(2,r=>times(n,c=>{ const i=c*2+r; return i>=b.av.length ? '<i class="nil"></i>' : `<b class="${b.sel[i]==='1'?'on':''} ${b.av[i]!=='1'?'gone':''}">${pill(j.drug)}</b>`; }))}</div>
     <p><b>同樣 ${b.n} 顆，這樣剪比較快。</b><br>${cutWords(cutPath(b.av,b.sel))}，${b.t.toFixed(1)} 分；你剛才剪了 ${b.mine.toFixed(1)} 分。</p></div>`; };
 /** 數藥台：口服藥數的是顆數。排裝看幾排、另取幾顆；罐裝五顆五顆撥 */
 function pillPane(j,bl){
   const d=j.drug, c=j.cnt, sig=sigOf(j), per=d.pk.per;
-  const tray = bl ? `<div class="wholes"><div class="tray-strips">${times(c.strips,i=>`<span class="blister ${c.fresh==='strips'&&i>=c.from?'new':''}" style="grid-template-columns:repeat(${Math.ceil(per/2)},1fr)">${times(per,()=>pill(d))}</span>`)}${c.strips?'':'<p class="tray-none">整排的還沒拿</p>'}</div>
+  const tray = bl ? `<div class="wholes"><div class="tray-strips">${times(c.strips,i=>`<span class="blister ${c.fresh==='strips'&&i>=c.from?'new':''}" style="grid-template-columns:repeat(${Math.ceil(per/2)},1fr)">${times(per,()=>pill(d))}${per%2&&per>8?'<i class="nil"></i>':''}</span>`)}${c.strips?'':'<p class="tray-none">整排的還沒拿</p>'}</div>
       <div class="tray-act"><button data-st="strips" data-v="1">拿一整排（${per} 顆）</button><button data-st="strips" data-v="-1" ${c.strips?'':'disabled'}>放回一排</button></div></div>
       ${cutStrip(d,c)}`
     : `${pillTray(d,c)}
       <div class="tray-act"><button data-st="total" data-v="5">撥 5 顆</button><button data-st="total" data-v="1">撥 1 顆</button>
         <button data-st="total" data-v="-1" ${c.total?'':'disabled'}>退 1 顆</button><button data-st="total" data-v="-5" ${c.total?'':'disabled'}>退 5 顆</button></div>`;
   return `<div class="note"><b>數藥。</b>處方寫的是用法，不是數量——數量要你自己算。</div>
-    ${calcRow([['每次',sig.per,'顆'],['每日',sig.perDay,'次'],['天數',sig.stat?'單次':sig.days+' 日']], j.dose, `${d.n}　${bl?`排裝 ${per} 顆／排`:'罐裝'}`)}
+    ${calcRow([['每次',sig.per,'顆'],['每日',sig.perDay,'次'],['天數',sig.stat?'單次':sig.days+' 日']], j.dose, `${d.n}　${bl?`排裝 ${stripTxt(per)}`:'罐裝'}`)}
     <div class="tray" style="--tint:${tintOf(d)}">${tray}</div>
     ${bl?`<div class="cntrow">${stepper('strips',c.strips,false,true)}<span class="cu">排</span>${stepper('loose',c.loose,false,true)}<span class="cu">顆</span>
       ${S.fatigue<TIRED?`<span class="cnttotal">＝ <b>${c.strips*per+c.loose}</b> 顆</span>`:''}</div>`
