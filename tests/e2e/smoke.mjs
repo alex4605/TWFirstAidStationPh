@@ -104,11 +104,12 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     expect(await j(() => window.KJ.status === 'pending' && !S.task), '看處方時按 Enter 不會做任何事');
     await page.keyboard.press('1'); await page.waitForTimeout(900); await j(() => document.activeElement.blur()); await page.keyboard.press('1'); await j(() => document.activeElement.blur()); await page.keyboard.press('2'); await page.waitForTimeout(300);      // 兩個字之間游標不見了，也要接得起來
     expect(await j(() => window.KJ.cnt && window.KJ.cnt.total) === 12, '兩個數字之間游標離開，要接在後面');
-    await j(() => { window.KJ.cnt.total = 0; dirty.detail = true; renderDetail(); document.activeElement.blur(); $('detail').dispatchEvent(new window.Event('pointerdown', { bubbles: true })); });
+    await j(() => { window.KJ.cnt.total = 0; dirty.detail = true; renderDetail(); document.activeElement.blur(); for (const t of ['pointerdown', 'pointerup']) $('detail').dispatchEvent(new window.Event(t, { bubbles: true })); });
     await page.keyboard.press('1'); await j(() => { dirty.detail = true; renderDetail(); }); await page.keyboard.press('2'); await page.waitForTimeout(300);      // 兩個字之間面板剛好重畫：以前會變成 21
     expect(await j(() => window.KJ.cnt && window.KJ.cnt.total) === 12, '數藥時直接打數字'); expect(await j(() => document.querySelectorAll('.ptrough .pill').length) === 12, '打數字時藥片跟著出現');
     await j(() => { S.sup.label = false; }); for (let i = 0; i < 6; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(150); } await page.keyboard.up('Enter'); await page.waitForTimeout(400);      // 按住不放：只能前進一步
-    expect(await j(() => !!document.querySelector('[data-cmd="lbok"]')), '打完數字按 Enter，畫面會換到對標籤');
+    { const at = await j(() => [!!document.querySelector('[data-cmd="lbok"]'), window.KJ.status, !!window.KJ.counting, !!window.KJ.labeling, S.sel === window.KJ.n, !!S.task, document.getElementById('modal').hidden, document.getElementById('detail').innerText.slice(0, 60).replace(/\s+/g, ' ')]);
+      expect(at[0], `打完數字按 Enter，畫面會換到對標籤（當時：${at.slice(1).join('｜')}）`); }
     expect(await j(() => window.KJ.counted && window.KJ.counted.total) === 12, '按 Enter 交付');
     await j(() => { S.task = null; window.KJ.labeling = null; S.sup.label = true; window.KJ.status = 'done'; window.KJ.doneAt = S.t; S.sel = null; dirty.q = dirty.detail = true; setSpeed(1); }); }
   await page.evaluate(() => { S.autopause = false; setSpeed(8); });

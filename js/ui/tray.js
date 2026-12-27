@@ -159,7 +159,7 @@ function bindCount(j,total,submit){
       const t=document.createElement('div'); t.innerHTML=v?vialPane(j,v):pillPane(j,false); const now=t.querySelector('.tray'), old=box.querySelector('.tray'); if (now&&old){ old.replaceWith(now); bindSt(now); } };
     inp.onkeydown=e=>{ if (e.key!=='Enter' || e.isComposing || e.repeat) return; e.preventDefault(); inp.oninput(); q('cntgo').click(); };      // 打完數字按 Enter 就交付
     inp.onchange=()=>{ dirty.detail=true; }; });                                     // 打完才重畫檯面，打到一半不搶游標
-  q('cntgo').onclick=()=>{ const n=total(); if (n<=0) return; j.counting=false; submit(n); };
+  q('cntgo').onclick=()=>{ const n=total(); if (n<=0) return; j.counting=false; submit(n); dirty.detail=true; uiClock=0; flushUI(); };      // 交出去就換畫面，不等下一格：機器慢的時候，按了要看得到反應
   q('cntno').onclick=()=>{ j.counting=false; j.cnt=null; dirty.detail=true; };
 }
 /** 作業中：東西一個一個裝進藥袋 */
