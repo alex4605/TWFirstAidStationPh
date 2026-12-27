@@ -93,5 +93,21 @@ test('Glimepiride 一片 8×2 格、有一格沒有藥，總共 15 顆；剪、�
 
 test('另外存放的每一項都有人會來要，品名對得上', () => {
   const g = start({}); const miss = J(g, "SCAV_SEP.filter(s=>!Object.values(OFFLIST).some(o=>o.scav===s.name)).map(s=>s.name)");
-  assert.deepEqual(miss, []); assert.ok(g.run("Object.values(OFFLIST).every(o=>!o.scav||SCAV_SEP.some(s=>s.name===o.scav))"));
+  assert.deepEqual(miss, []); assert.ok(g.run("Object.values(OFFLIST).every(o=>!o.scav||SCAV_SEP.some(s=>s.name===o.scav)||SCAV_CHRONIC.some(x=>x.mg.some(m=>chronicName(x,m)===o.scav))||SCAV_PENS.some(p=>p.n===o.scav))"));
+});
+
+test('社區處方藥：每排顆數照指定的、每種含量都是架上的一項、每一箱至少有一種', () => {
+  const g = loadGame(), per = JSON.parse(g.run("JSON.stringify(Object.fromEntries(SCAV_CHRONIC.map(x=>[x.k,[x.mg.length,...x.per]])))"));
+  const want = { rosu: [3, 14], losa: [3, 14], loam: [3, 14], lah: [3, 14], ezet: [1, 14], pita: [2, 14, 7], ator: [3, 7], biso: [2, 10], carv: [2, 10], feno: [1, 10], pio: [2, 10], levo: [2, 100], dapa: [1, 14], empa: [2, 10], emme: [2, 10], ezro: [2, 10], sime: [2, 7], dame: [1, 7] };
+  for (const [k, v] of Object.entries(want)) assert.deepEqual(per[k], v, k);
+  assert.deepEqual(JSON.parse(g.run("JSON.stringify(SCAV_CHRONIC.flatMap(x=>x.mg.filter(m=>!OFFLIST[chronicId(x,m)]||OFFLIST[chronicId(x,m)].n!==chronicName(x,m))))")), []);
+  const n = JSON.parse(g.run("JSON.stringify(Array.from({length:60},()=>{ const L=makeScav().rows; return [L.length, L.filter(r=>SCAV_CHRONIC.some(x=>r.name.startsWith(x.n+' '))).length, L.filter(r=>SCAV_PENS.some(p=>p.n===r.name)).length, L.every(r=>oddFromScav.length===3&&(r.ok!=='sep'||r.total>0))]; }))"));
+  assert.ok(n.every(x => x[1] >= 1 && x[2] <= 1 && x[3] && x[0] <= 9), JSON.stringify(n)); assert.ok(n.some(x => x[2] === 1));
+  assert.match(g.run("scavPackText({per:100,bottles:2}).txt+scavPackText({per:100,bottles:2}).total"), /2 罐（每罐 100 錠）.*200$/);
+  assert.match(g.run('blisterSvg(28,28)'), /repeat\(7,1fr\)/); assert.match(g.run('blisterSvg(21,21)'), /repeat\(7,1fr\)/);
+});
+
+test('有人來要的題目：恰好一個正解、四個選項都有回饋；用掉的數量不超過架上的', () => {
+  const bad = JSON.parse(loadGame().run("JSON.stringify(Object.entries(OFF_CASES).filter(([id,c])=>!OFFLIST[id]||c.opts.length!==4||c.opts.filter(o=>o.v==='good').length!==1||c.opts.some(o=>!o.t||!o.fb||!['good','mid','bad'].includes(o.v))||(c.use>OFFLIST[id].q)).map(x=>x[0]))"));
+  assert.deepEqual(bad, []);
 });

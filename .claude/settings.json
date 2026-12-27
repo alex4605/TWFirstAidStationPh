@@ -9,14 +9,19 @@
       "Bash(npm run test)",
       "Bash(npm run clinical)",
       "Bash(npm run e2e *)",
-      "Bash(npm run e2e)"
+      "Bash(npm run e2e)",
+      "Edit(/js/**)",
+      "Edit(/css/**)",
+      "Edit(/tests/**)",
+      "Edit(/tools/**)",
+      "Edit(/docs/**)",
+      "Edit(/index.html)",
+      "Edit(/README.md)"
     ],
     "ask": [
-      "Edit(/js/data/**)",
       "Edit(/docs/clinical-lock.json)",
       "Edit(/.claude/**)",
       "Edit(/.github/**)",
-      "Edit(/tools/**)",
       "Bash(npm run clinical:approve*)",
       "Bash(*clinical-lock.mjs*--approve*)"
     ],

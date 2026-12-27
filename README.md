@@ -91,6 +91,7 @@ js/
     scavenge.js       志工搜刮回來的外來 OTC 藥品清點題庫
     rx-bank.js        處方題庫
     offlist.js        非標準品項與臨場調製的題目
+    chronic.js        社區常見的處方藥、筆針與針頭
     window-q.js       交付時窗口多問的一句
   scenario.js         以種子隨機編排這一場
   game/               遊戲規則

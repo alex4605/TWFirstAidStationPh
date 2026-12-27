@@ -106,6 +106,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .scav-p>span:last-child{flex:1 1 100%}
 .scav-art{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start} .scav-art:empty{display:none}
 .carton{display:inline-flex;flex-direction:column;gap:4px;padding:4px 5px 5px;background:#33291c;border:1px solid #6b5a3c} .carton b{font:500 10.5px var(--sans);color:#d9c39a}
+.botart{display:inline-grid;place-items:center;width:34px;height:44px;margin:0 8px 0 0;border-radius:3px 3px 6px 6px;background:linear-gradient(#e9e6dc 0 9px,#b8742c 9px)} .botart b{margin-top:9px;padding:1px 3px;background:#f3f0e6;color:#222;font:600 11px var(--mono)}
+.penart{display:inline-block;width:74px;height:12px;margin:3px 6px 3px 0;border-radius:3px 6px 6px 3px;background:linear-gradient(90deg,#d9dee0 0 38%,#3f6f8f 38% 90%,#d98a3a 90%)} .penart i{display:block;width:16px;height:4px;margin:4px 0 0 8px;background:#9fc4d6}
 .scav-o{display:flex;flex-wrap:wrap;gap:4px 10px} .scav-o .chk{margin:0;flex:0 1 auto}
 .scav-n{margin-top:6px} .scav-n input{width:110px;font-family:var(--mono)}
 .scav-r{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
