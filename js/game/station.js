@@ -480,7 +480,7 @@ function renderScav(j){
     h+=`<div class="scav">${rowHead(r,i)}
       <div class="scav-o">${d?opt('in',`併入 ${d.n}`):''}${opt('sep','另外標示存放')}${opt('no','不收')}</div>
       ${c==='in'?`<div class="field scav-n"><label>總共幾${r.unit==='顆'?'顆':r.unit}？</label>
-        <input type="number" inputmode="numeric" min="0" step="1" data-scvn="${i}" value="${j.cnt[i]!=null?j.cnt[i]:''}" placeholder="數清楚再填"></div>`:''}
+        <input type="text" inputmode="numeric" autocomplete="off" data-scvn="${i}" value="${j.cnt[i]!=null?j.cnt[i]:''}" placeholder="數清楚再填"></div>`:''}
     </div>`;
   });
   h+=`<label class="chk ${j.rec?'on':''}" style="margin-top:8px"><input type="checkbox" id="sc-rec" ${j.rec?'checked':''}>
@@ -490,7 +490,7 @@ function renderScav(j){
     const D=$('detail');
     // j 是單一真相來源：選擇與數字隨時寫回 j，重繪時從 j 讀回來
     D.querySelectorAll('[data-scv]').forEach(el=>el.onchange=()=>{ j.ch[+el.dataset.scv]=el.value; j.err=''; dirty.detail=true; });
-    D.querySelectorAll('[data-scvn]').forEach(el=>el.oninput=()=>{ j.cnt[+el.dataset.scvn]=el.value; });
+    D.querySelectorAll('[data-scvn]').forEach(el=>el.oninput=()=>{ const v=el.value.replace(/\D/g,''); if (v!==el.value) el.value=v; j.cnt[+el.dataset.scvn]=v; });
     const rc=$('sc-rec'); if (rc) rc.onchange=()=>{ j.rec=rc.checked; dirty.detail=true; };
     D.querySelector('[data-cmd="scgo"]').onclick=()=>answerScav(j);
   }

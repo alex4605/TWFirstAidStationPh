@@ -17,7 +17,10 @@ function keepFocus(el){
   if (!a || a===document.body || a===el || !el.contains(a) || !a.matches(':focus-visible')) return null;
   const data=[...a.attributes].filter(t=>t.name.startsWith('data-')).map(t=>`[${t.name}=${JSON.stringify(t.value)}]`).join('');
   const sel=a.id?'#'+a.id:a.tagName.toLowerCase()+data, i=[...el.querySelectorAll(sel)].indexOf(a);
-  return ()=>{ const b=el.querySelectorAll(sel)[i]; if (b && !b.disabled) b.focus({preventScroll:true}); };
+  const typed=a.tagName==='INPUT' && a.selectionStart!=null, at=typed && [a.selectionStart,a.selectionEnd], end=typed && at[0]===a.value.length;
+  return ()=>{ const b=el.querySelectorAll(sel)[i]; if (!b || b.disabled) return; b.focus({preventScroll:true});
+    // 打字的格子：游標也要放回原位。瀏覽器預設放在最前面，打完 1 剛好重畫，再打 2 就變成 21
+    if (typed) b.setSelectionRange(end?b.value.length:at[0], end?b.value.length:at[1]); };
 }
 /* 手機的面板比螢幕長。換到下一個互動階段時要把控制項捲進視線——
    不然按了「調劑並交付」，數藥台開在畫面外，會以為什麼都沒發生。 */

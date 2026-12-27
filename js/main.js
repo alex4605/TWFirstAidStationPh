@@ -261,11 +261,12 @@ function bindChores(){
 function bindKeys(){
   const MOVE_KEYS=['w','a','s','d','q','e'];
   const typing=el=>!!el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable);
-  let numAt=-1e9, numIn=null;                    // 上一個數字是什麼時候、打在哪一張單上
+  let numIn=null;                                // 正在哪一張單上打數字。點了別的地方、按了別的鍵，才算打完（不看時間：慢的機器兩個字可以隔好幾秒）
+  window.addEventListener('pointerdown',()=>{ numIn=null; },true);
   const kd=(e,v)=>{ const k=(e.key||'').toLowerCase();
     // 放開按鍵一律要收到，否則人會一直走；按下則要先確認不是在打字、不是瀏覽器快捷鍵
     if (!v){ if (MOVE_KEYS.includes(k)) player.keys[k]=false; return; }
-    const more=numIn===S.sel && e.timeStamp-numAt<1500; if (v && /^\d$/.test(k)){ numAt=e.timeStamp; numIn=S.sel; }
+    const cq=selJob(), more=numIn!=null && numIn===S.sel; numIn=/^\d$/.test(k) && cq && cq.counting ? S.sel : null;
     if (e.ctrlKey||e.metaKey||e.altKey||e.isComposing||typing(e.target)) return;
     const modalOpen=!$('modal').hidden;
     if (MOVE_KEYS.includes(k)){ if (!modalOpen){ player.keys[k]=true; e.preventDefault(); } return; }
