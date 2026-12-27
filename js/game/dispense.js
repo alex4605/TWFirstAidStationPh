@@ -29,6 +29,11 @@ function pushJob(spec){
   } else if (j.kind==='emt'){
     j.step = 0; j.res = [];
     log(`※ ${j.title}　—　醫護都在別處，你是最近的人，而你持有 EMT-2。`, 'l-bad');
+  } else if (j.kind==='odd'){
+    log(`${j.who} 來問 ${OFFLIST[j.id].n} 能不能用。`, j.stat?'l-bad':'l-con');
+  } else if (j.kind==='mix'){
+    j.picked=[]; j.num='';
+    log(`${j.who} 請你調一份：${j.title}`, 'l-con');
   } else if (j.kind==='ass'){
     j.picked = [];
     log(`${j.who} 來請你幫忙：${j.title}`, 'l-con');
@@ -637,7 +642,7 @@ function lookUp(j){
 }
 function answerConsult(j, i){
   const o = j.opts[i];
-  startWork(`回覆 ${j.who} 的諮詢`, T.con, ()=>{
+  startWork(`回覆 ${j.who} 的諮詢`, askMins(j), ()=>{
     j.status='done'; j.doneAt=S.t; j.picked=i;
     if (o.v==='good'){ S.conGood++; mark('P7',true,`${j.who}：${j.q.slice(0,18)}… 回覆正確`);
       log(`回覆 ${j.who} 的諮詢 — 正確。`,'l-ok'); }

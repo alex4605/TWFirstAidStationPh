@@ -261,9 +261,12 @@ function bindChores(){
 function bindKeys(){
   const MOVE_KEYS=['w','a','s','d','q','e'];
   const typing=el=>!!el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable);
+  let numIn=null;                                // 正在哪一張單上打數字。點了別的地方、按了別的鍵，才算打完（不看時間：慢的機器兩個字可以隔好幾秒）
+  window.addEventListener('pointerdown',()=>{ numIn=null; },true);
   const kd=(e,v)=>{ const k=(e.key||'').toLowerCase();
     // 放開按鍵一律要收到，否則人會一直走；按下則要先確認不是在打字、不是瀏覽器快捷鍵
     if (!v){ if (MOVE_KEYS.includes(k)) player.keys[k]=false; return; }
+    const cq=selJob(), more=numIn!=null && numIn===S.sel; numIn=/^\d$/.test(k) && cq && cq.counting ? S.sel : null;
     if (e.ctrlKey||e.metaKey||e.altKey||e.isComposing||typing(e.target)) return;
     const modalOpen=!$('modal').hidden;
     if (MOVE_KEYS.includes(k)){ if (!modalOpen){ player.keys[k]=true; e.preventDefault(); } return; }
@@ -278,7 +281,7 @@ function bindKeys(){
     if (k==='n'){ nextJob(); return; }
     // 數藥時直接打數字：游標跳進「幾顆」那一格，這個字就打進去
     const cj=selJob(), cntIn=cj&&cj.counting&&!S.task&&/^\d$/.test(k)&&$('detail').querySelector('[data-set="total"]');
-    if (cntIn){ cntIn.focus(); cntIn.select(); return; }
+    if (cntIn){ cntIn.focus(); if (more){ cntIn.value=''; cntIn.value=cj.cnt.total||''; } else cntIn.select(); return; }      // 剛打過一個字、畫面在中間重畫了：接在後面，不要蓋掉
     if (/^[1-9]$/.test(k)){ pickNth(+k,e.timeStamp); return; }
     if (k==='enter' && e.repeat){ e.preventDefault(); return; }      // 按住不放不能一路送出去，下一步要重新按
     if (k==='enter' && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)){ const b=[...$('detail').querySelectorAll('.pbtn:not(:disabled)')].find(x=>!x.closest('[hidden],.rxbar'));      // 收起來的表單、還沒核對的處方都不能用 Enter 送出

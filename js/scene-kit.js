@@ -6,7 +6,7 @@ let renderer, scene, cam, dust, debrisPts;
 const M = {zones:[], lights:[], labels:[], baskets:[], npcs:[]};
 const player = {pos:[BENCH[0],BENCH[1]+2.5], yaw:Math.PI, keys:{}, wide:false};
 const ROLECOL = {doc:0xe6ece9, nurse:0xa9d3de, rad:0x9fb0dd, lab:0xc3a2dd, psy:0x93d9ae, vol:0x8ba0a0, admin:0xbdb6a4, out:0xd9a06b};
-const ROLEKEY = {'醫師':'doc','護理師':'nurse','放射師':'rad','醫檢師':'lab','心理諮商／社工師':'psy','站長':'admin','外部':'out'};
+const ROLEKEY = {'醫師':'doc','護理師':'nurse','放射師':'rad','醫檢師':'lab','心理諮商／社工師':'psy','站長':'admin','外部':'out','民眾':'out'};
 
 /* ---------- 共用資源 ----------
    原本每個 box() 都新建一份幾何與材質：六百多個網格、四百多份材質。

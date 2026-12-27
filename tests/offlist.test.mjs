@@ -1,0 +1,81 @@
+/* 非標準品項、臨場調製、交戰區外圍與兩項新背景 */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadGame } from './lib/game.mjs';
+import { playShift } from './lib/bot.mjs';
+
+const BASE = { from: 'none', also: 'emt2', place: 'town' };
+const start = (who, opt = {}) => { const g = loadGame({ seed: 'ODD', ...opt });
+  g.run(`setWho(${JSON.stringify({ ...BASE, ...who })}); applyWho(); S.started=true; S.autopause=false; $('modal').hidden=true; player.pos=[BENCH[0],BENCH[1]+2.5]; S.atBench=true;
+    const finish=()=>{ while (S.task){ const f=S.task.then; S.task=null; if (f) f(); } }`); return g; };
+const J = (g, code) => JSON.parse(g.run(`JSON.stringify(${code})`));
+
+test('每一題都有一個正解，扣掉的數量不會比架上的多，要用到的地點都存在', () => {
+  const g = loadGame({ seed: 'ODD' });
+  for (const [id, c] of Object.entries(J(g, 'OFF_CASES'))) { const o = J(g, `OFFLIST['${id}']`);
+    assert.equal(c.opts.filter(x => x.v === 'good').length, 1, id); assert.ok(c.use === 'all' || c.use <= o.q, id);
+    assert.ok((o.at.length || o.scav) && o.at.every(p => g.run(`!!PLACE['${p}']`)), id); }
+  for (const m of J(g, 'MIX_JOBS')) { assert.ok(m.ans >= m.lo && m.ans <= m.hi, m.id); assert.ok(m.pts.filter(p => p.ok).length >= m.need, m.id);
+    if (m.drug) assert.ok(g.run(`drugById['${m.drug}'].have`) >= m.dn, m.id); }
+});
+
+test('開站時架上就有清單以外的東西；地點不同，東西不同；不進庫存', () => {
+  const sets = ['rural', 'town', 'city', 'front'].map(place => { const g = start({ place }); const L = J(g, 'S.odd.map(x=>x.id).sort()');
+    assert.equal(L.length, g.run('placeOf().odd'), place); assert.equal(J(g, 'JOBS.filter(j=>j.kind==="mix")').length, g.run('placeOf().mix'), place);
+    assert.ok(g.run(`${JSON.stringify(L)}.every(id=>OFFLIST[id].at.includes('${place}'))`), place); return L.join(); });
+  assert.ok(new Set(sets).size > 1, '四個地點不會都一樣');
+});
+
+test('搜刮來的東西：留下就用得到，丟掉的來要就沒有', () => {
+  const id = "Object.keys(OFFLIST).find(k=>OFFLIST[k].scav&&OFF_CASES[k].use&&!oddOf(k))";
+  const a = start({ place: 'front' }); a.run(`const ID=${id}; oddFromScav(OFFLIST[ID].scav,7,true); spawnOdd({odd:ID})`);
+  assert.equal(a.run('oddOf(ID).q'), 7); assert.equal(a.run('pending().filter(j=>j.kind==="odd"&&j.id===ID).length'), 1);
+  a.run('{ const j=pending().find(j=>j.id===ID); answerOdd(j,j.opts.findIndex(o=>o.v==="good")); finish(); }');
+  assert.equal(a.run('oddOf(ID)?oddOf(ID).q:0'), a.run('OFF_CASES[ID].use==="all"?0:Math.max(0,7-OFF_CASES[ID].use)'));
+  const b = start({ place: 'front' }); b.run(`const ID=${id}; oddFromScav(OFFLIST[ID].scav,7,false); const n0=pending().length; spawnOdd(S.pending.find(c=>c.odd===ID))`);
+  assert.equal(b.run('pending().length'), b.run('n0'), '沒有東西就沒有題目'); assert.match(b.run('S.log.map(l=>l.x||l.text||JSON.stringify(l)).join("")'), /你沒有留/);
+});
+
+test('臨場調製：算對、標示完整才有人拿走；算錯要整份作廢', () => {
+  const go = (k, pick) => { const g = start({}); g.run(`const j=pushJob({...MIX_JOBS.find(m=>m.drug),kind:'mix'}); j.num=String(j.ans*${k}); j.picked=j.pts.map((p,i)=>i).filter(i=>j.pts[i].ok===${pick});
+    const h0=drugById[j.drug].have; answerMix(j); finish(); const c=S.pending.find(c=>c.mixed);`);
+    assert.equal(g.run('h0-drugById[j.drug].have'), g.run('j.dn'), '用掉的原料要扣'); assert.ok(g.run("S.odd.some(x=>x.id==='mix'+j.n)"));
+    g.run('pickMixed(c.mixed)'); assert.ok(!g.run("S.odd.some(x=>x.id==='mix'+j.n)")); return g.run('S.mixGood||0'); };
+  assert.equal(go(1, true), 1); assert.equal(go(2, true), 0); assert.equal(go(1, false), 0);
+});
+
+test('原料不夠時調不出來，但可以如實告知，不會卡住', () => {
+  const g = start({}); g.run(`const j=pushJob({...MIX_JOBS.find(m=>m.drug),kind:'mix'}); drugById[j.drug].have=0; S.sel=j.n; renderDetail();`);
+  assert.match(g.dom.get('detail').innerHTML, /告訴對方沒辦法調/);
+});
+
+test('醫院藥師：調劑比較快，民眾來問比較慢，同事來問不變', () => {
+  const g = start({ from: 'hosp' });
+  assert.ok(g.run('T.conPub>T_BASE.conPub && T.wq>T_BASE.wq && T.con===T_BASE.con && T.vial<T_BASE.vial'));
+  assert.equal(g.run("askMins({role:'民眾',who:'王先生'})"), g.run('T.conPub')); assert.equal(g.run("askMins({role:'護理師',who:'護理師'})"), g.run('T.con'));
+  assert.equal(g.run("askMins({role:'外部',who:'國軍無線電'})"), g.run('T.con'));
+});
+
+test('交戰區外圍比城市更難：等候更短、鎖定更快、有警報與砲聲', () => {
+  const c = start({ place: 'city' }), f = start({ place: 'front' });
+  assert.ok(f.run('T.goneRx') < c.run('T.goneRx') && f.run('T.goneStat') < c.run('T.goneStat')); assert.ok(f.run('placeOf().heat') > c.run('placeOf().heat'));
+  assert.ok(f.run('JOBS.some(j=>j.kind==="evt"&&j.id==="raid")')); assert.equal(f.run('S.pending.filter(c=>c.boom).length'), f.run('placeOf().boom'));
+});
+
+test('自己的身體狀況與熟不熟：只影響時間、體力和搬抬的工作', () => {
+  const a = start({ body: 'chronic' }); assert.equal(a.run('S.pending.filter(c=>c.own).length'), 2);
+  a.run('S.task={then(){}}; ownMeds({own:true,i:0})'); assert.ok(a.run('S.pending.some(c=>c.own&&c.at===S.t+4)'), '手上有事就晚一點再吃');
+  const b = start({ body: 'preg' }); assert.ok(!b.run("canTake({kind:'emt2',title:LIFT_JOBS[0]})")); assert.ok(b.run("canTake({kind:'emt2',title:'量生命徵象'})"));
+  assert.ok(start({ site: 'first' }).run('T.pace') < start({ site: 'old' }).run('T.pace'));
+});
+
+test('架上的東西隔天還在；沒有這兩欄的舊存檔也讀得進來', () => {
+  const g = start({}); const c = g.run('JSON.stringify(buildCarry())'), o = JSON.parse(c);
+  assert.ok(Array.isArray(o.odd) && o.odd.length); assert.ok(g.run(`!!usableCarry(${c})`));
+  delete o.odd; delete o.oddSeen; delete o.who.site; delete o.who.body; assert.ok(g.run(`!!usableCarry(${JSON.stringify(o)})`));
+});
+
+test('交戰區外圍、第一天到、自己也有慢性病：一整班跑得完', () => {
+  const g = loadGame({ seed: 'ODD9' }); playShift(g, { seed: 3, skill: .7, who: { ...BASE, place: 'front', site: 'first', body: 'chronic' } });
+  assert.ok(g.run('S.over')); assert.ok(g.run('S.jobs.some(j=>j.kind==="odd"&&j.status==="done") && S.jobs.some(j=>j.kind==="mix"&&j.status==="done")'));
+});

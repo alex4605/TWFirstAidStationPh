@@ -1,0 +1,128 @@
+"use strict";
+/* 還開著 STILL OPEN — 非標準品項與臨場調製
+   清單以外的東西放在 S.odd：開站就在的、搜刮來「另外標示存放」的、自己調出來的。它們不進庫存，也不會跟標準品項混在一起算。
+   有東西在架上，就會有人來要；當初丟掉了，來的人就拿不到。調好的東西，過一陣子會有人來拿，寫錯、算錯在那時候才看得出來。
+   全部用固定亂數，不動主亂數。 */
+const oddOf = id => (S.odd||[]).find(x=>x.id===id);
+function addOdd(id, q, src){
+  const o=OFFLIST[id]; if (!o || !(q>0)) return;
+  const x=oddOf(id); if (x) x.q+=q; else (S.odd=S.odd||[]).push({id, n:o.n, q, u:o.u, src:src||o.src, tell:o.tell, t:S.t});
+  dirty.stock=true;
+}
+/** 用掉幾個（'all' 整批）。用完就從架上拿掉 */
+function useOdd(id, n){
+  const x=oddOf(id); if (!x || !n) return;
+  x.q = n==='all' ? 0 : Math.max(0,x.q-n);
+  if (!x.q) S.odd=S.odd.filter(y=>y!==x);
+  dirty.stock=true;
+}
+/** 這個東西過一陣子會有人來要。gone：當初沒有留下來 */
+const queueOdd = (id, at, gone) => { if (!(S.oddSeen||[]).includes(id)) S.pending.push({at, odd:id, gone:!!gone}); };
+
+/* ---------- 開站 ----------
+   第一天照地點放三樣；之後每天早上多一樣，昨天剩下的還在。 */
+function startOdd(){
+  const fresh=DAY<=4 || !CARRY, pool=Object.keys(OFFLIST).filter(id=>OFFLIST[id].at.includes(me().place) && !oddOf(id) && !(S.oddSeen||[]).includes(id));
+  const add=keyedShuffle(pool,'odd').slice(0, fresh?placeOf().odd:1);
+  add.forEach(id=>addOdd(id, OFFLIST[id].q));
+  (S.odd||[]).filter(x=>OFF_CASES[x.id]).forEach(x=>queueOdd(x.id, freeTime('odd'+x.id,35,600)));
+  keyedShuffle(MIX_JOBS,'mix').slice(0, placeOf().mix).forEach((m,i,L)=>JOBS.push({...m, kind:'mix', t:freeTime('mix'+m.id, 50+i*560/L.length, 50+(i+1)*560/L.length)}));
+}
+/** 搜刮箱裡的一項處理完了：留下來的以後派得上用場，丟掉的就沒有了 */
+function oddFromScav(name, total, kept){
+  const id=Object.keys(OFFLIST).find(k=>OFFLIST[k].scav===name); if (!id) return;
+  const at=S.t+35+keyedRand('oddsc'+id)*70;
+  if (kept){ addOdd(id, total); queueOdd(id, at); }
+  else if (OFF_CASES[id].use) queueOdd(id, at, true);
+}
+
+/* ---------- 有人來要 ---------- */
+function spawnOdd(c){
+  const id=c.odd, q=OFF_CASES[id]; if (!q || (S.oddSeen||[]).includes(id) || S.t>695) return;
+  if (!oddOf(id) && !c.gone) return;
+  (S.oddSeen=S.oddSeen||[]).push(id);
+  if (!oddOf(id)){
+    say(q.who, /^[^。？！]*[。？！]?/.exec(q.q)[0], 4600);
+    log(`${q.who} 要的是 ${OFFLIST[id].n}。早上那箱裡有，你沒有留。只能請對方去等醫師。`,'l-warn'); return;
+  }
+  pushJob({kind:'odd', id, t:S.t, who:q.who, role:q.role, q:q.q, ctx:q.ctx, opts:q.opts, stat:q.stat});
+}
+function renderOdd(j){
+  const o=OFFLIST[j.id];
+  renderChoiceJob(j, {
+    title:`非標準品項 #${num(j)}`,
+    sub:`${j.who}（${j.role}）· ${clock(j.issued)}${j.status==='done'?'　·　已處理':'　·　在領藥窗口等你'}`, paper:'清單以外',
+    rows:`<div class="prow"><span>${j.who}</span><b class="big" style="font-size:13.5px;line-height:1.5">「${j.q}」</b></div>
+      <div class="prow"><span>架上的東西</span><b>${o.n}<br><small style="font-weight:400;color:var(--ink-dim)">${o.src}。${o.tell}。</small></b></div>
+      <div class="prow"><span>你手上的資訊</span><b style="color:var(--ink-dim)">${j.ctx}</b></div>`,
+    doneLabel:'你的處理', foot:`處理需要 ${askMins(j)} 分鐘。這一項不在儲備清單上，能不能用要你來判斷。`, submit:answerOdd});
+}
+function answerOdd(j, i){
+  const o=j.opts[i], c=OFF_CASES[j.id], n=OFFLIST[j.id].n;
+  startWork(`處理非標準品項：${n}`, askMins(j), ()=>{
+    j.status='done'; j.doneAt=S.t; j.picked=i;
+    if (o.v==='good') useOdd(j.id, c.use);
+    mark(c.k, o.v==='good', `非標準品項 ${n}：${o.v==='good'?'判斷正確':o.v==='mid'?'處理不完整':'判斷錯誤'}`);
+    log(`${n}：${o.v==='good'?'處理好了。':o.v==='mid'?'方向對，但不完整。':'這樣處理是錯的。'}`, o.v==='good'?'l-ok':o.v==='mid'?'l-warn':'l-bad');
+    dirty.q=dirty.detail=true;
+  }, j);
+}
+
+/* ---------- 臨場調製 ----------
+   先算一個數字，再勾要做的事。調的時候不告訴你對不對；拿去用的人會發現。 */
+const mixNum = j => /^\d+(\.\d+)?$/.test(String(j.num||'').trim()) ? +j.num : null;
+const mixRight = j => { const n=mixNum(j); return n!=null && n>=j.lo && n<=j.hi; };
+const mixReady = j => mixNum(j)!=null && j.picked.length>=j.need;
+const mixShort = j => !!j.drug && drugById[j.drug].have<j.dn;
+function renderMix(j){
+  const done=j.status==='done';
+  let h=`<div class="pane"><h2>${j.title}</h2><div class="sub">臨場調製　·　${j.who} 請託　·　${clock(j.issued)}</div>
+    <div class="paper" data-t="調製"><div class="prow"><span>情境</span><b style="color:var(--ink-dim);font-weight:400">${j.ask}</b></div></div>`;
+  if (done){
+    const good=j.pts.filter((p,i)=>p.ok&&j.picked.includes(i)).length, miss=j.pts.filter((p,i)=>p.ok&&!j.picked.includes(i));
+    h+=`<div class="note ${mixRight(j)?'ok':''}" style="${mixRight(j)?'':'border-left-color:var(--bad)'}"><b>${mixRight(j)?'算對了':'算錯了'}：你填 ${mixNum(j)} ${j.unit}${mixRight(j)?'':`，應該是 ${j.ans} ${j.unit}`}</b><br>${j.how}</div>
+      <div class="note ${passed(j)?'ok':'warn'}">該做的 <b>${good}</b>　不該做的 <b>${j.score[1]}</b><br>${j.picked.map(i=>`${j.pts[i].ok?'✓':'✗'} ${j.pts[i].t}`).join('<br>')}</div>
+      ${miss.length?`<div class="note">你沒有做：<br>${miss.map(p=>'・'+p.t).join('<br>')}</div>`:''}</div>`;
+    put('detail',h); return;
+  }
+  h+=`<div class="field mixnum"><label for="mix-n">${j.calc}</label><span><input type="text" inputmode="decimal" autocomplete="off" id="mix-n" value="${esc(j.num||'')}" placeholder="算好再填"> ${j.unit}</span></div>
+    <div class="note">再選出你要做的事（至少 ${j.need} 項）。<b>選到不該做的會扣分。</b></div>
+    <div class="acts">${j.pts.map((p,i)=>`<label class="chk ${j.picked.includes(i)?'on':''}"><input type="checkbox" data-ck="${i}" ${j.picked.includes(i)?'checked':''}><span>${p.t}</span></label>`).join('')}</div>
+    <div class="btnrow cntfoot stick"><button class="pbtn" data-cmd="mixgo" ${mixReady(j)&&!mixShort(j)?'':'disabled'}>開始調製（${T.mix} 分鐘）</button>
+      <span class="ckn">${mixShort(j)?`${drugShort(drugById[j.drug])} 不夠，調不出來`:mixNum(j)==null?'還沒填數量':ckCount(j)}</span>${mixShort(j)?'<button class="gbtn" data-cmd="mixno">告訴對方沒辦法調</button>':''}</div></div>`;
+  if (put('detail',h)){
+    const D=$('detail'), go=D.querySelector('[data-cmd="mixgo"]'), no=D.querySelector('[data-cmd="mixno"]'), n=$('mix-n');
+    n.oninput=()=>{ j.num=n.value; const ok=mixReady(j)&&!mixShort(j); go.disabled=!ok; };      // 打字的時候不重畫，不然會跳出輸入框
+    n.onchange=()=>{ dirty.detail=true; };
+    go.onclick=()=>{ if (mixReady(j)&&!mixShort(j)) answerMix(j); };
+    if (no) no.onclick=()=>{ j.status='gone'; j.doneAt=S.t; j.gone=`材料不夠，沒有調成。${j.who} 去想別的辦法了。`; mark('P4',true,`${j.title}：材料不足，如實告知`,1); log(`${j.title}：材料不夠，如實告訴 ${j.who}。`,'l-warn'); dirty.q=dirty.detail=true; };
+  }
+}
+function answerMix(j){
+  startWork(j.title, T.mix, ()=>{
+    j.status='done'; j.doneAt=S.t;
+    j.score=[j.picked.filter(i=>j.pts[i].ok).length, j.picked.filter(i=>!j.pts[i].ok).length];
+    if (j.drug){ const d=drugById[j.drug]; d.have=Math.max(0,d.have-j.dn); d.book=Math.max(0,d.book-j.dn); }
+    const ok=mixRight(j) && passed(j);
+    mark('P12', ok, `臨場調製「${j.title}」：${ok?'濃度與標示正確':!mixRight(j)?'算錯了':'步驟不完整或有誤'}`);
+    if (j.ctrl){ S.ctrlLedger.push({t:clock(S.t),d:drugById[j.drug].n,p:'稀釋備用',dual:passed(j)}); mark('P3', passed(j), `稀釋 ${drugShort(drugById[j.drug])}${passed(j)?'已登記並雙人核對':'的登記或核對不完整'}`); }
+    if (ok) S.mixGood=(S.mixGood||0)+1;
+    (S.odd=S.odd||[]).push({id:'mix'+j.n, n:j.out.n, q:j.out.q, u:j.out.u, src:'你剛剛調的', tell:j.out.tell, t:S.t});
+    S.pending.push({at:S.t+8+keyedRand('mixp'+j.id)*14, mixed:j});
+    log(`${j.out.n} 調好了，放在非標準品項那一格。`); dirty.q=dirty.detail=dirty.stock=true;
+  }, j);
+}
+/** 有人來拿調好的東西 */
+function pickMixed(j){
+  S.odd=(S.odd||[]).filter(x=>x.id!=='mix'+j.n); dirty.stock=true;
+  if (!mixRight(j)){ say(j.who,`藥師，我照你寫的再算了一次，濃度不對。這一份我不敢用。`,5200); log(`※ ${j.out.n} 濃度不對，整份作廢。${j.how}`,'l-bad'); return; }
+  if (!passed(j)){ say(j.who,'數字是對的，可是有些地方沒處理好。這一份要重來。',5200); log(`${j.out.n} 濃度正確，但標示或做法有問題，沒有人敢用，作廢。`,'l-warn'); return; }
+  say(j.who,'標示很清楚，我直接拿走了。謝謝。',4200); log(`${j.who} 拿走了 ${j.out.n}。`,'l-ok');
+}
+
+/* ---------- 藥品架上的那一格 ---------- */
+function oddShelf(q){
+  const L=(S.odd||[]).filter(x=>!q || (x.n+' '+x.src+' 非標準品項').toLowerCase().includes(q)); if (!L.length) return '';
+  return `<button class="dgrp" data-grp="odd" aria-expanded="${q?true:shelfUI.open.odd!==false}"><i style="background:var(--k-odd)"></i><span class="gn">非標準品項</span><span class="gc">${L.length}</span><span class="gx">${q||shelfUI.open.odd!==false?'▾':'▸'}</span></button>`
+    + (q||shelfUI.open.odd!==false ? L.map(x=>`<div class="drow oddrow" title="${x.n}｜${x.src}｜${x.tell}"><i style="background:var(--k-odd)"></i><span class="dn">${x.n}<small>${x.src}・${x.tell}</small></span><span class="dq"><b>${x.q}</b> ${x.u}</span></div>`).join('') : '');
+}

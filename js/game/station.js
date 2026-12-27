@@ -480,7 +480,7 @@ function renderScav(j){
     h+=`<div class="scav">${rowHead(r,i)}
       <div class="scav-o">${d?opt('in',`併入 ${d.n}`):''}${opt('sep','另外標示存放')}${opt('no','不收')}</div>
       ${c==='in'?`<div class="field scav-n"><label>總共幾${r.unit==='顆'?'顆':r.unit}？</label>
-        <input type="number" inputmode="numeric" min="0" step="1" data-scvn="${i}" value="${j.cnt[i]!=null?j.cnt[i]:''}" placeholder="數清楚再填"></div>`:''}
+        <input type="text" inputmode="numeric" autocomplete="off" data-scvn="${i}" value="${j.cnt[i]!=null?j.cnt[i]:''}" placeholder="數清楚再填"></div>`:''}
     </div>`;
   });
   h+=`<label class="chk ${j.rec?'on':''}" style="margin-top:8px"><input type="checkbox" id="sc-rec" ${j.rec?'checked':''}>
@@ -490,7 +490,7 @@ function renderScav(j){
     const D=$('detail');
     // j 是單一真相來源：選擇與數字隨時寫回 j，重繪時從 j 讀回來
     D.querySelectorAll('[data-scv]').forEach(el=>el.onchange=()=>{ j.ch[+el.dataset.scv]=el.value; j.err=''; dirty.detail=true; });
-    D.querySelectorAll('[data-scvn]').forEach(el=>el.oninput=()=>{ j.cnt[+el.dataset.scvn]=el.value; });
+    D.querySelectorAll('[data-scvn]').forEach(el=>el.oninput=()=>{ const v=el.value.replace(/\D/g,''); if (v!==el.value) el.value=v; j.cnt[+el.dataset.scvn]=v; });
     const rc=$('sc-rec'); if (rc) rc.onchange=()=>{ j.rec=rc.checked; dirty.detail=true; };
     D.querySelector('[data-cmd="scgo"]').onclick=()=>answerScav(j);
   }
@@ -527,10 +527,10 @@ function answerScav(j){
       } else if (c==='sep'){
         if (r.ok==='in'){ v='mid'; note='可以用，也可以直接併入——另外放沒有錯，但它沒進帳，下一個人不知道架上還有這些。'; }
         else if (r.ok==='no'){ v='bad'; note=r.why; mark('P4', false, `留下了不能用的藥：${r.name}`); }
-        else { (S.sepShelf=S.sepShelf||[]).push({name:r.name, n:r.total, t:S.t}); }
+        else oddFromScav(r.name, r.total, true);
       } else {
         if (r.ok==='in'){ v='mid'; note=`這是可以用的，而且本站正缺。退掉的是 ${r.total} ${r.unit}。`; }
-        else if (r.ok==='sep'){ v='mid'; note='它可以用，只是不能併入既有品項。另外標示存放就好，不必丟掉。'; }
+        else if (r.ok==='sep'){ v='mid'; oddFromScav(r.name, r.total, false); note='它可以用，只是不能併入既有品項。另外標示存放就好，不必丟掉。'; }
       }
       if (v==='good' && r.why && r.ok!=='in') note=r.why;
       R[v]++; R.rows.push({v, label, should, note});
