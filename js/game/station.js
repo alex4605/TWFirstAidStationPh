@@ -441,7 +441,7 @@ function scavArt(r){
   if (!p){ const all=r.per?many(r.total/r.per, blisterSvg(r.per,r.per)):'';            // 不收的那幾項沒有包裝明細：照總數畫
     return all && /^盒裝/.test(r.tell||'') ? `<span class="carton"><b>1 盒</b>${all}</span>` : all; }
   if (p.pens) return many(p.pens, '<span class="penart"><i></i></span>');
-  if (p.sprays) return many(p.sprays, '<span class="botart"><b>噴</b></span>');
+  if (p.units) return many(p.units, p.u==='條'?'<span class="tubeart"></span>':'<span class="botart"><b>噴</b></span>');
   if (p.bottles) return many(p.bottles, `<span class="botart"><b>${p.per}</b></span>`);
   if (p.needles) return many(p.boxes, `<span class="carton"><b>${p.needles} 支</b></span>`);
   if (p.sachet) return many(p.boxes, `<span class="carton"><b>${p.per} 包</b></span>`);
