@@ -26,6 +26,7 @@ const REVIEW=(()=>{
     cbr:{n:'化學災害', L:()=>[{t:CBRNE.title, q:[CBRNE.intro], steps:steps(CBRNE.steps)}]},
     odd:{n:'非標準品項', L:()=>Object.entries(OFF_CASES).map(([id,c])=>({t:OFFLIST[id].n, tag:OFFLIST[id].src, q:[OFFLIST[id].tell, `${c.who}：「${c.q}」`, c.ctx], ans:opts(c.opts)}))},
     mix:{n:'臨場調製', L:()=>MIX_JOBS.map(m=>({t:m.title, tag:m.who, q:[m.ask, m.calc, `答案：${m.ans} ${m.unit}${m.lo===m.hi?'':`（${m.lo}～${m.hi} 都算對）`}。${m.how}`, need(m.need)], ans:pts(m.pts)}))},
+    demo:{n:'用法示範', L:()=>DEMOS.map(d=>({t:d.n, tag:SCAV_FORMS.filter(x=>d.of.includes(x.k)).map(x=>x.n).join('、'), q:d.steps.map((x,i)=>`${i+1}. ${x}`), note:[d.why]}))},
     /* ---- 以下是藥品品項：東西本身長什麼樣子、怎麼包裝、放在哪一類 ---- */
     stock:{g:'drug', n:'本站清單', L:()=>DRUGS.map(d=>{ const used=[...raw('rx'),...RX_CLEAN,...RX_FLAGGED].filter(r=>r.d===d.id).length, v=VIAL[d.id];
       return {id:`stock|${d.id}`, t:d.n, tag:`${CATS[d.cat].n}・${d.f}`, art:stockArt(d), q:[`七日儲備：${d.q} ${d.u}`, `保存：${({rt:'室溫',cold:'冷藏 2–8℃',ctrl:'管制藥品櫃，上鎖'})[d.st]}`,

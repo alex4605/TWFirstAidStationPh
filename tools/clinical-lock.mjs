@@ -35,7 +35,7 @@ const BANKS = {
   搜刮藥品: ['[...SCAV_IN,...SCAV_SEP,...SCAV_NO]', q => q.name || JSON.stringify(q)],
   社區處方藥: ['SCAV_CHRONIC', q => q.n], 筆針與針頭: ['SCAV_PENS', q => q.n],
   非標準品項: ['Object.entries(OFFLIST).filter(([id])=>OFF_CASES[id]).map(([id,x])=>({id,...x,at:undefined,...OFF_CASES[id]}))', q => q.n],
-  臨場調製: ['MIX_JOBS', q => q.title],
+  臨場調製: ['MIX_JOBS', q => q.title], 用法示範: ['DEMOS', q => q.n],
   幫手原型: ['ARCHETYPES', q => q.skill || q.id], 授權範圍: ['Object.entries(SCOPES).map(([id,x])=>({id,x}))', q => q.id],
   用藥頻率: ['[FREQ]', () => '每日次數'],
   慢性病藥袋: [`RX_BAGS.flatMap(({items,...b})=>items.map(it=>({...b,...it}))).map${RX}`, r => `傷患${r.pid} ${r.d} ${r.dose}`, late],

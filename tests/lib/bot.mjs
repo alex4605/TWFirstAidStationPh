@@ -46,6 +46,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
       if ((r() < skill ? ok : !ok) !== c.checked) check(c, 'detail');
     });
     if (inDetail('[data-way]').length) { click(pick(inDetail('[data-way]'))); return; }      // 交出去之前貼用法標籤
+    if (inDetail('[data-step]').length) { const B = inDetail('[data-step]').filter(b => !b.disabled), n = Math.min(...B.map(b => +b.dataset.step)); click(r() < skill ? B.find(b => +b.dataset.step === n) : pick(B)); return; }   // 示範用法
     inDetail('[data-lg]').forEach(c => { if (r() < .25) check(c, 'detail'); });
     inDetail('[data-sc]').forEach(c => { if (r() < .3) check(c, 'detail'); });
     ['lg-rec', 'lg-book', 'cl-led', 'cl-dual'].forEach(id => {

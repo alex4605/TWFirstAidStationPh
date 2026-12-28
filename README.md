@@ -91,6 +91,7 @@ js/
     scavenge.js       志工搜刮回來的外來 OTC 藥品清點題庫
     rx-bank.js        處方題庫
     offlist.js        非標準品項與臨場調製的題目
+    demos.js                特殊劑型的用法示範：每一種四個步驟
     forms-eye-nose.js       搜刮回來的錠劑以外品項與題目：眼、耳、鼻、口腔、吸入
     forms-skin.js           同上：藥膏、凝膠、外用液、貼片
     forms-inject.js         同上：針劑、預充針、注射筆、長效針

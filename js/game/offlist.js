@@ -23,7 +23,8 @@ const queueOdd = (id, at, gone) => { if (!(S.oddSeen||[]).includes(id)) S.pendin
    第一天照地點放三樣；之後每天早上多一樣，昨天剩下的還在。 */
 function startOdd(){
   const fresh=DAY<=4 || !CARRY, pool=Object.keys(OFFLIST).filter(id=>OFFLIST[id].at.includes(me().place) && !oddOf(id) && !(S.oddSeen||[]).includes(id));
-  const add=keyedShuffle(pool,'odd').slice(0, fresh?placeOf().odd:1);
+  const mix=keyedShuffle(pool,'odd'), show=fresh||DAY%2 ? mix.find(canShow) : null;      // 開站那天和單數天，保證有一樣要示範用法的
+  const add=(show?[show,...mix.filter(id=>id!==show)]:mix).slice(0, fresh?placeOf().odd:1);
   add.forEach(id=>addOdd(id, OFFLIST[id].q));
   (S.odd||[]).filter(x=>OFF_CASES[x.id]).forEach(x=>queueOdd(x.id, freeTime('odd'+x.id,35,600)));
   keyedShuffle(MIX_JOBS,'mix').slice(0, placeOf().mix).forEach((m,i,L)=>JOBS.push({...m, kind:'mix', t:freeTime('mix'+m.id, 50+i*560/L.length, 50+(i+1)*560/L.length)}));
@@ -61,7 +62,7 @@ function spawnOdd(c){
    錠劑以外的東西長得很像：眼藥水和耳滴、藥膏和牙膏、栓劑和膠囊。貼哪一張，看架上那一瓶寫什麼。 */
 const WAYS={eye:'點眼睛',ear:'滴耳朵',nose:'噴鼻子',lung:'吸進肺裡',skin:'擦在皮膚',patch:'貼在皮膚',rect:'塞肛門',vag:'放陰道',mouth:'用在嘴巴裡，不要吞',inj:'打針',oral:'用喝的'};
 const WAY_ART={udrop:'eye',eyetube:'eye',nasal:'nose',patch:'patch',supp:'rect',enema:'rect',vtab:'vag',ring:'vag',syr:'inj',kit:'inj',amp:'inj',ampB:'inj',vial:'inj',pen:'inj',autoinj:'inj',mdi:'lung',dpi:'lung',disk:'lung',neb:'lung',tube:'skin',tub:'skin',tin:'skin',syrup:'oral',syrcup:'oral',sachet:'oral'};
-const WAY_WORD=[[/耳/,'ear'],[/鼻/,'nose'],[/(?<!雞)眼/,'eye'],[/漱口|口內|口腔|舌下|喉/,'mouth'],[/灌腸|直腸|肛門|栓劑/,'rect'],[/陰道/,'vag'],[/吸入|霧化/,'lung'],[/貼片|貼布/,'patch'],[/注射|長效針|預充/,'inj'],[/乳膏|軟膏|凝膠|外用|藥膏|乳液|洗劑|酒精/,'skin'],[/口服|糖漿|懸液|喝/,'oral']];
+const WAY_WORD=[[/耳(?!後)/,'ear'],[/鼻/,'nose'],[/(?<!雞)眼/,'eye'],[/漱口|口內|口腔|舌下|喉/,'mouth'],[/灌腸|直腸|肛門|栓劑/,'rect'],[/陰道/,'vag'],[/吸入|霧化/,'lung'],[/貼片|貼布/,'patch'],[/注射|長效針|預充/,'inj'],[/乳膏|軟膏|凝膠|外用|藥膏|乳液|洗劑|酒精/,'skin'],[/口服|糖漿|懸液|喝/,'oral']];
 const wayOf=x=>{ const w=WAY_WORD.find(([re])=>re.test(x.f)); return w?w[1]:WAY_ART[x.art]; };
 const formOf=id=>SCAV_FORMS.find(x=>x.mg.some(m=>chronicId(x,m)===id));
 const tagWay=j=>{ const x=j.status==='done'&&j.opts[j.picked].v==='good'&&OFF_CASES[j.id].use&&formOf(j.id); return x?wayOf(x):null; };
@@ -77,6 +78,25 @@ function stickTag(j,k){
   j.tag=k; mark('P2', k===w, `${OFFLIST[j.id].n} 的用法標籤：${k===w?'貼對了':`貼成「${WAYS[k]}」，應該是「${WAYS[w]}」`}`);
   dirty.detail=true;
 }
+/* ---------- 教他怎麼用 ----------
+   標籤貼好之後，自己要用的人會請你示範一次。照順序按四個步驟；按錯了對方會照著做錯，你就要重講那一步。 */
+const demoFor=id=>{ const x=OFF_CASES[id]&&OFF_CASES[id].use&&OFF_CASES[id].role!=='護理師'&&formOf(id); return x?DEMOS.find(d=>d.of.includes(x.k)):null; };
+const canShow=id=>!!demoFor(id);
+const demoOf=j=>tagWay(j)&&j.tag ? demoFor(j.id) : null;
+function demoHtml(j){
+  const d=demoOf(j); if (!d) return '';
+  const s=j.show||{at:0,miss:0}, end=s.at>=d.steps.length;
+  if (end) return `<div class="note ${s.miss?'warn':'ok'}"><b>${d.n}：示範完了${s.miss?`，中間講錯 ${s.miss} 次`:'，他自己做了一遍，都對'}</b><ol class="demodone">${d.steps.map(x=>`<li>${x}</li>`).join('')}</ol>${d.why}</div>`;
+  return `<div class="note tagrow"><b>「可以做一次給我看嗎？」</b><br>${d.n}：照順序按，第 ${s.at+1} 步是哪一個？
+    <div class="demo">${keyedShuffle(d.steps.map((x,i)=>i),'demo'+j.id).map(i=>`<button class="gbtn" data-step="${i}" ${i<s.at?'disabled':''}>${i<s.at?`<b>${i+1}</b>`:''}${d.steps[i]}</button>`).join('')}</div>
+    ${s.bad!=null?`<span class="demobad">等一下，還沒到「${d.steps[s.bad]}」。</span>`:''}</div>`;
+}
+function showStep(j,i){
+  const d=demoOf(j), s=j.show=j.show||{at:0,miss:0}; if (!d||s.at>=d.steps.length||i<s.at) return;
+  if (i===s.at){ s.at++; s.bad=null; } else { s.miss++; s.bad=i; }
+  if (s.at===d.steps.length) mark('P7', !s.miss, `示範${d.n}：${s.miss?`順序講錯 ${s.miss} 次`:'順序都對'}`);
+  dirty.detail=true;
+}
 function renderOdd(j){
   const o=OFFLIST[j.id];
   renderChoiceJob(j, {
@@ -85,8 +105,9 @@ function renderOdd(j){
     rows:`<div class="prow"><span>${j.who}</span><b class="big" style="font-size:13.5px;line-height:1.5">「${j.q}」</b></div>
       <div class="prow"><span>架上的東西</span><b><span class="oddart">${oddArt(j.id)}</span>${o.n}<br><small style="font-weight:400;color:var(--ink-dim)">${o.src}。${o.tell}。</small></b></div>
       <div class="prow"><span>你手上的資訊</span><b style="color:var(--ink-dim)">${j.ctx}</b></div>`,
-    doneLabel:'你的處理', foot:`處理需要 ${askMins(j)} 分鐘。這一項不在儲備清單上，能不能用要你來判斷。`, submit:answerOdd, tail:tagHtml(j)});
+    doneLabel:'你的處理', foot:`處理需要 ${askMins(j)} 分鐘。這一項不在儲備清單上，能不能用要你來判斷。`, submit:answerOdd, tail:tagHtml(j)+demoHtml(j)});
   $('detail').querySelectorAll('[data-way]').forEach(b=>b.onclick=()=>stickTag(j,b.dataset.way));
+  $('detail').querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>showStep(j,+b.dataset.step));
 }
 function answerOdd(j, i){
   const o=j.opts[i], c=OFF_CASES[j.id], n=OFFLIST[j.id].n;
