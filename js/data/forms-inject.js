@@ -83,7 +83,7 @@ const FORMS_INJECT = [
    why:'本站庫存沒有這一項。要冷藏但不能結冰，結過冰就沒有用了，外表看不出來。'},
   {k:'aden', n:'Adenosine', mg:['6mg'], per:[1], each:'支', art:'vial', cap:'#3c7d4f', f:'注射劑 2mL', use:'心臟突然跳很快', at:['front','city'],
    why:'本站庫存沒有這一項。幾秒鐘就失效，要推得很快、馬上沖食鹽水，慢慢推等於沒打。'},
-  {k:'mann', n:'Mannitol', mg:['20%'], per:[1], each:'瓶', art:'vial', cap:'#7a8a99', f:'注射劑 100mL', use:'腦壓高時脫水', at:['front','city'],
+  {k:'mann', n:'Mannitol', mg:['20%'], per:[1], each:'瓶', art:'infus', cap:'#7a8a99', f:'注射劑 100mL', use:'腦壓高時脫水', at:['front','city'],
    why:'本站庫存沒有。天冷會長結晶，要溫水回溶，還要接過濾器。'},
 ];
 
