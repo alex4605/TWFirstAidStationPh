@@ -76,51 +76,55 @@ function tickRounds(){
     dirty.q=dirty.detail=true;
   }
 }
-/** 冷藏溫度寫進紀錄表。by：幫手代記時是誰 */
+/** 冷藏溫度寫進紀錄表。by：幫手代記時是誰；自己記的，寫的是你從溫度計上讀到的 */
 function logTemp(j, by){
-  j.status='done'; j.doneAt=S.t; if (by) j.byHelper=by; (S.tempLog=S.tempLog||[]).push({t:clock(S.t), v:S.fridge});
-  mark('P5', true, `${clock(S.t)} 記錄冷藏溫度 ${S.fridge.toFixed(1)}℃${by?`（${by}代記）`:''}`);
-  log(`${by?by+'：':''}冷藏庫 ${S.fridge.toFixed(1)}℃，已寫進紀錄表。${S.fridge>8?'超出 2–8℃！':''}`, S.fridge>8?'l-bad':'l-cold');
+  const v=by||j.wrote==null?S.fridge:j.wrote, ok=thermoRight(v,S.fridge);
+  j.status='done'; j.doneAt=S.t; j.real=S.fridge; if (by) j.byHelper=by; (S.tempLog=S.tempLog||[]).push({t:clock(S.t), v});
+  if (ok) mark('P5', true, `${clock(S.t)} 記錄冷藏溫度 ${v.toFixed(1)}℃${by?`（${by}代記）`:''}`);
+  else mark('P5', false, `${clock(S.t)} 冷藏溫度寫成 ${v.toFixed(1)}℃，溫度計上是 ${S.fridge.toFixed(1)}℃`);
+  log(`${by?by+'：':''}冷藏庫 ${v.toFixed(1)}℃，已寫進紀錄表。${ok?'':`跟溫度計（${S.fridge.toFixed(1)}℃）對不上。`}${S.fridge>8?'超出 2–8℃！':''}`, !ok||S.fridge>8?'l-bad':'l-cold');
   dirty.q=dirty.detail=true;
 }
-function doWalkAction(j){
-  if (j.sub==='bed'){
-    startWork(`床邊核對：${j.src.pat.nm}`, T.bed, ()=>{
-      j.status='done'; j.doneAt=S.t; const s=j.src;
-      if (s.ctrl){ s.dual=true; const e=S.ctrlLedger.find(x=>x.p===s.pat.nm && x.d===s.drug.n && !x.dual); if (e) e.dual=true;
-        mark('P3', true, `#${num(s)} ${drugShort(s.drug)}：床邊雙人核對`); }
-      else mark('P2', true, `#${num(s)} ${drugShort(s.drug)}：高警訊藥品床邊核對`);
-      log(`和 ${j.who} 在床邊核對 #${num(s)}：病人、藥名、劑量、途徑、時間。`,'l-ok');
-      dirty.q=dirty.detail=true; });
-  } else {
-    startWork('記錄冷藏溫度', T.temp, ()=>logTemp(j));
-  }
+/** 床邊核對。say：你說哪一行對不上（ok 是都對） */
+function doBedCheck(j, say){
+  const c=bedCheck(j), s=j.src, k=s.ctrl?'P3':'P2', it=`#${num(s)} ${drugShort(s.drug)}`;
+  startWork(`床邊核對：${s.pat.nm}`, T.bed, ()=>{
+    j.status='done'; j.doneAt=S.t; j.said=say;
+    if (s.ctrl){ s.dual=true; const e=S.ctrlLedger.find(x=>x.p===s.pat.nm && x.d===s.drug.n && !x.dual); if (e) e.dual=true; }
+    if (say===(c.bad||'ok')){ mark(k, true, `${it}：${s.ctrl?'床邊雙人核對':'高警訊藥品床邊核對'}${c.bad?`，攔下${c.row[c.bad][0]}對不上的藥袋`:''}`);
+      log(c.bad?`※ 床邊核對攔下一袋：#${num(s)} 的${c.row[c.bad][0]}對不上。換回正確的那一袋，再給。`:`和 ${j.who} 在床邊核對 #${num(s)}：病人、藥名、劑量、途徑、時間。`,'l-ok'); }
+    else if (c.bad){ mark(k, false, `${it}：床邊核對沒有看出${c.row[c.bad][0]}對不上`); log(`※ #${num(s)} 的${c.row[c.bad][0]}對不上，你沒有看出來。${j.who} 給藥前又看了一眼，擋了下來。`,'l-bad'); }
+    else { mark(k, false, `${it}：藥袋是對的，床邊核對時看錯，耽誤了給藥`); log(`#${num(s)} 的藥袋其實是對的。重看了一次才給。`,'l-warn'); }
+    dirty.q=dirty.detail=true; });
 }
 function renderWalk(j){
   const here=atPlace(j.zone), left=Math.max(0,Math.round(j.due-S.t));
   const s=j.src;
   let h=`<div class="pane"><h2>${j.title}</h2>
     <div class="sub">${placeName(j.zone)}　·　${clock(j.issued)}${j.status==='pending'?`　·　還有 ${left} 分鐘`:''}</div>`;
-  if (j.sub==='bed') h+=`<div class="paper" data-t="床邊"><div class="prow"><span>病人</span><b>${s.pat.nm}　${s.pat.age}歲${s.pat.sex}</b></div>
-      <div class="prow"><span>品項</span><b class="big">${s.drug.n}</b></div><div class="prow"><span>用法</span><b>${s.dose}</b></div>
-      <div class="prow"><span>護理師</span><b>${j.who}</b></div></div>
-    <div class="note">高警訊藥品配出去之後，要在床邊和給藥的護理師一起再核對一次${s.ctrl?'——這也是管制藥品的<b>雙人核對</b>':''}。
-      ${j.who} 會等你 ${left} 分鐘；等不到，她會自己給。</div>`;
+  const bed=j.sub==='bed';
+  if (bed) h+=`<div class="note">高警訊藥品配出去之後，要在床邊和給藥的護理師一起再核對一次${s.ctrl?'——這也是管制藥品的<b>雙人核對</b>':''}。
+      ${j.who} 會等你 ${left} 分鐘；等不到，就會自己給。</div>`;
   else h+=`<div class="note cold">冷藏溫度要每兩小時有人到冷藏庫前看溫度計、寫進紀錄表。
       面板上的數字是電子讀數；紀錄表上的那一格，是之後所有人判斷這批藥能不能用的依據。</div>
     ${S.tempLog&&S.tempLog.length?`<div class="note">已記錄：${S.tempLog.map(x=>x.t+' '+x.v.toFixed(1)+'℃').join('、')}</div>`:''}
-    ${j.status==='pending'&&!S.helpers.some(r=>r.active&&r.scope.includes('record'))?'<div class="note">走不開的話，授權「紀錄與文書」的幫手會替你去看。</div>':''}`;
+    ${j.status==='pending'&&!here&&!S.helpers.some(r=>r.active&&r.scope.includes('record'))?'<div class="note">走不開的話，授權「紀錄與文書」的幫手會替你去看。</div>':''}`;
   if (j.status!=='pending'){
-    h+=`<div class="note ${j.status==='done'?'ok':'warn'}">${j.status==='done'?(j.byHelper?j.byHelper+' 已經記好了。':'已完成。'):'沒有做到——時間過了。'}</div></div>`;
+    const c=j.chk, off=j.said&&j.said!==(c.bad||'ok'), wrong=!bed&&j.wrote!=null&&!thermoRight(j.wrote,j.real);
+    h+=`<div class="note ${j.status==='done'&&!off&&!wrong?'ok':'warn'}">${j.status!=='done'?'沒有做到——時間過了。':j.byHelper?j.byHelper+' 已經記好了。'
+      :wrong?`你寫 ${j.wrote.toFixed(1)}℃，溫度計上是 ${j.real.toFixed(1)}℃。寫錯的紀錄，之後的人會照著它判斷這批藥。`
+      :!j.said?'已完成。':!c.bad?(off?'三樣其實都對得上。看錯了，多花了一次時間。':'三樣都對得上，藥給了。')
+      :`${off?'你沒有看出來':'攔下來了'}：${c.row[c.bad][0]}應該是「${c.row[c.bad][1]}」，藥袋上是「${c.bag[c.bad]}」。`}</div></div>`;
     put('detail',h); return;
   }
-  h+=`<div class="acts">${here
-    ? `<button class="act" data-cmd="walkdo"><span class="an">${j.sub==='bed'?'和護理師床邊核對':'看溫度計，寫進紀錄表'}
-        <span class="aw">${j.sub==='bed'?T.bed:T.temp} 分鐘</span></span><span class="ac">執行</span></button>`
-    : walkBtn(j.zone)}
+  if (here) h+=bed?bedHtml(j):thermoHtml(j);
+  h+=`<div class="acts">${!here?walkBtn(j.zone):bed?'':`<button class="act" data-cmd="tempgo" ${j.wrote==null?'disabled':''}><span class="an">${j.wrote==null?'先讀溫度計':`把 ${j.wrote.toFixed(1)}℃ 寫進紀錄表`}
+        <span class="aw">${T.temp} 分鐘</span></span><span class="ac">簽名</span></button>`}
     ${here?walkBtn('pharm','走回調劑檯'):''}</div></div>`;
   if (put('detail',h)){
-    const d=$('detail').querySelector('[data-cmd="walkdo"]'); if (d) d.onclick=()=>doWalkAction(j);
+    if (!here) return;
+    if (bed) $('detail').querySelectorAll('[data-bed]').forEach(b=>b.onclick=()=>doBedCheck(j,b.dataset.bed));
+    else { bindThermo(j); $('detail').querySelector('[data-cmd="tempgo"]').onclick=()=>{ if (j.wrote!=null) startWork('記錄冷藏溫度', T.temp, ()=>logTemp(j)); }; }
   }
 }
 /* 留觀與診療區的病人：用藥指導要走到床邊做 */

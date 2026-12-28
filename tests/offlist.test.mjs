@@ -91,6 +91,14 @@ test('Glimepiride 一片 8×2 格、有一格沒有藥，總共 15 顆；剪、�
   const t = +g.run('(()=>{const a=Date.now(); S.cutLeft.glim=["1".repeat(13)+"00","1".repeat(12)+"000"]; bestCut(d,7); return Date.now()-a;})()'); assert.ok(t < 1500, `找最省的剪法花了 ${t} 毫秒`);
 });
 
+test('Glimepiride 的空格在下排第七格：剪的、整排的、搜刮箱裡的都一樣', () => {
+  const g = start({}); g.run('const d=drugById.glim'); assert.deepEqual(J(g, '[12,13,14].map(i=>slotOf(i,15))'), [12, 14, 15]); assert.equal(g.run('pillAt(13,15)'), -1);
+  const at = h => (h.match(/<i class="nil"|<button data-cut|<i class=""|<svg/g) || []).map(x => /nil/.test(x) ? 'n' : 'o');
+  assert.equal(at(g.run('blisterSvg(15,15)')).indexOf('n'), 14); assert.equal(at(g.run("cutStrip(d,{loose:0}).replace(/<svg/g,'')")).indexOf('n'), 14);
+  assert.equal(g.run("snip('h','1'.repeat(15),'0'.repeat(15),14)").split('1').length - 1, 7, '下排只有 7 顆'); assert.equal(g.run("snip('v','1'.repeat(15),'0'.repeat(15),13)"), '1'.repeat(15));
+  assert.equal(g.run("snip('v','1'.repeat(15),'0'.repeat(15),12)"), '1'.repeat(13) + '00'); assert.equal(g.run("slotOf(9,10)+pillAt(9,10)"), 18, '雙數的排不受影響');
+});
+
 test('另外存放的每一項都有人會來要，品名對得上', () => {
   const g = start({}); const miss = J(g, "SCAV_SEP.filter(s=>!Object.values(OFFLIST).some(o=>o.scav===s.name)).map(s=>s.name)");
   assert.deepEqual(miss, []); assert.ok(g.run("Object.values(OFFLIST).every(o=>!o.scav||SCAV_SEP.some(s=>s.name===o.scav)||SCAV_CHRONIC.some(x=>x.mg.some(m=>chronicName(x,m)===o.scav))||SCAV_PENS.some(p=>p.n===o.scav))"));
@@ -98,7 +106,7 @@ test('另外存放的每一項都有人會來要，品名對得上', () => {
 
 test('社區處方藥：每排顆數照指定的、每種含量都是架上的一項、每一箱至少有一種', () => {
   const g = loadGame(), per = JSON.parse(g.run("JSON.stringify(Object.fromEntries(SCAV_CHRONIC.map(x=>[x.k,[x.mg.length,...x.per]])))"));
-  const want = { rosu: [3, 14], losa: [2, 14], vals: [3, 14], amva: [3, 14], avh: [2, 14], ezet: [1, 14], pita: [2, 14, 7], ator: [3, 7], biso: [2, 10], carv: [2, 10], feno: [1, 10], pio: [2, 10], levo: [2, 100], dapa: [1, 14], empa: [2, 10], emme: [2, 10], ezro: [2, 10], sime: [2, 7], dame: [1, 7], alpra: [2, 10], mirt: [1, 10], pseu: [1, 10], dphe: [1, 10], cpc: [1, 10], benz: [1, 1], colc: [1, 10], tams: [1, 10], lina: [1, 10], lime: [1, 10], warf: [1, 10], salb: [1, 1], zolp: [1, 10], acyo: [1, 1], alen: [1, 4], sild: [1, 4], glic: [2, 10], acar: [2, 10], flud: [1, 10], calt: [1, 10], repa: [1, 10], spir: [1, 10], digo: [1, 10], nife: [1, 10], meto: [1, 10], allo: [1, 10], ldop: [1, 10], valp: [1, 10], lith: [1, 10], sert: [1, 10], doxy: [1, 10], timo: [1, 1], bufo: [1, 1], clot: [1, 1], iron: [1, 100], osel: [1, 10], metr: [1, 10], ecp: [1, 1], ki: [1, 10], isot: [1, 10], carb: [1, 10], quet: [1, 10], tiot: [1, 10], perm: [1, 1] };
+  const want = { rosu: [3, 14], losa: [2, 14], vals: [3, 14], amva: [3, 7], amol: [2, 7], avh: [2, 14], ezet: [1, 14], pita: [2, 14, 7], ator: [3, 7], biso: [2, 10], carv: [2, 10], feno: [1, 10], pio: [2, 10], levo: [2, 100], dapa: [1, 14], empa: [2, 10], emme: [2, 10], ezro: [2, 10], sime: [2, 7], dame: [1, 7], alpra: [2, 10], mirt: [1, 10], pseu: [1, 10], dphe: [1, 10], cpc: [1, 10], benz: [1, 1], colc: [1, 10], tams: [1, 10], lina: [1, 10], lime: [1, 10], warf: [1, 10], salb: [1, 1], zolp: [1, 10], acyo: [1, 1], alen: [1, 4], sild: [1, 4], glic: [2, 30], acar: [2, 10], flud: [1, 10], calt: [1, 10], repa: [1, 10], spir: [1, 10], digo: [1, 10], nife: [1, 10], meto: [1, 10], allo: [1, 10], ldop: [1, 10], valp: [1, 10], lith: [1, 10], sert: [1, 10], doxy: [1, 10], timo: [1, 1], bufo: [1, 1], clot: [1, 1], iron: [1, 100], osel: [1, 10], metr: [1, 10], ecp: [1, 1], ki: [1, 10], isot: [1, 10], carb: [1, 10], quet: [1, 10], tiot: [1, 10], perm: [1, 1], flsa: [1, 1], ente: [1, 10], done: [1, 10], prop: [1, 10], mont: [1, 7], mgo: [1, 10], nico: [1, 10], lata: [1, 1], acca: [1, 10], oxet: [1, 10], lyso: [1, 100], simt: [1, 10], mosa: [1, 21, 14], dipr: [1, 100], pant: [1, 10] };
   for (const [k, v] of Object.entries(want)) assert.deepEqual(per[k], v, k);
   assert.deepEqual(JSON.parse(g.run("JSON.stringify(SCAV_CHRONIC.flatMap(x=>x.mg.filter(m=>!OFFLIST[chronicId(x,m)]||OFFLIST[chronicId(x,m)].n!==chronicName(x,m))))")), []);
   assert.deepEqual(JSON.parse(g.run('JSON.stringify(SCAV_CHRONIC.filter(x=>x.like&&!drugById[x.like]).map(x=>x.k))')), [], 'like 要指到本站真的有的藥');

@@ -8,6 +8,7 @@ const SETTINGS={
   vol:     {d:60,  n:'主音量', range:true},
   amb:     {d:100, n:'環境音', range:true, hint:'發電機、燈管、人聲、空襲的嗡鳴'},
   sfx:     {d:100, n:'操作音', range:true, hint:'剪藥排、拿藥瓶、有人來找你'},
+  clock:   {d:'turn', n:'時間怎麼走', of:{turn:'動手才走',live:'一直走'}, hint:'「動手才走」：看單和想的時候時鐘不動，做了決定才扣掉按鈕上寫的分鐘數。「一直走」：像真的上班，邊看邊過時間，每件事都要等它做完'},
   pace:    {d:'std', n:'時間流速', of:{slow:'慢',std:'標準',fast:'快'}, hint:'×1 的時候，一秒是幾分鐘'},
   read:    {d:'slow', n:'讀新工作單時', of:{stop:'時間停下',slow:'時間放慢',off:'照常走'}, hint:'第一次打開一張單，先讓你看完。動手之後就照常走'},
   autopause:{d:'on', n:'新事件自動暫停', of:{on:'開',off:'關'}},
@@ -36,6 +37,7 @@ function applySettings(k){
   const is=x=>!k||k===x;
   if (is('text')) document.documentElement.dataset.text=SET.text;
   if (is('calm')) syncCalm();
+  if (is('clock')){ document.documentElement.classList.toggle('turn',SET.clock==='turn'); dirty.detail=dirty.bg=true; }
   if (is('autopause')) S.autopause=SET.autopause==='on';
   if (is('vol')||is('amb')||is('sfx')) sndLevels();
   if (is('quality') && renderer) forceQuality();

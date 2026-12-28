@@ -86,7 +86,7 @@ function openSettings(back){
   openModal(`<h1>設定與音效</h1>
     <h2>聲音</h2><div class="setrow"><div><b id="sl-snd">聲音</b><span>值班時按 M 也可以開關</span></div>
       <div class="seg" role="group" aria-labelledby="sl-snd"><button data-snd="1" aria-pressed="${SND.on}">開</button><button data-snd="0" aria-pressed="${!SND.on}">關</button></div></div>${of(['vol','amb','sfx'])}
-    <h2>步調</h2>${of(['pace','read','autopause','speech'])}
+    <h2>步調</h2>${of(SET.clock==='turn'?['clock','speech']:['clock','pace','read','autopause','speech'])}
     <h2>畫面</h2>${of(['text','quality','calm'])}
     <p class="setfoot">這些只影響看起來、聽起來怎樣，以及時鐘走多快。同一個種子在任何設定下，發生的事都一樣。</p>
     <div class="btnrow"><button class="pbtn" id="setback" data-esc>完成</button></div>`,

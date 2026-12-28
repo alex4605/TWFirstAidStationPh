@@ -176,7 +176,7 @@ function renderNext(){
   const j=selJob(), on=!!j && j.status!=='pending' && !S.task && !S.over, bar=$('nextbar'); bar.hidden=!on; if (!on) return;
   const n=pending().sort(byUrgency)[0];
   put('nextbar', n ? `<button class="pbtn" data-j="${n.n}">接下一件</button><span><b>${KN[n.kind][0]} #${num(n)}</b> ${ROW[n.kind](n).title}</span>`
-    : `<button class="pbtn" data-cmd="skip" ${S.skip?'disabled':''}>${S.skip?'快轉中':'快轉到有人來'}</button><button class="gbtn" data-cmd="desk">做空檔工作</button>`);
+    : `<button class="pbtn" data-cmd="skip" ${S.skip?'disabled':''}>${S.skip?'等待中':TURN()?'等下一個人來':'快轉到有人來'}</button><button class="gbtn" data-cmd="desk">做空檔工作</button>`);
 }
 function renderQueue(){
   // 過濾列：工作變多之後，你需要能只看某一類
@@ -839,10 +839,11 @@ function idlePane(){
           <span class="an">${dn?'✓ ':''}${dn&&BGJOBS[k].again?'再盤點一次':BGJOBS[k].n}
           <span class="aw">${BGJOBS[k].min} 分鐘・${dn&&BGJOBS[k].again?`${countNote()}。之後有沒登記的進出，再盤才對得回來`:'空檔工作，有事會自動放下'}</span></span>
           <span class="ac">${dn&&!BGJOBS[k].again?'已完成':bgOpen(k)?((S.bgLeft||{})[k]<1?'繼續':'開始'):bgBy(k)?`${bgBy(k).h.name}在做`:'進行中'}</span></button>`;}).join('')}
-      ${p||S.over?'':`<button class="act" data-cmd="skip" ${S.skip?'disabled':''}><span class="an">快轉到有人來
-        <span class="aw">空檔工作會繼續做。一有新工作或突發事件，就回到原本的速度</span></span><span class="ac">${S.skip?'快轉中':'快轉'}</span></button>`}
+      ${S.over||(p&&!TURN())?'':`<button class="act" data-cmd="skip" ${S.skip?'disabled':''}><span class="an">${TURN()?(p?'先等一下':'等下一個人來'):'快轉到有人來'}
+        <span class="aw">${TURN()?(p?`讓時間過去，最多 ${T.waitUp} 分鐘。有人來、有人催就停`:'空檔工作會繼續做'):'空檔工作會繼續做。一有新工作或突發事件，就回到原本的速度'}</span></span><span class="ac">${S.skip?'等待中':TURN()?'等':'快轉'}</span></button>`}
       <button class="act" data-cmd="rest"><span class="an">短暫休息
         <span class="aw">${T.rest} 分鐘・疲勞 ${Math.round(S.fatigue)}／100。${TIRED} 以上五對要自己核對，${EXHAUSTED} 以上數藥台不幫你算</span></span><span class="ac">執行</span></button></div>
+    ${TURN()?'<div class="note" style="margin-top:10px"><b>時鐘只在你動手的時候走。</b>看單、想、數藥都不花時間；每件事要花幾分鐘，寫在按鈕上。</div>':''}
     <div class="note" style="margin-top:10px">空檔工作不必一口氣做完。你在等人、等窗口、等別人回話的時候它會繼續，
       一有工作進來就自動放下，之後從斷點接回去——畫面下方那一列就是它。</div>
     <div class="note" style="margin-top:12px"><b>五對</b>　對病人・對藥品・對劑量・對途徑・對時間<br>

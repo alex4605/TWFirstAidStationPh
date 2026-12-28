@@ -25,6 +25,7 @@ function tickWaiting(){
 /** 現場的事：不是等不到就走，是別人放下手上的來接手 */
 const SCENE={ emt:['P9','那邊還沒有人過去！你離得最近，先過去看一下！'], emt2:['P6','剛才請你幫的忙，還可以嗎？不行的話我找別人。'], crowd:['P15','窗口那邊越來越大聲了，你先出來一下好嗎？'] };
 function nag(j){
+  endSkip();
   if (SCENE[j.kind]){ const left=Math.round(waitLeft(j)); say(j.kind==='emt2'?j.who:pick2(NURSES,j), SCENE[j.kind][1], 4200);
     log(`#${num(j)} ${j.title} 還沒有人處理。再 ${left} 分鐘左右，就得找別人接手。`,'l-warn'); dirty.q=true; return; }
   const left=Math.round(waitLeft(j)), who=j.kind==='rx' ? j.by : j.kind==='con'||j.kind==='odd' ? j.who : j.pat ? j.pat.nm : j.nm||'窗口的病人';
@@ -34,6 +35,7 @@ function nag(j){
 const pick2=(arr,j)=>arr[Math.floor(keyedRand('wait'+j.n)*arr.length)];        // 固定跟著單號走，不動到主亂數
 /** 不等了。管制與冷藏藥品有上鎖、有看管，架上也可能不夠：這幾種拿不走，只能取消 */
 function giveUp(j){
+  endSkip();
   j.status='gone'; j.doneAt=S.t; dirty.q=dirty.detail=dirty.stock=true;
   if (SCENE[j.kind]){
     j.gone=`${pick2(NURSES,j)} 放下手上的事過去接手了。這件事在你面前放了 ${Math.round(S.t-j.issued)} 分鐘。`;

@@ -50,6 +50,8 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     ['lg-rec', 'lg-book', 'cl-led', 'cl-dual'].forEach(id => {
       const c = D.get('detail').querySelector('#' + id); if (c && !c.checked && r() < .7) check(c, 'detail'); });
     const mx = inDetail('#mix-n')[0];                        // 臨場調製：算對或算錯
+    if (inDetail('.gsvg').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.num=String(${r() < skill}?j.ans:j.ans+2*gaugeOf(j).step*5); dirty.detail=true; }`); refresh(); }      // 量取：拉到對的或錯的刻度
+    if (inDetail('[data-th]').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.wrote=${r() < skill}?Math.round(S.fridge*2)/2:12; dirty.detail=true; }`); refresh(); }
     if (mx) { mx.value = g.run(`String(S.jobs.find(x=>x.n===S.sel).ans*${r() < skill ? 1 : 2})`); mx.oninput(); }
     if (inDetail('[data-scv]').length) {                     // 搜刮回來的藥
       g.run(`{ const j=S.jobs.find(x=>x.n===S.sel);
@@ -80,7 +82,8 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     if (g.run('S.over')) continue;
     if (g.run('!S.running') && r() < .5) g.run('setSpeed(8)');
     if (g.run('canPark()') && r() < .3) { refresh(); click(inDetail('[data-cmd="park"]')[0], 'detail'); parked++; continue; }      // 有 STAT 在等：先放下手上的事
-    if (g.run('!!S.task') || r() < .8) continue;
+    if (g.run('!!S.task') || g.run('!!S.skip') || r() < .8) continue;
+    if (g.run('TURN() && !flowRate') && r() < .12) { g.run('skipAhead()'); continue; }      // 「動手才走」：有事也可以決定先等一下
     if (r() < .5) { const p = g.run('pending().map(j=>j.n)');
       if (p.length) { g.run(`S.sel=${pick([...p])}`); } }
     if (r() < .04) { const bg = live(D.get('bgbar').querySelectorAll('button')); if (bg.length) { click(pick(bg), 'bgbar'); continue; } }

@@ -114,10 +114,16 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
       expect(at[0], `打完數字按 Enter，畫面會換到對標籤（當時：${at.slice(1).join('｜')}）`); }
     expect(await j(() => window.KJ.counted && window.KJ.counted.total) === 12, '按 Enter 交付');
     await j(() => { S.task = null; window.KJ.labeling = null; S.sup.label = true; window.KJ.status = 'done'; window.KJ.doneAt = S.t; S.sel = null; dirty.q = dirty.detail = true; setSpeed(1); }); }
+  // 預設的時鐘：看單的時候不走，按了等一下才走
+  expect(await page.evaluate(() => SET.clock === 'turn'), '預設是動手才走的時鐘');
+  { const s0 = await page.evaluate(() => { S.task = null; S.autopause = false; pushJob({ ...RAW_JOBS.find(x => x.kind === 'con'), title: '時鐘' }); S.running = true; return S.t; });
+    await page.waitForTimeout(700); await twoFrames(); expect(await page.evaluate(() => S.t) === s0, '有單要看的時候，時間不走');
+    await page.evaluate(() => { S.running = true; skipAhead(); }); await page.waitForTimeout(900); await twoFrames(); expect(await page.evaluate(() => S.t) > s0, '按了等一下，時間要走');
+    await page.evaluate(() => { endSkip(); S.jobs = S.jobs.filter(x => x.title !== '時鐘'); S.sel = null; dirty.q = dirty.detail = true; setOption('clock', 'live'); }); }
   await page.evaluate(() => { S.autopause = false; setSpeed(8); });
   const t0 = await page.evaluate(() => S.t);
   await page.waitForTimeout(1500); await twoFrames();      // 慢的機器 1.5 秒可能一格都還沒畫；時鐘真的停住的話，畫了也不會走
-  expect(await page.evaluate(() => S.t) > t0, '時間有在走');
+  expect(await page.evaluate(() => S.t) > t0, '改成一直走的時鐘，時間要自己走'); await page.evaluate(() => setOption('clock', 'turn'));
   await page.evaluate(() => { const p = pending()[0]; if (p) S.sel = p.n; dirty.detail = dirty.q = true; });
   await page.waitForTimeout(400);
   await snap('2-值班');

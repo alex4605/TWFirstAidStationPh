@@ -5,7 +5,7 @@ import { loadGame, read, scriptList } from './lib/game.mjs';
 
 const open = (opt = {}) => {
   const g = loadGame({ seed: 'REG', ...opt });
-  g.run(`$('modal').hidden=true; S.autopause=false; player.pos=[BENCH[0],BENCH[1]+2.5]; S.atBench=true;
+  g.run(`SET.clock='live'; $('modal').hidden=true; S.autopause=false; player.pos=[BENCH[0],BENCH[1]+2.5]; S.atBench=true;
     const finish=()=>{ while (S.task){ const f=S.task.then; S.task=(S.taskStack&&S.taskStack.pop())||null; if (f) f(); } };
     const rx=o=>pushJob({kind:'rx',pid:2,d:'pred',dose:'30 mg PO qd ×5 天份',by:'張醫師',flag:null,...o});`);
   return g;
@@ -808,7 +808,8 @@ test('五對的劑量：藥水顯示要喝多少，不是濃度；沒寫就是�
 
 test('每一種藥品都有對應的包裝圖', () => {
   const g = open(); assert.equal(g.run('DRUGS.filter(d=>!ART[packOf(d)]).length'), 0);
-  assert.equal(g.run('packOf(drugById.ceftx)+packOf(drugById.mor)+packOf(drugById.ors)+packOf(drugById.acet)'), 'powderampsachetjar');
+  assert.match(g.run("['ceftx','atr','ors','acet'].map(k=>packOf(drugById[k])).join()"), /^powder,amp,sachet,jar[BCD]?$/);
+  assert.equal(g.run("['epi','mor','furoi'].map(k=>packOf(drugById[k])).join()"), 'ampB,ampB,ampB', '避光的針劑是棕色瓶'); assert.equal(g.run("packOf(drugById.amio)+packOf(drugById.acetp)"), 'ampsyrcup');
 });
 
 test('打擊：照常運轉會在下午發生；停機躲避可以往後延，時間到自己重新啟動', () => {

@@ -38,7 +38,8 @@ function run(opt, bot) {
 }
 
 for (const [seed, skill] of [['A1', 1], ['B2', .7], ['C3', .7], ['D4', .4], ['E5', .4], ['F6', 0]])
-  test(`整班跑完：種子 ${seed}，答對率約 ${skill * 100}%`, () => { run({ seed }, { seed: skill * 10 + 1, skill }); });
+  for (const clock of ['turn', 'live'])      // 兩種時鐘都要跑得完
+    test(`整班跑完：種子 ${seed}，答對率約 ${skill * 100}%，${clock === 'turn' ? '動手才走' : '一直走'}`, () => { run({ seed, storage: { 'stillopen.set': JSON.stringify({ clock }) } }, { seed: skill * 10 + 1, skill }); });
 
 test('連值三天：每天都能接續、都能跑完', () => {
   let storage = {};

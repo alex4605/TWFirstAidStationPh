@@ -8,7 +8,7 @@ function selJob(){ return S.jobs.find(j=>j.n===S.sel); }
 /** 人回到調劑檯前面，面向藥架 */
 function toBench(){ M.chase=true; player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; player.face=null; }
 function pushJob(spec){
-  endSkip();
+  endSkip(); if (S.bg) S.bg.hold=true;                 // 有人來了：手上的雜事先停，要不要繼續由你決定（「動手才走」）
   if (!canTake(spec)){ if (spec.kind==='emt') coverScene(spec); return null; }
   const j = {...spec, n:S.nextN++, issued:S.t, status:'pending'};
   // 打亂選項順序（每張工作單一份，不改到題庫本身）
@@ -78,7 +78,7 @@ function pushJob(spec){
   S.jobs.push(j); sfx(j.stat||j.kind==='emt'||j.kind==='cbr'?'stat':'call');
   if (S.sel==null || pending().length===1) S.sel = j.n;
   if (S.autopause && S.running && (j.kind==='emt' || j.kind==='emt2' || j.kind==='cbr' || j.kind==='help' || j.kind==='logi' || j.kind==='lang' || j.stat || j.kind==='con' || j.kind==='fu')){
-    S.running = false; syncSpeed();
+    if (!TURN()){ S.running = false; syncSpeed(); }
     if (MOBILE()) setTab('act');
   }
   dirty.q = dirty.detail = true;
@@ -129,7 +129,7 @@ function stopBg(){ if(!S.bg) return; log(`暫停空檔工作：${S.bg.name}（�
   (S.bgLeft=S.bgLeft||{})[S.bg.id]=S.bg.remain/S.bg.total; S.bgPaused=S.bg; S.bg=null; dirty.bg=dirty.detail=true; }
 /** 單子攤在面前還沒處理：手上的雜事只能分一點心做。四件事不會不知不覺全部做完，先做哪一件才有差別 */
 const BG_SPLIT=1/3;
-const bgSplit=()=>{ const j=selJob(); return !!j && j.status==='pending'; };
+const bgSplit=()=>{ if (TURN()) return false; const j=selJob(); return !!j && j.status==='pending'; };
 function tickBg(dt){
   if (!S.bg) return;
   if (S.task) return;                       // 手上有正事就先放著
@@ -154,9 +154,9 @@ function renderBg(){
   const pct=Math.max(0,Math.min(100,(1-S.bg.remain/S.bg.total)*100));
   put('bgbar', `<span class="bgl">空檔工作</span>
     <span class="bgt">${S.bg.name}${S.bg.helper?`　·　${S.bg.helper} 一起做`:''}
-      ${S.task?'<b class="hold">　—　手上有正事，已自動暫停</b>':`　·　剩 ${S.bg.remain.toFixed(0)} 分${bgSplit()?'（邊看單邊做，比較慢）':''}`}</span>
+      ${S.task?'<b class="hold">　—　手上有正事，已自動暫停</b>':`　·　剩 ${S.bg.remain.toFixed(0)} 分${bgSplit()?'（邊看單邊做，比較慢）':''}${TURN()&&S.bg.hold?'　—　有人來了，先停著':''}`}</span>
     <span class="bgp"><i style="width:${pct.toFixed(0)}%"></i></span>
-    <span class="bgb"><button class="sbtn" data-bg="stop">放下</button></span>`);
+    <span class="bgb">${TURN()&&S.bg.hold&&!S.task?'<button class="sbtn hb" data-bg="go">繼續做</button>':''}<button class="sbtn" data-bg="stop">放下</button></span>`);
   el.className = S.task?'held':'run';
 }
 
@@ -191,8 +191,11 @@ function resumeParked(){ if (S.parked && !S.task && !S.over) goTo('pharm', unpar
 const yours=j=>!!(j.counting || j.labeling || (S.parked&&S.parked.j===j) || (S.task&&S.task.j===j) || (S.taskStack||[]).some(t=>t.j===j));
 
 /* ---------- 剪藥排 ----------
-   一排藥是上下兩列，用字串記每一格還在不在（'1' 在），第 i 格＝第 i>>1 直行、第 i&1 列。
+   一排藥是上下兩列，用字串記每一格還在不在（'1' 在），每一顆在第幾格由 slotOf 決定：第 s 格＝第 s>>1 直行、第 s&1 列。
+   單數的排（Glimepiride 15 顆）有一格本來就沒有藥，在下排倒數第二格。
    玩家自己選剪哪幾顆；下幾刀、轉幾次彎，由剪下來的邊界算出來。 */
+const gapOf = per => per%2&&per>8 ? per-2 : Infinity;                   // 空的是第幾格
+const slotOf = (i,per) => i<gapOf(per)?i:i+1, pillAt = (s,per) => s<gapOf(per)?s:s===gapOf(per)?-1:s-1;
 const ones = m => m.split('1').length-1;
 /** 抽屜裡上次剪剩的（最多留兩截）。舊存檔只記了顆數 */
 function leftOf(d){
@@ -202,7 +205,7 @@ function leftOf(d){
 const openLeft = d => leftOf(d).reduce((a,m)=>a+ones(m),0);
 /** 從 av 這一截剪下 sel：下幾刀、轉幾次彎 */
 function cutPath(av, sel){
-  const has=(m,c,r)=>c>=0&&r>=0&&r<2&&m[c*2+r]==='1', edge=(c,r,c2,r2)=>has(av,c,r)&&has(av,c2,r2)&&has(sel,c,r)!==has(sel,c2,r2);
+  const has=(m,c,r)=>c>=0&&r>=0&&r<2&&m[pillAt(c*2+r,av.length)]==='1', edge=(c,r,c2,r2)=>has(av,c,r)&&has(av,c2,r2)&&has(sel,c,r)!==has(sel,c2,r2);
   const segs=[], n=Math.ceil(av.length/2);                               // 每一段直線：兩個端點（直行, 列）
   for (let c=0;c<n;c++){ const top=edge(c,0,c+1,0), low=edge(c,1,c+1,1);
     if (top&&low) segs.push([[c+1,0],[c+1,1],[c+1,2]]); else if (top) segs.push([[c+1,0],[c+1,1]]); else if (low) segs.push([[c+1,1],[c+1,2]]); }
@@ -250,9 +253,9 @@ function bestCut(d, n){
 }
 /** 下剪刀的三種方式。i：點的那一格；回傳新的選法 */
 function snip(tool, av, sel, i){
-  const col=i>>1, row=i&1, inside={v:k=>k>>1<=col, h:k=>(k&1)===row, one:k=>k===i}[tool];
-  const hit=tool==='v'?(k=>k>>1===col):inside, off=[...av].every((x,k)=>x!=='1'||!hit(k)||sel[k]==='1');      // 已經剪到這裡了：再點一次是放回去
-  const back=tool==='v'?(k=>k>>1>=col):inside;
+  const at=k=>slotOf(k,av.length), col=at(i)>>1, row=at(i)&1, inside={v:k=>at(k)>>1<=col, h:k=>(at(k)&1)===row, one:k=>k===i}[tool];
+  const hit=tool==='v'?(k=>at(k)>>1===col):inside, off=[...av].every((x,k)=>x!=='1'||!hit(k)||sel[k]==='1');      // 已經剪到這裡了：再點一次是放回去
+  const back=tool==='v'?(k=>at(k)>>1>=col):inside;
   return [...av].map((x,k)=>x!=='1'?'0':off?(back(k)?'0':sel[k]):inside(k)?'1':sel[k]).join('');
 }
 /** 數好之後裝袋要多久。c：數藥台上目前拿了多少 */

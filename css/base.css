@@ -37,6 +37,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .brand i{font-style:normal;font-size:10.5px;color:var(--amber);letter-spacing:.12em;border:1px solid var(--amber-dim);padding:1px 6px}
 .clock{font-family:var(--mono);font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
 .clock small{font-size:10.5px;color:var(--ink-faint);font-weight:400;letter-spacing:.12em;margin-right:7px}
+.turn .spd button:not(#sp0){display:none}
 .spd{display:flex;border:1px solid var(--line)}
 .spd button{background:transparent;border:0;padding:3px 8px;color:var(--ink-dim);font-family:var(--mono);font-size:12px}
 .spd button[aria-pressed="true"]{background:var(--amber);color:#181004;font-weight:700}
@@ -105,10 +106,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .scav-p{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:12.5px;color:var(--ink-dim);line-height:1.6;flex-wrap:wrap}
 .scav-p>span:last-child{flex:1 1 100%}
 .scav-art{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start} .scav-art:empty{display:none}
-.carton{display:inline-flex;flex-direction:column;gap:4px;padding:4px 5px 5px;background:#33291c;border:1px solid #6b5a3c} .carton b{font:500 10.5px var(--sans);color:#d9c39a}
-.tubeart{display:inline-block;width:84px;height:20px;margin:0 8px 0 0;border-radius:2px 8px 8px 2px;background:linear-gradient(90deg,#8d979b 0 6%,#e6ebec 6% 34%,#5f9c8a 34% 78%,#e6ebec 78% 86%,#3d4a50 86%)}
-.botart{display:inline-grid;place-items:center;width:34px;height:44px;margin:0 8px 0 0;border-radius:3px 3px 6px 6px;background:linear-gradient(#e9e6dc 0 9px,#b8742c 9px)} .botart b{margin-top:9px;padding:1px 3px;background:#f3f0e6;color:#222;font:600 11px var(--mono)}
-.penart{display:inline-block;width:74px;height:12px;margin:3px 6px 3px 0;border-radius:3px 6px 6px 3px;background:linear-gradient(90deg,#d9dee0 0 38%,#3f6f8f 38% 90%,#d98a3a 90%)} .penart i{display:block;width:16px;height:4px;margin:4px 0 0 8px;background:#9fc4d6}
+.carton{display:inline-flex;flex-direction:column;gap:4px;padding:4px 5px 5px;background:var(--ct,#33291c);border:1px solid #6b5a3c} .carton b{font:500 10.5px var(--sans);color:#d9c39a}
+.obj{display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin:0 8px 0 0} .obj .pic{height:54px;width:auto} .obj.wide .pic{height:22px} .obj>span{display:flex;align-items:center;gap:4px} .obj .pic.in1{height:15px} .obj b{font:600 11px var(--mono);color:var(--ink-dim)}
 .scav-o{display:flex;flex-wrap:wrap;gap:4px 10px} .scav-o .chk{margin:0;flex:0 1 auto}
 .scav-n{margin-top:6px} .scav-n input{width:110px;font-family:var(--mono)}
 .scav-r{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
@@ -116,6 +115,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .blister{display:inline-grid;gap:2px;padding:3px;background:#9da4a6;border-radius:3px;flex:0 0 auto;
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
 .blister i{width:8px;height:8px;border-radius:50%;background:#f1ede2;box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.blister[class*=" s-"] i:not(.x):not(.nil){background:var(--pc)} .blister.s-coat i:not(.x):not(.nil){background:radial-gradient(circle at 35% 30%,#fff 0 12%,var(--pc) 34%)}
+.blister.s-oval i{width:7px;height:11px;border-radius:50%;margin:auto} .blister.s-caplet i{width:6px;height:12px;border-radius:3px;margin:auto} .blister.s-tiny i{width:6px;height:6px;margin:auto} .blister.s-rhomb i{width:8px;height:13px;border-radius:0;margin:auto;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.blister.s-hex i{border-radius:0;clip-path:polygon(28% 0,72% 0,100% 50%,72% 100%,28% 100%,0 50%)} .blister.s-soft i{width:8px;height:11px;border-radius:50%;margin:auto} .blister.s-soft i:not(.x):not(.nil){background:radial-gradient(circle at 35% 25%,#fbe6b8 0 14%,var(--pc) 40%)}
+.blister.s-cap i{width:6px;height:13px;border-radius:3px;margin:auto} .blister.s-cap i:not(.x):not(.nil){background:linear-gradient(var(--pc) 50%,var(--pc2) 50%)}
 .blister.b7{grid-template-columns:repeat(var(--n),4px);column-gap:1px} .blister.b7 i{justify-self:center}
 .blister i.x{background:transparent;box-shadow:inset 0 0 0 1px #5a6264}
 .kind.crowd{color:var(--k-crowd);border-color:var(--k-crowd)}

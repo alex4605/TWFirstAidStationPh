@@ -68,8 +68,6 @@ html.narrow:not(.short) .cutstrip button{padding:5px 4px}
 .job.nag .j-p{padding-right:106px}
 .stepq{margin:12px 0 9px;font-size:15px;line-height:1.55;color:var(--ink);font-weight:600}
 /* 搜刮回來的藥：外形跟著品名走 */
-.f-caplet .blister i{width:6px;height:12px;border-radius:3px;margin:auto} .f-rhomb .blister i{width:8px;height:13px;border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
-.f-cap .blister i:not(.x){width:6px;height:13px;border-radius:3px;margin:auto;background:linear-gradient(#c9756a 50%,#f1ede2 50%)} .f-cap .blister i.x{width:6px;height:13px;border-radius:3px}
 /* 第一次遇到的工作：一句怎麼做 */
 #coach{flex:none;display:flex;gap:12px;align-items:flex-start;padding:10px 14px 10px 16px;background:#16282c;border-bottom:1px solid #2f5a63;font-size:13px;line-height:1.55;color:#cfe3e6}
 #coach[hidden]{display:none} #coach b{color:#8fd3dd;font-weight:700} #coach span{flex:1;min-width:0} #coach button{flex:none;background:none;border:1px solid #2f5a63;color:#8fd3dd;padding:4px 10px;font-size:12px}
@@ -77,5 +75,16 @@ html.narrow #coach button{padding:9px 12px} html.narrow.short #coach{padding:6px
 /* 快速鍵的號碼：處方的「沒問題」是 1，其他選項接著往下編 */
 @media(hover:hover) and (pointer:fine){#detail .pane:has(.rxbar){counter-reset:o 1} .rxbar .pbtn::before{content:'1';font:500 11px var(--mono);margin-right:9px;opacity:.65}}
 /* 這一格本來就沒有藥（Glimepiride 一片 8×2 只有 15 顆）：平的鋁箔，跟吃掉的空孔要分得出來 */
-.blister i.nil,.f-caplet .blister i.nil{background:none;box-shadow:none;border-radius:0;clip-path:none} .cutstrip .nil{align-self:stretch;margin:4px;border-radius:3px;background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(20,24,27,.10) 4px 5px)}
-.f-green .blister i:not(.x):not(.nil){background:#a9d08f}
+.blister i.nil{background:none;box-shadow:none;border-radius:0;clip-path:none} .cutstrip .nil{align-self:stretch;margin:4px;border-radius:3px;background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(20,24,27,.10) 4px 5px)}
+
+/* 動手的小工具：量取、溫度計、床邊核對 */
+.gauge-t{margin:4px 0 10px;padding:10px;background:#0f1517;border:1px solid var(--line)} .gauge-t.cyl{display:flex;gap:12px;align-items:center}
+.gsvg{display:block;width:100%;touch-action:none;cursor:grab} .cyl .gsvg{width:190px;flex:none} .gsvg:focus-visible{outline:2px solid var(--amber)}
+.gb{fill:rgba(210,232,236,.1);stroke:#93aab0;stroke-width:1.4} .gl{fill:#7fc4d8;opacity:.62} .gm{fill:none;stroke:#d9f3fa;stroke-width:1.4} .gp{fill:#30383b;stroke:#59666a} .gr{fill:#8d999c;stroke:#5c686b;stroke-width:.6}
+.gt path{stroke:#dfe8ea;stroke-width:1} .gt text{fill:#eef3f4;font:9.5px var(--mono);stroke:none} .cyl .gt text{font-size:9px}
+.gbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .gbtns .sbtn{flex:1 1 40%;min-height:34px;font-size:12.5px}
+.thermo{display:flex;gap:14px;align-items:center;margin-bottom:10px} .thermo svg{width:132px;flex:none} .thermo>div{flex:1;min-width:0}
+.tb{fill:#e9e6dc;stroke:#a9a494} .tg{fill:#f8fbfb;stroke:#9aa7aa} .tl{fill:#b8323a} .tok{fill:#8fbf86;opacity:.55} .thermo .gt path{stroke:#333c3f} .thermo text{fill:#262d30;font:9.5px var(--mono)}
+.twrite{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px} .twrite b{min-width:52px;text-align:center;font:600 17px var(--mono);color:var(--amber-hi)}
+.bedcmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px} .bedcmp>div{padding:9px 10px;border:1px solid #cfc8b4;background:#ece7d8;color:#23282a} .bedcmp>div:first-child{background:#dfe9ec;border-color:#b2c4c9}
+.bedcmp h3{margin:0 0 6px;font-size:12px;letter-spacing:.08em;color:#4e585b} .bedcmp p{margin:0 0 7px;min-height:40px;font:600 13.5px/1.35 var(--mono);overflow-wrap:anywhere} .bedcmp small{display:block;font:11px var(--sans);color:#6b6f6a}

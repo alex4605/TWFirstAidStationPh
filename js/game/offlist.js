@@ -90,20 +90,24 @@ function renderMix(j){
     <div class="paper" data-t="調製"><div class="prow"><span>情境</span><b style="color:var(--ink-dim);font-weight:400">${j.ask}</b></div></div>`;
   if (done){
     const good=j.pts.filter((p,i)=>p.ok&&j.picked.includes(i)).length, miss=j.pts.filter((p,i)=>p.ok&&!j.picked.includes(i));
-    h+=`<div class="note ${mixRight(j)?'ok':''}" style="${mixRight(j)?'':'border-left-color:var(--bad)'}"><b>${mixRight(j)?'算對了':'算錯了'}：你填 ${mixNum(j)} ${j.unit}${mixRight(j)?'':`，應該是 ${j.ans} ${j.unit}`}</b><br>${j.how}</div>
+    h+=`<div class="note ${mixRight(j)?'ok':''}" style="${mixRight(j)?'':'border-left-color:var(--bad)'}"><b>${mixRight(j)?'算對了':'算錯了'}：你${j.unit==='mL'?'量了':'填'} ${mixNum(j)} ${j.unit}${mixRight(j)?'':`，應該是 ${j.ans} ${j.unit}`}</b><br>${j.how}</div>
       <div class="note ${passed(j)?'ok':'warn'}">該做的 <b>${good}</b>　不該做的 <b>${j.score[1]}</b><br>${j.picked.map(i=>`${j.pts[i].ok?'✓':'✗'} ${j.pts[i].t}`).join('<br>')}</div>
       ${miss.length?`<div class="note">你沒有做：<br>${miss.map(p=>'・'+p.t).join('<br>')}</div>`:''}</div>`;
     put('detail',h); return;
   }
-  h+=`<div class="field mixnum"><label for="mix-n">${j.calc}</label><span><input type="text" inputmode="decimal" autocomplete="off" id="mix-n" value="${esc(j.num||'')}" placeholder="算好再填"> ${j.unit}</span></div>
-    <div class="note">再選出你要做的事（至少 ${j.need} 項）。<b>選到不該做的會扣分。</b></div>
+  const pour=j.unit==='mL';                                // 液體用量具量，看刻度；數顆數的才用填的
+  h+=pour ? `<div class="field mixnum"><label>${j.calc}</label></div>${gaugeHtml(j)}`
+    : `<div class="field mixnum"><label for="mix-n">${j.calc}</label><span><input type="text" inputmode="decimal" autocomplete="off" id="mix-n" value="${esc(j.num||'')}" placeholder="算好再填"> ${j.unit}</span></div>`;
+  h+=`<div class="note">再選出你要做的事（至少 ${j.need} 項）。<b>選到不該做的會扣分。</b></div>
     <div class="acts">${j.pts.map((p,i)=>`<label class="chk ${j.picked.includes(i)?'on':''}"><input type="checkbox" data-ck="${i}" ${j.picked.includes(i)?'checked':''}><span>${p.t}</span></label>`).join('')}</div>
     <div class="btnrow cntfoot stick"><button class="pbtn" data-cmd="mixgo" ${mixReady(j)&&!mixShort(j)?'':'disabled'}>開始調製（${T.mix} 分鐘）</button>
-      <span class="ckn">${mixShort(j)?`${drugShort(drugById[j.drug])} 不夠，調不出來`:mixNum(j)==null?'還沒填數量':ckCount(j)}</span>${mixShort(j)?'<button class="gbtn" data-cmd="mixno">告訴對方沒辦法調</button>':''}</div></div>`;
+      <span class="ckn">${mixShort(j)?`${drugShort(drugById[j.drug])} 不夠，調不出來`:mixNum(j)==null?pour?'還沒量':'還沒填數量':ckCount(j)}</span>${mixShort(j)?'<button class="gbtn" data-cmd="mixno">告訴對方沒辦法調</button>':''}</div></div>`;
   if (put('detail',h)){
     const D=$('detail'), go=D.querySelector('[data-cmd="mixgo"]'), no=D.querySelector('[data-cmd="mixno"]'), n=$('mix-n');
-    n.oninput=()=>{ j.num=n.value; const ok=mixReady(j)&&!mixShort(j); go.disabled=!ok; };      // 打字的時候不重畫，不然會跳出輸入框
-    n.onchange=()=>{ dirty.detail=true; };
+    const ready=()=>{ go.disabled=!(mixReady(j)&&!mixShort(j)); };      // 打字、拉空針的時候不重畫，不然會中斷
+    if (pour) bindGauge(j, ()=>{ ready(); D.querySelector('.cntfoot .ckn').textContent=ckCount(j); });
+    else n.oninput=()=>{ j.num=n.value; ready(); };
+    if (n) n.onchange=()=>{ dirty.detail=true; };
     go.onclick=()=>{ if (mixReady(j)&&!mixShort(j)) answerMix(j); };
     if (no) no.onclick=()=>{ j.status='gone'; j.doneAt=S.t; j.gone=`材料不夠，沒有調成。${j.who} 去想別的辦法了。`; mark('P4',true,`${j.title}：材料不足，如實告知`,1); log(`${j.title}：材料不夠，如實告訴 ${j.who}。`,'l-warn'); dirty.q=dirty.detail=true; };
   }

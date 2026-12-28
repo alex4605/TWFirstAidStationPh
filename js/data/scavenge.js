@@ -25,8 +25,8 @@ const SCAV_IN = [
    per:[10,20], make:p=>({boxes:rint(0,2), perBox:1, loose:rint(1,3), part:chance(.6)?rint(1,p-3):0})},
   {target:'ibu', name:'Ibuprofen 200mg 膜衣錠', maker:'丙廠',
    per:[12,10], make:p=>({boxes:rint(1,2), perBox:2, loose:rint(0,2), part:chance(.6)?rint(2,p-2):0})},
-  {target:'asa', name:'Aspirin 100mg 腸溶錠', maker:'丁廠',
-   per:[14,7], make:p=>({boxes:rint(1,3), perBox:p===7?4:2, loose:rint(0,1), part:chance(.5)?rint(2,p-1):0})},
+  {target:'asa', name:'Aspirin 100mg 錠（非腸溶）', maker:'丁廠',
+   per:[10], make:p=>({boxes:rint(1,3), perBox:2, loose:rint(0,1), part:chance(.5)?rint(2,p-1):0})},
   {target:'glim', name:'Glimepiride 5mg 錠', maker:'己廠',
    per:[15], make:p=>({boxes:rint(0,1), perBox:2, loose:rint(1,3), part:chance(.6)?rint(2,p-2):0})},
   {target:'metf', name:'Metformin 500mg 膜衣錠', maker:'庚廠',
@@ -42,8 +42,10 @@ const SCAV_SEP = [
    why:'含量是本站 Ibuprofen 200mg 的兩倍。併進去之後，任何照「顆數」開的處方都會給到兩倍劑量。'},
   {like:'acet', name:'綜合感冒膠囊（每顆含 Acetaminophen 300mg＋Chlorpheniramine＋Phenylephrine）', per:[10,12],
    why:'複方，裡面就有 Acetaminophen。併入 Acetaminophen 500mg 會讓含量錯；病人若同時吃普通止痛藥，就是重複成分、過量的風險。'},
+  {like:'asa', name:'Aspirin 100mg 腸溶膠囊', per:[28],
+   why:'含量一樣，但劑型不同：腸溶的膠囊不能咬碎，本站的是非腸溶的錠劑，要分開標示。一排是 28 顆。'},
   {like:'asa', name:'Aspirin 500mg 止痛錠（非腸溶）', per:[10,20],
-   why:'這是止痛劑量的 Aspirin，不是本站給心血管用的 100mg 腸溶錠，含量差五倍。'},
+   why:'這是止痛劑量的 Aspirin，不是本站給心血管用的 100mg，含量差五倍。'},
   {like:'acet', name:'Acetaminophen 80mg 兒童咀嚼錠', per:[10,12],
    why:'兒童用的低含量。併入成人 500mg 會讓之後拿的人以為一顆是 500mg。'},
   {like:null, name:'Cetirizine 10mg 抗組織胺錠', per:[7,10],
@@ -52,7 +54,7 @@ const SCAV_SEP = [
    why:'本站清單沒有。可以另外標示存放，給胃不舒服的人用；但它會影響其他口服藥吸收，要寫在標示上。'},
   {like:'glim', name:'Glimepiride 2mg 錠', per:[15],
    why:'含量跟本站的 5mg 不一樣。併進去之後，拿到 2mg 的人血糖降不下來，以為自己吃 2mg 的人拿到 5mg 會低血糖。'},
-  {like:'lanso', name:'Famotidine 20mg 膜衣錠', per:[10],
+  {like:'lanso', name:'Famotidine 20mg 膜衣錠', per:[10], jar:100, pill:['round','#f7f5ee'],
    why:'也是抑制胃酸的藥，但不是 Lansoprazole，用法與劑量都不同。本站清單沒有這一項，另外標示存放。'},
   {like:null, name:'Bisacodyl 5mg 腸溶錠', per:[10],
    why:'本站清單沒有這一項。便祕可以用，但有些肚子痛不能吃瀉藥，要另外標示存放，給之前先問。'},
@@ -114,7 +116,7 @@ function makeScav(){
       packTxt:pk.txt, total:pk.total});
   });
   sample(SCAV_SEP, 1).forEach(t=>{
-    const per=pick(t.per), p={per, boxes:rint(0,1), perBox:2, loose:rint(1,3), part:0};
+    const jar=t.jar&&chance(.5), per=jar?t.jar:pick(t.per), look=t.pill?{pill:t.pill}:{}, p=jar?{per, bottles:1, ...look}:{per, boxes:rint(0,1), perBox:per>20?1:2, loose:rint(1,3), part:0, ...look};
     const pk=scavPackText(p);
     rows.push({ok:'sep', target:t.like, name:t.name, unit:'顆', per, pack:p, packTxt:pk.txt, total:pk.total, why:t.why});
   });
@@ -124,7 +126,7 @@ function makeScav(){
   if (pen){ const p=pen.box?{needles:pen.box, boxes:1}:{pens:rint(1,3)}, pk=scavPackText(p);
     rows.push({ok:'sep', target:pen.like||null, name:pen.n, unit:'支', per:0, pack:p, packTxt:pk.txt, total:pk.total, why:pen.why}); }
   sample(SCAV_CHRONIC, pen?1:2).forEach(t=>{
-    const per=pick(t.per), mg=pick(t.mg), p=t.each?{units:rint(1,3), u:t.each}:t.bottle?{per, bottles:rint(1,2)}:{per, boxes:rint(0,1), perBox:per>20?1:2, loose:rint(1,2), part:0, ...chronicLook(t,mg)}, pk=scavPackText(p);
+    const jar=t.jar&&chance(.35), per=jar?t.jar:pick(t.per), mg=pick(t.mg), p=t.each?{units:rint(1,3), u:t.each, ...chronicLook(t,mg)}:t.bottle||jar?{per, bottles:rint(1,2), ...chronicLook(t,mg)}:{per, boxes:rint(0,1), perBox:t.box||(per>20?1:2), loose:rint(1,2), part:0, ...chronicLook(t,mg,per)}, pk=scavPackText(p);
     rows.push({ok:'sep', target:t.like||null, name:chronicName(t,mg), unit:t.each||'顆', per, pack:p, packTxt:pk.txt, total:pk.total, why:t.why});
   });
   sample(SCAV_NO, rint(1,2)).forEach(t=>{
