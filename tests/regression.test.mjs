@@ -568,7 +568,7 @@ test('剪藥排：整排最快、雙數一刀、單數要繞；剪剩的下一�
   const g = open({ seed: 'CUT1' }), t = (strips, loose) => g.run(`packTime(a,{total:0,strips:${strips},loose:${loose}})`);
   g.run(`S.fatigue=0; S.sup.label=true; const a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); drugById.ibu.have=drugById.ibu.book=200`);
   assert.ok(t(2, 0) < t(1, 8) && t(1, 8) < t(1, 7), `${t(2, 0)} ${t(1, 8)} ${t(1, 7)}`);
-  const go = (s, l) => { g.run(`{ const j=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); j.cnt={strips:${s},loose:${l},total:0}; j.labelDone=true; submitCount(j,${s}*10+${l},${s},${l}); finish(); }`); return g.run('openLeft(drugById.ibu)'); };
+  const go = (s, l) => { g.run(`{ const j=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); j.cnt={strips:${s},loose:${l},total:0}; j.labelDone=true; submitCount(j,${s}*10+${l},${s},${l}); finish(); }`); return g.run('ones(leftOf(drugById.ibu).join(""))'); };
   assert.equal(go(1, 8), 2); assert.equal(t(0, 2), g.run('T.cutLeft'), '剪剩的整截拿走，不用剪'); assert.equal(go(0, 2), 0);
   assert.equal(go(0, 7), 3); assert.equal(go(0, 8), 5, '3 顆剩的先用，再剪一排拿 5 顆');
   assert.ok(g.run('packTime(a,{total:0,strips:1,loose:5})') < t(1, 7), '用剪剩的比較快');
@@ -796,7 +796,7 @@ test('剪法自己決定：直剪、橫剪、單顆，刀數與轉彎照剪出�
 test('剪剩的形狀會留著，舊存檔只記顆數也讀得懂', () => {
   const g = open({ seed: 'CUT2' }); g.run(`S.fatigue=0; const d=drugById.ibu; d.have=d.book=200; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.labelDone=true;
     a.cnt={strips:0,total:0,loose:5,picks:['1010101010'],pickN:5}; submitCount(a,5,0,5); finish()`);
-  assert.deepEqual([...g.run('leftOf(d)')], ['0101010101']); assert.equal(g.run('openLeft(d)'), 5);
+  assert.deepEqual([...g.run('leftOf(d)')], ['0101010101']); assert.equal(g.run('ones(leftOf(d).join(""))'), 5);
   g.run('S.cutLeft.ibu=3'); assert.deepEqual([...g.run('leftOf(d)')], ['1110000000']);
 });
 

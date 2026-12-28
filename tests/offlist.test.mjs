@@ -85,8 +85,8 @@ test('Glimepiride 一片 8×2 格、有一格沒有藥，總共 15 顆；剪、�
   assert.equal(g.run('d.pk.per'), 15); assert.equal(g.run('sigOf(j).total'), 21); assert.equal(g.run('c.strips*d.pk.per+c.loose'), 21);
   assert.ok(g.run('picksOf(d,c).every(m=>m.length===15)'));
   assert.equal(g.run("JSON.stringify(cutPath('1'.repeat(15),'0'.repeat(14)+'1'))"), '{"cuts":1,"turns":0}', '空格旁邊那一顆，一刀就能剪下來');
-  g.run('useStrips(d,c)'); assert.equal(g.run('openLeft(d)'), 9);
-  g.run("S.cutLeft.glim=['1111100000']"); assert.ok(g.run('leftOf(d)[0].length===15 && openLeft(d)===5'), '上一版存檔記的是 10 格');
+  g.run('useStrips(d,c)'); assert.equal(g.run('ones(leftOf(d).join(""))'), 9);
+  g.run("S.cutLeft.glim=['1111100000']"); assert.ok(g.run('leftOf(d)[0].length===15 && ones(leftOf(d).join(""))===5'), '上一版存檔記的是 10 格');
   assert.match(g.run('pillPane(j,true)'), /8×2 格，有一格沒有藥/); assert.equal(g.run("blisterSvg(15,15).split('class=\"nil\"').length-1"), 1);
   const t = +g.run('(()=>{const a=Date.now(); S.cutLeft.glim=["1".repeat(13)+"00","1".repeat(12)+"000"]; bestCut(d,7); return Date.now()-a;})()'); assert.ok(t < 1500, `找最省的剪法花了 ${t} 毫秒`);
 });

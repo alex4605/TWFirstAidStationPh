@@ -49,7 +49,7 @@ const EVENING_CART = {id:'a7', title:'夜班急救車補藥與交接', who:'周�
    {t:'今晚先不上封條，夜班拿東西比較快',ok:false},
    {t:'缺的品項寫在白板上，明天早上再一起補',ok:false}]};
 const RAW_JOBS = JOBS.slice();            // 編排之前的固定題目：審題頁要看得到沒被抽到的那些
-const SCENARIO = (()=>{
+(()=>{
   const raw = JOBS.splice(0, JOBS.length);
   /* 處方池 ＝ 原本的敘事處方 ＋ 補充題庫。
      今天不是每兩張就有一張錯。是二十幾張裡有四、五張，而且幾乎都落在
@@ -205,7 +205,6 @@ const SCENARIO = (()=>{
 
   out.sort((a,b)=>a.t-b.t);
   out.forEach(j=>JOBS.push(j));
-  return {mciT, endT, n:out.length};
 })();
 
 JOBS.push({t:rint(380,600), kind:'con', who:'葉心理師', role:'心理諮商／社工師',
