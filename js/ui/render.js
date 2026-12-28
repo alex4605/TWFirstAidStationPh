@@ -523,7 +523,10 @@ function renderLogi(j){
     ${ASK_GROUPS.map(g=>{
       const items=ASK_ITEMS.filter(it=>it.g===g && (give || !it.sup));
       if (!items.length) return '';
-      return `<div class="askg">${g}</div><div class="acts">${items.map(it=>{
+      // 先列用得到的：補給看偏低的、徵調看還多的，加上已勾的與對方清單上的；其他收起來，按了才展開
+      const need=it=>{ const d=drugById[it.id], sk=SUP_KEY[it.id]; return j.picked.includes(it.id) || (!d?!!sk&&!S.sup[sk]:give?seenQty(d)/d.q<.3:seenQty(d)/d.q>=.6) || ((j.hasList||j.askedList)&&(j.listItems||[]).includes(it.n)); };
+      const open=(j.openG||[]).includes(g), show=open?items:items.filter(need), rest=items.length-show.length;
+      return `<div class="askg">${g}${rest?`<button class="gbtn" data-og="${g}">${show.length?'其他':'展開'} ${rest} 項${give?'，還夠':'，不多了'}</button>`:''}</div><div class="acts">${show.map(it=>{
         const d=drugById[it.id], v=d?seenQty(d):null;
         const sk=SUP_KEY[it.id], short=sk&&!S.sup[sk];
         const on=j.picked.includes(it.id);
@@ -556,6 +559,7 @@ function renderLogi(j){
     <div class="btnrow cntfoot stick"><button class="pbtn" data-cmd="lggo">${!give?'回覆對方':j.picked.length?'提出請求':'這次不請求'}</button><span class="sm">已勾 ${j.picked.length} 項${j.why?'':'　·　還沒寫理由'}</span></div></div>`;
   if (put('detail',h)){
     // j 是單一真相來源：勾選狀態由 onchange 維護，送出時不要再從 DOM 回讀覆蓋
+    $('detail').querySelectorAll('[data-og]').forEach(b=>b.onclick=()=>{ (j.openG=j.openG||[]).push(b.dataset.og); dirty.detail=true; uiClock=-1e9; flushUI(); });
     $('detail').querySelector('[data-cmd="lggo"]').onclick=()=>{
       const w=$('lg-why'); if (w) j.why=esc((w.value||'').trim());
       answerLogi(j); };

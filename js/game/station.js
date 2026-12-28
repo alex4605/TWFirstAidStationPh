@@ -461,7 +461,7 @@ function renderScav(j){
     const opt=(k,label)=>`<label class="chk ${c===k?'on':''}"><input type="radio" name="sc${j.n}-${i}" data-scv="${i}" value="${k}" ${c===k?'checked':''}>
       <span><b>${label}</b></span></label>`;
     h+=`<div class="scav">${rowHead(r,i)}
-      <div class="scav-o">${d?opt('in',`併入 ${d.n}`):''}${opt('sep','另外標示存放')}${opt('no','不收')}</div>
+      <div class="scav-o">${d?opt('in',`併入 ${d.n}`):''}${opt('sep','另外標示')}${opt('no','不收')}</div>
       ${c==='in'?`<div class="field scav-n"><label>總共幾${r.unit==='顆'?'顆':r.unit}？</label>
         <input type="text" inputmode="numeric" autocomplete="off" data-scvn="${i}" value="${j.cnt[i]!=null?j.cnt[i]:''}" placeholder="數清楚再填"></div>`:''}
     </div>`;

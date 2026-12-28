@@ -952,3 +952,16 @@ test('處方：有疑慮的處理方式按了才展開；固定不變的說明�
   g.dom.get('detail').querySelector('[data-cmd="doubt"]').onclick(); assert.equal(g.run('j.form.doubt'), true); g.run('dirty.detail=true; renderDetail()'); assert.doesNotMatch(html(), /class="acts rxdoubt" hidden/, '重畫之後還是開著的');
   g.run("for (let i=0;i<2;i++){ const k=pushJob({kind:'rx',pid:2,d:'acet',dose:'1 顆 PO tid ×3 天份',by:'張醫師',flag:null}); k.status='done'; } renderDetail()"); assert.doesNotMatch(html(), /紀錄上只有已知的事/); assert.match(html(), /問病人|問家屬/);
 });
+
+test('調撥單：偏低的先列，其他收起來；展開之後勾得到，重畫也不會收回去', () => {
+  const g = loadGame({ seed: 'LG' }); g.run("DRUGS.forEach(d=>{ d.book=d.have=d.q; }); drugById.ins.book=0; var j=pushJob(JOBS.find(x=>x.kind==='logi'&&x.mode!=='take')||{kind:'logi',mode:'give',c:CONVOYS[0]}); j.mode='give'; j.picked=j.picked||[]; S.sel=j.n; renderDetail()");
+  const D = g.dom.get('detail'), shown = () => D.querySelectorAll('[data-lg]').map(e => e.dataset.lg);
+  assert.ok(shown().includes('ins')); assert.ok(!shown().includes('acet')); const few = shown().length;
+  D.querySelectorAll('[data-og]').forEach(b => b.onclick()); g.run('dirty.detail=true; renderDetail()');
+  assert.ok(shown().length > few && shown().includes('acet')); assert.equal(D.querySelectorAll('[data-og]').length, 0);
+});
+
+test('調撥單：被徵調時先列的是還多的，不是快沒有的', () => {
+  const g = loadGame({ seed: 'LG' }); g.run("DRUGS.forEach(d=>{ d.book=d.have=d.q; }); drugById.acet.book=1; var j=pushJob({kind:'logi',mode:'take',c:CONVOYS[0],picked:[]}); j.mode='take'; j.picked=[]; S.sel=j.n; renderDetail()");
+  const L = g.dom.get('detail').querySelectorAll('[data-lg]').map(e => e.dataset.lg); assert.ok(L.includes('ibu') && !L.includes('acet'));
+});

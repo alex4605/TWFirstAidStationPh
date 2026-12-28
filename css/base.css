@@ -491,3 +491,5 @@ html.narrow .scav-o{display:grid;grid-template-columns:1fr 1fr} html.narrow .sca
 @media(max-height:800px){html:not(.narrow) #log{height:62px} html:not(.narrow) #detail .prow{padding:0} html:not(.narrow) #detail .five{margin-bottom:8px}}
 
 .dhead[hidden],.acts[hidden]{display:none}
+.askg .gbtn{margin-left:10px;padding:4px 10px;font-size:12px;letter-spacing:0}
+.scav-o .chk{padding:8px 10px 8px 8px;gap:6px;margin:0}
