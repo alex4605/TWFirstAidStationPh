@@ -105,8 +105,8 @@ function renderWalk(j){
   const bed=j.sub==='bed';
   if (bed) h+=`<div class="note">高警訊藥品配出去之後，要在床邊和給藥的護理師一起再核對一次${s.ctrl?'——這也是管制藥品的<b>雙人核對</b>':''}。
       ${j.who} 會等你 ${left} 分鐘；等不到，就會自己給。</div>`;
-  else h+=`<div class="note cold">冷藏溫度要每兩小時有人到冷藏庫前看溫度計、寫進紀錄表。
-      面板上的數字是電子讀數；紀錄表上的那一格，是之後所有人判斷這批藥能不能用的依據。</div>
+  else h+=`${!fresh('walk')?'':`<div class="note cold">冷藏溫度要每兩小時有人到冷藏庫前看溫度計、寫進紀錄表。
+      面板上的數字是電子讀數；紀錄表上的那一格，是之後所有人判斷這批藥能不能用的依據。</div>`}
     ${S.tempLog&&S.tempLog.length?`<div class="note">已記錄：${S.tempLog.map(x=>x.t+' '+x.v.toFixed(1)+'℃').join('、')}</div>`:''}
     ${j.status==='pending'&&!here&&!S.helpers.some(r=>r.active&&r.scope.includes('record'))?'<div class="note">走不開的話，授權「紀錄與文書」的幫手會替你去看。</div>':''}`;
   if (j.status!=='pending'){

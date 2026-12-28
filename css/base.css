@@ -489,3 +489,5 @@ html.narrow .scav-o{display:grid;grid-template-columns:1fr 1fr} html.narrow .sca
 @media(max-height:800px){.counttop>div{padding:5px 8px} .counttop span{display:inline;margin-right:7px} .counttop b{font-size:14.5px}}
 /* 筆電的矮螢幕：下面的紀錄少兩行，讓病人紀錄不用捲就看得完 */
 @media(max-height:800px){html:not(.narrow) #log{height:62px} html:not(.narrow) #detail .prow{padding:0} html:not(.narrow) #detail .five{margin-bottom:8px}}
+
+.dhead[hidden],.acts[hidden]{display:none}

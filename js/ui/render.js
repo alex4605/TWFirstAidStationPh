@@ -644,6 +644,8 @@ const viaOf=dose=>(dose.match(/\b(?:PO|IV|IM|SC|NG|neb)\b|霧化|外用/i)||['�
 /** 五對的「劑量」：這一次要給多少。藥水的「120mg/5mL」是濃度，不是劑量，要跳過；沒寫就是「？」，讓人去問 */
 const doseOf=dose=>{ const t=dose.replace(/[\d.]+\s*mg\s*\/\s*[\d.]+\s*mL/gi,' ');
   return (t.match(/半顆|\d+\s*包|\d+\s*#|[\d.]+\s*(?:mg|µg|IU|units?|U|g|mL)(?:\/kg)?(?![A-Za-z])/i)||['？'])[0]; };
+/** 這一種工作還不熟（這一班做完不到兩件）：固定不變的說明只在這時候出現，之後每張都一樣的字就不再重複 */
+const fresh = kind => S.jobs.filter(x=>x.kind===kind && x.status==='done').length<2;
 function renderRx(j){
   const p=j.pat, age=Math.round(S.t-j.issued);
   const stock=seenQty(j.drug), sure=j.drug.counted;
@@ -691,13 +693,13 @@ function renderRx(j){
       <div class="kv"><span>長期用藥</span><b>${p.hx.length?p.hx.join('、'):'無紀錄'}</b></div>${
         p.asked ? `<div class="kv"><span>${p.child?'家屬說':'病人說'}</span><b class="${p.ask.length?'told':''}">${p.ask.length?p.ask.join('<br>'):'沒有其他在吃的藥，也沒有特別要說的'}</b></div>`
         : j.status!=='pending' ? '' : `<div class="kv"><span>詢問</span><b><button class="sbtn" data-cmd="askpt">問${p.child?'家屬':'病人'}（${T.askPt} 分鐘）</button>
-            <small style="display:block;color:var(--ink-faint)">紀錄上只有已知的事。在吃什麼、上次幾點吃、有沒有在餵母奶——沒問過的不會寫在這裡。</small></b></div>`}
+            ${fresh('rx')?'<small style="display:block;color:var(--ink-faint)">紀錄上只有已知的事。在吃什麼、上次幾點吃、有沒有在餵母奶——沒問過的不會寫在這裡。</small>':''}</b></div>`}
       <div class="kv"><span>本站已給</span><b>${p.given.length?p.given.map(g=>drugShort(drugById[g.d])+' '+clock(g.t)).join('、'):'尚未給藥'}</b></div>
       <div class="kv"><span>已衛教</span><b>${p.educated.length?p.educated.join('、'):'無'}</b></div>${
         (p.events||[]).length?`<div class="kv"><span>事件</span><b class="alert">${p.events.map(e=>e.t+' '+e.txt).join('、')}</b></div>`:''}</div>
     <div class="note stockline ${stock<=0?'warn':''}" style="--tint:${tintOf(j.drug)}">${pic(packOf(j.drug))}<div>
       ${sure?'實際庫存':'<b style="color:var(--warn)">帳面</b>庫存'}　<b>${stock} / 七日儲備 ${j.drug.q} ${j.drug.u}</b>${j.drug.note?'　·　'+j.drug.note:''}
-      ${sure?'':`<br><span style="color:var(--ink-faint)">${dayName(DAY)}了，這個數字還沒有人核對過。架上不一定有這麼多。</span>`}
+      ${sure||!fresh('rx')?'':`<br><span style="color:var(--ink-faint)">${dayName(DAY)}了，這個數字還沒有人核對過。架上不一定有這麼多。</span>`}
       ${j.drug.pk?`<br>包裝：${j.drug.pk.type==='blister'?`排裝，${stripTxt(j.drug.pk.per)}`:'罐裝，散裝計數'}`:''}
       ${given?`<br>此病人今日已給同品項 <b>${given}</b> 次`:''}</div></div>
     ${j.cold?`<div class="note cold">冷藏品項。冷藏庫目前 <b>${S.fridge.toFixed(1)}℃</b>${S.fridge>8?'　—　已脫離 2–8℃，效價存疑。':'　—　冷鏈正常。'}</div>`:''}
@@ -739,7 +741,7 @@ function renderRxActions(j,h,stock){
       <label class="chk ${j.dual?'on':''}"><input type="checkbox" id="cl-dual" ${j.dual?'checked':''}>
       <span><b>雙人核對</b><small>${mciBusy()?'此刻護理師均在處置中，找不到第二人。':'請一名護理師到場共同核對。'}</small></span></label>`:''}
   </div>
-    <div class="dhead" id="doubts"><b>有疑慮的時候</b>先想清楚是哪一格不對，再選怎麼處理</div><div class="acts rxdoubt">
+    <div class="dhead" id="doubts" ${F.doubt||F.open||shortNow?'':'hidden'}><b>有疑慮的時候</b>先想清楚是哪一格不對，再選怎麼處理</div><div class="acts rxdoubt" ${F.doubt||F.open||shortNow?'':'hidden'}>
     <button class="act warnb" data-cmd="ann" ${can&&!shortNow?'':'disabled'}><span class="an">調劑並註記疑慮
       <span class="aw">配出去，但把疑慮寫下來</span></span><span class="ac">執行</span></button>
     <button class="act" data-cmd="ask" ${S.commsDown>S.t||answered(j)?'disabled':''}><span class="an">向 ${j.by} 確認
@@ -779,7 +781,7 @@ function renderRxActions(j,h,stock){
     const q=c=>$('detail').querySelector(`[data-cmd="${c}"]`);
     q('askpt')&&(q('askpt').onclick=()=>askPatient(j.pat));
     q('disp')&&(q('disp').onclick=()=>doDispense(j,false));
-    q('doubt').onclick=()=>{ if (MOBILE()) reveal('#doubts','.rxdoubt'); else $('doubts').scrollIntoView({block:'start',behavior:CALM?'auto':'smooth'}); };
+    q('doubt').onclick=()=>{ F.doubt=true; $('doubts').hidden=false; $('detail').querySelector('.rxdoubt').hidden=false; if (MOBILE()) reveal('#doubts','.rxdoubt'); else $('doubts').scrollIntoView({block:'start',behavior:CALM?'auto':'smooth'}); };
     q('ann')&&(q('ann').onclick=()=>doDispense(j,true));
     q('part')&&(q('part').onclick=()=>doPartial(j));
     const show=w=>{ F.open=w; ['ask','sub','ret'].forEach(b=>{ $(b+'box').hidden=w!==b; }); $('rxbar').hidden=!!w;

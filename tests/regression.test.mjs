@@ -945,3 +945,10 @@ test('檢討報告的重點：漏掉的處方超過三張時，寫明還有幾�
   const g = open(); const top = n => g.run(`{ const L=[]; for (let i=0;i<${n};i++){ rx({flag:'dose'}); L.push(S.jobs.at(-1)); } AAR.first(L,{ok:[]}); }`);
   assert.match(top(5), /另外 2 張列在下面的明細/); assert.doesNotMatch(top(3), /另外/);
 });
+
+test('處方：有疑慮的處理方式按了才展開；固定不變的說明做過兩張就不再重複', () => {
+  const g = open(); g.run('S.jobs.length=0'); g.run("var j=pushJob({kind:'rx',pid:1,d:'acet',dose:'1 顆 PO tid ×3 天份',by:'張醫師',flag:null}); S.atBench=true; S.sel=j.n; renderDetail()"); const html = () => g.dom.get('detail').innerHTML;
+  assert.match(html(), /class="acts rxdoubt" hidden/); assert.match(html(), /紀錄上只有已知的事/);
+  g.dom.get('detail').querySelector('[data-cmd="doubt"]').onclick(); assert.equal(g.run('j.form.doubt'), true); g.run('dirty.detail=true; renderDetail()'); assert.doesNotMatch(html(), /class="acts rxdoubt" hidden/, '重畫之後還是開著的');
+  g.run("for (let i=0;i<2;i++){ const k=pushJob({kind:'rx',pid:2,d:'acet',dose:'1 顆 PO tid ×3 天份',by:'張醫師',flag:null}); k.status='done'; } renderDetail()"); assert.doesNotMatch(html(), /紀錄上只有已知的事/); assert.match(html(), /問病人|問家屬/);
+});
