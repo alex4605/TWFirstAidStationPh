@@ -124,8 +124,8 @@ function makeScav(){
   if (pen){ const p=pen.box?{needles:pen.box, boxes:1}:{pens:rint(1,3)}, pk=scavPackText(p);
     rows.push({ok:'sep', target:pen.like||null, name:pen.n, unit:'支', per:0, pack:p, packTxt:pk.txt, total:pk.total, why:pen.why}); }
   sample(SCAV_CHRONIC, pen?1:2).forEach(t=>{
-    const per=pick(t.per), p=t.each?{units:rint(1,3), u:t.each}:t.bottle?{per, bottles:rint(1,2)}:{per, boxes:rint(0,1), perBox:per>20?1:2, loose:rint(1,2), part:0}, pk=scavPackText(p);
-    rows.push({ok:'sep', target:t.like||null, name:chronicName(t,pick(t.mg)), unit:t.each||'顆', per, pack:p, packTxt:pk.txt, total:pk.total, why:t.why});
+    const per=pick(t.per), mg=pick(t.mg), p=t.each?{units:rint(1,3), u:t.each}:t.bottle?{per, bottles:rint(1,2)}:{per, boxes:rint(0,1), perBox:per>20?1:2, loose:rint(1,2), part:0, ...chronicLook(t,mg)}, pk=scavPackText(p);
+    rows.push({ok:'sep', target:t.like||null, name:chronicName(t,mg), unit:t.each||'顆', per, pack:p, packTxt:pk.txt, total:pk.total, why:t.why});
   });
   sample(SCAV_NO, rint(1,2)).forEach(t=>{
     rows.push({ok:'no', target:t.target||null, name:t.name, unit:t.unit||'顆', per:t.per, tell:t.tell, why:t.why,

@@ -64,7 +64,7 @@ html.narrow .whofx{min-height:0} html.narrow .whoset{gap:6px} html.narrow .whose
 .rvbar input{flex:1 1 220px;background:#0e1214;border:1px solid var(--line-hi);color:var(--ink);padding:8px 11px;font:inherit}
 .rvgrps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px} .rvgrps button{background:#12181a;border:1px solid var(--line-hi);color:var(--ink-dim);padding:10px 12px;font-size:15px}
 .rvgrps button b{font:500 12px var(--mono);color:var(--ink-faint);margin-left:4px} .rvgrps button[aria-pressed="true"]{background:#2a2317;border-color:var(--amber);color:var(--amber-hi)}
-.rvart{margin:4px 0 12px} .rvart>span:not(.blister){display:inline-flex;gap:12px;align-items:center} .rvart .pic{height:64px;width:auto;max-width:180px} .rvart .pill{height:34px;width:auto} .rvart .blister{margin-right:8px} .rvart .blister i{width:11px;height:11px}
+.rvart{margin:4px 0 12px} .rvart>span:not(.blister){display:inline-flex;gap:12px;align-items:center} .rvart .pic{height:64px;width:auto;max-width:180px} .rvart .pill{height:34px;width:auto} .rvart .blister{margin-right:8px} .rvart .blister i{width:11px;height:11px} .rvart .blister.b7{grid-template-columns:repeat(var(--n),6px)}
 .rvcats{display:flex;flex-wrap:wrap;gap:2px 14px;margin:10px 0 12px}
 .rvcats button{background:none;border:0;border-bottom:2px solid transparent;padding:5px 1px;color:var(--ink-dim)}
 .rvcats button b{font:500 11.5px var(--mono);color:var(--ink-faint)} .rvcats button:hover{color:var(--amber-hi)}

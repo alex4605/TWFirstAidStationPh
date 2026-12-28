@@ -4,15 +4,15 @@
    它們都不在本站的清單上，同一個成分又有好幾種含量，所以一律另外標示存放，含量要看清楚。
 
    k 代號前綴、n 成分（學名）、mg 有哪幾種含量、per 一排幾顆、f 劑型、use 做什麼用的、
-   otc 成藥、each 不是錠劑、一條一條（一瓶一瓶）算的單位、bottle 罐裝、q 開站時架上有幾顆（沒寫就是兩排）。
+   lay 一排 7 顆的排法（見 blisterSvg）、foil 整片鋁箔的顏色、otc 成藥、each 不是錠劑、一條一條（一瓶一瓶）算的單位、bottle 罐裝、q 開站時架上有幾顆（沒寫就是兩排）。
    這些全部是搜刮來的，不在本站的七日儲備裡，也不會有人開成處方。附件六列了、這一站卻沒有的，why 裡會寫明。
    like 本站清單上最像、最容易併錯的那一項（沒有就不寫）、why 為什麼不能併 */
 const SCAV_CHRONIC = [
-  {k:'rosu', n:'Rosuvastatin', mg:['5mg','10mg','20mg'], per:[14], f:'膜衣錠', use:'降血脂',
+  {k:'rosu', n:'Rosuvastatin', mg:['5mg','10mg','20mg'], per:[14], f:'膜衣錠', use:'降血脂', foil:{'5mg':['黃色','#e3bd36'],'10mg':['橘色','#de8238']},
    why:'附件六有列 10mg，但本站庫存沒有。三種含量長得像，要分開標示。'},
-  {k:'ator', n:'Atorvastatin', mg:['10mg','20mg','40mg'], per:[7], f:'膜衣錠', use:'降血脂',
+  {k:'ator', n:'Atorvastatin', mg:['10mg','20mg','40mg'], per:[7], lay:'a', f:'膜衣錠', use:'降血脂',
    why:'本站庫存沒有降血脂藥。一排只有 7 顆，三種含量要分開標示。'},
-  {k:'pita', n:'Pitavastatin', mg:['2mg','4mg'], per:[14,7], f:'膜衣錠', use:'降血脂',
+  {k:'pita', n:'Pitavastatin', mg:['2mg','4mg'], per:[14,7], lay:'b', f:'膜衣錠', use:'降血脂',
    why:'附件六有列 4mg，但本站庫存沒有。有的一排 14 顆，有的 7 顆，數的時候要看清楚。'},
   {k:'ezet', n:'Ezetimibe', mg:['10mg'], per:[14], f:'錠', use:'降血脂',
    why:'本站庫存沒有這一項。它常跟 Statin 類一起吃，但不是同一種藥，不能混放。'},
@@ -28,7 +28,7 @@ const SCAV_CHRONIC = [
    why:'本站的口服降血糖藥只有 Metformin 和 Glimepiride，成分不同。兩種含量要分開標示。'},
   {k:'emme', n:'Empagliflozin／Metformin', mg:['5／850mg','12.5／850mg'], per:[10], f:'膜衣錠', use:'降血糖複方', like:'metf',
    why:'複方，一顆裡面有兩種降血糖藥。併入 Metformin 500mg，拿到的人會多吃一種藥。'},
-  {k:'dame', n:'Dapagliflozin／Metformin', mg:['10／1000mg'], per:[7], f:'持續性藥效錠', use:'降血糖複方', like:'metf',
+  {k:'dame', n:'Dapagliflozin／Metformin', mg:['10／1000mg'], per:[7], lay:'a', f:'持續性藥效錠', use:'降血糖複方', like:'metf',
    why:'複方，又是持續性藥效錠，不能磨、不能剝。不能併入 Metformin 500mg。'},
   {k:'sime', n:'Sitagliptin／Metformin', mg:['50／500mg','50／850mg'], per:[7], f:'膜衣錠', use:'降血糖複方', like:'metf',
    why:'複方，一顆裡面有兩種降血糖藥。併入 Metformin 500mg，拿到的人會多吃一種藥。'},
@@ -103,6 +103,24 @@ const SCAV_CHRONIC = [
   {k:'sild', n:'Sildenafil', mg:['50mg'], per:[4], f:'膜衣錠', use:'勃起功能障礙',
    why:'本站庫存沒有這一項。跟 Nitroglycerin 一起用，血壓會掉到危險的程度，不能跟心臟藥放在一起。'},
   /* 抗病毒與外用 */
+  {k:'osel', n:'Oseltamivir', mg:['75mg'], per:[10], f:'膠囊', use:'流行性感冒',
+   why:'本站庫存沒有抗病毒藥。腎功能不好的人要減量。'},
+  {k:'metr', n:'Metronidazole', mg:['250mg'], per:[10], f:'錠', use:'抗生素（厭氧菌、阿米巴）', like:'cipro',
+   why:'跟本站的抗生素成分都不同，不能併。吃的時候不能喝酒，標示要寫清楚。'},
+  {k:'ecp', n:'Levonorgestrel', mg:['1.5mg'], per:[1], q:2, f:'錠', use:'事後避孕，72 小時內',
+   why:'跟每天吃的避孕藥成分很像，用途和含量都不同，要分開放。'},
+  {k:'ki', n:'Potassium iodide', mg:['65mg'], per:[10], f:'錠', use:'碘片，核子事故時保護甲狀腺',
+   why:'本站庫存沒有這一項。要政府通知才吃，自己先吃沒有用。'},
+  {k:'isot', n:'Isotretinoin', mg:['10mg'], per:[10], f:'軟膠囊', use:'嚴重青春痘',
+   why:'本站庫存沒有這一項。會造成嚴重的胎兒畸形，不能分給別人。'},
+  {k:'carb', n:'Carbamazepine', mg:['200mg'], per:[10], f:'錠', use:'癲癇、三叉神經痛',
+   why:'本站庫存沒有口服抗癲癇藥。第一次吃之前要先驗基因，不能當一般止痛藥給。'},
+  {k:'quet', n:'Quetiapine', mg:['25mg'], per:[10], f:'膜衣錠', use:'思覺失調、躁鬱症', like:'lora',
+   why:'常被當成安眠藥，但不是。跟 Lorazepam 不同類，不能併。'},
+  {k:'tiot', n:'Tiotropium', mg:['18mcg'], per:[10], f:'吸入用膠囊', use:'慢性阻塞性肺病的每日保養',
+   why:'膠囊是放進吸入器裡吸的，不是用吞的。標示一定要寫「不可吞服」。'},
+  {k:'perm', n:'Permethrin', mg:['5%'], per:[1], each:'條', f:'乳膏 30g', use:'疥瘡',
+   why:'本站庫存沒有這一項。擦全身用的，跟抗生素藥膏、黴菌藥膏都不同。'},
   {k:'acyc', n:'Acyclovir', mg:['400mg'], per:[10], q:40, f:'錠', use:'帶狀疱疹、單純疱疹',
    why:'本站庫存沒有抗病毒藥。腎功能不好的人要減量。'},
   {k:'acyo', n:'Acyclovir', mg:['5%'], per:[1], each:'條', f:'軟膏 5g', use:'嘴唇疱疹',
@@ -111,11 +129,13 @@ const SCAV_CHRONIC = [
    why:'本站庫存沒有這一項。有的人擦了會過敏，開封後一條只給一個人用。'},
   {k:'trip', n:'Bacitracin／Neomycin／Polymyxin B', mg:['三合一'], per:[1], each:'條', f:'軟膏', use:'小傷口的抗生素藥膏', otc:true, like:'ssd',
    why:'小傷口用的，跟本站燒燙傷用的 Silver Sulfadiazine 不同。開封後一條只給一個人用。'},
-  {k:'losa', n:'Losartan', mg:['25mg','50mg','100mg'], per:[14], f:'膜衣錠', use:'降血壓',
-   why:'本站的降血壓藥只有 Amlodipine，成分不同。三種含量要分開標示。'},
-  {k:'loam', n:'Losartan／Amlodipine', mg:['50／5mg','100／5mg','100／10mg'], per:[14], f:'膜衣錠', use:'降血壓複方', like:'amlo',
+  {k:'losa', n:'Losartan', mg:['25mg','50mg'], per:[14], f:'膜衣錠', use:'降血壓',
+   why:'本站的降血壓藥只有 Amlodipine，成分不同。兩種含量要分開標示。'},
+  {k:'vals', n:'Valsartan', mg:['40mg','80mg','160mg'], per:[14], f:'膜衣錠', use:'降血壓、心臟衰竭',
+   why:'跟 Losartan 同一類、不同成分，毫克數不能直接對換。三種含量要分開標示。'},
+  {k:'amva', n:'Amlodipine／Valsartan', mg:['5／80mg','5／160mg','10／160mg'], per:[14], f:'膜衣錠', use:'降血壓複方', like:'amlo',
    why:'複方，一顆裡面有兩種降血壓藥。併入 Amlodipine 5mg，拿到的人會多吃一種藥。'},
-  {k:'lah', n:'Losartan／Amlodipine／HCT', mg:['50／5／12.5mg','100／5／12.5mg','100／5／25mg'], per:[14], f:'膜衣錠', use:'降血壓複方', like:'amlo',
+  {k:'avh', n:'Amlodipine／Valsartan／HCT', mg:['5／160／12.5mg','5／160／25mg'], per:[14], f:'膜衣錠', use:'降血壓複方', like:'amlo',
    why:'三合一複方，裡面還有利尿劑。併入 Amlodipine 5mg，拿到的人會多吃兩種藥。'},
   {k:'biso', n:'Bisoprolol', mg:['1.25mg','5mg'], per:[10], f:'膜衣錠', use:'降血壓、心臟衰竭',
    why:'附件六有列 1.25mg，但本站庫存沒有。兩種含量差四倍，一定要分開標示。'},
@@ -154,15 +174,19 @@ const SCAV_PENS = [
 ];
 SCAV_PENS.forEach(x=>{ OFFLIST[x.id]={n:x.n, q:x.box||2, u:'支', src:'搜刮回來的', tell:x.box?x.use:`${x.use}。沒開過，放在冷藏庫`, at:[], scav:x.n}; });
 const chronicId = (x,mg) => x.k + (/\d/.test(mg)?mg:'').replace(/[^\d.／]/g,'').replace(/／/g,'_');
-const chronicPack = x => x.each?`一${x.each}一${x.each}裝` : x.bottle?`罐裝，每罐 ${x.per[0]} 顆`:`每排 ${x.per.join(' 或 ')} 顆`;
+const chronicPack = (x,mg) => x.each?`一${x.each}一${x.each}裝` : x.bottle?`罐裝，每罐 ${x.per[0]} 顆`:`每排 ${x.per.join(' 或 ')} 顆${x.foil&&x.foil[mg]?`，整片${x.foil[mg][0]}`:''}`;
+/** 這一種含量的鋁箔長什麼樣子 */
+const chronicLook = (x,mg) => ({...(x.lay?{lay:x.lay}:{}), ...(x.foil&&x.foil[mg]?{foil:x.foil[mg][1]}:{})});
+/* 更正過成分或含量的品項：舊存檔裡的代號 → 現在的代號 */
+const ODD_WAS = {losa100:'losa50', loam50_5:'amva5_80', loam100_5:'amva5_160', loam100_10:'amva10_160', 'lah50_5_12.5':'avh5_160_12.5', 'lah100_5_12.5':'avh5_160_12.5', lah100_5_25:'avh5_160_25'};
 const chronicName = (x,mg) => `${x.n} ${mg} ${x.f}`;
 /* 每一種含量各自是架上的一項。名字跟搜刮箱裡的一樣，留下來的才對得上 */
 SCAV_CHRONIC.forEach(x=>x.mg.forEach(mg=>{
-  OFFLIST[chronicId(x,mg)]={n:chronicName(x,mg), q:x.q||x.per[0]*(x.per[0]>20?1:2), u:x.each||'顆', src:'搜刮回來的', tell:`${x.use}，${chronicPack(x)}`, at:[], scav:chronicName(x,mg)};
+  OFFLIST[chronicId(x,mg)]={n:chronicName(x,mg), q:x.q||x.per[0]*(x.per[0]>20?1:2), u:x.each||'顆', src:'搜刮回來的', tell:`${x.use}，${chronicPack(x,mg)}`, at:[], scav:chronicName(x,mg)};
 }));
 /* 開站時就可能在架上的：前三天已經搬回來過 */
-Object.entries({losa25:['rural','town'], loam50_5:['town','city'], lah100_5_25:['rural'], rosu10:['city'], ator40:['front','city'], biso5:['rural','town'],
-  carv25:['city','front'], amox250:['rural','town','front'], amox500:['front'], pio15:['town','rural'], feno160:['city'], glic60:['rural','town'], acar50:['town','city'], lina5:['city','rural'], 'lime2.5_850':['town'], meth5:['rural','city'], cort25:['town','front'], 'desm0.1':['city'], 'flud0.1':['city'], 'calt0.25':['town','front'], repa1:['rural','town'], spir25:['rural','city'], 'digo0.25':['rural'], nife30:['town','front'], 'meto2.5':['city','rural'], allo100:['rural','town'], ldop200_50:['rural','city'], valp500:['front','town'], lith300:['city'], sert50:['city','town'], doxy100:['front','town'], 'timo0.5':['rural'], 'bufo160_4.5':['city','front'], clot1:['rural','front'], iron325:['town'], alen70:['rural','town'], 'colc0.5':['rural','front'], 'tams0.4':['rural','city'], apix5:['city','front'], leve500:['town','front'], warf5:['rural','city'], salb100:['town','front','rural'], zolp10:['city'], sild50:['city','town'], acyc400:['rural','city'], acyo5:['town'], 'neom0.5':['rural','front'], trip:['town','front'], 'alpra0.5':['town','front'], mirt30:['city','rural'], pseu60:['town','city'], dphe25:['rural','front'], 'cpc1.5':['rural','town'], 'benz0.15':['city','front'], ezro10_10:['city','town'], dapa10:['town','rural'], empa10:['city','front'], dame10_1000:['town'], sime50_500:['rural','city'], levo50:['rural','town','city'], pasp:['town','city'], pglar:['rural','front'], pdeg:['city'], psema:['town','city'], ptirz10:['city'], pneedle:['rural','town','front'], 'lng0.15_0.03':['town','city'], 'drsp3_0.02':['city']}).forEach(([id,at])=>{ OFFLIST[id].at=at; });
+Object.entries({losa25:['rural','town'], amva5_80:['town','city'], avh5_160_25:['rural'], vals80:['city','town'], rosu10:['city'], ator40:['front','city'], biso5:['rural','town'],
+  carv25:['city','front'], amox250:['rural','town','front'], amox500:['front'], pio15:['town','rural'], feno160:['city'], glic60:['rural','town'], acar50:['town','city'], lina5:['city','rural'], 'lime2.5_850':['town'], meth5:['rural','city'], cort25:['town','front'], 'desm0.1':['city'], 'flud0.1':['city'], 'calt0.25':['town','front'], repa1:['rural','town'], spir25:['rural','city'], 'digo0.25':['rural'], nife30:['town','front'], 'meto2.5':['city','rural'], allo100:['rural','town'], ldop200_50:['rural','city'], valp500:['front','town'], lith300:['city'], sert50:['city','town'], doxy100:['front','town'], 'timo0.5':['rural'], 'bufo160_4.5':['city','front'], clot1:['rural','front'], osel75:['town','city'], metr250:['front','rural'], 'ecp1.5':['city','town'], ki65:['front','city'], isot10:['city'], carb200:['rural','town'], quet25:['city','rural'], tiot18:['rural','town'], perm5:['front','town'], iron325:['town'], alen70:['rural','town'], 'colc0.5':['rural','front'], 'tams0.4':['rural','city'], apix5:['city','front'], leve500:['town','front'], warf5:['rural','city'], salb100:['town','front','rural'], zolp10:['city'], sild50:['city','town'], acyc400:['rural','city'], acyo5:['town'], 'neom0.5':['rural','front'], trip:['town','front'], 'alpra0.5':['town','front'], mirt30:['city','rural'], pseu60:['town','city'], dphe25:['rural','front'], 'cpc1.5':['rural','town'], 'benz0.15':['city','front'], ezro10_10:['city','town'], dapa10:['town','rural'], empa10:['city','front'], dame10_1000:['town'], sime50_500:['rural','city'], levo50:['rural','town','city'], pasp:['town','city'], pglar:['rural','front'], pdeg:['city'], psema:['town','city'], ptirz10:['city'], pneedle:['rural','town','front'], 'lng0.15_0.03':['town','city'], 'drsp3_0.02':['city']}).forEach(([id,at])=>{ OFFLIST[id].at=at; });
 
 Object.assign(OFF_CASES, {
   losa25:{who:'避難民眾', role:'民眾', k:'P2', use:6,
@@ -173,19 +197,19 @@ Object.assign(OFF_CASES, {
       {t:'給 6 顆，一次 2 顆，跟他說顏色不一樣是正常的，不用擔心',v:'mid',fb:'顆數對了。但藥袋還是舊的，寫著一次一顆，他回去會照紙上寫的吃。'},
       {t:'給 3 顆，一次 1 顆，跟原本的吃法一樣，他比較不會弄錯',v:'bad',fb:'每天只吃到 25 mg，是他原本的一半，血壓降不下來。'},
       {t:'給 12 顆，這三天都一次 4 顆，把漏掉的三天一起補回來',v:'bad',fb:'漏掉的血壓藥不補吃。一次吃兩倍，可能會頭暈、跌倒。'}]},
-  loam50_5:{who:'避難民眾', role:'民眾', k:'P7', use:0,
-    q:'這盒 Losartan／Amlodipine 是我平常吃的，剛好你們有。早上你們已經給我一包 Amlodipine 了，兩種一起吃，血壓會比較快下來吧？',
-    ctx:'他早上在本站領了 Amlodipine 5 mg，今天的已經吃了。架上的複方是 50／5 mg。',
+  amva5_80:{who:'避難民眾', role:'民眾', k:'P7', use:0,
+    q:'這盒 Amlodipine／Valsartan 是我平常吃的，剛好你們有。早上你們已經給我一包 Amlodipine 了，兩種一起吃，血壓會比較快下來吧？',
+    ctx:'他早上在本站領了 Amlodipine 5 mg，今天的已經吃了。架上的複方是 5／80 mg。',
     opts:[
       {t:'不要一起吃，複方裡已經有 Amlodipine。先問醫師要留哪一種',v:'good',fb:'兩種一起吃，Amlodipine 就變成 10 mg，可能會頭暈、腳腫。複方藥最容易這樣重複。'},
       {t:'不要一起吃，血壓降太快會頭暈，今天先吃一種就好，明天再換另一種吃吃看',v:'mid',fb:'今天擋住了。但沒有說清楚裡面重複了什麼，兩包藥也都還在他手上。'},
       {t:'可以，兩種都是降血壓的，早上吃一種、晚上吃一種，中間隔開就不會重複',v:'bad',fb:'隔開吃，一天的總量還是加在一起。'},
       {t:'可以，他血壓高，本來就常常需要兩種以上的藥，分開吃就好，不用太擔心',v:'bad',fb:'需要兩種藥，跟同一種藥吃兩份是兩回事。'}]},
-  lah100_5_25:{who:'一位女兒', role:'民眾', k:'P7', use:0,
+  avh5_160_25:{who:'一位女兒', role:'民眾', k:'P7', use:0,
     q:'我媽從昨天開始一直拉肚子，水也喝不太下。她的血壓藥就是架上那個三合一的，今天的還沒吃，現在要吃嗎？',
-    ctx:'71 歲，從昨晚起拉了七八次，今天只上過一次廁所，尿很少。剛量血壓 98/60。藥是 Losartan／Amlodipine／HCT 100／5／25 mg。',
+    ctx:'71 歲，從昨晚起拉了七八次，今天只上過一次廁所，尿很少。剛量血壓 98/60。藥是 Amlodipine／Valsartan／HCT 5／160／25 mg。',
     opts:[
-      {t:'今天先不要吃，馬上請醫師看她。什麼時候再開始吃，由醫師決定',v:'good',fb:'她已經脫水、血壓偏低。裡面的利尿劑會讓她更缺水，Losartan 在這時候也容易傷到腎臟。'},
+      {t:'今天先不要吃，馬上請醫師看她。什麼時候再開始吃，由醫師決定',v:'good',fb:'她已經脫水、血壓偏低。裡面的利尿劑會讓她更缺水，Valsartan 在這時候也容易傷到腎臟。'},
       {t:'今天先不要吃，回去多喝一點水，明天不拉了再繼續吃原本的藥就好',v:'mid',fb:'先停是對的。但她尿很少、血壓又低，不能只回去喝水，要有人看她。'},
       {t:'還是要吃，血壓藥不能自己停，停了血壓會衝上來，她這個年紀中風更危險',v:'bad',fb:'平常不該自己停藥。但現在血壓只有 98/60，又在脫水，吃了會更低。'},
       {t:'剝一半給她吃，藥量減半，血壓和拉肚子兩邊都顧到',v:'bad',fb:'半顆裡還是有三種藥，利尿劑也還在。'}]},
@@ -709,4 +733,84 @@ Object.assign(OFF_CASES, {
       {t:'不能當作沒事，先留在這裡觀察四個小時，都沒有再吐，才可以讓他們回去休息',v:'mid',fb:'沒有讓他走是對的。但看起來好了的那段時間最會騙人，四個小時不夠，要早一點安排後送。'},
       {t:'給他吃活性碳，把鐵吸住，再多喝牛奶，保護胃，今天晚上多觀察',v:'bad',fb:'活性碳吸不住鐵。拖到晚上，可能就來不及了。'},
       {t:'已經吐出來就沒事了，用手指再催吐一次，把剩下的也吐乾淨就好',v:'bad',fb:'吐了不代表吐乾淨。自己催吐會嗆到，也會讓醫師看不出病情。'}]},
+  vals80:{who:'避難民眾', role:'民眾', k:'P7', use:0,
+    q:'我高血壓吃 Valsartan 80 mg，吃完了，你們剛好有。先給我三天份。還有，我這兩個月月經都沒來，早上一直想吐，有沒有胃藥？',
+    ctx:'34 歲，血壓 142/88，沒有頭痛、沒有水腫。沒有避孕，還沒有驗過孕。',
+    opts:[
+      {t:'先不要給，先驗孕、請醫師看。懷孕不能吃這一類，血壓藥可能要換',v:'good',fb:'Valsartan 會傷到胎兒，知道懷孕就要盡快停。血壓 142/88 有時間先弄清楚；不是叫她以後都不用吃血壓藥，是要請醫師換一種。'},
+      {t:'先不要給，血壓不算太高，三天沒吃沒關係，等避難所解除再去看醫師',v:'mid',fb:'沒有給是對的。但沒有告訴她可能懷孕，她會自己去別的地方找這個藥。'},
+      {t:'給 3 顆，一天一顆，再加胃藥。血壓藥不能斷，懷孕的事之後再說',v:'bad',fb:'兩個月沒來、早上想吐，就要先當成可能懷孕。'},
+      {t:'改給 Losartan 50 mg，比較舊的藥，懷孕的人吃起來比較安全',v:'bad',fb:'Losartan 跟 Valsartan 是同一類，一樣會傷到胎兒。'}]},
+  osel75:{who:'周護理師', role:'護理師', k:'P2', use:6,
+    q:'發燒區那位先生快篩是 A 型流感，昨天晚上才開始燒。何醫師開 Oseltamivir 75 mg，早晚各一顆，總共五天，今天先發三天。要拿幾顆？',
+    ctx:'44 歲，有氣喘，腎功能正常，吞得下膠囊。他睡在三十個人的大通鋪。架上有 20 顆。',
+    opts:[
+      {t:'6 顆，早晚各一顆，留 4 顆寫他名字；要吃滿五天，並隔開睡',v:'good',fb:'1 顆 × 2 次 × 3 天 ＝ 6 顆，五天總共 10 顆，後面 4 顆要先留起來。發燒 48 小時內開始吃最有效；他睡大通鋪，隔開跟吃藥一樣重要。'},
+      {t:'6 顆，早晚各一顆，先吃三天，三天之後如果不燒了，就可以不用再來拿',v:'mid',fb:'顆數對。但醫師開的是五天，不燒了也要吃完；他睡大通鋪這件事也沒有處理。'},
+      {t:'3 顆，一天一顆就好，他只是流感，藥要省給更嚴重的人',v:'bad',fb:'治療是一天兩次。他有氣喘，流感對他比較危險。'},
+      {t:'20 顆全部拿去，大通鋪三十個人，每個人先吃一顆預防',v:'bad',fb:'一個人只吃一顆，沒有預防的效果，真正生病的人反而沒有藥。'}]},
+  metr250:{who:'避難民眾', role:'民眾', k:'P7', use:0,
+    q:'昨天醫師開 Metronidazole 給我治牙齦膿腫，我吃了一次就臉紅、心跳很快、一直吐，是不是過敏？可不可以換別的？晚上冷，我有喝一點藥酒。',
+    ctx:'56 歲，沒有起疹子，沒有喘，嘴唇沒有腫，血壓 124/78。現在已經好多了。藥酒每天晚上喝一小杯。',
+    opts:[
+      {t:'比較像是藥和酒一起造成的。藥酒停掉，回報醫師，再決定要不要繼續吃',v:'good',fb:'吃這個藥的時候，到停藥後三天，都不要碰酒精，藥酒、含酒精的漱口水也算。沒有疹子、不喘，不像過敏；但還是要讓醫師知道，不要自己寫成過敏。'},
+      {t:'比較像是藥和酒一起造成的，今天開始白天吃藥、晚上再喝酒，兩種隔開就好了',v:'mid',fb:'原因想對了。但隔幾個小時不夠，吃藥期間都不能喝。'},
+      {t:'是過敏，馬上寫進過敏紀錄，以後這一類都不能用，換成別的抗生素',v:'bad',fb:'沒有問清楚就寫過敏，以後真的需要這個藥的時候，就用不到了。'},
+      {t:'是胃不好，藥照吃，藥酒可以暖胃，再加一顆胃藥就不會吐了',v:'bad',fb:'再一起用，會再發作一次。'}]},
+  'ecp1.5':{who:'避難民眾', role:'民眾', k:'P7', stat:true, use:1,
+    q:'（她壓低聲音）請問……有沒有事後避孕藥？昨天晚上的事。我不想讓外面的人知道。',
+    ctx:'22 歲，大約二十個小時前。月經規則，上次是兩個禮拜前，沒有在吃其他藥。她一直看著門口，手腕上有瘀青。',
+    opts:[
+      {t:'帶到旁邊說。請醫師開，現在就吃 1 顆；私下問她安不安全、要不要幫忙',v:'good',fb:'72 小時內都可以，越早越好。吃完兩三個小時內吐出來，要回來補。手腕的瘀青要溫和地問一句：如果不是她願意的，還有驗傷、預防感染和通報要處理，由她決定怎麼做。'},
+      {t:'帶到旁邊說。請醫師開，現在就吃 1 顆，跟她說月經晚一個禮拜就要驗孕',v:'mid',fb:'藥給對了，也顧到隱私。但瘀青和她的樣子沒有人問，她可能不會再回來。'},
+      {t:'在窗口問清楚是跟誰、有沒有結婚，登記好名字之後，再決定能不能給',v:'bad',fb:'她已經說了不想讓別人知道。這樣問，她會直接走掉。'},
+      {t:'給一排平常吃的避孕藥，叫她從今天開始，每天照順序吃一顆，效果是一樣的',v:'bad',fb:'每天吃一顆的含量很低，沒有事後避孕的效果。'}]},
+  ki65:{who:'一位爸爸', role:'民眾', k:'P13', use:0,
+    q:'群組說核電廠被打到了！你們架上有碘片對不對？給我們全家一人一顆先吃起來，先吃先保護，什麼輻射都不怕！',
+    ctx:'一家四口，孩子 3 歲和 8 歲，太太在餵母奶。站長那邊沒有收到通知，廣播和手機也沒有政府的警報。',
+    opts:[
+      {t:'現在不要吃，沒有收到通知。先進室內、關門窗；我跟站長確認，有通知再發',v:'good',fb:'碘片只保護甲狀腺，擋不了其他輻射，而且要在對的時間吃。太早吃沒有用，還可能傷到甲狀腺。真的要發，孩子和餵母奶的人先發，劑量照年紀。'},
+      {t:'現在不要吃，群組的消息不能信，叫他們回去休息，不要再傳這種東西了',v:'mid',fb:'沒有先發是對的。但也沒有去確認，消息也可能是真的；要告訴他現在能做什麼。'},
+      {t:'可以，碘片很安全，先吃一顆當保險，孩子剝一半，太太也一起吃',v:'bad',fb:'沒有必要的時候吃，沒有保護效果，孩子的甲狀腺反而容易受影響。'},
+      {t:'沒有碘片的話，用優碘擦在脖子上，或是加水喝一點，效果差不多',v:'bad',fb:'優碘不能喝，會中毒；擦在脖子上也沒有保護作用。'}]},
+  isot10:{who:'吳志工', role:'志工', k:'P7', use:0,
+    q:'外面在募血，我要去捐！我身體很好，只有在吃這個治青春痘的，Isotretinoin 10 mg，跟架上那個一樣。早上剛吃一顆，不影響吧？',
+    ctx:'24 歲男性，60 kg，沒有生病、沒有刺青。站裡今天血很缺，他是第一個報名的。',
+    opts:[
+      {t:'現在不能捐，停藥至少一個月後才可以。跟捐血站照實說，改請他幫別的忙',v:'good',fb:'血裡面會有這個藥，如果輸給孕婦，胎兒可能會畸形，男生女生捐都一樣。他很想幫忙，給他一件現在做得到的事。'},
+      {t:'現在不能捐，只要有在吃藥的人都不能捐血，等青春痘好了、藥停了，再去報名',v:'mid',fb:'今天不能捐是對的。但不是吃什麼藥都不能捐，也沒有說停藥之後還要再等一個月。'},
+      {t:'可以，青春痘的藥不是什麼大病，血這麼缺，多一袋是一袋',v:'bad',fb:'收血的人不知道，就可能輸到孕婦身上。'},
+      {t:'可以，今天晚上先不要吃，明天早上再去捐，藥就排掉了',v:'bad',fb:'一天不夠，要停藥至少一個月。'}]},
+  carb200:{who:'避難民眾', role:'民眾', k:'P7', use:0,
+    q:'我牙齒痛得受不了，半邊臉都在抽。隔壁阿伯說他三叉神經痛都吃 Carbamazepine，很有效，架上就有。給我幾顆試試看？',
+    ctx:'39 歲，沒有吃過這個藥，不知道有沒有驗過基因。右下臼齒蛀了一個洞，臉頰有一點腫，體溫 37.6℃。',
+    opts:[
+      {t:'不能試。沒吃過的人要先驗基因。這比較像牙齒發炎，先止痛，請醫師看',v:'good',fb:'帶有 HLA-B*1502 的人吃了，可能會全身脫皮、致命，華人帶這個基因的比較多，這裡驗不到。臉腫、有點燒，要處理的是牙齒的感染。'},
+      {t:'不能試，這是癲癇的藥，不是止痛藥。先吃 Ibuprofen，痛就再來拿',v:'mid',fb:'沒有給是對的。但臉腫、有點燒，可能要用抗生素，不能只止痛。'},
+      {t:'可以，先給 2 顆，今天晚上吃吃看，有起疹子的話再停就好',v:'bad',fb:'起疹子的時候可能已經來不及。沒有驗過基因，不能試吃。'},
+      {t:'可以，請阿伯分兩顆給他就好，阿伯吃了很多年，沒有問題',v:'bad',fb:'阿伯沒事，不代表他沒事。處方藥不能分給別人。'}]},
+  quet25:{who:'周護理師', role:'護理師', k:'P3', use:0,
+    q:'留觀區 83 歲的阿嬤，下午還好好的，晚上突然認不得人、一直要下床。有人說給架上那個 Quetiapine 25 mg 半顆，她就會睡了。我拿過去好嗎？',
+    ctx:'有輕度失智。從中午到現在都沒有尿，下腹鼓鼓的。今天下午才開始吃 Diphenhydramine 止癢。體溫正常。',
+    opts:[
+      {t:'先不要給。突然變這樣要找原因，先看是不是尿不出來，請醫師過去',v:'good',fb:'Diphenhydramine 會讓長輩混亂、尿不出來，兩個都對得上。讓她睡著，只會把原因蓋住；失智的長輩用這類藥，死亡風險也會增加。Diphenhydramine 先停。'},
+      {t:'先不要給，那是管精神病的藥，請家人陪著她，把燈調暗，天亮就會好',v:'mid',fb:'有人陪、燈光柔和都有幫助。但她半天沒有尿，不能等到天亮。'},
+      {t:'可以，25 mg 是很小的量，半顆更安全，睡一覺起來就會清醒了',v:'bad',fb:'量小也會讓她站起來昏倒，而且膀胱還是脹著。'},
+      {t:'改給 Lorazepam 0.5 mg，本站清單上就有，也比較不會有爭議',v:'bad',fb:'這類藥常讓長輩更混亂、更容易跌倒，一樣沒有找原因。'}]},
+  tiot18:{who:'避難民眾', role:'民眾', k:'P7', use:3,
+    q:'我肺阻塞，醫師開 Tiotropium，一天一顆。換了新的藥之後，我每天早上配水吞，可是越來越喘。再給我三天的，是不是要改成一天兩顆？',
+    ctx:'71 歲，走路會喘，坐著講話正常，血氧 93%，跟平常差不多。包包裡有一個沒拆封的吸入器，他說「不知道那是什麼」。',
+    opts:[
+      {t:'這不是用吞的，要放進吸入器吸。給 3 顆，現在做一次給我看',v:'good',fb:'吞下去到不了肺，等於這幾天都沒有用藥。教完請他自己做一次，才知道有沒有學會。突然喘起來要用另外的急救藥，這個來不及。'},
+      {t:'這不是用吞的，要放進吸入器裡吸。給 3 顆，一天一顆，說明書在盒子裡',v:'mid',fb:'原因找到了。但他連那是吸入器都不知道，叫他自己看說明書，明天還是會用錯。'},
+      {t:'給 6 顆，一天兩顆，會喘就是藥不夠，等不喘了再減回一天一顆',v:'bad',fb:'吞幾顆都沒有用，藥沒有到肺裡。'},
+      {t:'膠囊打開，把粉倒在水裡喝，吸收會比較快，一天還是一顆',v:'bad',fb:'一樣是進到胃裡，不是肺裡。'}]},
+  perm5:{who:'吳志工', role:'志工', k:'P7', use:1,
+    q:'B 區有個大哥全身癢，晚上最厲害，手指縫都是小疹子，醫師說是疥瘡，開了 Permethrin 5% 乳膏。我跟他說哪裡癢擦哪裡，擦完就洗掉，對嗎？',
+    ctx:'大哥 45 歲，睡在他旁邊的太太也開始癢，還沒有看醫師。架上有 2 條。',
+    opts:[
+      {t:'不對。脖子以下全身都要擦，留 8～14 小時再洗；太太也要請醫師看',v:'good',fb:'只擦癢的地方，其他地方的蟲還在。衣服、床單同一天換洗；一個禮拜後可能要再擦一次。擦完還會癢一兩個禮拜，不代表沒有效。'},
+      {t:'不對。脖子以下全身都要擦，留 8～14 小時再洗，三天後不癢了就算治好了',v:'mid',fb:'擦法對了。但太太沒有一起處理，兩個人會傳來傳去；三天後多半還會癢。'},
+      {t:'對，哪裡癢擦哪裡，一天擦三次，擦到不癢為止，兩條都給他',v:'bad',fb:'這不是止癢的藥。擦不完全，會一直好不了。'},
+      {t:'對，再加類固醇藥膏一起擦，比較快不癢，其他人不用處理',v:'bad',fb:'只壓住癢，蟲還在，還會傳給整區的人。'}]},
 });
