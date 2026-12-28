@@ -100,3 +100,7 @@ html.narrow #coach button{padding:9px 12px} html.narrow.short #coach{padding:6px
 /* 非標準品項：窗口面板上那一張圖、藥架上的小圖 */
 .oddart{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;margin:0 0 6px;max-width:100%;overflow:hidden}
 .oddrow .dp svg{max-width:20px;max-height:22px}
+/* 泡乾粉懸液 */
+.ssvg{flex:0 1 150px;min-width:110px;max-width:170px} .ssvg text{font:11px var(--sans);fill:var(--amber-hi)} .spl{stroke:var(--amber-hi);stroke-width:1.6;stroke-dasharray:5 3} .spf{fill:none;stroke:#fff;stroke-width:2;opacity:.7}
+.susp .gbtns{display:flex;gap:8px;flex:1 1 100%;margin:0} .susp .gbtns .sbtn{flex:1 1 0}
+.susp .sbtn:not(:disabled),.mortar .sbtn:not(:disabled){border-color:var(--amber);color:var(--ink)}

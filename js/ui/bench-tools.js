@@ -84,6 +84,40 @@ function bindMortar(j, changed){
   svg.onpointerup=svg.onpointercancel=()=>{ last=null; };
 }
 
+/* ---------- 泡乾粉懸液 ----------
+   敲鬆、加水、搖勻、補到線。粉塊散開以後水位會退一點，所以一次加到線的人，搖完還要再補。
+   水加進去就拿不出來；超過線，藥就太淡了。 */
+const SUSP={clump:4, sink:10, max:130};
+const suspOf = j => j.bot || (j.bot={w:0, loose:false, clump:SUSP.clump, still:false});
+const suspReady = j => { const b=suspOf(j); return b.w>0 && !b.clump && !b.still; };
+const suspRight = j => suspReady(j) && j.bot.w===j.line;
+const suspSays = j => { const b=suspOf(j);
+  return !b.w ? b.loose?'粉鬆了。先加一半的水。':'粉結在瓶底。先敲鬆，再加水。'
+    : b.still ? '剛加了水，要搖一搖。' : b.clump ? '還有粉塊，再搖。' : b.w<j.line ? '搖勻了。泡泡退掉，水位還沒到線。' : b.w>j.line ? '搖勻了。水位超過線了。' : '搖勻了，剛好到線。'; };
+function suspArt(j){
+  const b=suspOf(j), y=v=>172-v*1.1, q=k=>keyedRand('sp'+j.id+k), mix=b.w&&!b.still;
+  const powder=b.w ? Array.from({length:b.clump*3},(_,i)=>`<circle cx="${42+q('x'+i)*56}" cy="${b.still?168-q('y'+i)*12:168-q('y'+i)*Math.min(100,b.w)}" r="${3+q('r'+i)*3}" class="mp"/>`).join('')
+    : b.loose ? '<path d="M34 172V160Q52 150 70 156T106 158V172Z" class="mp"/>' : '<path d="M34 172V152L48 148L62 153L80 147L94 152L106 149V172Z" class="mp"/><path d="M50 150L56 172M82 148L78 172" stroke="#bdb7a6"/>';
+  return `<path d="M54 8H86V30Q108 36 108 56V166Q108 176 98 176H42Q32 176 32 166V56Q32 36 54 30Z" class="gb"/>${b.w?`<path d="M34 ${y(b.w)}H106V166Q106 174 98 174H42Q34 174 34 166Z" fill="#f0b9a6" opacity="${mix?.95:.4}"/>${mix?`<path d="M36 ${y(b.w)}q6 -7 12 0t12 0t12 0t12 0t12 0t10 0" class="spf"/>`:''}`:''}${powder}
+    <path d="M26 ${y(j.line)}H114" class="spl"/><text x="118" y="${y(j.line)+4}">到這裡</text>`;
+}
+function suspHtml(j){
+  const b=suspOf(j), full=b.w>=SUSP.max;
+  return `<div class="mortar susp"><svg viewBox="0 0 160 182" class="ssvg" role="img" aria-label="乾粉瓶。${suspSays(j)}">${suspArt(j)}</svg>
+    <div class="mside"><button class="sbtn" data-sp="tap" ${b.w||b.loose?'disabled':''}>敲鬆瓶底</button>
+      <div class="gbtns"><button class="sbtn" data-sp="50" ${full?'disabled':''}>加水 半瓶</button><button class="sbtn" data-sp="10" ${full?'disabled':''}>加水 一點</button></div>
+      <button class="sbtn" data-sp="shake" ${b.w&&(b.still||b.clump)?'':'disabled'}>蓋緊，搖一搖</button><p class="mstate">${suspSays(j)}</p></div></div>`;
+}
+function bindSusp(j){
+  const D=$('detail'), b=suspOf(j);
+  D.querySelectorAll('[data-sp]').forEach(e=>e.onclick=()=>{ const k=e.dataset.sp;
+    if (k==='tap'){ b.loose=true; sfx('pill'); }
+    else if (k==='shake'){ const had=b.clump;      // 半瓶水最好搖開；敲鬆過的也比較快
+      b.clump=Math.max(0,b.clump-(b.loose?2:1)*(b.w<=j.line*.8?2:1)); b.still=false; if (had&&!b.clump) b.w-=SUSP.sink; sfx('back'); }
+    else { b.w=Math.min(SUSP.max,b.w+ +k); b.still=true; sfx('back'); }
+    dirty.detail=true; uiClock=-1e9; flushUI(); });
+}
+
 /* ---------- 餐包 ----------
    一列一種藥、一欄一個時段，每一格自己放。核對的是每一格，不是總數。 */
 const bagsFill = j => j.fill || (j.fill=j.bags.items.map(()=>j.bags.names.map(()=>0)));

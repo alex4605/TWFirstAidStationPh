@@ -80,3 +80,15 @@ test('餐包：總數對、放錯格也算錯；做完寫得出哪一格', () =>
 test('罐裝的在裝袋時畫的是藥片，不是一堆罐子', () => {
   const g = open(); assert.ok(g.run("['acet','pred','metf'].every(k=>{ const j=pushJob({kind:'rx',pid:1,d:k,dose:'1 顆 PO tid ×3 天份',by:'張醫師',flag:null}); j.counted={total:9}; return (packing(j,50).match(/class=\"pill/g)||[]).length===9; })"));
 });
+
+test('泡乾粉懸液：沒泡好不能開始；一次加到線，搖完會退，要再補；加過頭就是太淡', () => {
+  const open1 = () => { const g = open(); g.run("var j=pushJob({...MIX_JOBS.find(m=>m.id==='amox'),kind:'mix',t:S.t}); S.sel=j.n; drugById.amoxp.have=5; j.num='8'; j.picked=[0,1,2]; renderDetail()"); return g; };
+  const press = (g, L) => L.forEach(k => { g.run('dirty.detail=true; renderDetail()'); g.dom.get('detail').querySelector(`[data-sp="${k}"]`).onclick(); });
+  let g = open1(); assert.equal(g.run('mixReady(j)+mixTodo(j)'), 'false藥水還沒泡好');
+  press(g, ['tap', '50', 'shake']); assert.deepEqual(JSON.parse(g.run('JSON.stringify([j.bot.w,j.bot.clump])')), [40, 0], '敲鬆、半瓶水，搖一次就開');
+  press(g, ['50', '10', 'shake']); assert.ok(g.run('mixReady(j)&&mixRight(j)'));
+  g = open1(); press(g, ['50', '50', 'shake', 'shake', 'shake', 'shake']); assert.equal(g.run('suspSays(j)'), '搖勻了。泡泡退掉，水位還沒到線。'); assert.equal(g.run('mixRight(j)'), false);
+  press(g, ['10', '10', 'shake']); assert.equal(g.run('j.bot.w'), 110); assert.equal(g.run('mixReady(j)+","+mixRight(j)'), 'true,false');
+  g.run("j.status='done'; j.score=[3,0]; renderDetail()"); assert.match(g.dom.get('detail').innerHTML, /水加太多，藥太淡了：你量了 8 mL，量是對的，但瓶子裡的濃度不對/);
+  assert.ok(g.run("(k=>{ delete k.line; delete k.bot; return mixRight(k); })(j)"), '上一版存檔裡的這張單不用泡');
+});

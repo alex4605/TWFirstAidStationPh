@@ -247,7 +247,7 @@ const MIX_JOBS = [
    ask:'一個 20 kg 的孩子中耳炎，沒有過敏，醫師開 Amoxicillin 每次 400 mg，一天兩次。架上是還沒加水的乾粉瓶，泡好後是 250 mg/5 mL。',
    calc:'每次 400 mg，是幾毫升？', unit:'mL', lo:8, hi:8, ans:8,
    how:'250 mg/5 mL ＝ 每 mL 50 mg，400 ÷ 50 ＝ 8 mL。',
-   need:3, drug:'amoxp', dn:1, pts:[
+   need:3, line:100, drug:'amoxp', dn:1, pts:[
      {t:'先把乾粉搖鬆，照瓶子上寫的水量分次加入，搖勻',ok:true},
      {t:'寫上泡製日期與 14 天後的丟棄日期，最好放冷藏',ok:true},
      {t:'給一支有刻度的餵藥器，在 8 mL 的地方畫線，提醒每次先搖勻',ok:true},

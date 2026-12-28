@@ -125,7 +125,9 @@ function makeScav(){
   const pen=chance(.5)?pick(SCAV_PENS):null;
   if (pen){ const p=pen.box?{needles:pen.box, boxes:1, cap:pen.cap}:{pens:rint(1,3)}, pk=scavPackText(p);
     rows.push({ok:'sep', target:pen.like||null, name:pen.n, unit:'支', per:0, pack:p, packTxt:pk.txt, total:pk.total, why:pen.why}); }
-  sample(SCAV_CHRONIC, pen?1:2).forEach(t=>{
+  // 放兩種的時候，一種是錠劑、一種是其他劑型
+  const tab=SCAV_CHRONIC.filter(t=>!t.each), other=SCAV_CHRONIC.filter(t=>t.each);
+  (pen ? sample(SCAV_CHRONIC,1) : [...sample(tab,1), ...sample(other,1)]).forEach(t=>{
     const jar=t.jar&&chance(.35), per=jar?t.jar:pick(t.per), mg=pick(t.mg), p=t.each&&t.box?{per:t.box, boxes:rint(1,2), sachet:true}:t.each?{units:rint(1,3), u:t.each, ...chronicLook(t,mg)}:t.bottle||jar?{per, bottles:rint(1,2), ...chronicLook(t,mg)}:{per, boxes:rint(0,1), perBox:t.box||(per>20?1:2), loose:rint(1,2), part:0, ...chronicLook(t,mg,per)}, pk=scavPackText(p);
     rows.push({ok:'sep', target:t.like||null, name:chronicName(t,mg), unit:t.each||'顆', per, pack:p, packTxt:pk.txt, total:pk.total, why:t.why});
   });
