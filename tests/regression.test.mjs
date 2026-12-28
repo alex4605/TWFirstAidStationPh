@@ -965,3 +965,10 @@ test('調撥單：被徵調時先列的是還多的，不是快沒有的', () =>
   const g = loadGame({ seed: 'LG' }); g.run("DRUGS.forEach(d=>{ d.book=d.have=d.q; }); drugById.acet.book=1; var j=pushJob({kind:'logi',mode:'take',c:CONVOYS[0],picked:[]}); j.mode='take'; j.picked=[]; S.sel=j.n; renderDetail()");
   const L = g.dom.get('detail').querySelectorAll('[data-lg]').map(e => e.dataset.lg); assert.ok(L.includes('ibu') && !L.includes('acet'));
 });
+
+test('固定不變的說明做過兩張就收起來，但「至少幾項、選錯會扣分」一直都在', () => {
+  const g = loadGame({ seed: 'FR' }); g.run("var j=pushJob(JOBS.find(x=>x.kind==='edu')); S.sel=j.n; renderDetail()");
+  const D = g.dom.get('detail'); assert.match(D.innerHTML, /說錯比沒說更糟/);
+  g.run("for(let i=0;i<2;i++) S.jobs.push({n:900+i,kind:'edu',status:'done'}); dirty.detail=true; renderDetail()");
+  assert.doesNotMatch(D.innerHTML, /說錯比沒說更糟/); assert.match(D.innerHTML, /至少 \d 項，選錯會扣分/);
+});

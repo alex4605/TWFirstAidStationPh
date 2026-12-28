@@ -397,7 +397,7 @@ function renderCon(j){
       ${j.ctx?`<div class="prow"><span>你手上的資訊</span><b style="color:var(--ink-dim)">${j.ctx}</b></div>`:''}`,
     pre: j.needCount?`<div class="note ${S.counted?'ok':'warn'}">${S.counted
       ?'你今天已完成盤點，可以給出清單。':'你今天還沒盤點——沒有盤點的人只能給印象，不能給清單。'}</div>`:'',
-    doneLabel:'你的回覆', foot:`回覆需要 ${askMins(j)} 分鐘。這段時間佇列不會停。`,
+    doneLabel:'你的回覆', foot:`回覆需要 ${askMins(j)} 分鐘。${fresh('con')?'這段時間佇列不會停。':''}`,
     submit:answerConsult});
 }
 function renderEmt2(j){
@@ -407,8 +407,8 @@ function renderEmt2(j){
     paper:'求援',
     rows:`<div class="prow"><span>${j.who}</span><b style="color:var(--ink-dim);font-weight:400">「${j.ask}」</b></div>`,
     doneLabel:'你的回應',
-    foot:`${cert()==='EMT-1'?'你持有 EMT-1：基礎的評估、搬運與固定找得到你。輸液與注射不在你的範圍內，請護理師來。':!cert()?'翻身、量生命徵象這些基礎照護，站裡每個人都要會。輸液、注射與進一步的處置，請護理師來。':'你持有 EMT-2：評估、給氧、基本氣道、CPR 與 AED、止血固定、建立靜脈路徑與輸液都在範圍內。'}
-      但「別人抽好的藥」不能直接接手就打，調整輸液速率與給藥仍需醫囑。<br>
+    foot:`${!fresh('emt2')?'':(cert()==='EMT-1'?'你持有 EMT-1：基礎的評估、搬運與固定找得到你。輸液與注射不在你的範圍內，請護理師來。':!cert()?'翻身、量生命徵象這些基礎照護，站裡每個人都要會。輸液、注射與進一步的處置，請護理師來。':'你持有 EMT-2：評估、給氧、基本氣道、CPR 與 AED、止血固定、建立靜脈路徑與輸液都在範圍內。')+
+      '但「別人抽好的藥」不能直接接手就打，調整輸液速率與給藥仍需醫囑。<br>'}
       <span style="color:var(--ink-faint)">答應了就要離開藥局幾分鐘。佇列目前 ${pending().length} 項。</span>`,
     submit:answerEmt2});
 }
@@ -416,6 +416,7 @@ function renderEmt2(j){
 /** 複選題可不可以送出：選夠了，而且（用藥指導）人在病人旁邊 */
 const ckReady=j=>j.picked.length>=j.need && (j.kind!=='edu' || !eduPlace(j) || atPlace(eduPlace(j)));
 const ckCount=j=>`已選 <b>${j.picked.length}</b> 項${j.picked.length<j.need?`，還差 ${j.need-j.picked.length} 項`:''}`;
+const short=j=>`至少 ${j.need} 項，選錯會扣分。`;      // 做過兩張之後，說明只剩這一句
 function renderChecklistJob(j, cfg){
   const done=j.status==='done';
   let h=`<div class="pane"><h2>${cfg.title}</h2>
@@ -450,7 +451,7 @@ function renderEdu(j){
     sub:`${j.pat.nm}　${j.pat.age}歲${j.pat.sex}　· ${j.topic}`, paper:'衛教',
     rows:`<div class="prow"><span>對象</span><b>${j.pat.nm}　${j.pat.dx}</b></div>
       <div class="prow"><span>情境</span><b style="color:var(--ink-dim);font-weight:400">${j.ask}</b></div>`,
-    hint:`選出你要強調的重點（至少 ${j.need} 項）。<b>選到錯誤的衛教內容會扣分</b>——說錯比沒說更糟。`,
+    hint:fresh('edu')?`選出你要強調的重點（至少 ${j.need} 項）。<b>選到錯誤的衛教內容會扣分</b>——說錯比沒說更糟。`:short(j),
     gate: eduPlace(j),
     doneLabel:'正確重點', badLabel:'錯誤內容', go:'完成用藥指導', submit:answerEdu});
 }
@@ -460,7 +461,7 @@ function renderAss(j){
     title:j.title, sub:`支援性作業　·　${j.who} 請託　·　${clock(j.issued)}`, paper:'支援',
     rows:`<div class="prow"><span>情境</span><b style="color:var(--ink-dim);font-weight:400">${j.ask}</b></div>`,
     pre: helper?`<div class="note ok">${helper.h.name} 可以協助，作業時間縮短。</div>`:'',
-    hint:`選出你要做的項目（至少 ${j.need} 項）。<b>做錯的項目會扣分</b>——幫忙幫錯比不幫更麻煩。`,
+    hint:fresh('ass')?`選出你要做的項目（至少 ${j.need} 項）。<b>做錯的項目會扣分</b>——幫忙幫錯比不幫更麻煩。`:short(j),
     doneLabel:'正確做法', badLabel:'錯誤做法', go:'開始作業', submit:answerAssist});
 }
 /* 站內剛好有人的語言對得上的時候，那是今天最實在的一件事。
@@ -596,8 +597,8 @@ function renderHelp(j){
     put('detail',head); return;
   }
   if (j.stage==='meet'){
-    head+=`<div class="note">指引伍、一與行政區說明要求：<b>確認新進醫事人員之職業類別與有效執照，以及作業簡介</b>。
-      口說無憑不是懷疑人，是流程。</div>
+    head+=`${!fresh('help')?'':`<div class="note">指引伍、一與行政區說明要求：<b>確認新進醫事人員之職業類別與有效執照，以及作業簡介</b>。
+      口說無憑不是懷疑人，是流程。</div>`}
       <div class="acts">
         <button class="opt" data-hv="doc"><b>請${h.ta}出示證件，並追問經歷細節</b><span>${T.verify} 分鐘。你會知道${h.ta}到底是誰。</span></button>
         <button class="opt" data-hv="trust"><b>人手不夠，先讓${h.ta}上工再說</b><span>${T.verifyFast} 分鐘。省下的時間，可能要用別的東西付。</span></button>
