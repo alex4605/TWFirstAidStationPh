@@ -107,7 +107,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .scav-p>span:last-child{flex:1 1 100%}
 .scav-art{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start} .scav-art:empty{display:none}
 .carton{display:inline-flex;flex-direction:column;gap:4px;padding:4px 5px 5px;background:var(--ct,#33291c);border:1px solid #6b5a3c} .carton b{font:500 10.5px var(--sans);color:#d9c39a}
-.obj{display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin:0 8px 0 0} .obj .pic{height:54px;width:auto} .obj.wide .pic{height:22px} .obj>span{display:flex;align-items:center;gap:4px} .obj .pic.in1{height:15px} .obj b{font:600 11px var(--mono);color:var(--ink-dim)}
+.obj{display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin:0 8px 0 0} .obj .pic{height:54px;width:auto} .obj.wide .pic{height:22px} .obj>span{display:flex;align-items:center;gap:4px} .obj .pic.jarS{height:38px} .obj .pic.in1{height:15px} .obj b{font:600 11px var(--mono);color:var(--ink-dim)}
 .scav-o{display:flex;flex-wrap:wrap;gap:4px 10px} .scav-o .chk{margin:0;flex:0 1 auto}
 .scav-n{margin-top:6px} .scav-n input{width:110px;font-family:var(--mono)}
 .scav-r{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}

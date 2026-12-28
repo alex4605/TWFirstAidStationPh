@@ -48,7 +48,7 @@ const SCAV_SEP = [
    why:'這是止痛劑量的 Aspirin，不是本站給心血管用的 100mg，含量差五倍。'},
   {like:'acet', name:'Acetaminophen 80mg 兒童咀嚼錠', per:[10,12],
    why:'兒童用的低含量。併入成人 500mg 會讓之後拿的人以為一顆是 500mg。'},
-  {like:null, name:'Cetirizine 10mg 抗組織胺錠', per:[7,10],
+  {like:null, name:'Cetirizine 10mg 抗組織胺錠', per:[10], pill:['caplet','#f7f5ee'],
    why:'本站藥品清單沒有這一項。可以用（蕁麻疹、過敏性鼻炎），但要另外標示、登記、存放。'},
   {like:null, name:'制酸劑咀嚼錠（氫氧化鋁／氫氧化鎂）', per:[12,10],
    why:'本站清單沒有。可以另外標示存放，給胃不舒服的人用；但它會影響其他口服藥吸收，要寫在標示上。'},
@@ -123,7 +123,7 @@ function makeScav(){
   // 社區最常見的處方藥：每一箱兩種，含量隨機（資料在 chronic.js）
   // 一半的箱子裡有一種筆針或針頭，那時候處方藥就只放一種，箱子才不會太長
   const pen=chance(.5)?pick(SCAV_PENS):null;
-  if (pen){ const p=pen.box?{needles:pen.box, boxes:1}:{pens:rint(1,3)}, pk=scavPackText(p);
+  if (pen){ const p=pen.box?{needles:pen.box, boxes:1, cap:pen.cap}:{pens:rint(1,3)}, pk=scavPackText(p);
     rows.push({ok:'sep', target:pen.like||null, name:pen.n, unit:'支', per:0, pack:p, packTxt:pk.txt, total:pk.total, why:pen.why}); }
   sample(SCAV_CHRONIC, pen?1:2).forEach(t=>{
     const jar=t.jar&&chance(.35), per=jar?t.jar:pick(t.per), mg=pick(t.mg), p=t.each?{units:rint(1,3), u:t.each, ...chronicLook(t,mg)}:t.bottle||jar?{per, bottles:rint(1,2), ...chronicLook(t,mg)}:{per, boxes:rint(0,1), perBox:t.box||(per>20?1:2), loose:rint(1,2), part:0, ...chronicLook(t,mg,per)}, pk=scavPackText(p);

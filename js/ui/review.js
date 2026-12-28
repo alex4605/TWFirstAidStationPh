@@ -32,7 +32,7 @@ const REVIEW=(()=>{
         d.pk?`包裝：${d.pk.type==='blister'?`排裝，${stripTxt(d.pk.per)}`:'罐裝'}`:v?'包裝：依針劑規格計算支數':'', `目前有 ${used} 張處方用到`], note:[d.note]}; })},
     chron:{g:'drug', n:'社區常見藥品', L:()=>SCAV_CHRONIC.flatMap(x=>x.mg.map(mg=>{ const id=chronicId(x,mg);
       return {id:`chron|${id}`, t:`${x.n} ${mg}`, tag:(x.otc?'成藥・':'')+x.use, art:x.each?scavArt({name:chronicName(x,mg),pack:{units:1,u:x.each,...chronicLook(x,mg)}}):[...(x.bottle?[]:x.per.map(p=>blisterSvg(p,p,{pill:pillLook(chronicName(x,mg)),...chronicLook(x,mg,p)}))), ...(x.bottle||x.jar?[scavArt({name:chronicName(x,mg),pack:{per:x.jar||x.per[0],bottles:1,...chronicLook(x,mg)}})]:[])].join(' '), q:[`劑型：${x.f}`, `包裝：${chronicPack(x,mg)}`, '搜刮回來時：另外標示存放', x.like?`最容易併錯的品項：${drugById[x.like].n}`:'', OFF_CASES[id]?'有人會來要這一項，題目在「非標準品項」':'目前沒有對應的題目'], note:[x.why]}; }))},
-    pens:{g:'drug', n:'筆針與針頭', L:()=>SCAV_PENS.map(x=>({id:`pens|${x.id}`, t:x.n, tag:x.use, art:scavArt({name:x.n,pack:x.box?{needles:x.box,boxes:1}:{pens:1}}),
+    pens:{g:'drug', n:'筆針與針頭', L:()=>SCAV_PENS.map(x=>({id:`pens|${x.id}`, t:x.n, tag:x.use, art:scavArt({name:x.n,pack:x.box?{needles:x.box,boxes:1,cap:x.cap}:{pens:1}}),
       q:[`保存：${x.box?'室溫':'冷藏 2–8℃，一支只給一個人用'}`, '搜刮回來時：另外標示存放', x.like?`最容易併錯的品項：${drugById[x.like].n}`:'', OFF_CASES[x.id]?'有人會來要這一項，題目在「非標準品項」':'目前沒有對應的題目'], note:[x.why]}))},
     shelf:{g:'drug', n:'其他非標準品項', L:()=>Object.entries(OFFLIST).filter(([id])=>!SCAV_PENS.some(x=>x.id===id) && !SCAV_CHRONIC.some(x=>x.mg.some(m=>chronicId(x,m)===id))).map(([id,o])=>({id:`shelf|${id}`, t:o.n, tag:o.src,
       q:[o.tell, `數量：${o.q} ${o.u}`, `開站時可能出現：${o.at.length?o.at.map(p=>PLACE[p].n).join('、'):'不會，要搜刮時另外存放才有'}`]}))},
