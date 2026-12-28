@@ -24,7 +24,7 @@ for (const [seed, t] of [['SAV1', 90], ['SAV2', 330], ['SAV3', 520]])
     b.dom.get('m-cont').onclick();
     assert.equal(b.run('S.sel===null||pending().every(j=>j.kind!=="rx"||(j.drug===drugById[j.drug.id]&&j.pat===patById[j.pat.id]))'), true, '工作單指的還是遊戲裡的那個藥、那個人');
     // 之後兩邊用一樣的步調往前走，發生的事要一樣
-    for (const g of [a, b]) { g.run('S.autopause=true; S.bg=null; S.bgPaused=null; S.log.length=0; S.modalQ.length=0; closeModal(false); S.sel=null; S.speed=1; S.wasRunning=false; S.running=false; speech.q.length=0; speech.cur=null; saveRoots().S.jobs.forEach(j=>{ delete j.seen; delete j.form; })'); }
+    for (const g of [a, b]) { g.run('S.autopause=true; S.bg=null; S.bgPaused=null; S.log.length=0; S.modalQ.length=0; closeModal(false); S.sel=null; S.speed=1; S.skip=null; S.skipTo=0; S.wasRunning=false; S.running=false; speech.q.length=0; speech.cur=null; saveRoots().S.jobs.forEach(j=>{ delete j.seen; delete j.form; })'); }
     assert.equal(state(a), state(b));
     for (const g of [a, b]) g.run(`for (let i=0;i<900 && !S.over;i++){ if (!$('modal').hidden){ S.modalQ.length=0; closeModal(false); } S.running=true; S.t+=.1; step(.1); }`);
     assert.equal(a.run('JSON.stringify([S.t,S.log,S.fuel,S.expo,S.jobs.map(j=>[j.n,j.kind,j.status]),DRUGS.map(d=>[d.have,d.book]),rng.at()])'),
@@ -70,7 +70,7 @@ test('設定：壞掉的值用預設；從班中選單進設定再回來，時�
 });
 
 test('第一次打開工作單時時鐘放慢，讀過或動手之後照常', () => {
-  const run = (read, prep = '') => { const g = open('READ', new Map([['stillopen.set', JSON.stringify({ read, autopause: 'off' })]]));
+  const run = (read, prep = '') => { const g = open('READ', new Map([['stillopen.set', JSON.stringify({ clock: 'live', read, autopause: 'off' })]]));
     g.run(`S.started=true; closeModal(false); S.t=0; JOBS.length=0; pushJob(RAW_JOBS.find(j=>j.kind==='con')); setSpeed(1); ${prep}`); g.frame(100); g.frame(300);
     const t = g.run('S.t'); for (let i = 0; i < 20; i++) g.frame(100); return g.run('S.t') - t; };
   const off = run('off'), slow = run('slow'), stop = run('stop');

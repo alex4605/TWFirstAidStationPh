@@ -91,13 +91,25 @@ js/
     scavenge.js       志工搜刮回來的外來 OTC 藥品清點題庫
     rx-bank.js        處方題庫
     offlist.js        非標準品項與臨場調製的題目
-    chronic.js        社區常見的處方藥、筆針與針頭
+    demos.js                特殊劑型的用法示範：每一種四個步驟
+    forms-eye-nose.js       搜刮回來的錠劑以外品項與題目：眼、耳、鼻、口腔、吸入
+    forms-skin.js           同上：藥膏、凝膠、外用液、貼片
+    forms-inject.js         同上：針劑、預充針、注射筆、長效針
+    forms-oral-rectal.js    同上：藥水、栓劑、灌腸、陰道用藥
+    chronic.js              社區常見的處方藥、筆針與針頭的品項（欄位說明在這裡）
+    chronic-cases-metabolic.js  上一項的題目：血壓、血脂、心臟、血糖、荷爾蒙、骨質與痛風
+    chronic-cases-general.js    上一項的題目：感染、神經與精神、腸胃、呼吸道、過敏、避孕與成藥
     window-q.js       交付時窗口多問的一句
   scenario.js         以種子隨機編排這一場
   game/               遊戲規則
     state.js          遊戲狀態、紀錄、職能計分
-    dispense.js       空檔工作、數藥、調劑、替代、退回
-    station.js        領藥、走動所見、維安、支援／CBRNE／語言／窗口／物流／搜刮藥品
+    worklist.js       工作佇列：新工作進來、空檔工作、開始做、先放下
+    cutting.js        剪藥排：剪哪幾顆、下幾刀、剩下的半排
+    dispense.js       數藥、調劑、追問、替代、退回，以及回覆諮詢與處置
+    voices.js         誰在說話：領藥的人、走動所見、維安人員、打招呼
+    station.js        完成支援、CBRNE、語言、窗口現場與求援
+    incoming.js       外面進來的東西：外來品項辨識、搜刮的箱子、物資調撥
+    helper-hire.js    幫手的查核、授權、作業簡介與覆核
     helpers.js        幫手的獨立作業、對話與作息
     aftermath.js      錯誤之後：配錯的藥回來找你
     waiting.js        放著不做：有人來催、自己進來拿、走掉
@@ -111,11 +123,18 @@ js/
     carry.js          接續下一天
     save.js           值班中的存檔與讀檔
   ui/
+    history.js        版本沿革（v1.6 以後；改了遊戲行為補在這裡）
+    history-old.js    版本沿革（v0.5 到 v1.5）
     docs.js           開場簡報與設計文件
     rx-paper.js       六種處方箋格式
     coach.js          第一次遇到某種工作時的一句提示
-    tray.js           數藥台與藥品包裝的圖（安瓿、小瓶、輸液袋、藥包……）
-    render.js         各面板的繪製
+    package-art.js    藥品包裝的圖：安瓿、藥罐、鋁箔排、吸入器、筆針與藥片外形
+    tray.js           數藥台：數藥盤、剪藥排、取針劑
+    bench-tools.js    動手的小工具：量取、研缽、餐包、泡乾粉懸液、讀溫度計、床邊核對
+    job-panes.js      右欄的工作面板：諮詢、求援、衛教、支援、語言、物資調撥、幫手報到、重大現場
+    rx-pane.js        處方的工作面板
+    shelf.js          藥品架與值班紀錄
+    render.js         面板的骨架：重畫時機、頂列、幫手、佇列、每一種工作由誰畫
     review.js         審題與題目細節
     origin.js         開局三題的畫面
     menu.js           主選單、暫停選單、設定
@@ -124,12 +143,15 @@ js/
   props.js            場景裡的東西：藥架、調劑檯、病床、燈具、發電機、車
   crew.js             場景裡的人怎麼來、怎麼走：窗口排隊、幫手、巡邏、你自己
   scene-kit.js        三維場景的共用零件：材質、貼圖、幾何合併
-  scene-build.js      開場時把急救站蓋起來：牆面、各分區、燈具、站裡的人
-  scene3d.js          three.js 三維場景：初始化、燈光、空襲、後製、鏡頭與每一格
+  scene-dress.js      場景陳設：牆面佈告、醫療器材、避難的人與行李
+  scene-build.js      開場時把急救站蓋起來：地坪與牆、各分區、燈具、站裡的人
+  scene-npc.js        隊員的日常：去哪裡、怎麼讓路、搬箱子
+  scene-strike.js     空襲的畫面：落灰、震動、倒塌、粉塵
+  scene3d.js          three.js 三維場景：初始化、燈光、後製、鏡頭與每一格
   audio.js            聲音（WebAudio 即時合成，沒有音檔）
   main.js             對話框、版面判斷、事件繫結、啟動
 docs/                 給藥師審閱的題目稿（v1.10、v1.11 搜刮藥品與窗口一問）、臨床內容鎖、AI 協作防護說明
-tests/                自動測試：題庫結構、人物模型與走路、回歸、存檔、整班模擬、瀏覽器實測
+tests/                自動測試：題庫結構、人物模型與走路、時鐘與動手工具、回歸、存檔、整班模擬、瀏覽器實測
 tools/                靜態檢查、臨床內容鎖
 CLAUDE.md             給 AI 協作者的規矩
 ```

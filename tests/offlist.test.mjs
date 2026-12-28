@@ -1,6 +1,7 @@
 /* 非標準品項、臨場調製、交戰區外圍與兩項新背景 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { loadGame } from './lib/game.mjs';
 import { playShift } from './lib/bot.mjs';
 
@@ -85,10 +86,18 @@ test('Glimepiride 一片 8×2 格、有一格沒有藥，總共 15 顆；剪、�
   assert.equal(g.run('d.pk.per'), 15); assert.equal(g.run('sigOf(j).total'), 21); assert.equal(g.run('c.strips*d.pk.per+c.loose'), 21);
   assert.ok(g.run('picksOf(d,c).every(m=>m.length===15)'));
   assert.equal(g.run("JSON.stringify(cutPath('1'.repeat(15),'0'.repeat(14)+'1'))"), '{"cuts":1,"turns":0}', '空格旁邊那一顆，一刀就能剪下來');
-  g.run('useStrips(d,c)'); assert.equal(g.run('openLeft(d)'), 9);
-  g.run("S.cutLeft.glim=['1111100000']"); assert.ok(g.run('leftOf(d)[0].length===15 && openLeft(d)===5'), '上一版存檔記的是 10 格');
+  g.run('useStrips(d,c)'); assert.equal(g.run('ones(leftOf(d).join(""))'), 9);
+  g.run("S.cutLeft.glim=['1111100000']"); assert.ok(g.run('leftOf(d)[0].length===15 && ones(leftOf(d).join(""))===5'), '上一版存檔記的是 10 格');
   assert.match(g.run('pillPane(j,true)'), /8×2 格，有一格沒有藥/); assert.equal(g.run("blisterSvg(15,15).split('class=\"nil\"').length-1"), 1);
   const t = +g.run('(()=>{const a=Date.now(); S.cutLeft.glim=["1".repeat(13)+"00","1".repeat(12)+"000"]; bestCut(d,7); return Date.now()-a;})()'); assert.ok(t < 1500, `找最省的剪法花了 ${t} 毫秒`);
+});
+
+test('Glimepiride 的空格在下排第七格：剪的、整排的、搜刮箱裡的都一樣', () => {
+  const g = start({}); g.run('const d=drugById.glim'); assert.deepEqual(J(g, '[12,13,14].map(i=>slotOf(i,15))'), [12, 14, 15]); assert.equal(g.run('pillAt(13,15)'), -1);
+  const at = h => (h.match(/<i class="nil"|<button data-cut|<i class=""|<svg/g) || []).map(x => /nil/.test(x) ? 'n' : 'o');
+  assert.equal(at(g.run('blisterSvg(15,15)')).indexOf('n'), 14); assert.equal(at(g.run("cutStrip(d,{loose:0}).replace(/<svg/g,'')")).indexOf('n'), 14);
+  assert.equal(g.run("snip('h','1'.repeat(15),'0'.repeat(15),14)").split('1').length - 1, 7, '下排只有 7 顆'); assert.equal(g.run("snip('v','1'.repeat(15),'0'.repeat(15),13)"), '1'.repeat(15));
+  assert.equal(g.run("snip('v','1'.repeat(15),'0'.repeat(15),12)"), '1'.repeat(13) + '00'); assert.equal(g.run("slotOf(9,10)+pillAt(9,10)"), 18, '雙數的排不受影響');
 });
 
 test('另外存放的每一項都有人會來要，品名對得上', () => {
@@ -98,7 +107,7 @@ test('另外存放的每一項都有人會來要，品名對得上', () => {
 
 test('社區處方藥：每排顆數照指定的、每種含量都是架上的一項、每一箱至少有一種', () => {
   const g = loadGame(), per = JSON.parse(g.run("JSON.stringify(Object.fromEntries(SCAV_CHRONIC.map(x=>[x.k,[x.mg.length,...x.per]])))"));
-  const want = { rosu: [3, 14], losa: [2, 14], vals: [3, 14], amva: [3, 14], avh: [2, 14], ezet: [1, 14], pita: [2, 14, 7], ator: [3, 7], biso: [2, 10], carv: [2, 10], feno: [1, 10], pio: [2, 10], levo: [2, 100], dapa: [1, 14], empa: [2, 10], emme: [2, 10], ezro: [2, 10], sime: [2, 7], dame: [1, 7], alpra: [2, 10], mirt: [1, 10], pseu: [1, 10], dphe: [1, 10], cpc: [1, 10], benz: [1, 1], colc: [1, 10], tams: [1, 10], lina: [1, 10], lime: [1, 10], warf: [1, 10], salb: [1, 1], zolp: [1, 10], acyo: [1, 1], alen: [1, 4], sild: [1, 4], glic: [2, 10], acar: [2, 10], flud: [1, 10], calt: [1, 10], repa: [1, 10], spir: [1, 10], digo: [1, 10], nife: [1, 10], meto: [1, 10], allo: [1, 10], ldop: [1, 10], valp: [1, 10], lith: [1, 10], sert: [1, 10], doxy: [1, 10], timo: [1, 1], bufo: [1, 1], clot: [1, 1], iron: [1, 100], osel: [1, 10], metr: [1, 10], ecp: [1, 1], ki: [1, 10], isot: [1, 10], carb: [1, 10], quet: [1, 10], tiot: [1, 10], perm: [1, 1] };
+  const want = { rosu: [3, 14], losa: [2, 14], vals: [3, 14], amva: [3, 7], amol: [2, 7], avh: [2, 14], ezet: [1, 14], pita: [2, 14, 7], ator: [3, 7], biso: [2, 10], carv: [2, 10], feno: [1, 10], pio: [2, 10], levo: [2, 100], dapa: [1, 14], empa: [2, 10], emme: [2, 10], ezro: [2, 10], sime: [2, 7], dame: [1, 7], alpra: [2, 10], mirt: [1, 10], pseu: [1, 10], dphe: [1, 10], cpc: [1, 10], benz: [1, 1], colc: [1, 10], tams: [1, 10], lina: [1, 10], lime: [1, 10], warf: [1, 10], salb: [1, 1], zolp: [1, 10], acyo: [1, 1], alen: [1, 4], sild: [1, 4], glic: [2, 30], acar: [2, 10], flud: [1, 10], calt: [1, 10], repa: [1, 10], spir: [1, 10], digo: [1, 10], nife: [1, 10], meto: [1, 10], allo: [1, 10], ldop: [1, 10], valp: [1, 10], lith: [1, 10], sert: [1, 10], doxy: [1, 10], timo: [1, 1], bufo: [1, 1], clot: [1, 1], iron: [1, 100], osel: [1, 10], metr: [1, 10], ecp: [1, 1], ki: [1, 10], isot: [1, 10], carb: [1, 10], quet: [1, 10], tiot: [1, 10], perm: [1, 1], flsa: [1, 1], ente: [1, 10], done: [1, 10], prop: [1, 10], mont: [1, 7], mgo: [1, 10], nico: [1, 10], lata: [1, 1], epia: [1, 1], hbig: [1, 1], risl: [1, 1], flul: [1, 1], povs: [1, 1], deet: [1, 1], morl: [1, 1], digl: [1, 1], levl: [1, 1], gluj: [1, 1], prog: [1, 1], flup: [1, 1], mupi: [1, 1], tacr: [1, 1], triv: [1, 1], cagl: [1, 1], caps: [1, 1], dime: [1, 1], simd: [1, 1], mtxp: [1, 1], sesu: [1, 1], cbmr: [1, 1], azel: [1, 1], nalx: [1, 1], mico: [1, 1], mesa: [1, 7], mann: [1, 1], ibus: [1, 1], flub: [1, 1], erye: [1, 1], cipo: [1, 1], scop: [1, 1], becl: [1, 1], glsu: [1, 5], tism: [1, 1], fluv: [1, 1], lens: [1, 1], mgoh: [1, 1], aden: [1, 1], vitd: [1, 1], estg: [1, 1], hydc: [1, 1], hcol: [1, 1], salb5n: [1, 1], carbo: [1, 1], doti: [1, 1], tirz: [1, 1], imiq: [1, 1], phee: [1, 1], omal: [1, 1], octr: [1, 1], fenp: [1, 1], pyra: [1, 1], acsu: [1, 1], genv: [1, 1], onda: [1, 1], gent: [1, 1], vanc: [1, 1], nicp: [1, 1], desn: [1, 1], prom: [1, 1], amin: [1, 1], b12i: [1, 1], leup: [1, 1], ring: [1, 1], tret: [1, 1], degl: [1, 1], thrm: [1, 1], camp: [1, 1], phos: [1, 1], fesy: [1, 1], metoi: [1, 1], cper: [1, 1], emla: [1, 1], evol: [1, 1], minx: [1, 1], zino: [1, 1], fusi: [1, 1], ktcz: [1, 1], fluo: [1, 1], ntgs: [1, 1], diar: [1, 1], pali: [1, 1], kcls: [1, 1], sali: [1, 1], cycl: [1, 1], keto: [1, 1], rabi: [1, 1], domp: [1, 1], zana: [1, 1], povg: [1, 1], tesg: [1, 1], sucr: [1, 1], lidp: [1, 1], budn: [1, 1], hyos: [1, 1], teri: [1, 1], filg: [1, 1], olop: [1, 1], hper: [1, 1], alco: [1, 1], petr: [1, 1], urea: [1, 1], trop: [1, 1], bnzo: [1, 1], char: [1, 1], clob: [1, 1], bupr: [1, 1], ipmd: [1, 1], phet: [1, 1], bpen: [1, 1], epoe: [1, 1], lis: [1, 1], chx: [1, 1], cala: [1, 1], nasl: [1, 1], hepa: [1, 1], rocu: [1, 1], atre: [1, 1], brim: [1, 1], ppc: [1, 1], suma: [1, 1], umvi: [1, 1], cets: [1, 1], azis: [1, 1], biss: [1, 1], hems: [1, 1], dula: [1, 1], deno: [1, 1], adal: [1, 1], tigg: [1, 1], lidv: [1, 1], flum: [1, 1], msal: [1, 1], bude: [1, 1], dexm: [1, 1], lact: [1, 1], nyst: [1, 1], terb: [1, 1], lido: [1, 1], clov: [1, 1], ntgp: [1, 1], mpa: [1, 1], nalo: [1, 1], vitk: [1, 1], kgel: [1, 1], halo: [1, 1], imix: [1, 1], cmc: [1, 1], levx: [1, 1], todx: [1, 1], ctc: [1, 1], oxym: [1, 1], oflo: [1, 1], mome: [1, 1], dicg: [1, 1], dics: [1, 1], glye: [1, 1], rivp: [1, 1], enox: [1, 1], gluc: [1, 1], lira: [1, 1], tria: [1, 1], flun: [1, 1], smec: [1, 1], peg: [1, 1], algi: [1, 12], fexo: [1, 10], levc: [1, 10], bila: [1, 10], lora: [1, 10], sily: [1, 10], nac: [1, 1], acca: [1, 10], oxet: [1, 10], lyso: [1, 1000], simt: [1, 10], mosa: [1, 21, 14], dipr: [1, 1000], pant: [1, 10] };
   for (const [k, v] of Object.entries(want)) assert.deepEqual(per[k], v, k);
   assert.deepEqual(JSON.parse(g.run("JSON.stringify(SCAV_CHRONIC.flatMap(x=>x.mg.filter(m=>!OFFLIST[chronicId(x,m)]||OFFLIST[chronicId(x,m)].n!==chronicName(x,m))))")), []);
   assert.deepEqual(JSON.parse(g.run('JSON.stringify(SCAV_CHRONIC.filter(x=>x.like&&!drugById[x.like]).map(x=>x.k))')), [], 'like 要指到本站真的有的藥');
@@ -131,4 +140,54 @@ test('更正過成分的品項：舊存檔讀得進來，換成現在的寫法�
   assert.deepEqual(J(g, 'S.odd.map(x=>[x.id,x.q])'), [['amva5_80', 28], ['losa50', 28]]); assert.deepEqual(J(g, 'S.oddSeen'), ['amva5_80', 'avh5_160_25']);
   assert.equal(g.run('S.pending.at(-1).odd'), 'avh5_160_25'); assert.match(g.run('j.q'), /Valsartan/);
   g.run("answerOdd(j,j.opts.findIndex(o=>o.v==='good')); finish();"); assert.equal(g.run('j.status'), 'done');
+});
+
+test('同一個成分的錠劑外形一樣，含量不同只差顏色；跟本站的也對得上', () => {
+  const g = loadGame();
+  assert.deepEqual(JSON.parse(g.run(`JSON.stringify(SCAV_CHRONIC.filter(x=>x.mg.length>1&&!x.art).filter(x=>new Set(x.mg.map(mg=>(x.pill||pillLook(chronicName(x,mg)))[0])).size>1).map(x=>x.n))`)), []);
+  assert.equal(g.run("pillLook('Ibuprofen 400mg 膜衣錠')[0]===lookOf(DRUGS.find(d=>/^Ibuprofen 200mg/.test(d.n)))[0]"), true);
+  assert.equal(g.run("['5mg','10mg','20mg'].every(m=>pillLook('Rosuvastatin '+m+' 膜衣錠')[0]==='round')"), true);
+});
+
+test('每一項非標準品項在藥架和窗口上都有圖', () => {
+  const g = start({});      // 錠劑的排裝是一格一格排出來的，其他是 SVG
+  assert.deepEqual(J(g, `Object.keys(OFFLIST).filter(id=>{ const a=oddArt(id), b=oddIcon(id);
+    return !/<svg|class="blister/.test(a) || !/<svg|class="pill/.test(b) || /undefined|NaN/.test(a+b); })`), []);
+});
+
+test('特殊劑型交出去之前要貼用法標籤：每一種都有正確的那一張，貼一次就定了', () => {
+  const g = loadGame({ seed: 'TAG' });
+  assert.deepEqual([...g.run('SCAV_FORMS.filter(x=>!WAYS[wayOf(x)]).map(x=>x.n)')], []);
+  for (const [k, w] of Object.entries({ levx: 'eye', oflo: 'ear', cper: 'ear', sali: 'patch', chx: 'mouth', nyst: 'mouth', diar: 'rect', ring: 'vag', alco: 'skin', thrm: 'skin', desn: 'nose', scop: 'patch', gluj: 'oral' }))
+    assert.equal(g.run(`wayOf(SCAV_FORMS.find(x=>x.k==='${k}'))`), w, k);
+  g.run("var j=pushJob({kind:'odd',id:'levx0.5',...OFF_CASES['levx0.5']}); j.id='levx0.5'; j.status='done'; j.picked=j.opts.findIndex(o=>o.v==='good'); S.sel=j.n; dirty.detail=true; renderDetail()");
+  const B = g.dom.get('detail').querySelectorAll('[data-way]'); assert.equal(B.length, 4); assert.ok(B.some(b => b.dataset.way === 'eye'));
+  const before = g.run('S.comp.P2.good'); B.find(b => b.dataset.way === 'eye').onclick(); g.run("stickTag(j,'ear')");
+  assert.equal(g.run('j.tag'), 'eye'); assert.equal(g.run('S.comp.P2.good'), before + 1);
+});
+
+test('教他怎麼用：照順序按四步，按錯會記下來，做完就定了；護理師不用示範', () => {
+  const g = loadGame({ seed: 'DEMO' });
+  assert.deepEqual([...g.run('DEMOS.filter(d=>d.steps.length!==4||!d.of.length||d.of.some(k=>!SCAV_FORMS.some(x=>x.k===k&&x.mg.some(m=>(OFF_CASES[chronicId(x,m)]||{}).use)))).map(d=>d.n)')], []);
+  const open = () => g.run("var j=pushJob({kind:'odd',id:'levx0.5',...OFF_CASES['levx0.5']}); j.id='levx0.5'; j.status='done'; j.picked=j.opts.findIndex(o=>o.v==='good'); S.sel=j.n; dirty.detail=true; renderDetail()");
+  const steps = () => g.dom.get('detail').querySelectorAll('[data-step]'), press = i => { steps().find(b => +b.dataset.step === i).onclick(); g.run('dirty.detail=true; renderDetail()'); };
+  open(); assert.equal(steps().length, 0, '還沒貼標籤，先不示範');
+  g.run("stickTag(j,'eye'); renderDetail()"); assert.equal(steps().length, 4);
+  let good = g.run('S.comp.P7.good'); [0, 1, 2, 3].forEach(press);
+  assert.equal(g.run('S.comp.P7.good'), good + 1); assert.equal(steps().length, 0);
+  open(); g.run("stickTag(j,'eye'); renderDetail()"); good = g.run('S.comp.P7.good'); press(2); assert.equal(g.run('j.show.at'), 0); [0, 1, 2, 3].forEach(press); g.run('showStep(j,3)');
+  assert.equal(g.run('S.comp.P7.good'), good); assert.equal(g.run('j.show.miss'), 1);
+  g.run("j.role; OFF_CASES['levx0.5'].role='護理師'"); assert.equal(g.run('demoOf(j)'), null);
+});
+
+test('開站那天的架上，一定有一樣是要示範用法的', () => {
+  for (let i = 0; i < 12; i++) { const g = loadGame({ seed: 'SHOW' + i }); g.run('startOdd()'); assert.ok(g.run('S.odd.some(x=>canShow(x.id))'), 'SHOW' + i); }
+});
+
+test('題目和搜刮品項的代號不可以重複，後面的會把前面的整題蓋掉', () => {
+  const dir = new URL('../js/data/', import.meta.url), text = readdirSync(dir).map(f => readFileSync(new URL(f, dir), 'utf8'));
+  for (const re of [/^  (?:'([^']+)'|([\w$]+)):\{who:/gm, /^  \{k:'(\w+)', n:/gm]) {
+    const ids = text.flatMap(t => [...t.matchAll(re)].map(m => m[1] || m[2]));
+    assert.ok(ids.length > 100); assert.deepEqual(ids.filter((k, i) => ids.indexOf(k) !== i), []);
+  }
 });

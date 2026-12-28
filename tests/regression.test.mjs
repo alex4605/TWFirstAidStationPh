@@ -5,7 +5,7 @@ import { loadGame, read, scriptList } from './lib/game.mjs';
 
 const open = (opt = {}) => {
   const g = loadGame({ seed: 'REG', ...opt });
-  g.run(`$('modal').hidden=true; S.autopause=false; player.pos=[BENCH[0],BENCH[1]+2.5]; S.atBench=true;
+  g.run(`SET.clock='live'; $('modal').hidden=true; S.autopause=false; player.pos=[BENCH[0],BENCH[1]+2.5]; S.atBench=true;
     const finish=()=>{ while (S.task){ const f=S.task.then; S.task=(S.taskStack&&S.taskStack.pop())||null; if (f) f(); } };
     const rx=o=>pushJob({kind:'rx',pid:2,d:'pred',dose:'30 mg PO qd ×5 天份',by:'張醫師',flag:null,...o});`);
   return g;
@@ -568,7 +568,7 @@ test('剪藥排：整排最快、雙數一刀、單數要繞；剪剩的下一�
   const g = open({ seed: 'CUT1' }), t = (strips, loose) => g.run(`packTime(a,{total:0,strips:${strips},loose:${loose}})`);
   g.run(`S.fatigue=0; S.sup.label=true; const a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); drugById.ibu.have=drugById.ibu.book=200`);
   assert.ok(t(2, 0) < t(1, 8) && t(1, 8) < t(1, 7), `${t(2, 0)} ${t(1, 8)} ${t(1, 7)}`);
-  const go = (s, l) => { g.run(`{ const j=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); j.cnt={strips:${s},loose:${l},total:0}; j.labelDone=true; submitCount(j,${s}*10+${l},${s},${l}); finish(); }`); return g.run('openLeft(drugById.ibu)'); };
+  const go = (s, l) => { g.run(`{ const j=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); j.cnt={strips:${s},loose:${l},total:0}; j.labelDone=true; submitCount(j,${s}*10+${l},${s},${l}); finish(); }`); return g.run('ones(leftOf(drugById.ibu).join(""))'); };
   assert.equal(go(1, 8), 2); assert.equal(t(0, 2), g.run('T.cutLeft'), '剪剩的整截拿走，不用剪'); assert.equal(go(0, 2), 0);
   assert.equal(go(0, 7), 3); assert.equal(go(0, 8), 5, '3 顆剩的先用，再剪一排拿 5 顆');
   assert.ok(g.run('packTime(a,{total:0,strips:1,loose:5})') < t(1, 7), '用剪剩的比較快');
@@ -796,7 +796,7 @@ test('剪法自己決定：直剪、橫剪、單顆，刀數與轉彎照剪出�
 test('剪剩的形狀會留著，舊存檔只記顆數也讀得懂', () => {
   const g = open({ seed: 'CUT2' }); g.run(`S.fatigue=0; const d=drugById.ibu; d.have=d.book=200; var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}); a.labelDone=true;
     a.cnt={strips:0,total:0,loose:5,picks:['1010101010'],pickN:5}; submitCount(a,5,0,5); finish()`);
-  assert.deepEqual([...g.run('leftOf(d)')], ['0101010101']); assert.equal(g.run('openLeft(d)'), 5);
+  assert.deepEqual([...g.run('leftOf(d)')], ['0101010101']); assert.equal(g.run('ones(leftOf(d).join(""))'), 5);
   g.run('S.cutLeft.ibu=3'); assert.deepEqual([...g.run('leftOf(d)')], ['1110000000']);
 });
 
@@ -808,7 +808,8 @@ test('五對的劑量：藥水顯示要喝多少，不是濃度；沒寫就是�
 
 test('每一種藥品都有對應的包裝圖', () => {
   const g = open(); assert.equal(g.run('DRUGS.filter(d=>!ART[packOf(d)]).length'), 0);
-  assert.equal(g.run('packOf(drugById.ceftx)+packOf(drugById.mor)+packOf(drugById.ors)+packOf(drugById.acet)'), 'powderampsachetjar');
+  assert.match(g.run("['ceftx','atr','ors','acet'].map(k=>packOf(drugById[k])).join()"), /^powder,amp,sachet,jar\d$/);
+  assert.equal(g.run("['epi','mor','furoi'].map(k=>packOf(drugById[k])).join()"), 'ampB,ampB,ampB', '避光的針劑是棕色瓶'); assert.equal(g.run("packOf(drugById.amio)+packOf(drugById.acetp)"), 'ampsyrcup');
 });
 
 test('打擊：照常運轉會在下午發生；停機躲避可以往後延，時間到自己重新啟動', () => {
@@ -943,4 +944,31 @@ test('走進同一個區域：看見的東西各說一次，不會每次經過�
 test('檢討報告的重點：漏掉的處方超過三張時，寫明還有幾張、在哪裡看', () => {
   const g = open(); const top = n => g.run(`{ const L=[]; for (let i=0;i<${n};i++){ rx({flag:'dose'}); L.push(S.jobs.at(-1)); } AAR.first(L,{ok:[]}); }`);
   assert.match(top(5), /另外 2 張列在下面的明細/); assert.doesNotMatch(top(3), /另外/);
+});
+
+test('處方：有疑慮的處理方式按了才展開；固定不變的說明做過兩張就不再重複', () => {
+  const g = open(); g.run('S.jobs.length=0'); g.run("var j=pushJob({kind:'rx',pid:1,d:'acet',dose:'1 顆 PO tid ×3 天份',by:'張醫師',flag:null}); S.atBench=true; S.sel=j.n; renderDetail()"); const html = () => g.dom.get('detail').innerHTML;
+  assert.match(html(), /class="acts rxdoubt" hidden/); assert.match(html(), /紀錄上只有已知的事/);
+  g.dom.get('detail').querySelector('[data-cmd="doubt"]').onclick(); assert.equal(g.run('j.form.doubt'), true); g.run('dirty.detail=true; renderDetail()'); assert.doesNotMatch(html(), /class="acts rxdoubt" hidden/, '重畫之後還是開著的');
+  g.run("for (let i=0;i<2;i++){ const k=pushJob({kind:'rx',pid:2,d:'acet',dose:'1 顆 PO tid ×3 天份',by:'張醫師',flag:null}); k.status='done'; } renderDetail()"); assert.doesNotMatch(html(), /紀錄上只有已知的事/); assert.match(html(), /問病人|問家屬/);
+});
+
+test('調撥單：偏低的先列，其他收起來；展開之後勾得到，重畫也不會收回去', () => {
+  const g = loadGame({ seed: 'LG' }); g.run("DRUGS.forEach(d=>{ d.book=d.have=d.q; }); drugById.ins.book=0; var j=pushJob(JOBS.find(x=>x.kind==='logi'&&x.mode!=='take')||{kind:'logi',mode:'give',c:CONVOYS[0]}); j.mode='give'; j.picked=j.picked||[]; S.sel=j.n; renderDetail()");
+  const D = g.dom.get('detail'), shown = () => D.querySelectorAll('[data-lg]').map(e => e.dataset.lg);
+  assert.ok(shown().includes('ins')); assert.ok(!shown().includes('acet')); const few = shown().length;
+  D.querySelectorAll('[data-og]').forEach(b => b.onclick()); g.run('dirty.detail=true; renderDetail()');
+  assert.ok(shown().length > few && shown().includes('acet')); assert.equal(D.querySelectorAll('[data-og]').length, 0);
+});
+
+test('調撥單：被徵調時先列的是還多的，不是快沒有的', () => {
+  const g = loadGame({ seed: 'LG' }); g.run("DRUGS.forEach(d=>{ d.book=d.have=d.q; }); drugById.acet.book=1; var j=pushJob({kind:'logi',mode:'take',c:CONVOYS[0],picked:[]}); j.mode='take'; j.picked=[]; S.sel=j.n; renderDetail()");
+  const L = g.dom.get('detail').querySelectorAll('[data-lg]').map(e => e.dataset.lg); assert.ok(L.includes('ibu') && !L.includes('acet'));
+});
+
+test('固定不變的說明做過兩張就收起來，但「至少幾項、選錯會扣分」一直都在', () => {
+  const g = loadGame({ seed: 'FR' }); g.run("var j=pushJob(JOBS.find(x=>x.kind==='edu')); S.sel=j.n; renderDetail()");
+  const D = g.dom.get('detail'); assert.match(D.innerHTML, /說錯比沒說更糟/);
+  g.run("for(let i=0;i<2;i++) S.jobs.push({n:900+i,kind:'edu',status:'done'}); dirty.detail=true; renderDetail()");
+  assert.doesNotMatch(D.innerHTML, /說錯比沒說更糟/); assert.match(D.innerHTML, /至少 \d 項，選錯會扣分/);
 });

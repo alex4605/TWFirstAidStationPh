@@ -126,7 +126,7 @@ function stepPlayerFigure(dt){
   const g=M.player, p=g.position, w=S.task && S.task.walk;
   if (w){
     M.chase=true;
-    const left=S.task.remain/(Math.max(1,S.speed)*PACE[SET.pace]), nav=g.userData.walk;
+    const left=S.task.remain/Math.max(PACE[SET.pace],flowRate), nav=g.userData.walk;
     let len=Math.hypot(w.to[0]-p.x,w.to[1]-p.z);
     if (nav && nav.x===w.to[0] && nav.z===w.to[1]){ len=0; let a=[p.x,p.z]; for (const q of nav.pts){ len+=Math.hypot(q[0]-a[0],q[1]-a[1]); a=q; } }
     if (S.running) navWalk(g,w.to,Math.min(RUN,Math.max(1.1,len/Math.max(.1,left))),dt);

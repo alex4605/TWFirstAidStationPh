@@ -15,11 +15,12 @@ const OFFLIST = {
   ceti:  {n:'Cetirizine 10mg 錠', q:20, u:'錠', src:'搜刮回來的', tell:'整排鋁箔，品名與效期清楚', at:['city'], scav:'Cetirizine 10mg 抗組織胺錠'},
   ibu4:  {n:'Ibuprofen 400mg 錠', q:20, u:'錠', src:'搜刮回來的', tell:'含量是本站 200mg 的兩倍', at:[], scav:'Ibuprofen 400mg 膜衣錠'},
   cold:  {n:'綜合感冒膠囊', q:20, u:'顆', src:'搜刮回來的', tell:'每顆含 Acetaminophen 300mg＋Chlorpheniramine＋Phenylephrine', at:[], scav:'綜合感冒膠囊（每顆含 Acetaminophen 300mg＋Chlorpheniramine＋Phenylephrine）'},
-  asa5:  {n:'Aspirin 500mg 止痛錠', q:20, u:'錠', src:'搜刮回來的', tell:'止痛劑量，不是腸溶錠', at:[], scav:'Aspirin 500mg 止痛錠（非腸溶）'},
+  asa5:  {n:'Aspirin 500mg 止痛錠', q:20, u:'錠', src:'搜刮回來的', tell:'止痛劑量，不是心血管用的 100mg', at:[], scav:'Aspirin 500mg 止痛錠（非腸溶）'},
   acet8: {n:'Acetaminophen 80mg 兒童咀嚼錠', q:20, u:'錠', src:'搜刮回來的', tell:'兒童用的低含量', at:[], scav:'Acetaminophen 80mg 兒童咀嚼錠'},
   anta:  {n:'制酸劑咀嚼錠（鋁／鎂）', q:20, u:'錠', src:'搜刮回來的', tell:'氫氧化鋁／氫氧化鎂', at:['city'], scav:'制酸劑咀嚼錠（氫氧化鋁／氫氧化鎂）'},
   glim2: {n:'Glimepiride 2mg 錠', q:15, u:'錠', src:'搜刮回來的', tell:'一片 15 顆，含量跟本站的 5mg 不同', at:['rural'], scav:'Glimepiride 2mg 錠'},
   famo:  {n:'Famotidine 20mg 錠', q:20, u:'錠', src:'搜刮回來的', tell:'整排鋁箔，品名與效期清楚', at:['town'], scav:'Famotidine 20mg 膜衣錠'},
+  asae:  {n:'Aspirin 100mg 腸溶膠囊', q:28, u:'顆', src:'搜刮回來的', tell:'預防血栓，腸溶，要整顆吞', at:['town'], scav:'Aspirin 100mg 腸溶膠囊'},
   bisa:  {n:'Bisacodyl 5mg 腸溶錠', q:20, u:'錠', src:'搜刮回來的', tell:'腸溶錠，要整顆吞', at:['city'], scav:'Bisacodyl 5mg 腸溶錠'},
   ivabx: {n:'泡好的抗生素小瓶（沒寫時間）', q:2, u:'瓶', src:'前一班泡的，放在冷藏庫門邊', tell:'原廠標籤是 Ceftriaxone 1g，沒寫泡製時間、濃度，也沒有簽名', at:['town','city','front']},
   patch: {n:'Fentanyl 貼片 25 mcg/h', q:3, u:'片', src:'一位癌症病人過世後，家屬交回來的', tell:'單片包裝完整，效期清楚', at:['rural','city']},
@@ -107,7 +108,7 @@ const OFF_CASES = {
       {t:'不行，孩子可能是流感，吃 Aspirin 有風險。改用退燒藥水，照體重給',v:'good',fb:'孩子得流感這類病毒感染時吃 Aspirin，可能引起雷氏症候群。它少見，但會傷到腦和肝。有別的退燒藥可以用，就沒有理由冒這個險。'},
       {t:'不行，小孩要吃小孩的藥，請她另外想辦法',v:'mid',fb:'答案是對的。但她不知道為什麼，也沒有拿到能用的藥——她可能會去跟別人要一顆。'},
       {t:'可以，半顆 250 mg，八歲吃這個量剛好',v:'bad',fb:'問題不在量。孩子可能有病毒感染時，就不該用 Aspirin 退燒。'},
-      {t:'不要用這盒，改給心血管用的 100 mg 腸溶錠，劑量低很多，對胃也比較溫和',v:'bad',fb:'成分一樣，風險也一樣。'}]},
+      {t:'不要用這盒，改給心血管用的 100 mg，劑量低很多，對胃也比較溫和',v:'bad',fb:'成分一樣，風險也一樣。'}]},
   acet8:{who:'一位爸爸', role:'民眾', k:'P7', use:9,
     q:'我女兒發燒，藥水一喝就吐。那個兒童咀嚼錠可以給她嗎？一次要吃幾顆？',
     ctx:'女孩 4 歲，16 kg，會咀嚼，六小時內沒有吃過退燒藥。',
@@ -174,7 +175,7 @@ const OFF_CASES = {
       {t:'可以，沖管只要一點點。抽一半，另一半用食鹽水補滿，慢慢推就不會有事',v:'bad',fb:'稀釋一倍還是濃到會讓心臟停掉。沖管只能用食鹽水。'}]},
 };
 
-/** 現場調一份：先算出 calc 那一格，再勾要做的事。lo／hi 是可以接受的範圍；out 是調好的東西 */
+/** 現場調一份：先算出 calc 那一格，再勾要做的事。tool 要自己動手的（mortar 研缽、bags 餐包，液體一律用量具）；lo／hi 是可以接受的範圍；out 是調好的東西 */
 const MIX_JOBS = [
   {id:'bleach', title:'泡一桶 1000 ppm 的漂白水', who:'吳志工',
    ask:'廁所有人吐了一地，志工要一桶消毒用的漂白水。手邊是一般家用漂白水（次氯酸鈉約 5%）和一個裝了 5 公升冷水的桶子。',
@@ -211,9 +212,9 @@ const MIX_JOBS = [
    out:{n:'10% 葡萄糖 100 mL', q:1, u:'袋', tell:'配好就用，不留存'}},
   {id:'pow', title:'把錠劑磨成孩子吃的藥粉', who:'蘇護理師',
    ask:'傷患04（6 歲、20 kg）發燒，藥水一喝就吐，醫師同意改成藥粉拌在食物裡：Acetaminophen 每次 300 mg，磨 10 包。',
-   calc:'要拿幾顆 Acetaminophen 500 mg 來磨？', unit:'顆', lo:6, hi:6, ans:6,
+   calc:'要拿幾顆 Acetaminophen 500 mg 來磨？放進研缽，磨到沒有顆粒。', unit:'顆', lo:6, hi:6, ans:6,
    how:'300 mg × 10 包 ＝ 3000 mg，3000 ÷ 500 ＝ 6 顆。一次 300 mg 是 20 kg × 15 mg。',
-   need:3, drug:'acet', dn:6, pts:[
+   need:3, tool:'mortar', drug:'acet', dn:6, pts:[
      {t:'每一包都標示藥名、每包含量、用法與磨製日期',ok:true},
      {t:'磨之前先把研缽清乾淨，擦掉上一種藥的粉',ok:true},
      {t:'磨之前確認不是腸溶錠或緩釋錠',ok:true},
@@ -246,7 +247,7 @@ const MIX_JOBS = [
    ask:'一個 20 kg 的孩子中耳炎，沒有過敏，醫師開 Amoxicillin 每次 400 mg，一天兩次。架上是還沒加水的乾粉瓶，泡好後是 250 mg/5 mL。',
    calc:'每次 400 mg，是幾毫升？', unit:'mL', lo:8, hi:8, ans:8,
    how:'250 mg/5 mL ＝ 每 mL 50 mg，400 ÷ 50 ＝ 8 mL。',
-   need:3, drug:'amoxp', dn:1, pts:[
+   need:3, line:100, drug:'amoxp', dn:1, pts:[
      {t:'先把乾粉搖鬆，照瓶子上寫的水量分次加入，搖勻',ok:true},
      {t:'寫上泡製日期與 14 天後的丟棄日期，最好放冷藏',ok:true},
      {t:'給一支有刻度的餵藥器，在 8 mL 的地方畫線，提醒每次先搖勻',ok:true},
@@ -288,9 +289,9 @@ const MIX_JOBS = [
    out:{n:'Levothyroxine 50 mcg 三天份', q:16, u:'包', tell:'一次 2 顆，早上空腹'}},
   {id:'pack', title:'把三種藥包成早晚餐包', who:'一位女兒',
    ask:'爸爸視力不好，常常拿錯藥。要包 3 天份：Losartan 50 mg 早上一次、Amlodipine 5 mg 早上一次、Metformin 500 mg 早晚各一次。手邊的 Losartan 是 25 mg，另外兩種含量一樣。',
-   calc:'3 天的餐包，全部加起來要用幾顆藥？', unit:'顆', lo:15, hi:15, ans:15,
+   calc:'一天的早、晚餐包，每一格各放幾顆？同樣的包 3 天份。', unit:'顆', lo:15, hi:15, ans:15,
    how:'早上 Losartan 2 顆＋Amlodipine 1 顆＋Metformin 1 顆 ＝ 4 顆，晚上 Metformin 1 顆。一天 5 顆 × 3 天 ＝ 15 顆。',
-   need:3, pts:[
+   need:3, tool:'bags', bags:{names:['早上','晚上'], days:3, items:[{n:'Losartan 25 mg',look:'Losartan 25mg 膜衣錠',at:[2,0]},{n:'Amlodipine 5 mg',at:[1,0]},{n:'Metformin 500 mg',at:[1,1]}]}, pts:[
      {t:'每一包寫姓名、日期、早或晚，字寫大一點',ok:true},
      {t:'包好之後，請第二個人一包一包核對顆數',ok:true},
      {t:'另外附一張清單，寫每種藥的品名、含量、顆數',ok:true},

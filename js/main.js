@@ -40,9 +40,9 @@ function syncSpeed(){
     (S.running?(S.speed===map[id]&&map[id]!==0):id==='sp0')?'true':'false');
 }
 /** 沒事的時候快轉到有人來。S.skip 記著原本的速度；一有工作、對話框，或玩家自己改了速度，就停 */
-function skipAhead(){ if (S.over || pending().length || S.task) return; const was=S.speed||1; setSpeed(8); S.skip=was; dirty.detail=true; }
-function endSkip(){ if (!S.skip) return; S.speed=S.skip; S.skip=null; syncSpeed(); dirty.detail=true; }
-function setSpeed(v){ S.skip=null; if(v===0) S.running=false; else { S.speed=v; if(!S.over) S.running=true; } syncSpeed(); }
+function skipAhead(){ if (S.over || S.task || (pending().length && !TURN())) return; const was=S.speed||1; setSpeed(8); S.skip=was; S.skipTo=pending().length?S.t+T.waitUp:0; dirty.detail=true; }
+function endSkip(){ if (!S.skip) return; S.speed=S.skip; S.skip=null; S.skipTo=0; syncSpeed(); dirty.detail=true; }
+function setSpeed(v){ S.skip=null; S.skipTo=0; if(v===0) S.running=false; else { S.speed=v; if(!S.over) S.running=true; } syncSpeed(); }
 /* 版面斷點：由 layoutClass() 實際量出來，不靠 media query——
    宿主給的版面視窗寬度可能跟螢幕差好幾倍，media query 會整個不成立。 */
 const MOBILE = ()=>document.documentElement.classList.contains('narrow');
@@ -231,6 +231,7 @@ function bindQueue(){
 /** 空檔工作列與交辦給幫手 */
 function bindChores(){
   $('bgbar').addEventListener('click',e=>{
+    if (e.target.closest('[data-bg="go"]')){ if (S.bg) S.bg.hold=false; if (!S.running) setSpeed(S.speed||1); dirty.bg=true; return; }
     const ch=e.target.closest('[data-chore]');
     if (ch){
       const rec=S.helpers.find(r=>r.h.id===ch.dataset.chore); if(!rec) return;

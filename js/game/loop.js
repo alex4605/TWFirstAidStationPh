@@ -59,14 +59,40 @@ function readRate(raw){
   reading.left-=raw;
   return READ_RATE[SET.read];
 }
+/* 「動手才走」：時鐘只在你做了決定之後才往前，一次走完那件事要花的分鐘數；看單、想、數藥都不花時間。
+   沒有人在等你的時候，時間自己流到下一個人來。 */
+const TURN=()=>SET.clock==='turn', TASK_SEC=.7, WALK_SEC=1.1, FLOW={idle:1.5, bg:8, skip:20};      // 一件事幾秒演完；其他的是一秒走幾分鐘
+let flowRate=0;                                                       // 這一格的時鐘一秒走幾分鐘
+/** 有沒有事情在等你決定（幫手正在做的不算） */
+const onYou=()=>pending().some(j=>!S.helpers.some(r=>(r.job&&r.job.j===j)||(r.edu&&r.edu.j===j)));
+function clockRate(raw){
+  if (!S.running || S.over) return 0;
+  if (!TURN()) return S.speed*PACE[SET.pace]*readRate(raw);
+  if (S.task) return Math.max(2,S.task.total/(S.task.walk?WALK_SEC:TASK_SEC));
+  if (S.skip) return FLOW.skip;
+  if (S.bg && !(S.bg.hold && onYou())) return FLOW.bg;
+  const j=selJob();
+  return onYou() || (j && j.status!=='pending') ? 0 : FLOW.idle;      // 剛做完的那一件還攤在面前：先讓你看完結果
+}
+/** 往前走這一格。「動手才走」一格可能是好幾分鐘，切成小段走，中間發生的事才會照順序發生 */
+function advance(min){
+  if (!TURN()){ S.t+=min; step(min); return; }
+  while (min>1e-9 && S.running && !S.over && $('modal').hidden){
+    const dt=Math.min(min,.25,Math.max(1e-7,720-S.t),S.task?Math.max(.001,S.task.remain):1), was=S.task;
+    S.t+=dt; step(dt); min-=dt;
+    if (S.skipTo && S.t>=S.skipTo) endSkip();
+    if (S.task!==was || !clockRate(0)) break;                         // 做完了、有人來了：停下來
+  }
+}
 function loop(now){
   requestAnimationFrame(loop);
   const raw = Math.min(0.1,(now-last)/1000); last=now;
-  const slow = S.running && !S.over ? readRate(raw) : 1;
-  const dt = S.running && !S.over ? raw*S.speed*PACE[SET.pace]*slow : 0;
-  if ((slow<1)!==reading.shown){ reading.shown=slow<1; $('readtag').hidden=!reading.shown; }
-  if (dt){ S.t+=dt; step(dt); autoSave(); }
-  tickPickups(dt);
+  flowRate=clockRate(raw);
+  const t0=S.t;
+  if (flowRate){ advance(raw*flowRate); autoSave(); }
+  const still = S.running && !S.over && (TURN() ? !flowRate : reading.left>0);
+  if (still!==reading.shown){ reading.shown=still; $('readtag').hidden=!still; $('readtag').textContent=TURN()?'不計時':'讀單'; }
+  tickPickups(S.t-t0);
   stepPlayer(raw);
   /* 對話框蓋住場景時（簡報、事件、AAR），場景只是背景：降到約 10fps 就好，手機會省很多電。
      這段時間的幀率不拿來判斷要不要降畫質。 */
