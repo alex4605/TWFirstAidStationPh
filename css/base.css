@@ -116,9 +116,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
 .blister i{width:8px;height:8px;border-radius:50%;background:#f1ede2;box-shadow:0 1px 0 rgba(0,0,0,.35)}
 .blister[class*=" s-"] i:not(.x):not(.nil){background:var(--pc)} .blister.s-coat i:not(.x):not(.nil){background:radial-gradient(circle at 35% 30%,#fff 0 12%,var(--pc) 34%)}
-.blister.s-oval i{width:7px;height:11px;border-radius:50%;margin:auto} .blister.s-caplet i{width:6px;height:12px;border-radius:3px;margin:auto} .blister.s-tiny i{width:6px;height:6px;margin:auto} .blister.s-rhomb i{width:8px;height:13px;border-radius:0;margin:auto;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.blister.s-oval i{width:7px;height:11px;border-radius:50%;margin:auto} .blister.s-caplet i{width:6px;height:12px;border-radius:3px;margin:auto} .blister.s-big i{width:12px;height:12px} .blister.s-tiny i{width:6px;height:6px;margin:auto} .blister.s-rhomb i{width:8px;height:13px;border-radius:0;margin:auto;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .blister.s-hex i{border-radius:0;clip-path:polygon(28% 0,72% 0,100% 50%,72% 100%,28% 100%,0 50%)} .blister.s-soft i{width:8px;height:11px;border-radius:50%;margin:auto} .blister.s-soft i:not(.x):not(.nil){background:radial-gradient(circle at 35% 25%,#fbe6b8 0 14%,var(--pc) 40%)}
 .blister.s-cap i{width:6px;height:13px;border-radius:3px;margin:auto} .blister.s-cap i:not(.x):not(.nil){background:linear-gradient(var(--pc) 50%,var(--pc2) 50%)}
+.blister.dense{gap:1px;padding:2px 3px} .blister.dense i{box-shadow:inset -1px 0 0 rgba(60,66,68,.35)}
 .blister.b7{grid-template-columns:repeat(var(--n),4px);column-gap:1px} .blister.b7 i{justify-self:center}
 .blister i.x{background:transparent;box-shadow:inset 0 0 0 1px #5a6264}
 .kind.crowd{color:var(--k-crowd);border-color:var(--k-crowd)}

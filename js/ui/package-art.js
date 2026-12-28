@@ -102,11 +102,11 @@ const LAY7={a:[8,[1,3,7],[1,3,5,7]], b:[10,[1,3,7,9],[1,5,9]], c:[8,[1,3,5,7],[2
 /** 一排鋁箔的小圖：per 個孔，left 之後的是被壓掉的空孔。look：{lay 7 顆的排法, foil 鋁箔顏色} */
 function blisterSvg(per,left,look){
   if (!per) return '';
-  const {lay,foil,pill:pl}=look||{}, l7=per===7&&(LAY7[lay]||LAY7.c), hole=i=>i<left?'':'x';
+  const {lay,foil,rows:want,dense,pill:pl}=look||{}, l7=per===7&&(LAY7[lay]||LAY7.c), hole=i=>i<left?'':'x';
   const open=(cls,css)=>`<span class="blister${cls}${pl?` s-${pl[0]}`:''}" style="${css}${foil?`;background:${foil}`:''}${pl?`;--pc:${pl[1]};--pc2:${pl[2]||pl[1]}`:''}" aria-label="${per} 錠一排${left<per?`，剩 ${left} 錠`:''}">`;
   if (l7) return open(' b7',`--n:${l7[0]}`)+[...l7[1].map(c=>[1,c]),...l7[2].map(c=>[2,c])].map(([r,c],i)=>`<i class="${hole(i)}" style="grid-area:${r}/${c}/auto/span 2"></i>`).join('')+'</span>';
-  const rows = per===30 ? 3 : per%7===0&&per>14 ? per/7 : per<=8 ? 1 : 2, cols=Math.ceil(per/rows);      // 避孕藥一片 21／28 顆：一列一個星期
-  return open('',`grid-template-columns:repeat(${cols},1fr)`)+Array.from({length:per},(_,i)=>(per%2&&rows===2&&i===per-1?'<i class="nil"></i>':'')+`<i class="${hole(i)}"></i>`).join('')+'</span>';      // 單數的排：下排倒數第二格本來就沒有藥
+  const rows = want ? want : per%7===0&&per>14 ? per/7 : per<=8 ? 1 : 2, cols=Math.ceil(per/rows);      // 避孕藥一片 21／28 顆：一列一個星期
+  return open(dense?' dense':'',`grid-template-columns:repeat(${cols},1fr)`)+Array.from({length:per},(_,i)=>(per%2&&rows===2&&i===per-1?'<i class="nil"></i>':'')+`<i class="${hole(i)}"></i>`).join('')+'</span>';      // 單數的排：下排倒數第二格本來就沒有藥
 }
 const CARTON=['#33291c','#2a3036','#2c3226','#352629','#2f2a38'];      // 外盒的底色
 /** 搜刮來的藥片長什麼樣子：[外形, 顏色, 膠囊另一半的顏色]。本站有的照本站的樣子，其他依劑型與名字給一個固定的樣子 */
@@ -129,7 +129,7 @@ function scavArt(r){
   if (p.syrup) return many(p.units, `<span class="obj" style="${tint};--liq:${p.syrup}">${pic('syrcup')}</span>`);
   if (p.bottles) return many(p.bottles, `<span class="obj" style="${tint}">${pic(p.art||jarOf(k), p.art||'')}<span style="--pill:${p.pill[1]};--pill2:${p.pill[2]||p.pill[1]}">${pic('p-'+p.pill[0],'in1')}<b>${p.per}</b></span></span>`);
   if (p.needles) return many(p.boxes, `<span class="carton" style="--ct:${CARTON[nameHash(k)%CARTON.length]}"><span class="obj" style="${tint}">${pic('needle')}</span><b>${p.needles} 支</b></span>`);
-  if (p.sachet) return many(p.boxes, `<span class="carton" style="--ct:${CARTON[nameHash(k)%CARTON.length]}"><b>${p.per} 包</b></span>`);
+  if (p.sachet) return many(p.boxes, `<span class="carton" style="--ct:${CARTON[nameHash(k)%CARTON.length]}"><span class="obj" style="${tint}">${pic('sachet')}</span><b>${p.per} 包</b></span>`);
   return many(p.boxes, `<span class="carton" style="--ct:${CARTON[nameHash(k)%CARTON.length]}"><b>1 盒</b>${many(p.perBox, blisterSvg(p.per,p.per,p))}</span>`)
     + many(p.loose, blisterSvg(p.per,p.per,p)) + (p.part?blisterSvg(p.per,p.part,p):'');
 }

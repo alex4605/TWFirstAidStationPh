@@ -4,7 +4,7 @@
    它們都不在本站的清單上，同一個成分又有好幾種含量，所以一律另外標示存放，含量要看清楚。
 
    k 代號前綴、n 成分（學名）、mg 有哪幾種含量、per 一排幾顆、f 劑型、use 做什麼用的、
-   jar 另外也有罐裝（一罐幾顆）、foilBy 每種排數各自的鋁箔顏色、pill 藥片的 [外形, 顏色, 膠囊另一半]、lay 一排 7 顆的排法（見 blisterSvg）、foil 整片鋁箔的顏色、box 一盒幾排（沒寫就是 2 排，每排超過 20 顆的 1 排）、art／cap 指定容器的外形與蓋子顏色（mdi 用壓的、dpi 用轉的、disk 圓盤、jarS 小白瓶）、otc 成藥、each 不是錠劑、一條一條（一瓶一瓶）算的單位、bottle 罐裝、q 開站時架上有幾顆（沒寫就是兩排）。
+   jar 另外也有罐裝（一罐幾顆）、foilBy 每種排數各自的鋁箔顏色、pill 藥片的 [外形, 顏色, 膠囊另一半]、lay 一排 7 顆的排法（見 blisterSvg）、foil 整片鋁箔的顏色、rows 一片排成幾列（沒寫就自動）、dense 排得很密、box 一盒幾排（沒寫就是 2 排，每排超過 20 顆的 1 排）、art／cap 指定容器的外形與蓋子顏色（mdi 用壓的、dpi 用轉的、disk 圓盤、jarS 小白瓶）、otc 成藥、each 不是錠劑、一條一條（一瓶一瓶）算的單位、bottle 罐裝、q 開站時架上有幾顆（沒寫就是兩排）。
    這些全部是搜刮來的，不在本站的七日儲備裡，也不會有人開成處方。附件六列了、這一站卻沒有的，why 裡會寫明。
    like 本站清單上最像、最容易併錯的那一項（沒有就不寫）、why 為什麼不能併 */
 const SCAV_CHRONIC = [
@@ -35,7 +35,7 @@ const SCAV_CHRONIC = [
   {k:'levo', n:'Levothyroxine', mg:['50mcg','100mcg'], per:[100], bottle:true, pill:['tiny','#fbfaf6'], art:'jarS', cap:'#f4f2ea', f:'錠', use:'甲狀腺素',
    why:'本站庫存沒有甲狀腺素。一罐 100 顆，含量的單位是 mcg，不是 mg，兩種含量要分開標示。'},
   /* 內分泌：斷掉或吃錯，幾天內就會出事的 */
-  {k:'glic', n:'Gliclazide', mg:['30mg','60mg'], per:[30], q:30, pill:['round','#f7f5ee'], f:'持續性藥效錠', use:'降血糖', like:'glim',
+  {k:'glic', n:'Gliclazide', mg:['30mg','60mg'], per:[30], q:30, rows:3, dense:true, pill:['caplet','#f7f5ee'], f:'持續性藥效錠', use:'降血糖', like:'glim',
    why:'跟本站的 Glimepiride 是同一類、不同成分。兩種一起吃會低血糖，不能併在一起。'},
   {k:'acar', n:'Acarbose', mg:['50mg','100mg'], per:[10], f:'錠', use:'降血糖，跟第一口飯一起吃', foil:{'50mg':['亮深綠色','#178a4c'],'100mg':['亮深綠色','#178a4c']},
    why:'本站庫存沒有這一項。吃這個藥的人低血糖時，吃砂糖沒有用，要在標示上寫清楚。'},
@@ -135,14 +135,14 @@ const SCAV_CHRONIC = [
    why:'本站庫存沒有這一項。很多人家裡都有，但腎臟不好的人不能自己吃。'},
   {k:'simt', n:'Simethicone', mg:['40mg'], per:[10], f:'咀嚼錠', use:'脹氣', otc:true,
    why:'本站庫存沒有這一項。只能讓氣泡變小，肚子痛的原因還是要有人看。'},
-  {k:'mosa', n:'Mosapride', mg:['5mg'], per:[21,14], jar:100, q:21, foilBy:{21:['金色','#c9a23c'],14:['銀色','#b9c0c2']}, f:'膜衣錠', use:'促進胃腸蠕動',
+  {k:'mosa', n:'Mosapride', mg:['5mg'], per:[21,14], jar:100, q:21, pill:['caplet','#f7f5ee'], foilBy:{21:['金色','#c9a23c'],14:['銀色','#b9c0c2']}, f:'膜衣錠', use:'促進胃腸蠕動',
    why:'本站庫存沒有這一項。金色、銀色、罐裝，外觀差很多，裡面是同一種藥。要標示清楚，不然會有人重複吃。'},
   {k:'dipr', n:'Diprophylline', mg:['100mg'], per:[100], bottle:true, pill:['round','#7fb2de'], f:'錠', use:'氣喘、支氣管炎',
    why:'本站庫存沒有這一項。跟茶鹼是同一類，喘的時候不能一直加。罐子裡是藍色圓錠，標籤掉了很難認。'},
   {k:'pant', n:'Pantoprazole', mg:['40mg'], per:[10], pill:['cap','#8a5a40','#e8a9b2'], f:'腸溶膠囊', use:'抑制胃酸', like:'lanso',
    why:'跟本站的 Lansoprazole 是同一類、不同成分，含量也不同。不能併，也不要兩種一起吃。'},
   {k:'oxet', n:'Oxethazaine／Polymigel', mg:['5／244mg'], per:[10], pill:['round','#f7f5ee'], f:'錠', use:'胃痛、胃灼熱',
-   why:'本站庫存沒有這一項。裡面有局部麻醉的成分，也有制酸劑，會擋住某些抗生素的吸收。'},
+   why:'本站庫存沒有這一項。裡面有局部麻醉的成分，要整顆吞，嚼了嘴巴會麻。也有制酸劑，會擋住某些藥的吸收。'},
   {k:'lyso', n:'Lysozyme', mg:['90mg'], per:[100], bottle:true, pill:['round','#a9acac'], f:'錠', use:'化痰、鼻竇炎',
    why:'本站庫存沒有這一項。成分是從蛋白做的，對蛋過敏的人不能吃，標示要寫出來。'},
   {k:'acca', n:'Acetaminophen／Caffeine', mg:['500／65mg'], per:[10], jar:100, pill:['caplet','#f0cf4a'], f:'膜衣錠', use:'頭痛、止痛退燒', otc:true, like:'acet',
@@ -159,6 +159,12 @@ const SCAV_CHRONIC = [
    why:'本站庫存沒有這一項。名字跟本站的 Lorazepam 很像，一個止癢、一個是管制藥品，標示要寫大。'},
   {k:'sily', n:'Silymarin', mg:['150mg'], per:[10], pill:['cap','#4a2c1c','#4a2c1c'], f:'膠囊', use:'慢性肝病的輔助用藥',
    why:'本站庫存沒有這一項。是輔助用的，不能當成肝炎的治療。'},
+  {k:'algi', n:'Alginic acid／Magnesium／Aluminum', mg:['複方'], per:[12], rows:3, box:7, q:12, pill:['big','#f7f5ee'], f:'咀嚼錠', use:'胃食道逆流、胃灼熱',
+   why:'本站庫存沒有這一項。要嚼碎再吞，跟其他整顆吞的胃藥相反。會擋住某些藥的吸收。'},
+  {k:'smec', n:'Dioctahedral smectite', mg:['3g'], per:[1], each:'包', box:30, q:30, art:'sachet', f:'粉', use:'止瀉',
+   why:'本站庫存沒有這一項。會吸附水和毒素，也會吸附其他藥。兩歲以下的孩子不要用。'},
+  {k:'peg', n:'Polyethylene Glycol 4000', mg:['10g'], per:[1], each:'包', q:10, art:'sachet', f:'粉', use:'便祕',
+   why:'本站庫存沒有這一項。要泡開水喝，一兩天才有效果。長得跟補液鹽的粉包很像，要分開放。'},
   {k:'nico', n:'Nicotine', mg:['2mg'], per:[10], f:'咀嚼錠', use:'戒菸', otc:true,
    why:'本站庫存沒有這一項。看起來像口香糖，要放在孩子拿不到的地方。'},
   {k:'lata', n:'Latanoprost', mg:['0.005%'], per:[1], each:'小瓶', f:'眼藥水 2.5mL', use:'青光眼',
@@ -219,9 +225,9 @@ const SCAV_PENS = [
 ];
 SCAV_PENS.forEach(x=>{ OFFLIST[x.id]={n:x.n, q:x.box||2, u:'支', src:'搜刮回來的', tell:x.box?x.use:`${x.use}。沒開過，放在冷藏庫`, at:[], scav:x.n}; });
 const chronicId = (x,mg) => x.k + (/\d/.test(mg)?mg:'').replace(/[^\d.／]/g,'').replace(/／/g,'_');
-const chronicPack = (x,mg) => x.each?`一${x.each}一${x.each}裝` : x.bottle?`罐裝，每罐 ${x.per[0]} 顆`:x.foilBy?`${x.per.map(p=>`${x.foilBy[p][0]}鋁箔一片 ${p} 顆`).join('、')}${x.jar?`，或罐裝 ${x.jar} 顆`:''}`:`每排 ${x.per.join(' 或 ')} 顆${x.box?`，一盒 ${x.box} 排 ${x.box*x.per[0]} 顆`:''}${x.foil&&x.foil[mg]?`，整片${x.foil[mg][0]}`:''}`;
+const chronicPack = (x,mg) => x.each?(x.box?`一盒 ${x.box} ${x.each}`:`一${x.each}一${x.each}裝`) : x.bottle?`罐裝，每罐 ${x.per[0]} 顆`:x.foilBy?`${x.per.map(p=>`${x.foilBy[p][0]}鋁箔一片 ${p} 顆`).join('、')}${x.jar?`，或罐裝 ${x.jar} 顆`:''}`:`每排 ${x.per.join(' 或 ')} 顆${x.box?`，一盒 ${x.box} 排 ${x.box*x.per[0]} 顆`:''}${x.foil&&x.foil[mg]?`，整片${x.foil[mg][0]}`:''}`;
 /** 這一種含量的鋁箔長什麼樣子 */
-const chronicLook = (x,mg,per) => ({...(x.pill?{pill:x.pill}:{}), ...(x.foilBy&&x.foilBy[per]?{foil:x.foilBy[per][1]}:{}), ...(x.lay?{lay:x.lay}:{}), ...(x.foil&&x.foil[mg]?{foil:x.foil[mg][1]}:{}), ...(x.art?{art:x.art, cap:x.cap}:{})});
+const chronicLook = (x,mg,per) => ({...(x.pill?{pill:x.pill}:{}), ...(x.rows?{rows:x.rows}:{}), ...(x.dense?{dense:true}:{}), ...(x.foilBy&&x.foilBy[per]?{foil:x.foilBy[per][1]}:{}), ...(x.lay?{lay:x.lay}:{}), ...(x.foil&&x.foil[mg]?{foil:x.foil[mg][1]}:{}), ...(x.art?{art:x.art, cap:x.cap}:{})});
 /* 更正過成分或含量的品項：舊存檔裡的代號 → 現在的代號 */
 const ODD_WAS = {losa100:'losa50', loam50_5:'amva5_80', loam100_5:'amva5_160', loam100_10:'amva10_160', 'lah50_5_12.5':'avh5_160_12.5', 'lah100_5_12.5':'avh5_160_12.5', lah100_5_25:'avh5_160_25'};
 const chronicName = (x,mg) => `${x.n} ${mg} ${x.f}`;
@@ -231,7 +237,7 @@ SCAV_CHRONIC.forEach(x=>x.mg.forEach(mg=>{
 }));
 /* 開站時就可能在架上的：前三天已經搬回來過 */
 Object.entries({losa25:['rural','town'], amva5_80:['town','city'], amol5_20:['rural','front'], avh5_160_25:['rural'], vals80:['city','town'], rosu10:['city'], ator40:['front','city'], biso5:['rural','town'],
-  carv25:['city','front'], amox250:['rural','town','front'], amox500:['front'], pio15:['town','rural'], feno160:['city'], glic60:['rural','town'], acar50:['town','city'], lina5:['city','rural'], 'lime2.5_850':['town'], meth5:['rural','city'], cort25:['town','front'], 'desm0.1':['city'], 'flud0.1':['city'], 'calt0.25':['town','front'], repa1:['rural','town'], spir25:['rural','city'], 'digo0.25':['rural'], nife30:['town','front'], 'meto2.5':['city','rural'], allo100:['rural','town'], ldop200_50:['rural','city'], valp500:['front','town'], lith300:['city'], sert50:['city','town'], doxy100:['front','town'], 'timo0.5':['rural'], 'bufo160_4.5':['city','front'], clot1:['rural','front'], osel75:['town','city'], flsa250_50:['town','city'], 'ente0.5':['town','front'], done10:['rural','town'], prop10:['city','front'], mont5:['town','rural'], mgo250:['rural','city'], nico2:['front','city'], pneedle8:['town','rural'], fexo60:['front','city'], sily150:['rural','town'], levc5:['town','city'], bila20:['city','rural'], lora10:['front','town'], 'nac66.7':['town','city'], acca500_65:['city','front','town'], simt40:['town','rural'], 'oxet5_244':['city','front'], lyso90:['town','rural'], mosa5:['city','town'], dipr100:['rural','front'], pant40:['city','rural'], 'lata0.005':['rural','town'], metr250:['front','rural'], 'ecp1.5':['city','town'], ki65:['front','city'], isot10:['city'], carb200:['rural','town'], quet25:['city','rural'], tiot18:['rural','town'], perm5:['front','town'], iron325:['town'], alen70:['rural','town'], 'colc0.5':['rural','front'], 'tams0.4':['rural','city'], apix5:['city','front'], leve500:['town','front'], warf5:['rural','city'], salb100:['town','front','rural'], zolp10:['city'], sild50:['city','town'], acyc400:['rural','city'], acyo5:['town'], 'neom0.5':['rural','front'], trip:['town','front'], 'alpra0.5':['town','front'], mirt30:['city','rural'], pseu60:['town','city'], dphe25:['rural','front'], 'cpc1.5':['rural','town'], 'benz0.15':['city','front'], ezro10_10:['city','town'], dapa10:['town','rural'], empa10:['city','front'], dame10_1000:['town'], sime50_500:['rural','city'], levo50:['rural','town','city'], pasp:['town','city'], pglar:['rural','front'], pdeg:['city'], psema:['town','city'], ptirz10:['city'], pneedle:['rural','town','front'], 'lng0.15_0.03':['town','city'], 'drsp3_0.02':['city']}).forEach(([id,at])=>{ OFFLIST[id].at=at; });
+  carv25:['city','front'], amox250:['rural','town','front'], amox500:['front'], pio15:['town','rural'], feno160:['city'], glic60:['rural','town'], acar50:['town','city'], lina5:['city','rural'], 'lime2.5_850':['town'], meth5:['rural','city'], cort25:['town','front'], 'desm0.1':['city'], 'flud0.1':['city'], 'calt0.25':['town','front'], repa1:['rural','town'], spir25:['rural','city'], 'digo0.25':['rural'], nife30:['town','front'], 'meto2.5':['city','rural'], allo100:['rural','town'], ldop200_50:['rural','city'], valp500:['front','town'], lith300:['city'], sert50:['city','town'], doxy100:['front','town'], 'timo0.5':['rural'], 'bufo160_4.5':['city','front'], clot1:['rural','front'], osel75:['town','city'], flsa250_50:['town','city'], 'ente0.5':['town','front'], done10:['rural','town'], prop10:['city','front'], mont5:['town','rural'], mgo250:['rural','city'], nico2:['front','city'], smec3:['town','front'], peg10:['rural','city'], algi:['town','rural'], pneedle8:['town','rural'], fexo60:['front','city'], sily150:['rural','town'], levc5:['town','city'], bila20:['city','rural'], lora10:['front','town'], 'nac66.7':['town','city'], acca500_65:['city','front','town'], simt40:['town','rural'], 'oxet5_244':['city','front'], lyso90:['town','rural'], mosa5:['city','town'], dipr100:['rural','front'], pant40:['city','rural'], 'lata0.005':['rural','town'], metr250:['front','rural'], 'ecp1.5':['city','town'], ki65:['front','city'], isot10:['city'], carb200:['rural','town'], quet25:['city','rural'], tiot18:['rural','town'], perm5:['front','town'], iron325:['town'], alen70:['rural','town'], 'colc0.5':['rural','front'], 'tams0.4':['rural','city'], apix5:['city','front'], leve500:['town','front'], warf5:['rural','city'], salb100:['town','front','rural'], zolp10:['city'], sild50:['city','town'], acyc400:['rural','city'], acyo5:['town'], 'neom0.5':['rural','front'], trip:['town','front'], 'alpra0.5':['town','front'], mirt30:['city','rural'], pseu60:['town','city'], dphe25:['rural','front'], 'cpc1.5':['rural','town'], 'benz0.15':['city','front'], ezro10_10:['city','town'], dapa10:['town','rural'], empa10:['city','front'], dame10_1000:['town'], sime50_500:['rural','city'], levo50:['rural','town','city'], pasp:['town','city'], pglar:['rural','front'], pdeg:['city'], psema:['town','city'], ptirz10:['city'], pneedle:['rural','town','front'], 'lng0.15_0.03':['town','city'], 'drsp3_0.02':['city']}).forEach(([id,at])=>{ OFFLIST[id].at=at; });
 
 Object.assign(OFF_CASES, {
   losa25:{who:'避難民眾', role:'民眾', k:'P2', use:6,
@@ -889,7 +895,7 @@ Object.assign(OFF_CASES, {
       {t:'不要多吸，這是保養用的，救不了急。請醫師看，先用本站的霧化治療',v:'good',fb:'裡面的長效擴張劑作用慢，多吸會心悸、手抖，不會比較快好。喘起來要用快速作用的藥。好了之後保養的照原本早晚各一次，吸完要漱口，才不會長鵝口瘡。'},
       {t:'不要多吸，這是保養用的。先坐著休息，晚上時間到了再照常吸',v:'mid',fb:'沒有多吸是對的。但她現在就在喘，手上又沒有急救藥，不能只叫她等。'},
       {t:'可以，本來就是她自己的藥，多吸兩次，半小時沒有好再來',v:'bad',fb:'這支藥不能當急救用，半小時後可能更喘。'},
-      {t:'可以，先把圓盤搖一搖、對著嘴巴按下去，一邊按一邊慢慢吸',v:'bad',fb:'那是壓的噴霧才這樣用。圓盤是乾粉，不用搖，要用力吸進去。'}]},
+      {t:'可以，先把圓盤搖一搖、對著嘴巴按下去，一邊按一邊慢慢吸，吸完閉氣十秒',v:'bad',fb:'那是壓的噴霧才這樣用。圓盤是乾粉，不用搖，要用力吸進去。'}]},
   'ente0.5':{who:'避難民眾', role:'民眾', k:'P7', use:3,
     q:'我 B 型肝炎帶原，吃 Entecavir 0.5 mg 三年了。藥剩今天這一顆。反正肝指數都正常，不如趁現在停掉，省得來跟你們拿。',
     ctx:'52 歲，超音波說有一點肝硬化，眼睛沒有黃。三餐飯後配其他藥一起吃。架上剛好有 20 顆。',
@@ -904,7 +910,7 @@ Object.assign(OFF_CASES, {
     opts:[
       {t:'先不要再吃，馬上請醫師看心跳。Donepezil 會讓心跳變慢，還會昏倒',v:'good',fb:'脈搏 44 又昏倒過，不是普通頭暈。跟另一種也會讓心跳慢的藥一起吃，更容易發生。那一種的名字要請她找藥袋出來。'},
       {t:'先不要再吃，多喝水、慢慢站起來，明天早上再量一次血壓跟脈搏',v:'mid',fb:'停藥是對的。但心跳這麼慢、又昏倒過，不能等到明天。'},
-      {t:'再給 3 顆接上，失智的藥斷了會退步，頭暈是年紀大了的關係',v:'bad',fb:'再吃一顆，心跳可能更慢。'},
+      {t:'再給 3 顆接上，失智的藥斷了會退步，頭暈是年紀大了、又睡不好的關係，多扶著他走',v:'bad',fb:'再吃一顆，心跳可能更慢。'},
       {t:'改成早上吃，晚上就比較不會跌倒，再加一顆止暈的藥',v:'bad',fb:'換時間沒有處理到心跳。止暈藥多半是抗組織胺，會讓他更混亂。'}]},
   prop10:{who:'吳志工', role:'志工', k:'P7', use:0,
     q:'等一下要我上台跟兩百個人說明撤離路線，我手抖、心臟一直跳。我朋友說 Propranolol 10 mg 吃一顆就不抖了，架上那個給我一顆？',
@@ -920,7 +926,7 @@ Object.assign(OFF_CASES, {
     opts:[
       {t:'今天先停。可能跟藥有關，請醫師和心理師現在來看他，不要讓他落單',v:'good',fb:'這個藥有情緒和行為改變的警語，出現就要停。時間也對得上：吃了三個禮拜，惡夢兩個禮拜。戰爭當然也可能是原因，所以兩邊都要處理，那句話一定要當真。'},
       {t:'今天先停，可能跟藥有關。觀察幾天，惡夢沒有了就表示是藥的關係',v:'mid',fb:'停藥是對的。但孩子說了「不想活了」，不能只觀察。'},
-      {t:'繼續吃，孩子是被砲聲嚇到的，氣喘的藥停了會喘起來更麻煩',v:'bad',fb:'可能是嚇到，也可能是藥。現在還有急救噴劑，先停不會馬上喘。'},
+      {t:'繼續吃，孩子是被砲聲嚇到的，氣喘的藥停了會喘起來更麻煩，晚上多陪他睡',v:'bad',fb:'可能是嚇到，也可能是藥。現在還有急救噴劑，先停不會馬上喘。'},
       {t:'改成早上吃，惡夢就會變少，另外給他一點安眠的藥',v:'bad',fb:'藥還是在吃，情緒的問題也被安眠藥蓋住。'}]},
   mgo250:{who:'避難民眾', role:'民眾', k:'P7', use:0,
     q:'我五天沒有大便了。家裡都吃這個 Magnesium oxide 250 mg，很溫和的，架上就有，給我一排，我晚上吃四顆。',
@@ -928,7 +934,7 @@ Object.assign(OFF_CASES, {
     opts:[
       {t:'不能給，洗腎的人排不掉鎂，會中毒。請醫師看便祕，也把洗腎的事往上報',v:'good',fb:'鎂都靠腎臟排出去。累積起來會沒力氣、心跳變慢、呼吸變慢。他昨天又少洗一次，血鉀也可能高，便祕反而不是最急的。'},
       {t:'不能給，洗腎的人不能吃這個。多喝一點水、多走動，通常就會好',v:'mid',fb:'沒有給是對的。但洗腎的人不能隨便多喝水，昨天沒洗到這件事也漏掉了。'},
-      {t:'給一排，這是成藥，藥局都買得到，吃到大便軟了就停',v:'bad',fb:'成藥不代表每個人都能吃，洗腎的人吃了可能要命。'},
+      {t:'給一排，這是成藥，藥局都買得到，也不會被身體吸收。吃到大便軟了就自己停',v:'bad',fb:'成藥不代表每個人都能吃，洗腎的人吃了可能要命。'},
       {t:'給兩顆就好，減半比較安全，兩天後還是沒有再來拿',v:'bad',fb:'他的腎臟幾乎排不掉，減半還是會累積。'}]},
   simt40:{who:'一位媽媽', role:'民眾', k:'P7', use:0,
     q:'寶寶肚子脹氣，每隔十幾分鐘就大哭一次，腳縮起來，哭完又好了。架上那個 Simethicone 40 mg，我磨半顆給他吃可以嗎？',
@@ -945,7 +951,7 @@ Object.assign(OFF_CASES, {
       {t:'三種都是同一個藥。留一種就好，一次一顆，金色的先收起來，拉肚子再觀察',v:'good',fb:'看鋁箔背面的成分，不要看顏色。他一直吃兩倍的量，拉肚子可能就是這樣來的。把兩片並排給他看背面的字，他以後就會自己認。'},
       {t:'三種都是同一個藥，罐子裡的不用拿。金色的吃完之後，就剩銀色的繼續吃',v:'mid',fb:'有說是同一個藥。但金色吃完之前，他還是一次吃兩顆。'},
       {t:'可以換，給罐子裡的 9 顆。金色的停掉，跟銀色的一起三餐各吃一顆',v:'bad',fb:'換了包裝，還是同一個藥吃兩份。'},
-      {t:'不能換，金色的是醫院的藥，效果比較強。去跟醫院要，銀色的先停',v:'bad',fb:'顏色是廠牌的包裝，跟強弱沒有關係。兩片都是 5 mg。'}]},
+      {t:'不能換，金色的是醫院的藥，效果比較強。去跟醫院要，銀色的是診所的，先停',v:'bad',fb:'顏色是廠牌的包裝，跟強弱沒有關係。兩片都是 5 mg。'}]},
   dipr100:{who:'國軍士官', role:'軍方', k:'P7', use:0,
     q:'我氣管不好，家裡都吃這種藍色圓圓的 Diprophylline。早上吃了兩顆還是喘，剛剛又吃兩顆，現在心臟跳很快。架上有一罐，我再拿幾顆，看能不能壓下來。',
     ctx:'36 歲，講話要分兩三次才講完，血氧 92%，脈搏 124。今天已經喝了三罐提神飲料。',
@@ -960,16 +966,16 @@ Object.assign(OFF_CASES, {
     opts:[
       {t:'不要餵，什麼都不要。突然吞不下、講話不清楚，可能是中風，馬上請醫師',v:'good',fb:'重點不是膠囊能不能打開，是她為什麼突然吞不下。流口水、講話含糊、一隻手沒力，要當成中風處理，記下最後一次正常是什麼時候。硬餵會嗆到肺裡。'},
       {t:'不要磨，腸溶的顆粒磨碎就沒效了。今天先停一天，她吞得下再吃',v:'mid',fb:'磨碎的部分說對了，藥停一天也沒關係。但她可能正在中風，沒有人發現。'},
-      {t:'可以打開，但不要磨，把顆粒混在一點點果泥裡，讓她慢慢含著吞下去',v:'bad',fb:'有些膠囊可以這樣吃，但她現在連水都吞不好，會嗆到。'},
+      {t:'可以打開，但不要磨，把顆粒混在一點點果泥裡，坐直，讓她慢慢含著吞下去',v:'bad',fb:'有些膠囊可以這樣吃，但她現在連水都吞不好，會嗆到。'},
       {t:'換成架上的 Famotidine，錠劑比較小顆，配水比較好吞',v:'bad',fb:'她是突然不會吞，換小顆的一樣會嗆到。'}]},
-  oxet5_244:{who:'國軍士官', role:'軍方', k:'P7', use:9,
-    q:'早上你們給我 Ciprofloxacin，早晚各一次，吃完胃不太舒服。架上這個白色的 Oxethazaine／Polymigel 我以前吃過，跟抗生素一起吞，比較不傷胃吧？',
-    ctx:'30 歲，小腿傷口感染。胃悶悶的，沒有吐，沒有黑便，沒有胸悶。Ciprofloxacin 是早上八點、晚上八點吃。',
+  oxet5_244:{who:'國軍士官', role:'軍方', k:'P7', use:0,
+    q:'架上那個白色圓圓的 Oxethazaine／Polymigel，護理師剛剛給我一顆治胃痛。我嚼完整個嘴巴跟舌頭都麻掉了，講話怪怪的，我是不是中風，還是過敏？',
+    ctx:'31 歲，五分鐘前才嚼的。臉左右一樣、手腳有力。沒有起疹子，沒有喘，嘴唇沒有腫。手上端著一碗剛煮好的熱湯。',
     opts:[
-      {t:'可以吃，但不能一起吞。先吃抗生素，至少隔兩小時再吃這個，而且不要咬碎',v:'good',fb:'裡面的鋁和鎂會抓住 Ciprofloxacin，吸收最多可以少九成，傷口就治不好。反過來先吃了胃藥，要隔更久，四到六個小時才能吃抗生素。咬碎了，嘴巴會麻。'},
-      {t:'不要吃，會影響抗生素。胃不舒服的話，抗生素改成飯後再吃，忍耐一下',v:'mid',fb:'沒有讓他一起吞是對的。但只要時間錯開，兩種都可以吃，不用忍。'},
-      {t:'可以，一起吞最方便，胃有保護，抗生素才吃得完整個療程',v:'bad',fb:'一起吞，抗生素幾乎吸收不到，等於沒有治療。'},
-      {t:'抗生素先停兩天，胃好了再開始吃，中間先吃這個白色的',v:'bad',fb:'傷口還在感染，停兩天可能會變嚴重。'}]},
+      {t:'是藥裡的局部麻醉成分，會自己退。先不要吃喝，等不麻了再說。下次要整顆吞',v:'good',fb:'這種胃藥要整顆吞，嚼了就會麻到嘴巴。臉和手腳都正常，沒有疹子也不喘，不是中風，也不像過敏。嘴巴沒有感覺的時候喝熱湯會燙傷，也容易嗆到。'},
+      {t:'是藥裡的局部麻醉成分，會自己退，不用緊張。下次要記得整顆吞下去',v:'mid',fb:'原因說對了。但他手上那碗熱湯沒有人攔下來。'},
+      {t:'可能是嚴重過敏，馬上打 Epinephrine，請大家讓開一條路',v:'bad',fb:'沒有疹子、沒有喘、血壓也沒有往下掉，只有嚼過藥的地方在麻。'},
+      {t:'可能是中風，躺下不要動，馬上安排後送到醫院',v:'bad',fb:'臉左右一樣、手腳有力，而且是嚼完藥才開始麻。先把發生的順序問清楚。'}]},
   lyso90:{who:'一位爸爸', role:'民眾', k:'P7', use:0,
     q:'地下室灰塵多，我痰卡著咳不出來。架上那罐灰色圓圓的 Lysozyme，我以前感冒診所也開過類似的化痰藥，給我六顆就好。',
     ctx:'35 歲，沒有發燒，血氧 98%。過敏欄寫「無」。他旁邊的太太說：「他連蛋糕都不敢吃，上次吃到蛋，嘴唇腫起來。」',
@@ -977,7 +983,7 @@ Object.assign(OFF_CASES, {
       {t:'不能給，這個藥是從蛋白做的，他對蛋過敏。過敏欄改掉，先多喝溫水',v:'good',fb:'問過敏，大家只會想到藥，不會想到蛋。Lysozyme 是從雞蛋白取出來的，對蛋過敏的人吃了可能會休克。把「蛋」寫進過敏欄，下一個人才看得到。'},
       {t:'不能給，這個藥是從蛋白做的，他對蛋過敏。請他多喝溫水，戴口罩',v:'mid',fb:'這次擋下來了。但過敏欄還是寫「無」，下一班的人不會知道。'},
       {t:'先給一顆，在窗口坐半小時，嘴唇沒有腫，再給剩下的五顆',v:'bad',fb:'不能拿過敏來試。這裡也沒有多餘的急救藥。'},
-      {t:'可以給，過敏欄寫「無」，吃蛋會腫是食物的問題，跟藥沒有關係',v:'bad',fb:'這一種藥剛好就是從蛋來的。'}]},
+      {t:'可以給，過敏欄寫「無」，吃蛋會腫是食物的問題，跟藥是兩回事，沒有關係',v:'bad',fb:'這一種藥剛好就是從蛋來的。'}]},
   acca500_65:{who:'吳志工', role:'志工', k:'P7', use:0,
     q:'頭好痛，睡不著。架上那個黃色長條的 Acetaminophen／Caffeine 真的比較有效，我今天吃了三次，一次兩顆。再給我兩顆，吃了比較好睡。',
     ctx:'晚上七點半。他下午另外在窗口領過 Acetaminophen 500 mg，兩顆也吃了。沒有發燒，脖子不硬，手腳有力。早上到現在只喝了一杯水。',
@@ -992,7 +998,7 @@ Object.assign(OFF_CASES, {
     opts:[
       {t:'兩包差太多，全部泡也不夠。馬上請醫師、安排後送，記下時間，要有人陪著她',v:'good',fb:'藥是對的，量差很多。口服第一次要每公斤 140 mg，她要 7 公克；一包才 200 mg，要 35 包，架上只有 10 包。她吞了每公斤 200 mg，會傷肝。吃下去八小時內開始解毒最有效，現在沒有不舒服不代表沒事。也要有人陪，問她為什麼吞。'},
       {t:'兩包差太多，10 包全部泡給她喝，喝完在這裡觀察，不舒服再後送',v:'mid',fb:'有算出來不夠。但等到不舒服才送，肝已經受傷了，最有效的時間也過去了。'},
-      {t:'可以，兩包是大人一次的量，喝完之後每八小時再給一次，一天三次',v:'bad',fb:'那是化痰的吃法。解毒的量是它的十幾倍。'},
+      {t:'可以，兩包是大人一次的量，喝完之後每八小時再給一次，一天三次，連續喝三天',v:'bad',fb:'那是化痰的吃法。解毒的量是它的十幾倍。'},
       {t:'不用給，一個小時了還沒有不舒服，20 顆也不算多，多喝水就好',v:'bad',fb:'20 顆是 10 公克。Acetaminophen 中毒一開始常常沒有症狀，一兩天後才出現肝臟的問題。'}]},
   fexo60:{who:'補給車司機', role:'外部', k:'P7', use:6,
     q:'我一直打噴嚏、眼睛癢，等一下要開四個小時的車。護理師說有 Diphenhydramine，架上又有這個粉紅色的 Fexofenadine，哪一個好？我配這罐柳橙汁吞。',
@@ -1016,7 +1022,7 @@ Object.assign(OFF_CASES, {
     opts:[
       {t:'藥沒有壞。改成空腹吃，飯前一小時或飯後兩小時，配白開水，不要配果汁',v:'good',fb:'跟食物或葡萄柚汁一起吃，吸收會少大約三成。換一排新的，照樣配早餐吃，還是一樣沒有效。改睡前空腹吃最簡單。'},
       {t:'藥沒有壞。可能是這裡灰塵比較多，再吃幾天，還是癢就請醫師看',v:'mid',fb:'環境也有關係。但她吃藥的方式變了，這件事沒有問到。'},
-      {t:'換新的一排，舊的收回來作廢，逃難的時候可能曬到太陽了',v:'bad',fb:'鋁箔完整、效期還有一年。問題不在藥，在怎麼吃。'},
+      {t:'換新的一排，舊的收回來作廢，逃難的時候可能曬到太陽了，放在口袋裡也會熱',v:'bad',fb:'鋁箔完整、效期還有一年。問題不在藥，在怎麼吃。'},
       {t:'一次改吃兩顆，吸收少的部分就補回來了，早餐照樣配著吃',v:'bad',fb:'把時間改掉就好，不用加量。'}]},
   lora10:{who:'避難民眾', role:'民眾', k:'P7', use:0,
     q:'我昨天在你們這裡領了 Cephalexin，吃了三次，現在肚子和大腿都起疹子，好癢。架上的 Loratadine 給我幾顆止癢，抗生素我會乖乖吃完。',
@@ -1024,7 +1030,7 @@ Object.assign(OFF_CASES, {
     opts:[
       {t:'抗生素先停，疹子可能是它引起的。請醫師換藥，過敏欄寫上 Cephalexin',v:'good',fb:'吃了新藥才起疹子，先懷疑新藥。止癢可以，但要先停掉原因。過敏寫進紀錄，也要請他自己記得。之後會喘、嘴唇腫、嘴巴破，都要馬上回來。'},
       {t:'抗生素先停，給 Loratadine 一天一顆，等疹子退了再把抗生素吃完',v:'mid',fb:'停下來是對的。但不能退了再吃同一種，第二次可能更嚴重。傷口也還要有藥醫。'},
-      {t:'給 Loratadine 一天一顆，抗生素照吃，療程沒吃完會有抗藥性',v:'bad',fb:'疹子被蓋住，過敏還在繼續，可能變成過敏性休克。'},
+      {t:'給 Loratadine 一天一顆，抗生素照吃，療程沒吃完會有抗藥性，傷口反而好不了',v:'bad',fb:'疹子被蓋住，過敏還在繼續，可能變成過敏性休克。'},
       {t:'給 Loratadine，一天三次跟抗生素一起吃，這樣就不會癢了',v:'bad',fb:'Loratadine 是一天一次的藥，而且抗生素應該停。'}]},
   sily150:{who:'一位太太', role:'民眾', k:'P7', use:0,
     q:'我先生這幾天很累、吃不下，眼睛有點黃。他以前就有在吃這種深褐色的保肝膠囊 Silymarin，給我三天份讓他補一下肝，好不好？',
@@ -1032,15 +1038,39 @@ Object.assign(OFF_CASES, {
     opts:[
       {t:'保肝的不急。眼睛黃是肝臟出問題，現在就請醫師看，Acetaminophen 和酒都停',v:'good',fb:'每天喝酒的人，一天吃 4 公克 Acetaminophen，連吃五天，很可能傷到肝。眼睛黃、小便像茶就是證據。Silymarin 是慢性肝病的輔助用藥，救不了現在這個。'},
       {t:'保肝的先不要吃，酒停掉、多休息。過兩天眼睛還是黃，再來看醫師',v:'mid',fb:'停酒是對的。但止痛藥沒有人叫他停，也不能再等兩天。'},
-      {t:'給三天份，一天三次飯後吃。這個很溫和，對肝只有好處沒有壞處',v:'bad',fb:'藥本身溫和，但會讓他們以為已經在治療了。'},
+      {t:'給三天份，一天三次飯後吃。這個很溫和，對肝只有好處沒有壞處，順便請他少喝一點酒',v:'bad',fb:'藥本身溫和，但會讓他們以為已經在治療了。'},
       {t:'給三天份，止痛藥改成 Ibuprofen，比較不傷肝',v:'bad',fb:'肝臟已經出問題的人吃 Ibuprofen，容易出血，也會傷腎臟。要先看醫師。'}]},
+  algi:{who:'避難民眾', role:'民眾', k:'P7', use:6,
+    q:'躺下去胃酸就一直上來，睡不著。架上這個大顆白色的 Alginic acid 我以前吃過，可不可以給我？我早上起來會先吃甲狀腺素，順便一起吞比較不會忘記。',
+    ctx:'52 歲，每天早上空腹吃 Levothyroxine 100 mcg。腎臟沒有問題。沒有黑便，吞東西不會卡，胸口不悶。',
+    opts:[
+      {t:'給 6 顆，飯後和睡前嚼碎再吞，吃完不要馬上躺；跟甲狀腺素隔四個小時',v:'good',fb:'嚼碎了，才會在胃裡浮成一層，擋住往上跑的胃酸。鋁和鎂會抓住甲狀腺素，一起吃，甲狀腺素就吸收不到，要隔四個小時以上。床頭墊高一點也有幫助。'},
+      {t:'給 6 顆，飯後和睡前嚼碎再吞，吃完坐一下再躺，床頭也可以墊高一點',v:'mid',fb:'吃法都對。但他說了早上要跟甲狀腺素一起吞，這句沒有接到。'},
+      {t:'給 6 顆，早上跟甲狀腺素一起配水整顆吞，睡前再吞一顆，這樣比較不會忘記',v:'bad',fb:'甲狀腺素會吸收不到。這個藥整顆吞也幾乎沒有效果。'},
+      {t:'不能給，吃甲狀腺素的人不可以吃胃藥，請他晚餐不要吃就好',v:'bad',fb:'隔開時間就可以吃，不用讓他忍著，也不用餓肚子。'}]},
+  smec3:{who:'一位媽媽', role:'民眾', k:'P7', use:0,
+    q:'寶寶從昨天晚上開始拉肚子，已經六次了，都是水。架上那盒 Smectite 我姊姊的小孩也吃過，分我三包，我一天泡一包給他，可以嗎？',
+    ctx:'14 個月大，10 公斤。沒有發燒，大便沒有血。會哭、有眼淚，尿布四個小時前換過，是濕的。還在喝奶。',
+    opts:[
+      {t:'不給這個，兩歲以下不要用。給口服補液鹽，一次一小匙慢慢餵，奶照喝',v:'good',fb:'這種藥是黏土做的，可能含有微量的鉛，法國從 2019 年起不建議給兩歲以下的孩子。拉肚子最要緊的是補水。沒有眼淚、六小時沒有尿、一直睡、有血便，要馬上回來。'},
+      {t:'不給這個，兩歲以下不要用。先觀察一天，拉完自己就會好',v:'mid',fb:'沒有給是對的。但一直在流失水分，媽媽手上卻什麼都沒有。'},
+      {t:'可以，分三包給她，一包泡成一大杯，一天之內慢慢喝完。這個不會被身體吸收，大人小孩都很安全',v:'bad',fb:'大人可以用，不代表 14 個月大也可以。'},
+      {t:'改給 Loperamide 半顆，磨碎泡奶，止得比較快',v:'bad',fb:'Loperamide 不能給這麼小的孩子，可能讓腸子不動、呼吸變慢。'}]},
+  peg10:{who:'一位阿嬤', role:'民眾', k:'P7', use:3,
+    q:'你們給的止痛藥有效，但是我四天沒有大便了。早上護理師給我一包這個 Polyethylene Glycol 泡來喝，到現在下午了都沒有動靜。是不是要一次泡個三包才會通？',
+    ctx:'73 歲，手腕骨折，吃 Tramadol 四天。肚子有點脹但是軟的，有排氣，沒有吐。腎臟和心臟沒有問題。水喝得少。',
+    opts:[
+      {t:'一天一包就好，要一兩天才有效。給 3 包，一包泡一杯水，止痛藥也請醫師看',v:'good',fb:'它是把水留在大便裡，不會馬上有感覺。便祕多半是 Tramadol 造成的，止痛藥吃幾天，就要跟著處理幾天。肚子變硬、吐、沒有排氣，要馬上回來。'},
+      {t:'一天一包就好，要一兩天才有效。給 3 包，多喝水、多走動',v:'mid',fb:'吃法都對。但沒有人想到是止痛藥的關係，藥繼續吃，便祕也會繼續。'},
+      {t:'可以，三包一起泡，大人的量本來就比較多。喝完之後兩個小時內應該就會通，記得先找好廁所',v:'bad',fb:'泡再多也不會兩小時就通，只會之後拉個不停。她年紀大，又喝得少，容易脫水。'},
+      {t:'止痛藥今天就停掉，便祕自然會好，不用再吃瀉藥',v:'bad',fb:'骨折才四天，突然沒有止痛藥會很難受。可以換藥，但要醫師決定。'}]},
   nico2:{who:'國軍士官', role:'軍方', k:'P7', use:6,
     q:'沒菸了，我整個人很煩，手也停不下來。架上那個 Nicotine 2 mg 給我，口香糖對不對？我一次嚼兩顆，嚼完吞下去就好了吧？',
     ctx:'33 歲，一天半包，起床一個小時後才抽第一支。沒有心臟病。手上拿著一罐即溶咖啡。',
     opts:[
       {t:'一次一顆。嚼到有辣味就停，夾在臉頰旁邊；咖啡喝完要等 15 分鐘',v:'good',fb:'尼古丁是從口腔吸收的，一直嚼、吞下去，只會胃痛、打嗝。咖啡這類酸的飲料會讓它吸收不到。起床超過半小時才抽第一支，用 2 mg 就可以。'},
       {t:'一次一顆，嚼到沒有味道再吐掉，想抽菸的時候就拿一顆來嚼',v:'mid',fb:'一次一顆是對的。但一直嚼，尼古丁都吞下去了，會不舒服，又覺得沒效。'},
-      {t:'可以，一次兩顆比較快，配咖啡提神，嚼完可以直接吞下去',v:'bad',fb:'一次太多會心悸、想吐，配咖啡又吸收不到。'},
+      {t:'可以，一次兩顆比較快，配咖啡提神，嚼完可以直接吞下去，兩個小時後再來拿',v:'bad',fb:'一次太多會心悸、想吐，配咖啡又吸收不到。'},
       {t:'這是戒菸用的，他沒有要戒菸，不能給，請他忍一忍就過了',v:'bad',fb:'沒有菸抽的這幾天，正好用得上。他值勤時煩躁、手抖，是會出事的。'}]},
   'lata0.005':{who:'一位阿公', role:'民眾', k:'P7', use:1,
     q:'我青光眼，每天晚上點這個 Latanoprost。逃難的時候放在口袋，三個多月了，還有半瓶。最近眼睛霧霧的，我就早晚都點，這樣對不對？',
