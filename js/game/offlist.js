@@ -63,7 +63,7 @@ function renderOdd(j){
     title:`非標準品項 #${num(j)}`,
     sub:`${j.who}（${j.role}）· ${clock(j.issued)}${j.status==='done'?'　·　已處理':'　·　在領藥窗口等你'}`, paper:'清單以外',
     rows:`<div class="prow"><span>${j.who}</span><b class="big" style="font-size:13.5px;line-height:1.5">「${j.q}」</b></div>
-      <div class="prow"><span>架上的東西</span><b>${o.n}<br><small style="font-weight:400;color:var(--ink-dim)">${o.src}。${o.tell}。</small></b></div>
+      <div class="prow"><span>架上的東西</span><b><span class="oddart">${oddArt(j.id)}</span>${o.n}<br><small style="font-weight:400;color:var(--ink-dim)">${o.src}。${o.tell}。</small></b></div>
       <div class="prow"><span>你手上的資訊</span><b style="color:var(--ink-dim)">${j.ctx}</b></div>`,
     doneLabel:'你的處理', foot:`處理需要 ${askMins(j)} 分鐘。這一項不在儲備清單上，能不能用要你來判斷。`, submit:answerOdd});
 }
@@ -141,5 +141,5 @@ function pickMixed(j){
 function oddShelf(q){
   const L=(S.odd||[]).filter(x=>!q || (x.n+' '+x.src+' 非標準品項').toLowerCase().includes(q)); if (!L.length) return '';
   return `<button class="dgrp" data-grp="odd" aria-expanded="${q?true:shelfUI.open.odd!==false}"><i style="background:var(--k-odd)"></i><span class="gn">非標準品項</span><span class="gc">${L.length}</span><span class="gx">${q||shelfUI.open.odd!==false?'▾':'▸'}</span></button>`
-    + (q||shelfUI.open.odd!==false ? L.map(x=>`<div class="drow oddrow" title="${x.n}｜${x.src}｜${x.tell}"><i style="background:var(--k-odd)"></i><span class="dn">${x.n}<small>${x.src}・${x.tell}</small></span><span class="dq"><b>${x.q}</b> ${x.u}</span></div>`).join('') : '');
+    + (q||shelfUI.open.odd!==false ? L.map(x=>`<div class="drow oddrow" title="${x.n}｜${x.src}｜${x.tell}"><i style="background:var(--k-odd)"></i><span class="dp">${oddIcon(x.id)}</span><span class="dn">${x.n}<small>${x.src}・${x.tell}</small></span><span class="dq"><b>${x.q}</b> ${x.u}</span></div>`).join('') : '');
 }

@@ -147,3 +147,9 @@ test('同一個成分的錠劑外形一樣，含量不同只差顏色；跟本�
   assert.equal(g.run("pillLook('Ibuprofen 400mg 膜衣錠')[0]===lookOf(DRUGS.find(d=>/^Ibuprofen 200mg/.test(d.n)))[0]"), true);
   assert.equal(g.run("['5mg','10mg','20mg'].every(m=>pillLook('Rosuvastatin '+m+' 膜衣錠')[0]==='round')"), true);
 });
+
+test('每一項非標準品項在藥架和窗口上都有圖', () => {
+  const g = start({});      // 錠劑的排裝是一格一格排出來的，其他是 SVG
+  assert.deepEqual(J(g, `Object.keys(OFFLIST).filter(id=>{ const a=oddArt(id), b=oddIcon(id);
+    return !/<svg|class="blister/.test(a) || !/<svg|class="pill/.test(b) || /undefined|NaN/.test(a+b); })`), []);
+});

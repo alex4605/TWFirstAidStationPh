@@ -72,6 +72,8 @@ const PILL={
   oval:  ['0 0 14 21', '<ellipse cx="7" cy="10.5" rx="6.4" ry="9.9" class="pb"/><path d="M1.6 10.5H12.4" class="pl"/>'],
   round: ['0 0 17 17', '<circle cx="8.5" cy="8.5" r="7.9" class="pb"/><path d="M1.4 8.5H15.6" class="pl"/><circle cx="8.5" cy="8.5" r="6" class="pe"/>'],
   coat:  ['0 0 17 17', '<circle cx="8.5" cy="8.5" r="7.9" class="pb"/><ellipse cx="6.4" cy="5.4" rx="3" ry="1.9" fill="#fff" opacity=".5"/>'],
+  big:   ['0 0 22 22', '<circle cx="11" cy="11" r="10.3" class="pb"/><circle cx="11" cy="11" r="8" class="pe"/>'],
+  soft:  ['0 0 13 21', '<rect x=".7" y=".7" width="11.6" height="19.6" rx="5.8" class="pb"/><path d="M4 5Q5 3.4 7 3.4" class="ph"/>'],
   tiny:  ['0 0 11 11', '<circle cx="5.5" cy="5.5" r="4.9" class="pb"/><path d="M1.2 5.5H9.8" class="pl"/>'],
   hex:   ['0 0 17 16', '<path d="M4.7 .7H12.3L16.3 8L12.3 15.3H4.7L.7 8Z" class="pb"/><path d="M2.4 8H14.6" class="pl"/>'],
 };
@@ -156,4 +158,27 @@ function scavArt(r){
   if (p.sachet) return many(p.boxes, `<span class="carton" style="--ct:${CARTON[nameHash(k)%CARTON.length]}"><span class="obj" style="${tint}">${pic('sachet')}</span><b>${p.per} 包</b></span>`);
   return many(p.boxes, `<span class="carton" style="--ct:${CARTON[nameHash(k)%CARTON.length]}"><b>1 盒</b>${many(p.perBox, blisterSvg(p.per,p.per,p))}</span>`)
     + many(p.loose, blisterSvg(p.per,p.per,p)) + (p.part?blisterSvg(p.per,p.part,p):'');
+}
+/* ---------- 非標準品項長什麼樣子 ----------
+   搜刮來的照箱子裡的樣子畫；別人留下來的那幾項，指定用哪一個容器 */
+const LEFT_ART={pen:'autoinj', mil:'autoinj', ownpen:'pen', vet:'sachet', powder:'sachet', d5w:'bag', ivabx:'vial', patch:'patch', kcl:'amp'};
+const oddSource = id => { const o=OFFLIST[id]; if (!o||!o.scav) return null;
+  for (const x of SCAV_CHRONIC) for (const mg of x.mg) if (chronicId(x,mg)===id) return {x,mg};
+  const pen=SCAV_PENS.find(p=>p.id===id), sep=SCAV_SEP.find(p=>p.name===o.scav); return pen?{pen}:sep?{sep}:null; };
+const oneObj = (art,name) => `<span class="obj${WIDE.has(art)?' wide':''}" style="--tint:${TINT[nameHash(name)%TINT.length]};--cap:${capOf(name)}">${pic(art)}</span>`;
+function oddArt(id){
+  const o=OFFLIST[id], s=oddSource(id), name=o?o.n:'';
+  if (!s) return LEFT_ART[id]?oneObj(LEFT_ART[id],name):'';
+  if (s.pen) return scavArt({name, pack:s.pen.box?{needles:s.pen.box, boxes:1, cap:s.pen.cap}:{pens:1}});
+  if (s.sep) return blisterSvg(s.sep.per[0], s.sep.per[0], {pill:s.sep.pill||pillLook(name)});
+  const {x,mg}=s, look=per=>({pill:pillLook(name), ...chronicLook(x,mg,per)});
+  if (x.each) return scavArt({name, pack:{units:1, u:x.each, ...chronicLook(x,mg)}});
+  return (x.bottle?[]:x.per.map(p=>blisterSvg(p,p,look(p)))).concat(x.bottle||x.jar?[scavArt({name, pack:{per:x.jar||x.per[0], bottles:1, ...chronicLook(x,mg)}})]:[]).join(' ');
+}
+/** 藥架上的小圖：錠劑畫一顆，其他的畫容器 */
+function oddIcon(id){
+  const o=OFFLIST[id], s=oddSource(id), name=o?o.n:id, x=s&&s.x;
+  if (s && (s.sep || x&&!x.each)) return pillOf((s.sep||x).pill||pillLook(name));
+  const art=x?x.art||(x.each==='條'?'tube':x.each==='小瓶'?'drop':x.each==='包'?'sachet':/鼻|口腔噴/.test(name)?'nasal':'dpi'):s?s.pen.box?'needle':'pen':LEFT_ART[id]||'sachet';
+  return `<span style="--tint:${TINT[nameHash(name)%TINT.length]};--cap:${x&&x.cap||s&&s.pen&&s.pen.cap||capOf(name)}${x&&x.liq?`;--liq:${x.liq}`:''}">${pic(art)}</span>`;
 }
