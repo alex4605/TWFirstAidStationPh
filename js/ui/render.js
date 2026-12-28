@@ -98,7 +98,7 @@ function renderTop(){
 }
 const qFilter={kind:'all', pendOnly:false, done:false};
 const KN={wq:['窗口','wq'],walk:['巡視','walk'],fu:['後續','fu'],rx:['RX','rx'],con:['CON','con'],edu:['EDU','edu'],emt:['EMT','emt'],emt2:['EMT','emt'],logi:['物流','logi'],lang:['語言','lang'],
-  ass:['ASS','ass'],cbr:['CBRNE','cbr'],help:['幫手','help'],crowd:['現場','crowd'],idn:['辨識','idn'],scav:['物資','scav'],odd:['非標','odd'],mix:['調製','mix']};
+  ass:['ASS','ass'],cbr:['CBRNE','cbr'],help:['幫手','help'],crowd:['現場','crowd'],idn:['辨識','idn'],scav:['物資','scav'],odd:['非標','odd'],mix:['調製','mix'],flow:['出入庫','flow']};
 function renderHelpers(){
   const hm=$('hmeta');
   hm.className = S.overAuth?'hot':'';
@@ -154,6 +154,7 @@ const ROW={
       chips:j.status==='done'?chip(R.bad?'err':R.mid?'ret':'done',`正確 ${R.good}／${j.rows.length}`):''}; },
   odd:j=>({title:OFFLIST[j.id].n, sub:'非標準品項　·　清單上沒有', who:j.who, pat:`「${cut(j.q,34)}」`, chips:(j.stat&&j.status==='pending'?chip('stat','STAT'):'')+vChip(j,'判斷正確','不完整','判斷錯誤')}),
   mix:j=>({title:j.title, sub:'臨場調製', who:j.who, pat:cut(j.ask,38), chips:j.status==='done'?chip(mixRight(j)&&passed(j)?'done':'err',!mixRight(j)?'算錯了':passed(j)?'調製正確':'步驟有誤'):''}),
+  flow:j=>({title:j.title, sub:'出入庫', who:j.who, pat:`「${cut(j.from.say,34)}」`, chips:j.status==='done'?chip(j.score[1]?'err':j.score[2]?'ret':'done',`正確 ${j.score[0]}／${j.rows.length}`):''}),
   idn:j=>({title:`${j.items.length} 項不熟悉的包裝`, sub:`待辨識區　·　${j.from}`, who:j.who, pat:cut(j.items.map(x=>x.brand.split('（')[0]).join('、'),34),
     chips:j.status==='done'?(j.skipped?chip('err','未辨識即上架'):chip('done','已辨識上架')):''}),
   crowd:j=>({title:j.title, sub:'領藥窗口　·　現場狀況', who:j.who, pat:cut(j.intro.replace(/<[^>]+>/g,' '),34),
@@ -184,7 +185,7 @@ function renderQueue(){
     counts[k]=counts[k]||{all:0,p:0}; counts[k].all++;
     if (j.status==='pending'){ counts[k].p++; pend++; } });
   const FK=[['all','全部'],['wq','窗口'],['walk','巡視'],['fu','後續'],['rx','處方'],['con','諮詢'],['edu','衛教'],['emt','EMT'],
-    ['ass','支援'],['logi','物流'],['scav','物資'],['odd','非標'],['mix','調製'],['idn','辨識'],['lang','語言'],['crowd','現場'],['cbr','CBRNE'],['help','幫手']];
+    ['ass','支援'],['logi','物流'],['scav','物資'],['odd','非標'],['mix','調製'],['flow','出入庫'],['idn','辨識'],['lang','語言'],['crowd','現場'],['cbr','CBRNE'],['help','幫手']];
   put('qfilter', FK.map(([k,n])=>{
     if (k==='all') return `<button class="qf" data-qf="all" aria-pressed="${qFilter.kind==='all'}">全部<b>${pend}</b></button>`;
     const c=counts[k]; if (!c || !c.p && qFilter.kind!==k) return '';      // 沒有在等的那一類不佔位子
@@ -248,7 +249,7 @@ function tickQueueTimes(){
 /* 每一種工作由誰畫。新增一種 kind 時，這裡、ROW（佇列那一列）、KN（佇列標籤）與 pushJob 都要加 */
 const DETAIL = {rx:renderRx, con:renderCon, edu:renderEdu, emt:renderEmt, cbr:renderEmt, ass:renderAss, emt2:renderEmt2,
   logi:renderLogi, lang:renderLang, crowd:renderCrowd, idn:renderIdn, scav:renderScav, help:renderHelp,
-  fu:renderFu, walk:renderWalk, wq:renderWq, odd:renderOdd, mix:renderMix};
+  fu:renderFu, walk:renderWalk, wq:renderWq, odd:renderOdd, mix:renderMix, flow:renderFlow};
 /* 面板隔 0.2 秒才重畫一次。這段空檔裡，畫面上的按鈕還是上一件工作、上一題的：
    連點兩下會替你回答還沒看到的下一題。所以記住「現在畫著的是哪一件的哪一步」，對不上就不收。 */
 const panelKey=()=>{ if (S.task) return 'task'; const j=selJob(); return j?`${j.n}|${j.step||0}|${j.status}`:''; };

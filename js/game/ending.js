@@ -324,6 +324,7 @@ const AAR={
     ).join(''),
   offlist:()=>doneJobs('odd').map(j=>{ const o=j.opts[j.picked]; return `<tr><td>${clock(j.doneAt)}</td><td>${j.who}</td><td>${OFFLIST[j.id].n}</td><td>${o.t}${o.v==='good'?'':`<br><span class="sm">${o.fb}</span>`}</td><td class="verd ${byV(o.v,'v0','v1','v2')}">${byV(o.v,'正確','不完整','錯誤')}</td></tr>`; }).join(''),
   mixed:()=>doneJobs('mix').map(j=>{ const v=!mixRight(j)?2:passed(j)?0:1; return `<tr><td>${clock(j.doneAt)}</td><td>${j.title}</td><td>${mixNum(j)} ${j.unit}${mixRight(j)?'':`<br><span class="sm">應該是 ${j.ans} ${j.unit}。${j.how}</span>`}</td><td class="verd v${v}">${['正確','步驟有誤','算錯了'][v]}</td></tr>`; }).join(''),
+  flows:()=>doneJobs('flow').map(j=>`<tr><td>${clock(j.doneAt)}</td><td>${j.title}</td><td>${j.rows.map((r,i)=>flowMark(j,i)==='good'?'':`${r.n||(OFFLIST[r.id]||{}).n}：${{recv:()=>`你寫「${RECV_CH[j.ans[i]]}」，應該是「${RECV_CH[r.err]}」`, pack:()=>`你給 ${j.ans[i]} 排，要 ${r.ans} 排`, fefo:()=>r.lab, recall:()=>`批號 ${r.batch}`}[j.mode]()}`).filter(Boolean).join('<br>')||'全部正確'}</td><td class="verd v${j.score[1]?2:j.score[2]?1:0}">${j.score[0]}／${j.rows.length}</td></tr>`).join(''),
   scavenged:()=>doneJobs('scav').map(j=>`
     <p style="color:var(--ink-faint);font-size:13px">${clock(j.doneAt)}　·　${j.from.who}　·　${j.from.where}　·
     ${j.recAt?'來源已登記':'<b style="color:var(--warn)">來源未登記</b>'}</p>
@@ -383,6 +384,7 @@ function endGame(){
     sect('志工搜刮回來的藥',AAR.scavenged()),
     sect('非標準品項',aarTable('時間,誰來要,品項,你的處理,判定',AAR.offlist())),
     sect('臨場調製',aarTable('時間,調什麼,你算的,判定',AAR.mixed())),
+    sect('出入庫',aarTable('時間,做什麼,哪裡不對,正確',AAR.flows())),
     sect('物資調撥與外部協調',aarTable('時間,對象,結果,理由',AAR.supplies())),
     sect('現場秩序與情緒處理',aarTable('時間,狀況,誰到場,判定',AAR.crowd())),
     sect('語言障礙下的用藥安全',aarTable('時間,對象,判定',AAR.language())),

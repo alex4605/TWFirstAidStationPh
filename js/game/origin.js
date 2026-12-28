@@ -158,6 +158,7 @@ function applyWho(){
   // 現場求援：換成你做得來的，換不到就由別人去
   const spare=keyedShuffle(EMT_ASSIST.filter(a=>canTake(a) && !JOBS.some(j=>j.kind==='emt2'&&j.title===a.title)),'emt1');
   JOBS.filter(j=>j.kind==='emt2' && !canTake(j)).forEach(j=>{ const a=spare.pop(), t=j.t; drop(j); if (a) JOBS.push({...a,t}); });
+  if (S.who) startFlow();              // 點收、備出庫、排效期、找批號
   if (S.who) startOdd();                // 清單以外的東西、要你現場調的
   JOBS.sort((a,b)=>a.t-b.t);
   if (DAY<=4 || !CARRY){ if (p.fuel) S.fuel+=p.fuel; if (BAG[w.bag].ice) S.iceReady=true;

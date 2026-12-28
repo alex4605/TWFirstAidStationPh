@@ -34,6 +34,8 @@ function pushJob(spec){
   } else if (j.kind==='mix'){
     j.picked=[]; j.num='';
     log(`${j.who} 請你調一份：${j.title}`, 'l-con');
+  } else if (j.kind==='flow'){
+    openFlow(j); log(`${j.title}（${j.who}）`, 'l-key'); say(j.who, j.from.say, 5600);
   } else if (j.kind==='ass'){
     j.picked = [];
     log(`${j.who} 來請你幫忙：${j.title}`, 'l-con');

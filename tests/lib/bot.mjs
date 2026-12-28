@@ -51,6 +51,13 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     inDetail('[data-sc]').forEach(c => { if (r() < .3) check(c, 'detail'); });
     ['lg-rec', 'lg-book', 'cl-led', 'cl-dual'].forEach(id => {
       const c = D.get('detail').querySelector('#' + id); if (c && !c.checked && r() < .7) check(c, 'detail'); });
+    if (inDetail('[data-cmd="flowgo"]').length) {           // 出入庫：照 skill 做對或做錯
+      g.run(`{ const j=S.jobs.find(x=>x.n===S.sel), ok=${r() < skill}; j.rec=${r() < .7};
+        if (j.mode==='recv') j.ans=j.rows.map(x=>ok?x.err:'ok'); if (j.mode==='pack') j.ans=j.rows.map(x=>x.ans+(ok?0:-1)||1);
+        if (j.mode==='fefo'){ j.seq=fefoWant(j); if (!ok) j.seq.reverse(); j.out=j.rows.map((x,i)=>i).filter(i=>expired(j.rows[i].e)); }
+        if (j.mode==='recall') j.out=j.rows.map((x,i)=>i).filter(i=>ok?j.rows[i].hit:!j.rows[i].hit); dirty.detail=true; }`);
+      refresh(); click(inDetail('[data-cmd="flowgo"]')[0], 'detail'); return;
+    }
     const mx = inDetail('#mix-n')[0];                        // 臨場調製：算對或算錯
     if (inDetail('.gsvg').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.num=String(${r() < skill}?j.ans:j.ans+2*gaugeOf(j).step*5); dirty.detail=true; }`); refresh(); }      // 量取：拉到對的或錯的刻度
     if (inDetail('.susp').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.bot={w:${r() < skill}?j.line:j.line+20,loose:true,clump:0,still:false}; dirty.detail=true; }`); refresh(); }

@@ -177,8 +177,8 @@ const RAW_JOBS = JOBS.slice();            // 編排之前的固定題目：審�
   const convoys = sample(CONVOYS, rint(1,3)).map(c=>({kind:'logi', c,
     mode: chance(.55)?'give':'take'}));
   place(convoys, 120, endT-50, 60);
-  // 志工從外面搜刮回來的藥（OTC）：1–2 箱。箱子裡有什麼由種子決定
-  place(Array.from({length:rint(1,2)},()=>makeScav()), 130, endT-70, 70, {kind:'scav'});
+  // 志工從外面搜刮回來的藥：2–3 箱，每一箱從不同的地方來。地點和種子決定裡面有什麼
+  place(sample(SCAV_FROM, rint(2,3)).map(f=>makeScav(f)), 90, endT-70, 70, {kind:'scav'});
   // 語言不通的傷患：1–2 位
   place(sample(LANG_CASES, rint(1,2)), 90, endT-70, 60, {kind:'lang'});
   // 窗口前的人：一場 2–4 件

@@ -93,9 +93,9 @@ html.narrow #coach button{padding:9px 12px} html.narrow.short #coach{padding:6px
 .mortar{display:flex;gap:12px;align-items:center;margin:4px 0 10px;padding:10px;background:#0f1517;border:1px solid var(--line)} .msvg{flex:1 1 220px;min-width:0;max-width:300px;touch-action:none;cursor:grab}
 .mb{fill:#e6e3da;stroke:#a7a294} .mi{fill:#cfcbbf;stroke:#a7a294;stroke-width:.8} .mp{fill:#fffdf6;stroke:#bdb7a6;stroke-width:.5} .mw{fill:#f4f2ec;stroke:#9d988a}
 .mside{flex:1 1 110px;display:flex;flex-wrap:wrap;gap:8px;align-items:center} .mside .stp{align-items:center} .mside b{min-width:34px;text-align:center;font:600 17px var(--mono);color:var(--amber-hi)} .mside .sbtn{flex:1 1 100%;min-height:36px} .mstate{flex:1 1 100%;margin:0;font-size:12.5px;color:var(--ink-dim)}
-.bags{display:grid;grid-template-columns:minmax(92px,1fr) repeat(var(--n),1.4fr);gap:6px;margin:4px 0 10px} .bags h3{margin:0;text-align:center;font-size:12.5px;letter-spacing:.1em;color:var(--ink-dim)}
+.bags{display:grid;grid-template-columns:minmax(104px,auto) repeat(var(--n),minmax(0,1fr));gap:6px;margin:4px 0 10px} .bags h3{margin:0;text-align:center;font-size:12.5px;letter-spacing:.1em;color:var(--ink-dim)}
 .bgn{display:flex;gap:6px;align-items:center;font-size:12px} .bgn b{font:600 12px/1.3 var(--mono);overflow-wrap:anywhere} .bgn .pill{height:18px;width:auto;flex:none}
-.bgc{display:flex;border:1px solid #cfc8b4;background:#ece7d8} .bags .bgp{flex:1 1 0;min-width:0;min-height:46px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;padding:4px;background:none;border:0;cursor:pointer} .bgp .pill{height:20px;width:auto} .bgp small{font:11px var(--sans);color:#77715f}
+.bgc{display:flex;min-width:0;border:1px solid #cfc8b4;background:#ece7d8} .bags .bgp{flex:1 1 0;min-width:0;min-height:46px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;padding:4px;background:none;border:0;cursor:pointer} .bgp .pill{height:20px;width:auto} .bgp small{font:11px var(--sans);color:#77715f}
 .bgm{flex:0 0 38px;width:38px;padding:0;background:#d9d2bf;border:0;border-left:1px solid #cfc8b4;color:#3a3a32;font:600 12.5px var(--mono);cursor:pointer} .bgm:disabled{color:#a49d8b;cursor:default}
 /* 非標準品項：窗口面板上那一張圖、藥架上的小圖 */
 .oddart{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;margin:0 0 6px;max-width:100%;overflow:hidden}
@@ -114,3 +114,18 @@ html.narrow #coach button{padding:9px 12px} html.narrow.short #coach{padding:6px
 .demo .gbtn b{color:var(--ok);margin-right:8px}
 .demobad{display:block;margin-top:8px;color:var(--warn)}
 .demodone{margin:6px 0 8px;padding-left:1.4em}
+/* 出入庫：點收、備出庫、排效期、找批號 */
+.flow-r{border:1px solid var(--line);background:var(--panel-2);padding:9px 10px;margin:0 0 8px} .flow-r p,.flow-c p{margin:7px 0 0;font-size:12.5px;color:var(--ink-dim)} .flow-r .verd,.flow-c .verd{margin-right:7px}
+.flow-r.good,.flow-c.good{border-color:var(--ok)} .flow-r.mid,.flow-c.mid{border-color:var(--warn)} .flow-r.bad,.flow-c.bad{border-color:var(--bad)}
+.flow-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px} .flow-slip,.flow-box{padding:8px 9px;min-width:0} .flow-slip{background:#ece7d8;color:#2f332f} .flow-box{background:#33291c}
+.flow-two small{display:block;font-size:11px;opacity:.75;margin-bottom:3px} .flow-two b{display:block;font:600 13px/1.4 var(--sans);overflow-wrap:anywhere} .flow-two span:not(.flow-art,.flow-art *){font:12.5px/1.55 var(--mono)}
+.flow-art{display:flex;align-items:flex-end;max-width:100%;overflow:hidden;min-height:30px;margin-bottom:4px} .flow-art .pic{max-height:44px}
+.flow-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .flow-ch button{flex:1 1 auto;min-height:38px;padding:5px 9px;font-size:13px;background:none;border:1px solid var(--line);color:var(--ink)} .flow-ch button[aria-pressed="true"]{border-color:var(--amber);background:#241f16;color:var(--amber-hi)}
+.flow-line{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:10px;align-items:center} .flow-line b{font-size:13.5px} .flow-line div span{display:block;font-size:12.5px;color:var(--ink-dim);line-height:1.6} .flow-n{white-space:nowrap}
+.flow-line .stp{display:flex;align-items:center;gap:6px} .flow-line .stp b{min-width:26px;text-align:center;font:600 17px var(--mono);color:var(--amber-hi)}
+.flow-day{margin:0 0 9px;font-size:13.5px} .flow-lot{font:600 17px var(--mono);letter-spacing:.08em}
+.flow-boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px} .flow-c{border:1px solid var(--line);background:#2a3036;display:flex;flex-direction:column} .flow-c>button:first-child{position:relative;flex:1;width:100%;padding:9px;background:none;border:0;color:var(--ink);text-align:left;cursor:pointer}
+.flow-c b{display:block;font:600 13px/1.45 var(--mono)} .flow-c .flow-lot{font-size:16px} .flow-c small{display:block;font-size:12px;color:var(--ink-dim);line-height:1.45} .flow-c p{padding:0 9px 8px}
+.flow-no{position:absolute;right:7px;top:7px;width:26px;height:26px;border:1px solid var(--line);border-radius:50%;text-align:center;font:600 14px/24px var(--mono);color:var(--amber-hi)} .flow-c.out{background:#352629} .flow-c.out .flow-art{opacity:.45}
+.flow-x{min-height:36px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink-dim);font-size:13px;cursor:pointer} .flow-x[aria-pressed="true"]{color:var(--bad-tx)}
+@media(max-width:400px){.flow-line{grid-template-columns:58px minmax(0,1fr) auto;gap:7px}}
