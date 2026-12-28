@@ -427,13 +427,18 @@ function doIdentify(j, doIt){
    一箱 OTC：每一項決定「併入庫存（數清楚）／另外標示存放／不收」，再登記來源。
    難處有二：包裝不一樣（12、10、14、7 錠一排，整盒、散排、吃過的半排），
    以及「看起來一樣、其實不能併」的東西（含量不同、複方、兒童劑型）。 */
-/** 一排鋁箔的小圖：per 個孔，left 之後的是被壓掉的空孔 */
-function blisterSvg(per,left){
+/* 一排 7 顆的三種排法：[幾個半格, 每一顆從第幾個半格開始（前 4 顆或 3 顆在上排）]
+   a 上排少第三顆、下排 4 顆；b 上排兩兩分開、下排 3 顆拉開；c 上排 4 顆、下排 3 顆置中 */
+const LAY7={a:[8,[1,3,7],[1,3,5,7]], b:[10,[1,3,7,9],[1,5,9]], c:[8,[1,3,5,7],[2,4,6]]};
+/** 一排鋁箔的小圖：per 個孔，left 之後的是被壓掉的空孔。look：{lay 7 顆的排法, foil 鋁箔顏色} */
+function blisterSvg(per,left,look){
   if (!per) return '';
+  const {lay,foil}=look||{}, l7=per===7&&(LAY7[lay]||LAY7.c), hole=i=>i<left?'':'x';
+  const open=(cls,css)=>`<span class="blister${cls}" style="${css}${foil?`;background:${foil}`:''}" aria-label="${per} 錠一排${left<per?`，剩 ${left} 錠`:''}">`;
+  if (l7) return open(' b7',`--n:${l7[0]}`)+[...l7[1].map(c=>[1,c]),...l7[2].map(c=>[2,c])].map(([r,c],i)=>`<i class="${hole(i)}" style="grid-area:${r}/${c}/auto/span 2"></i>`).join('')+'</span>';
   const rows = per%7===0&&per>14 ? per/7 : per<=8 ? 1 : 2, cols=Math.ceil(per/rows);      // 避孕藥一片 21／28 顆：一列一個星期
-  let h=`<span class="blister" style="grid-template-columns:repeat(${cols},1fr)" aria-label="${per} 錠一排${left<per?`，剩 ${left} 錠`:''}">`;
-  for (let i=0;i<per;i++) h+=`<i class="${i<left?'':'x'}"></i>`;
-  return h+(per%2&&rows===2?'<i class="nil"></i>':'')+'</span>';                       // 單數的排：最後一格本來就沒有藥
+  return open('',`grid-template-columns:repeat(${cols},1fr)`)+Array.from({length:per},(_,i)=>`<i class="${hole(i)}"></i>`).join('')
+    +(per%2&&rows===2?'<i class="nil"></i>':'')+'</span>';                             // 單數的排：最後一格本來就沒有藥
 }
 /** 箱子裡實際的樣子：每一盒、每一散排、吃過的那一排都畫出來，可以照著數 */
 function scavArt(r){
@@ -445,8 +450,8 @@ function scavArt(r){
   if (p.bottles) return many(p.bottles, `<span class="botart"><b>${p.per}</b></span>`);
   if (p.needles) return many(p.boxes, `<span class="carton"><b>${p.needles} 支</b></span>`);
   if (p.sachet) return many(p.boxes, `<span class="carton"><b>${p.per} 包</b></span>`);
-  return many(p.boxes, `<span class="carton"><b>1 盒</b>${many(p.perBox, blisterSvg(p.per,p.per))}</span>`)
-    + many(p.loose, blisterSvg(p.per,p.per)) + (p.part?blisterSvg(p.per,p.part):'');
+  return many(p.boxes, `<span class="carton"><b>1 盒</b>${many(p.perBox, blisterSvg(p.per,p.per,p))}</span>`)
+    + many(p.loose, blisterSvg(p.per,p.per,p)) + (p.part?blisterSvg(p.per,p.part,p):'');
 }
 const SCAV_MIN = j => { const helper=availHelper('count');
   return Math.round((T.scav + j.rows.length*T.scavRow) * (helper?.7:1)); };

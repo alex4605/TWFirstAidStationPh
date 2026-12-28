@@ -5,7 +5,7 @@
    全部用固定亂數，不動主亂數。 */
 const oddOf = id => (S.odd||[]).find(x=>x.id===id);
 function addOdd(id, q, src){
-  const o=OFFLIST[id]; if (!o || !(q>0)) return;
+  id=ODD_WAS[id]||id; const o=OFFLIST[id]; if (!o || !(q>0)) return;
   const x=oddOf(id); if (x) x.q+=q; else (S.odd=S.odd||[]).push({id, n:o.n, q, u:o.u, src:src||o.src, tell:o.tell, t:S.t});
   dirty.stock=true;
 }
@@ -34,6 +34,16 @@ function oddFromScav(name, total, kept){
   const at=S.t+35+keyedRand('oddsc'+id)*70;
   if (kept){ addOdd(id, total); queueOdd(id, at); }
   else if (OFF_CASES[id].use) queueOdd(id, at, true);
+}
+
+/** 舊存檔裡的品項改用現在的代號與寫法；已經在問的那一題也換成更正過的 */
+function oddRenew(){
+  const now=id=>ODD_WAS[id]||id;
+  if (S.odd) S.odd=S.odd.reduce((L,x)=>{ const id=now(x.id), o=OFFLIST[id], had=L.find(y=>y.id===id);
+    if (had) had.q+=x.q; else L.push(id===x.id||!o?x:{...x, id, n:o.n, tell:o.tell}); return L; }, []);
+  if (S.oddSeen) S.oddSeen=[...new Set(S.oddSeen.map(now))];
+  S.pending.forEach(c=>{ if (c.odd) c.odd=now(c.odd); });
+  S.jobs.forEach(j=>{ if (j.kind==='odd' && ODD_WAS[j.id]){ j.id=now(j.id); const {q,ctx,opts}=OFF_CASES[j.id]||j; Object.assign(j,{q,ctx,opts}); } });
 }
 
 /* ---------- 有人來要 ---------- */

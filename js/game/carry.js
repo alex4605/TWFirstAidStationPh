@@ -49,7 +49,7 @@ function applyCarry(){
   });
   S.sup = {...S.sup, ...CARRY.sup};
   // 清單以外的東西（較早的存檔沒有這一塊）
-  S.oddSeen = Array.isArray(CARRY.oddSeen) ? CARRY.oddSeen.slice() : [];
+  S.oddSeen = Array.isArray(CARRY.oddSeen) ? CARRY.oddSeen.map(id=>ODD_WAS[id]||id) : [];
   (Array.isArray(CARRY.odd)?CARRY.odd:[]).forEach(x=>{ if (Array.isArray(x)) addOdd(x[0], x[1]); });
   // 柴油：開了一整夜；偶爾夜裡有人送來一點
   S.fuel = Math.max(0, CARRY.fuel - (CARRY.genOn?rint(30,40):0) + (chance(.4)?rint(30,60):0));

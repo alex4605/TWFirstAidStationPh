@@ -98,7 +98,7 @@ test('另外存放的每一項都有人會來要，品名對得上', () => {
 
 test('社區處方藥：每排顆數照指定的、每種含量都是架上的一項、每一箱至少有一種', () => {
   const g = loadGame(), per = JSON.parse(g.run("JSON.stringify(Object.fromEntries(SCAV_CHRONIC.map(x=>[x.k,[x.mg.length,...x.per]])))"));
-  const want = { rosu: [3, 14], losa: [3, 14], loam: [3, 14], lah: [3, 14], ezet: [1, 14], pita: [2, 14, 7], ator: [3, 7], biso: [2, 10], carv: [2, 10], feno: [1, 10], pio: [2, 10], levo: [2, 100], dapa: [1, 14], empa: [2, 10], emme: [2, 10], ezro: [2, 10], sime: [2, 7], dame: [1, 7], alpra: [2, 10], mirt: [1, 10], pseu: [1, 10], dphe: [1, 10], cpc: [1, 10], benz: [1, 1], colc: [1, 10], tams: [1, 10], lina: [1, 10], lime: [1, 10], warf: [1, 10], salb: [1, 1], zolp: [1, 10], acyo: [1, 1], alen: [1, 4], sild: [1, 4], glic: [2, 10], acar: [2, 10], flud: [1, 10], calt: [1, 10], repa: [1, 10], spir: [1, 10], digo: [1, 10], nife: [1, 10], meto: [1, 10], allo: [1, 10], ldop: [1, 10], valp: [1, 10], lith: [1, 10], sert: [1, 10], doxy: [1, 10], timo: [1, 1], bufo: [1, 1], clot: [1, 1], iron: [1, 100] };
+  const want = { rosu: [3, 14], losa: [2, 14], vals: [3, 14], amva: [3, 14], avh: [2, 14], ezet: [1, 14], pita: [2, 14, 7], ator: [3, 7], biso: [2, 10], carv: [2, 10], feno: [1, 10], pio: [2, 10], levo: [2, 100], dapa: [1, 14], empa: [2, 10], emme: [2, 10], ezro: [2, 10], sime: [2, 7], dame: [1, 7], alpra: [2, 10], mirt: [1, 10], pseu: [1, 10], dphe: [1, 10], cpc: [1, 10], benz: [1, 1], colc: [1, 10], tams: [1, 10], lina: [1, 10], lime: [1, 10], warf: [1, 10], salb: [1, 1], zolp: [1, 10], acyo: [1, 1], alen: [1, 4], sild: [1, 4], glic: [2, 10], acar: [2, 10], flud: [1, 10], calt: [1, 10], repa: [1, 10], spir: [1, 10], digo: [1, 10], nife: [1, 10], meto: [1, 10], allo: [1, 10], ldop: [1, 10], valp: [1, 10], lith: [1, 10], sert: [1, 10], doxy: [1, 10], timo: [1, 1], bufo: [1, 1], clot: [1, 1], iron: [1, 100], osel: [1, 10], metr: [1, 10], ecp: [1, 1], ki: [1, 10], isot: [1, 10], carb: [1, 10], quet: [1, 10], tiot: [1, 10], perm: [1, 1] };
   for (const [k, v] of Object.entries(want)) assert.deepEqual(per[k], v, k);
   assert.deepEqual(JSON.parse(g.run("JSON.stringify(SCAV_CHRONIC.flatMap(x=>x.mg.filter(m=>!OFFLIST[chronicId(x,m)]||OFFLIST[chronicId(x,m)].n!==chronicName(x,m))))")), []);
   assert.deepEqual(JSON.parse(g.run('JSON.stringify(SCAV_CHRONIC.filter(x=>x.like&&!drugById[x.like]).map(x=>x.k))')), [], 'like 要指到本站真的有的藥');
@@ -111,4 +111,24 @@ test('社區處方藥：每排顆數照指定的、每種含量都是架上的�
 test('有人來要的題目：恰好一個正解、四個選項都有回饋；用掉的數量不超過架上的', () => {
   const bad = JSON.parse(loadGame().run("JSON.stringify(Object.entries(OFF_CASES).filter(([id,c])=>!OFFLIST[id]||c.opts.length!==4||c.opts.filter(o=>o.v==='good').length!==1||c.opts.some(o=>!o.t||!o.fb||!['good','mid','bad'].includes(o.v))||(c.use>OFFLIST[id].q)).map(x=>x[0]))"));
   assert.deepEqual(bad, []);
+});
+
+test('一排 7 顆的三種排法都是 7 顆、兩排；Rosuvastatin 5mg 黃色、10mg 橘色', () => {
+  const g = loadGame();
+  for (const [lay, top] of [['a', 3], ['b', 4], ['c', 4]]) {
+    const h = g.run(`blisterSvg(7,5,{lay:'${lay}'})`);
+    assert.equal(h.split('<i ').length - 1, 7, lay); assert.equal(h.split('grid-area:1/').length - 1, top, lay); assert.equal(h.split('class="x"').length - 1, 2, lay);
+  }
+  const L = J(g, "['5mg','10mg','20mg'].map(m=>chronicLook(SCAV_CHRONIC.find(x=>x.k==='rosu'),m).foil||'')");
+  assert.ok(L[0] && L[1] && L[0] !== L[1]); assert.match(g.run("OFFLIST.rosu5.tell+OFFLIST.rosu10.tell"), /黃色.*橘色/);
+  assert.match(g.run("scavArt({pack:{per:14,loose:1,...chronicLook(SCAV_CHRONIC[0],'5mg')}})"), /background:#e3bd36/);
+});
+
+test('更正過成分的品項：舊存檔讀得進來，換成現在的寫法，還答得完', () => {
+  const g = start({ place: 'town' });
+  assert.deepEqual(J(g, 'Object.entries(ODD_WAS).filter(([a,b])=>OFFLIST[a]||!OFFLIST[b])'), []);
+  g.run("S.odd=[{id:'loam50_5',n:'舊',q:28,u:'顆'},{id:'losa100',n:'舊',q:14,u:'顆'},{id:'losa50',n:'新',q:14,u:'顆'}]; S.oddSeen=['loam50_5','lah100_5_25']; S.pending.push({at:9e3,odd:'lah100_5_25'}); const j=pushJob({kind:'odd',id:'amva5_80',t:S.t,who:'x',role:'y',q:'舊',ctx:'舊',opts:[]}); j.id='loam50_5'; oddRenew(); S.sel=j.n; renderDetail();");
+  assert.deepEqual(J(g, 'S.odd.map(x=>[x.id,x.q])'), [['amva5_80', 28], ['losa50', 28]]); assert.deepEqual(J(g, 'S.oddSeen'), ['amva5_80', 'avh5_160_25']);
+  assert.equal(g.run('S.pending.at(-1).odd'), 'avh5_160_25'); assert.match(g.run('j.q'), /Valsartan/);
+  g.run("answerOdd(j,j.opts.findIndex(o=>o.v==='good')); finish();"); assert.equal(g.run('j.status'), 'done');
 });

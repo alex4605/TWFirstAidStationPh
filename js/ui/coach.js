@@ -39,11 +39,12 @@ function coachKey(){
   return j.labeling ? 'label' : !j.counting ? 'rx' : vialOf(j) ? 'vial' : j.drug.pk.type;
 }
 let coachNow='';
+const coachOf=new WeakMap();      // 哪一張單提示過哪一句。只跟畫面有關，不寫在工作單上，才不會進存檔
 function renderCoach(){
   const k=coachKey(), el=$('coach');
-  if (coachNow && k!==coachNow && (S.task || !k || selJob().coachOf===coachNow)) coachDone(coachNow);      // 那一步做過去了，就算學會了
+  if (coachNow && k!==coachNow && (S.task || !k || coachOf.get(selJob())===coachNow)) coachDone(coachNow);      // 那一步做過去了，就算學會了
   const on=SET.coach==='on' && COACH[k] && !coached.has(k);
-  coachNow=on?k:''; if (on) selJob().coachOf=k;
+  coachNow=on?k:''; if (on) coachOf.set(selJob(),k);
   el.hidden=!on;
   if (on && put('coach',`<span><b>${COACH[k][0]}</b>　${COACH[k][1]}</span><button data-cmd="coachok">知道了</button>`))
     el.querySelector('button').onclick=()=>{ coachDone(k); coachNow=''; el.hidden=true; };
