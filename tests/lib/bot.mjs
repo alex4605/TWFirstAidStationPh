@@ -45,6 +45,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
       const ok = g.run(`!!S.jobs.find(x=>x.n===S.sel).pts[${+c.dataset.ck}].ok`);
       if ((r() < skill ? ok : !ok) !== c.checked) check(c, 'detail');
     });
+    if (inDetail('[data-way]').length) { click(pick(inDetail('[data-way]'))); return; }      // 交出去之前貼用法標籤
     inDetail('[data-lg]').forEach(c => { if (r() < .25) check(c, 'detail'); });
     inDetail('[data-sc]').forEach(c => { if (r() < .3) check(c, 'detail'); });
     ['lg-rec', 'lg-book', 'cl-led', 'cl-dual'].forEach(id => {

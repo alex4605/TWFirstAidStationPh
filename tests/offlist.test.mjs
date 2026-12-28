@@ -153,3 +153,14 @@ test('每一項非標準品項在藥架和窗口上都有圖', () => {
   assert.deepEqual(J(g, `Object.keys(OFFLIST).filter(id=>{ const a=oddArt(id), b=oddIcon(id);
     return !/<svg|class="blister/.test(a) || !/<svg|class="pill/.test(b) || /undefined|NaN/.test(a+b); })`), []);
 });
+
+test('特殊劑型交出去之前要貼用法標籤：每一種都有正確的那一張，貼一次就定了', () => {
+  const g = loadGame({ seed: 'TAG' });
+  assert.deepEqual([...g.run('SCAV_FORMS.filter(x=>!WAYS[wayOf(x)]).map(x=>x.n)')], []);
+  for (const [k, w] of Object.entries({ levx: 'eye', oflo: 'ear', cper: 'ear', sali: 'patch', chx: 'mouth', nyst: 'mouth', diar: 'rect', ring: 'vag', alco: 'skin', thrm: 'skin', desn: 'nose' }))
+    assert.equal(g.run(`wayOf(SCAV_FORMS.find(x=>x.k==='${k}'))`), w, k);
+  g.run("var j=pushJob({kind:'odd',id:'levx0.5',...OFF_CASES['levx0.5']}); j.id='levx0.5'; j.status='done'; j.picked=j.opts.findIndex(o=>o.v==='good'); S.sel=j.n; dirty.detail=true; renderDetail()");
+  const B = g.dom.get('detail').querySelectorAll('[data-way]'); assert.equal(B.length, 4); assert.ok(B.some(b => b.dataset.way === 'eye'));
+  const before = g.run('S.comp.P2.good'); B.find(b => b.dataset.way === 'eye').onclick(); g.run("stickTag(j,'ear')");
+  assert.equal(g.run('j.tag'), 'eye'); assert.equal(g.run('S.comp.P2.good'), before + 1);
+});

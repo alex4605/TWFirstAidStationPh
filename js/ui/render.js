@@ -377,7 +377,7 @@ function renderChoiceJob(j, cfg){
     const o=j.opts[j.picked];
     h+=`<div class="note ${byV(o.v,'ok','warn','')}"
       style="${o.v==='bad'?'border-left-color:var(--bad)':''}">
-      <b>${cfg.doneLabel}</b><br>${o.t}<br><br>${o.fb}${better(j.opts,o)}</div></div>`;
+      <b>${cfg.doneLabel}</b><br>${o.t}<br><br>${o.fb}${better(j.opts,o)}</div>${cfg.tail||''}</div>`;
     put('detail',h); return;
   }
   h+=`<div class="acts">${j.opts.map((o,i)=>

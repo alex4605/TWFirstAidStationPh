@@ -57,6 +57,26 @@ function spawnOdd(c){
   }
   pushJob({kind:'odd', id, t:S.t, who:q.who, role:q.role, q:q.q, ctx:q.ctx, opts:q.opts, stat:q.stat});
 }
+/* ---------- 交出去之前貼用法標籤 ----------
+   錠劑以外的東西長得很像：眼藥水和耳滴、藥膏和牙膏、栓劑和膠囊。貼哪一張，看架上那一瓶寫什麼。 */
+const WAYS={eye:'點眼睛',ear:'滴耳朵',nose:'噴鼻子',lung:'吸進肺裡',skin:'擦在皮膚',patch:'貼在皮膚',rect:'塞肛門',vag:'放陰道',mouth:'用在嘴巴裡，不要吞',inj:'打針',oral:'用喝的'};
+const WAY_ART={udrop:'eye',eyetube:'eye',nasal:'nose',patch:'patch',supp:'rect',enema:'rect',vtab:'vag',ring:'vag',syr:'inj',kit:'inj',amp:'inj',ampB:'inj',vial:'inj',pen:'inj',autoinj:'inj',mdi:'lung',dpi:'lung',disk:'lung',neb:'lung',tube:'skin',tub:'skin',tin:'skin',syrup:'oral',syrcup:'oral',sachet:'oral'};
+const WAY_WORD=[[/耳/,'ear'],[/鼻/,'nose'],[/(?<!雞)眼/,'eye'],[/漱口|口內|口腔|舌下|喉/,'mouth'],[/灌腸|直腸|肛門|栓劑/,'rect'],[/陰道/,'vag'],[/吸入|霧化/,'lung'],[/貼片|貼布/,'patch'],[/注射|長效針|預充/,'inj'],[/乳膏|軟膏|凝膠|外用|藥膏|乳液|洗劑|酒精/,'skin'],[/口服|糖漿|懸液|喝/,'oral']];
+const wayOf=x=>{ const w=WAY_WORD.find(([re])=>re.test(x.f)); return w?w[1]:WAY_ART[x.art]; };
+const formOf=id=>SCAV_FORMS.find(x=>x.mg.some(m=>chronicId(x,m)===id));
+const tagWay=j=>{ const x=j.status==='done'&&j.opts[j.picked].v==='good'&&OFF_CASES[j.id].use&&formOf(j.id); return x?wayOf(x):null; };
+const tagOpts=(j,w)=>keyedShuffle([w,...keyedShuffle(Object.keys(WAYS).filter(k=>k!==w),'way'+j.id).slice(0,3)],'wayo'+j.id);
+function tagHtml(j){
+  const w=tagWay(j); if (!w) return '';
+  return `<div class="note tagrow${j.tag?j.tag===w?' ok':' warn':''}"><b>${j.tag?`標籤：${WAYS[j.tag]}`:'交出去之前，貼一張用法標籤'}</b>
+    ${j.tag ? `<br>${j.tag===w?'貼對了。拿到的人不用再猜。':`${j.who}看了一眼：「不是${WAYS[w]}嗎？」你把它撕掉重貼。`}`
+      : `<div class="tagopts">${tagOpts(j,w).map(k=>`<button class="tagbtn" data-way="${k}">${WAYS[k]}</button>`).join('')}</div>`}</div>`;
+}
+function stickTag(j,k){
+  const w=tagWay(j); if (!w||j.tag) return;
+  j.tag=k; mark('P2', k===w, `${OFFLIST[j.id].n} 的用法標籤：${k===w?'貼對了':`貼成「${WAYS[k]}」，應該是「${WAYS[w]}」`}`);
+  dirty.detail=true;
+}
 function renderOdd(j){
   const o=OFFLIST[j.id];
   renderChoiceJob(j, {
@@ -65,7 +85,8 @@ function renderOdd(j){
     rows:`<div class="prow"><span>${j.who}</span><b class="big" style="font-size:13.5px;line-height:1.5">「${j.q}」</b></div>
       <div class="prow"><span>架上的東西</span><b><span class="oddart">${oddArt(j.id)}</span>${o.n}<br><small style="font-weight:400;color:var(--ink-dim)">${o.src}。${o.tell}。</small></b></div>
       <div class="prow"><span>你手上的資訊</span><b style="color:var(--ink-dim)">${j.ctx}</b></div>`,
-    doneLabel:'你的處理', foot:`處理需要 ${askMins(j)} 分鐘。這一項不在儲備清單上，能不能用要你來判斷。`, submit:answerOdd});
+    doneLabel:'你的處理', foot:`處理需要 ${askMins(j)} 分鐘。這一項不在儲備清單上，能不能用要你來判斷。`, submit:answerOdd, tail:tagHtml(j)});
+  $('detail').querySelectorAll('[data-way]').forEach(b=>b.onclick=()=>stickTag(j,b.dataset.way));
 }
 function answerOdd(j, i){
   const o=j.opts[i], c=OFF_CASES[j.id], n=OFFLIST[j.id].n;

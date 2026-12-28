@@ -104,3 +104,7 @@ html.narrow #coach button{padding:9px 12px} html.narrow.short #coach{padding:6px
 .ssvg{flex:0 1 150px;min-width:110px;max-width:170px} .ssvg text{font:11px var(--sans);fill:var(--amber-hi)} .spl{stroke:var(--amber-hi);stroke-width:1.6;stroke-dasharray:5 3} .spf{fill:none;stroke:#fff;stroke-width:2;opacity:.7}
 .susp .gbtns{display:flex;gap:8px;flex:1 1 100%;margin:0} .susp .gbtns .sbtn{flex:1 1 0}
 .susp .sbtn:not(:disabled),.mortar .sbtn:not(:disabled){border-color:var(--amber);color:var(--ink)}
+/* 用法標籤：真的標籤紙的樣子，貼上去之前是白底紅框 */
+.tagopts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tagbtn{background:#f4f1e6;color:#7c1f18;border:2px solid #b3392f;border-radius:3px;padding:9px 12px;font:700 14px/1.2 var(--sans,inherit);min-height:44px;cursor:pointer;transform:rotate(-1deg)}
+.tagbtn:nth-child(even){transform:rotate(1deg)} .tagbtn:hover,.tagbtn:focus-visible{background:#fff;transform:none}
