@@ -32,7 +32,7 @@ function pillTray(d,c){
   const heap=times(34,i=>{ const a=i*2.4, w=Math.sqrt((i+.5)/34), q=k=>(keyedRand(k+d.id+i*7)-.5);      // 黃金角攤開再抖一點、每顆歪的方向不同：像倒出來的一堆
     return pill(d,'',`left:${(48+Math.cos(a)*w*35+q('x')*5).toFixed(1)}%;top:${(56+Math.sin(a)*w*33+q('y')*5).toFixed(1)}%;transform:translate(-50%,-50%) rotate(${Math.round(q('r')*340)}deg)`); });
   const rows=times(Math.ceil(Math.min(c.total,120)/10),r=>`<div class="prow10">${times(Math.min(10,c.total-r*10),i=>pill(d,isNew(c,'total',r*10+i)))}${c.total>=r*10+10?`<b>${r*10+10}</b>`:''}</div>`);
-  return `<p class="plabel"><b>${d.n}</b>罐裝，倒在數藥盤上數</p><div class="ptray"><button class="pheap" data-st="total" data-v="5" tabindex="-1" aria-label="用刮刀撥 5 顆">${pic('jar','pjar')}${heap}${pic('spatula',c.fresh==='total'?'pspat go':'pspat')}</button>
+  return `<p class="plabel"><b>${d.n}</b>罐裝，倒在數藥盤上數</p><div class="ptray"><button class="pheap" data-st="total" data-v="5" tabindex="-1" aria-label="用刮刀撥 5 顆">${pic(packOf(d),'pjar')}${heap}${pic('spatula',c.fresh==='total'?'pspat go':'pspat')}</button>
       <div class="ptrough">${rows||'<p class="tray-none">點左邊那一堆，或往右拖過來，刮刀一次撥 5 顆。按住會一直撥。</p>'}</div></div>${more(c.total)}`;
 }
 /** 一排幾顆。單數的排，鋁箔上有一格本來就是空的 */
@@ -102,7 +102,7 @@ function bindCount(j,total,submit){
 /** 作業中：東西一個一個裝進藥袋 */
 function packing(j,pct){
   if (!j || j.kind!=='rx' || !j.drug || j.status!=='pending') return '';
-  const d=j.drug, art=packOf(d), k=j.counted, c=j.cnt||{}, jar=art==='jar';
+  const d=j.drug, art=packOf(d), k=j.counted, c=j.cnt||{}, jar=/^jar/.test(art);
   const n=Math.min(jar?30:12, !k?1:art.startsWith('strip')?c.strips+(c.loose?1:0):k.total), done=Math.floor(n*pct/100);
   return `<div class="packing" style="--tint:${tintOf(d)}">${times(n,i=>{ const cls=i<done?'in':''; return jar?pill(d,cls):pic(art,cls); })}<p>${drugShort(d)}，裝進藥袋</p></div>`;
 }

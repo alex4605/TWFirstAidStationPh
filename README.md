@@ -92,6 +92,7 @@ js/
     rx-bank.js        處方題庫
     offlist.js        非標準品項與臨場調製的題目
     chronic.js        社區常見的處方藥、筆針與針頭
+    scav-forms.js     錠劑以外的品項與題目：滴劑、藥膏、栓劑、灌腸、貼片、預充針、注射筆、針劑
     window-q.js       交付時窗口多問的一句
   scenario.js         以種子隨機編排這一場
   game/               遊戲規則

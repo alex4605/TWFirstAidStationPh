@@ -1,5 +1,5 @@
 "use strict";
-/* 還開著 STILL OPEN — 動手的小工具：量取（空針、量筒）、讀溫度計、床邊核對
+/* 還開著 STILL OPEN — 動手的小工具：量取（空針、量筒）、研缽磨粉、分餐包、讀溫度計、床邊核對
    這幾件事以前只是等進度條。現在要你自己做一次，做得對不對由做出來的結果決定。
    狀態都放在工作物件 j 裡：面板整塊重畫也不會掉。 */
 
@@ -49,6 +49,55 @@ function bindGauge(j, changed){
   svg.onpointerup=svg.onpointercancel=()=>{ on=false; };
   svg.onkeydown=e=>{ const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:g.big,PageDown:-g.big}[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); set(gaugeAt(j)+d*g.step); };
   D.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>set(gaugeAt(j)+(+b.dataset.ga)*g.step));
+}
+
+/* ---------- 研缽 ----------
+   先放幾顆，再拿杵在缽裡繞圈，磨到沒有顆粒。加減顆數要重新磨。 */
+const MORTAR_MAX=12;
+function mortarFill(j){
+  const n=mixNum(j)||0, g=Math.min(100,j.grind||0)/100, q=k=>keyedRand('mt'+j.id+k);
+  const bits=Array.from({length:n},(_,i)=>{ const x=78+q('x'+i)*84, y=92+q('y'+i)*18;      // 越磨越碎：一顆變成幾塊，越來越小
+    return g<.05 ? `<ellipse cx="${x}" cy="${y}" rx="9" ry="5.5" class="mp"/>`
+      : g>=1 ? '' : Array.from({length:4},(_,k)=>`<circle cx="${x+(q('a'+i+k)-.5)*(16+g*26)}" cy="${y+(q('b'+i+k)-.5)*9}" r="${(5*(1-g)+.8).toFixed(1)}" class="mp"/>`).join(''); }).join('');
+  return `${n&&g>0?`<path d="M${120-34-n*3.4} 112Q120 ${112-g*(8+n*2.4)} ${120+34+n*3.4} 112Q120 124 ${120-34-n*3.4} 112Z" class="mp" opacity="${(.25+g*.75).toFixed(2)}"/>`:''}${bits}`;
+}
+const pestle=(x,y)=>`<g transform="translate(${x} ${y}) rotate(22)"><rect x="-6" y="-92" width="12" height="84" rx="6" class="mw"/><ellipse cx="0" cy="-6" rx="13" ry="9" class="mw"/></g>`;
+function mortarHtml(j){
+  const n=mixNum(j)||0, g=Math.round(Math.min(100,j.grind||0));
+  return `<div class="mortar"><svg viewBox="0 0 240 160" class="msvg" role="img" aria-label="研缽，裡面有 ${n} 顆，磨了 ${g}%"><path d="M46 60H194Q192 132 150 140H90Q48 132 46 60Z" class="mb"/><ellipse cx="120" cy="60" rx="74" ry="13" class="mi"/><path d="M58 62Q62 126 120 126T182 62Z" class="mi"/>
+      <g class="mfill">${mortarFill(j)}</g><g class="mpes">${pestle(150,104)}</g><path d="M80 140H160L168 152H72Z" class="mb"/></svg>
+    <div class="mside"><div class="stp"><button data-mt="-1" aria-label="拿出 1 顆">−</button><b>${n}</b><button data-mt="1" aria-label="放進 1 顆">＋</button></div><span>顆</span>
+      <button class="sbtn" data-mt="g" ${n&&g<100?'':'disabled'}>磨幾圈</button><p class="mstate">${mortarSays(j)}</p></div></div>`;
+}
+const mortarSays = j => !mixNum(j)?'先放藥，再按住研缽繞圈。':(j.grind||0)>=100?'磨細了，沒有顆粒。':(j.grind||0)>50?'還摸得到顆粒。':(j.grind||0)>0?'還很粗，繼續磨。':'按住研缽繞圈，把藥磨碎。';
+function bindMortar(j, changed){
+  const D=$('detail'), svg=D.querySelector('.msvg'), redraw=()=>{ dirty.detail=true; uiClock=-1e9; flushUI(); };
+  const grind=v=>{ const was=j.grind||0; if (!mixNum(j)||was>=100) return; j.grind=Math.min(100,was+v); svg.querySelector('.mfill').innerHTML=mortarFill(j); D.querySelector('.mstate').textContent=mortarSays(j); changed(); if (j.grind>=100){ sfx('pill'); D.querySelector('[data-mt="g"]').disabled=true; } };
+  D.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{ if (b.dataset.mt==='g') return grind(25);
+    const n=Math.max(0,Math.min(MORTAR_MAX,(mixNum(j)||0)+ +b.dataset.mt)); j.num=n?String(n):''; j.grind=0; sfx('pill'); redraw(); });
+  let last=null;
+  svg.onpointerdown=e=>{ last=[e.clientX,e.clientY]; if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId); };
+  svg.onpointermove=e=>{ if (!last) return; const r=svg.getBoundingClientRect(), k=240/r.width, x=(e.clientX-r.left)*k, y=(e.clientY-r.top)*k;
+    const step=Math.hypot(e.clientX-last[0],e.clientY-last[1])*k; last=[e.clientX,e.clientY];
+    svg.querySelector('.mpes').innerHTML=pestle(Math.max(76,Math.min(164,x)),Math.max(84,Math.min(118,y)));
+    if (x>40&&x<200&&y>50) grind(step/11); };
+  svg.onpointerup=svg.onpointercancel=()=>{ last=null; };
+}
+
+/* ---------- 餐包 ----------
+   一列一種藥、一欄一個時段，每一格自己放。核對的是每一格，不是總數。 */
+const bagsFill = j => j.fill || (j.fill=j.bags.items.map(()=>j.bags.names.map(()=>0)));
+const bagsRight = j => !!j.fill && j.bags.items.every((x,i)=>x.at.every((n,k)=>j.fill[i][k]===n));
+const bagsText = (b,fill) => b.names.map((t,k)=>`${t} ${b.items.map((x,i)=>[x.n,fill?fill[i][k]:x.at[k]]).filter(([,n])=>n).map(([n,q])=>`${n} ${q} 顆`).join('＋')||'空的'}`).join('，');
+function bagsHtml(j){
+  const F=bagsFill(j), b=j.bags;
+  return `<div class="bags" style="--n:${b.names.length}"><span></span>${b.names.map(t=>`<h3>${t}</h3>`).join('')}${b.items.map((x,i)=>`<div class="bgn">${pillOf(pillLook(x.look||x.n))}<b>${x.n}</b></div>${b.names.map((t,k)=>`<div class="bgc">
+      <button class="bgp" data-bg1="${i},${k},1" aria-label="${x.n} ${t}放 1 顆">${times(F[i][k],()=>pillOf(pillLook(x.look||x.n)))||'<small>放 1 顆</small>'}</button>
+      <button class="bgm" data-bg1="${i},${k},-1" ${F[i][k]?'':'disabled'} aria-label="${x.n} ${t}拿掉 1 顆">− ${F[i][k]}</button></div>`).join('')}`).join('')}</div>`;
+}
+function bindBags(j){
+  $('detail').querySelectorAll('[data-bg1]').forEach(e=>e.onclick=()=>{ const [i,k,v]=e.dataset.bg1.split(',').map(Number), F=bagsFill(j);
+    F[i][k]=Math.max(0,Math.min(6,F[i][k]+v)); const n=F.flat().reduce((a,x)=>a+x,0)*j.bags.days; j.num=n?String(n):''; sfx(v>0?'pill':'back'); dirty.detail=true; uiClock=-1e9; flushUI(); });
 }
 
 /* ---------- 冷藏庫的溫度計 ----------

@@ -4,11 +4,11 @@
    它們都不在本站的清單上，同一個成分又有好幾種含量，所以一律另外標示存放，含量要看清楚。
 
    k 代號前綴、n 成分（學名）、mg 有哪幾種含量、per 一排幾顆、f 劑型、use 做什麼用的、
-   jar 另外也有罐裝（一罐幾顆）、foilBy 每種排數各自的鋁箔顏色、pill 藥片的 [外形, 顏色, 膠囊另一半]、lay 一排 7 顆的排法（見 blisterSvg）、foil 整片鋁箔的顏色、rows 一片排成幾列（沒寫就自動）、dense 排得很密、box 一盒幾排（沒寫就是 2 排，每排超過 20 顆的 1 排）、art／cap 指定容器的外形與蓋子顏色（mdi 用壓的、dpi 用轉的、disk 圓盤、jarS 小白瓶）、otc 成藥、each 不是錠劑、一條一條（一瓶一瓶）算的單位、bottle 罐裝、q 開站時架上有幾顆（沒寫就是兩排）。
+   jar 另外也有罐裝（一罐幾顆）、foilBy 每種排數各自的鋁箔顏色、pill 藥片的 [外形, 顏色, 膠囊另一半]、lay 一排 7 顆的排法（見 blisterSvg）、foil 整片鋁箔的顏色、rows 一片排成幾列（沒寫就自動）、dense 排得很密、airy 藥跟藥之間稍開、roomy 整片特別大、box 一盒幾排（沒寫就是 2 排，每排超過 20 顆的 1 排）、art／cap 指定容器的外形與蓋子顏色（mdi 用壓的、dpi 用轉的、disk 圓盤、jarS 小白瓶）、otc 成藥、each 不是錠劑、一條一條（一瓶一瓶）算的單位、bottle 罐裝、q 開站時架上有幾顆（沒寫就是兩排）。
    這些全部是搜刮來的，不在本站的七日儲備裡，也不會有人開成處方。附件六列了、這一站卻沒有的，why 裡會寫明。
    like 本站清單上最像、最容易併錯的那一項（沒有就不寫）、why 為什麼不能併 */
 const SCAV_CHRONIC = [
-  {k:'rosu', n:'Rosuvastatin', mg:['5mg','10mg','20mg'], per:[14], f:'膜衣錠', use:'降血脂', foil:{'5mg':['黃色','#e3bd36'],'10mg':['橘色','#de8238']},
+  {k:'rosu', n:'Rosuvastatin', mg:['5mg','10mg','20mg'], per:[14], airy:true, f:'膜衣錠', use:'降血脂', foil:{'5mg':['黃色','#e3bd36'],'10mg':['橘色','#de8238']},
    why:'附件六有列 10mg，但本站庫存沒有。三種含量長得像，要分開標示。'},
   {k:'ator', n:'Atorvastatin', mg:['10mg','20mg','40mg'], per:[7], lay:'a', f:'膜衣錠', use:'降血脂',
    why:'本站庫存沒有降血脂藥。一排只有 7 顆，三種含量要分開標示。'},
@@ -135,17 +135,17 @@ const SCAV_CHRONIC = [
    why:'本站庫存沒有這一項。很多人家裡都有，但腎臟不好的人不能自己吃。'},
   {k:'simt', n:'Simethicone', mg:['40mg'], per:[10], f:'咀嚼錠', use:'脹氣', otc:true,
    why:'本站庫存沒有這一項。只能讓氣泡變小，肚子痛的原因還是要有人看。'},
-  {k:'mosa', n:'Mosapride', mg:['5mg'], per:[21,14], jar:100, q:21, pill:['caplet','#f7f5ee'], foilBy:{21:['金色','#c9a23c'],14:['銀色','#b9c0c2']}, f:'膜衣錠', use:'促進胃腸蠕動',
+  {k:'mosa', n:'Mosapride', mg:['5mg'], per:[21,14], jar:100, q:21, pill:['mini','#f7f5ee'], foilBy:{21:['金色','#c9a23c'],14:['銀色','#b9c0c2']}, f:'膜衣錠', use:'促進胃腸蠕動',
    why:'本站庫存沒有這一項。金色、銀色、罐裝，外觀差很多，裡面是同一種藥。要標示清楚，不然會有人重複吃。'},
-  {k:'dipr', n:'Diprophylline', mg:['100mg'], per:[100], bottle:true, pill:['round','#7fb2de'], f:'錠', use:'氣喘、支氣管炎',
+  {k:'dipr', n:'Diprophylline', mg:['100mg'], per:[1000], bottle:true, pill:['round','#7fb2de'], f:'錠', use:'氣喘、支氣管炎',
    why:'本站庫存沒有這一項。跟茶鹼是同一類，喘的時候不能一直加。罐子裡是藍色圓錠，標籤掉了很難認。'},
-  {k:'pant', n:'Pantoprazole', mg:['40mg'], per:[10], pill:['cap','#8a5a40','#e8a9b2'], f:'腸溶膠囊', use:'抑制胃酸', like:'lanso',
+  {k:'pant', n:'Pantoprazole', mg:['40mg'], per:[10], jar:100, roomy:true, pill:['cap','#8a5a40','#e8a9b2'], f:'腸溶膠囊', use:'抑制胃酸', like:'lanso',
    why:'跟本站的 Lansoprazole 是同一類、不同成分，含量也不同。不能併，也不要兩種一起吃。'},
   {k:'oxet', n:'Oxethazaine／Polymigel', mg:['5／244mg'], per:[10], pill:['round','#f7f5ee'], f:'錠', use:'胃痛、胃灼熱',
    why:'本站庫存沒有這一項。裡面有局部麻醉的成分，要整顆吞，嚼了嘴巴會麻。也有制酸劑，會擋住某些藥的吸收。'},
-  {k:'lyso', n:'Lysozyme', mg:['90mg'], per:[100], bottle:true, pill:['round','#a9acac'], f:'錠', use:'化痰、鼻竇炎',
+  {k:'lyso', n:'Lysozyme', mg:['90mg'], per:[1000], bottle:true, pill:['round','#a9acac'], f:'錠', use:'化痰、鼻竇炎',
    why:'本站庫存沒有這一項。成分是從蛋白做的，對蛋過敏的人不能吃，標示要寫出來。'},
-  {k:'acca', n:'Acetaminophen／Caffeine', mg:['500／65mg'], per:[10], jar:100, pill:['caplet','#f0cf4a'], f:'膜衣錠', use:'頭痛、止痛退燒', otc:true, like:'acet',
+  {k:'acca', n:'Acetaminophen／Caffeine', mg:['500／65mg'], per:[10], jar:1000, pill:['caplet','#f0cf4a'], f:'膜衣錠', use:'頭痛、止痛退燒', otc:true, like:'acet',
    why:'複方，裡面的 Acetaminophen 跟本站一樣是 500mg，多了咖啡因。併進去，拿到的人會睡不著，也看不出來。'},
   {k:'nac', n:'Acetylcysteine', mg:['66.7mg/g'], per:[1], each:'包', q:10, art:'sachet', f:'顆粒 3g', use:'化痰',
    why:'本站庫存沒有這一項。標示寫的是每公克的含量，一包 3 公克是 200 mg。這種小包是化痰用的。'},
@@ -165,6 +165,10 @@ const SCAV_CHRONIC = [
    why:'本站庫存沒有這一項。會吸附水和毒素，也會吸附其他藥。兩歲以下的孩子不要用。'},
   {k:'peg', n:'Polyethylene Glycol 4000', mg:['10g'], per:[1], each:'包', q:10, art:'sachet', f:'粉', use:'便祕',
    why:'本站庫存沒有這一項。要泡開水喝，一兩天才有效果。長得跟補液鹽的粉包很像，要分開放。'},
+  {k:'flun', n:'Fluticasone', mg:['50mcg'], per:[1], each:'瓶', art:'nasal', f:'鼻噴劑', use:'過敏性鼻炎的每日保養',
+   why:'本站庫存沒有這一項。跟氣喘的吸入劑名字像，這一瓶是噴鼻子的。要天天噴才有效，一瓶只給一個人用。'},
+  {k:'tria', n:'Triamcinolone acetonide', mg:['0.1%'], per:[1], each:'條', f:'口內膏', use:'嘴巴破（口腔潰瘍）',
+   why:'本站庫存沒有這一項。是類固醇，嘴裡有黴菌或疱疹不能擦。軟管跟皮膚藥膏很像，要分開放。'},
   {k:'nico', n:'Nicotine', mg:['2mg'], per:[10], f:'咀嚼錠', use:'戒菸', otc:true,
    why:'本站庫存沒有這一項。看起來像口香糖，要放在孩子拿不到的地方。'},
   {k:'lata', n:'Latanoprost', mg:['0.005%'], per:[1], each:'小瓶', f:'眼藥水 2.5mL', use:'青光眼',
@@ -211,6 +215,7 @@ const SCAV_CHRONIC = [
    why:'本站庫存沒有事前避孕藥。跟其他避孕藥的成分不同，不能混在一起。'},
   {k:'drsp', n:'Drospirenone／Ethinylestradiol', mg:['3／0.02mg'], per:[28], f:'膜衣錠', use:'事前避孕藥',
    why:'本站庫存沒有事前避孕藥。一片 28 顆，最後 4 顆沒有藥效，順序不能亂，不能剪開。'},
+  ...SCAV_FORMS,
 ];
 /* 筆針與針頭。筆針要冷藏，每一支只能給一個人用 */
 const SCAV_PENS = [
@@ -227,17 +232,17 @@ SCAV_PENS.forEach(x=>{ OFFLIST[x.id]={n:x.n, q:x.box||2, u:'支', src:'搜刮回
 const chronicId = (x,mg) => x.k + (/\d/.test(mg)?mg:'').replace(/[^\d.／]/g,'').replace(/／/g,'_');
 const chronicPack = (x,mg) => x.each?(x.box?`一盒 ${x.box} ${x.each}`:`一${x.each}一${x.each}裝`) : x.bottle?`罐裝，每罐 ${x.per[0]} 顆`:x.foilBy?`${x.per.map(p=>`${x.foilBy[p][0]}鋁箔一片 ${p} 顆`).join('、')}${x.jar?`，或罐裝 ${x.jar} 顆`:''}`:`每排 ${x.per.join(' 或 ')} 顆${x.box?`，一盒 ${x.box} 排 ${x.box*x.per[0]} 顆`:''}${x.foil&&x.foil[mg]?`，整片${x.foil[mg][0]}`:''}`;
 /** 這一種含量的鋁箔長什麼樣子 */
-const chronicLook = (x,mg,per) => ({...(x.pill?{pill:x.pill}:{}), ...(x.rows?{rows:x.rows}:{}), ...(x.dense?{dense:true}:{}), ...(x.foilBy&&x.foilBy[per]?{foil:x.foilBy[per][1]}:{}), ...(x.lay?{lay:x.lay}:{}), ...(x.foil&&x.foil[mg]?{foil:x.foil[mg][1]}:{}), ...(x.art?{art:x.art, cap:x.cap}:{})});
+const chronicLook = (x,mg,per) => ({...(x.pill?{pill:x.pill}:{}), ...(x.rows?{rows:x.rows}:{}), ...(x.dense?{dense:true}:{}), ...(x.roomy?{roomy:true}:{}), ...(x.airy?{airy:true}:{}), ...(x.foilBy&&x.foilBy[per]?{foil:x.foilBy[per][1]}:{}), ...(x.lay?{lay:x.lay}:{}), ...(x.foil&&x.foil[mg]?{foil:x.foil[mg][1]}:{}), ...(x.art?{art:x.art, cap:x.cap}:{})});
 /* 更正過成分或含量的品項：舊存檔裡的代號 → 現在的代號 */
 const ODD_WAS = {losa100:'losa50', loam50_5:'amva5_80', loam100_5:'amva5_160', loam100_10:'amva10_160', 'lah50_5_12.5':'avh5_160_12.5', 'lah100_5_12.5':'avh5_160_12.5', lah100_5_25:'avh5_160_25'};
 const chronicName = (x,mg) => `${x.n} ${mg} ${x.f}`;
 /* 每一種含量各自是架上的一項。名字跟搜刮箱裡的一樣，留下來的才對得上 */
 SCAV_CHRONIC.forEach(x=>x.mg.forEach(mg=>{
-  OFFLIST[chronicId(x,mg)]={n:chronicName(x,mg), q:x.q||x.per[0]*(x.per[0]>20?1:2), u:x.each||'顆', src:'搜刮回來的', tell:`${x.use}，${chronicPack(x,mg)}`, at:[], scav:chronicName(x,mg)};
+  OFFLIST[chronicId(x,mg)]={n:chronicName(x,mg), q:x.q||x.per[0]*(x.per[0]>20?1:2), u:x.each||'顆', src:'搜刮回來的', tell:`${x.use}，${chronicPack(x,mg)}${x.cold?'，放在冷藏庫':''}`, at:x.at||[], scav:chronicName(x,mg)};
 }));
 /* 開站時就可能在架上的：前三天已經搬回來過 */
 Object.entries({losa25:['rural','town'], amva5_80:['town','city'], amol5_20:['rural','front'], avh5_160_25:['rural'], vals80:['city','town'], rosu10:['city'], ator40:['front','city'], biso5:['rural','town'],
-  carv25:['city','front'], amox250:['rural','town','front'], amox500:['front'], pio15:['town','rural'], feno160:['city'], glic60:['rural','town'], acar50:['town','city'], lina5:['city','rural'], 'lime2.5_850':['town'], meth5:['rural','city'], cort25:['town','front'], 'desm0.1':['city'], 'flud0.1':['city'], 'calt0.25':['town','front'], repa1:['rural','town'], spir25:['rural','city'], 'digo0.25':['rural'], nife30:['town','front'], 'meto2.5':['city','rural'], allo100:['rural','town'], ldop200_50:['rural','city'], valp500:['front','town'], lith300:['city'], sert50:['city','town'], doxy100:['front','town'], 'timo0.5':['rural'], 'bufo160_4.5':['city','front'], clot1:['rural','front'], osel75:['town','city'], flsa250_50:['town','city'], 'ente0.5':['town','front'], done10:['rural','town'], prop10:['city','front'], mont5:['town','rural'], mgo250:['rural','city'], nico2:['front','city'], smec3:['town','front'], peg10:['rural','city'], algi:['town','rural'], pneedle8:['town','rural'], fexo60:['front','city'], sily150:['rural','town'], levc5:['town','city'], bila20:['city','rural'], lora10:['front','town'], 'nac66.7':['town','city'], acca500_65:['city','front','town'], simt40:['town','rural'], 'oxet5_244':['city','front'], lyso90:['town','rural'], mosa5:['city','town'], dipr100:['rural','front'], pant40:['city','rural'], 'lata0.005':['rural','town'], metr250:['front','rural'], 'ecp1.5':['city','town'], ki65:['front','city'], isot10:['city'], carb200:['rural','town'], quet25:['city','rural'], tiot18:['rural','town'], perm5:['front','town'], iron325:['town'], alen70:['rural','town'], 'colc0.5':['rural','front'], 'tams0.4':['rural','city'], apix5:['city','front'], leve500:['town','front'], warf5:['rural','city'], salb100:['town','front','rural'], zolp10:['city'], sild50:['city','town'], acyc400:['rural','city'], acyo5:['town'], 'neom0.5':['rural','front'], trip:['town','front'], 'alpra0.5':['town','front'], mirt30:['city','rural'], pseu60:['town','city'], dphe25:['rural','front'], 'cpc1.5':['rural','town'], 'benz0.15':['city','front'], ezro10_10:['city','town'], dapa10:['town','rural'], empa10:['city','front'], dame10_1000:['town'], sime50_500:['rural','city'], levo50:['rural','town','city'], pasp:['town','city'], pglar:['rural','front'], pdeg:['city'], psema:['town','city'], ptirz10:['city'], pneedle:['rural','town','front'], 'lng0.15_0.03':['town','city'], 'drsp3_0.02':['city']}).forEach(([id,at])=>{ OFFLIST[id].at=at; });
+  carv25:['city','front'], amox250:['rural','town','front'], amox500:['front'], pio15:['town','rural'], feno160:['city'], glic60:['rural','town'], acar50:['town','city'], lina5:['city','rural'], 'lime2.5_850':['town'], meth5:['rural','city'], cort25:['town','front'], 'desm0.1':['city'], 'flud0.1':['city'], 'calt0.25':['town','front'], repa1:['rural','town'], spir25:['rural','city'], 'digo0.25':['rural'], nife30:['town','front'], 'meto2.5':['city','rural'], allo100:['rural','town'], ldop200_50:['rural','city'], valp500:['front','town'], lith300:['city'], sert50:['city','town'], doxy100:['front','town'], 'timo0.5':['rural'], 'bufo160_4.5':['city','front'], clot1:['rural','front'], osel75:['town','city'], flsa250_50:['town','city'], 'ente0.5':['town','front'], done10:['rural','town'], prop10:['city','front'], mont5:['town','rural'], mgo250:['rural','city'], nico2:['front','city'], 'tria0.1':['town','front'], flun50:['city','rural'], smec3:['town','front'], peg10:['rural','city'], algi:['town','rural'], pneedle8:['town','rural'], fexo60:['front','city'], sily150:['rural','town'], levc5:['town','city'], bila20:['city','rural'], lora10:['front','town'], 'nac66.7':['town','city'], acca500_65:['city','front','town'], simt40:['town','rural'], 'oxet5_244':['city','front'], lyso90:['town','rural'], mosa5:['city','town'], dipr100:['rural','front'], pant40:['city','rural'], 'lata0.005':['rural','town'], metr250:['front','rural'], 'ecp1.5':['city','town'], ki65:['front','city'], isot10:['city'], carb200:['rural','town'], quet25:['city','rural'], tiot18:['rural','town'], perm5:['front','town'], iron325:['town'], alen70:['rural','town'], 'colc0.5':['rural','front'], 'tams0.4':['rural','city'], apix5:['city','front'], leve500:['town','front'], warf5:['rural','city'], salb100:['town','front','rural'], zolp10:['city'], sild50:['city','town'], acyc400:['rural','city'], acyo5:['town'], 'neom0.5':['rural','front'], trip:['town','front'], 'alpra0.5':['town','front'], mirt30:['city','rural'], pseu60:['town','city'], dphe25:['rural','front'], 'cpc1.5':['rural','town'], 'benz0.15':['city','front'], ezro10_10:['city','town'], dapa10:['town','rural'], empa10:['city','front'], dame10_1000:['town'], sime50_500:['rural','city'], levo50:['rural','town','city'], pasp:['town','city'], pglar:['rural','front'], pdeg:['city'], psema:['town','city'], ptirz10:['city'], pneedle:['rural','town','front'], 'lng0.15_0.03':['town','city'], 'drsp3_0.02':['city']}).forEach(([id,at])=>{ OFFLIST[id].at=at; });
 
 Object.assign(OFF_CASES, {
   losa25:{who:'避難民眾', role:'民眾', k:'P2', use:6,
@@ -1064,6 +1069,22 @@ Object.assign(OFF_CASES, {
       {t:'一天一包就好，要一兩天才有效。給 3 包，多喝水、多走動',v:'mid',fb:'吃法都對。但沒有人想到是止痛藥的關係，藥繼續吃，便祕也會繼續。'},
       {t:'可以，三包一起泡，大人的量本來就比較多。喝完之後兩個小時內應該就會通，記得先找好廁所',v:'bad',fb:'泡再多也不會兩小時就通，只會之後拉個不停。她年紀大，又喝得少，容易脫水。'},
       {t:'止痛藥今天就停掉，便祕自然會好，不用再吃瀉藥',v:'bad',fb:'骨折才四天，突然沒有止痛藥會很難受。可以換藥，但要醫師決定。'}]},
+  flun50:{who:'替代役男', role:'民眾', k:'P7', use:0,
+    q:'我鼻子過敏，前天領了這瓶 Fluticasone 鼻噴劑。塞住的時候就對著鼻子中間用力噴，噴完還是塞，今天早上還流鼻血。架上另外一瓶換給我好不好？',
+    ctx:'22 歲。鼻血壓五分鐘就停了，沒有再流。兩天總共噴了三次，都是右手拿著噴兩邊。沒有發燒，沒有吃抗凝血藥。',
+    opts:[
+      {t:'不用換。噴頭朝外側、不要對著中間，左手噴右邊；天天噴，幾天後才會有效',v:'good',fb:'噴在鼻中膈上容易流血，用對側的手噴，噴頭自然就會朝外。它不是塞住才噴的藥，要每天固定用，幾天後效果才明顯。鼻血停了，等不再流再繼續；一直流或壓不住就要看醫師。'},
+      {t:'不用換，也先不要再噴，會流鼻血表示他不適合，拿口罩戴著就好',v:'mid',fb:'流血先停一下是對的。但沒有人教他怎麼噴，下次再用還是會流血。'},
+      {t:'換新的一瓶給他，這瓶可能壓力不夠。塞住的時候多噴幾下，頭往後仰才不會流出來',v:'bad',fb:'瓶子沒有壞。多噴沒有比較快，頭往後仰，藥會流到喉嚨。'},
+      {t:'改給 Pseudoephedrine，跟鼻噴劑一起用，馬上就通',v:'bad',fb:'先把鼻噴劑用對，再看需不需要別的藥。'}]},
+  'tria0.1':{who:'避難民眾', role:'民眾', k:'P7', use:0,
+    q:'我嘴巴裡面這幾天好痛，吃東西都會刺。架上那條 Triamcinolone 口內膏我以前嘴破擦過，很有效，給我一條好不好？',
+    ctx:'49 歲，氣喘，早晚吸 Budesonide／Formoterol，這裡水不方便，吸完都沒有漱口。舌頭和臉頰內側一片一片白白的，刮得掉，刮掉會紅。',
+    opts:[
+      {t:'先不要擦。白白的刮得掉，比較像鵝口瘡。請醫師看，吸完藥一定要漱口',v:'good',fb:'一般的嘴破是一個一個凹下去的洞，不是一片白。這像是黴菌，類固醇擦上去會長得更厲害。吸入劑裡也有類固醇，吸完沒漱口就容易長。氣喘的藥不要停，把漱口的水留給他。'},
+      {t:'先不要擦，請醫師看看是不是黴菌感染，吃東西先避開燙的和辣的',v:'mid',fb:'擋下來是對的。但沒有問到為什麼會長，他早晚還是吸完就睡。'},
+      {t:'可以，飯後和睡前擦乾傷口，輕輕點一層蓋住，不要搓開，擦完半小時內不要喝水',v:'bad',fb:'一般嘴破這樣擦是對的。但他這個不是一般的嘴破。'},
+      {t:'可以，另外氣喘的吸入劑先停幾天，嘴巴好了再吸',v:'bad',fb:'兩件事都錯了。停掉吸入劑，他可能在這裡氣喘發作。'}]},
   nico2:{who:'國軍士官', role:'軍方', k:'P7', use:6,
     q:'沒菸了，我整個人很煩，手也停不下來。架上那個 Nicotine 2 mg 給我，口香糖對不對？我一次嚼兩顆，嚼完吞下去就好了吧？',
     ctx:'33 歲，一天半包，起床一個小時後才抽第一支。沒有心臟病。手上拿著一罐即溶咖啡。',

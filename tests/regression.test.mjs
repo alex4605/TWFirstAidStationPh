@@ -808,7 +808,7 @@ test('五對的劑量：藥水顯示要喝多少，不是濃度；沒寫就是�
 
 test('每一種藥品都有對應的包裝圖', () => {
   const g = open(); assert.equal(g.run('DRUGS.filter(d=>!ART[packOf(d)]).length'), 0);
-  assert.match(g.run("['ceftx','atr','ors','acet'].map(k=>packOf(drugById[k])).join()"), /^powder,amp,sachet,jar[BCD]?$/);
+  assert.match(g.run("['ceftx','atr','ors','acet'].map(k=>packOf(drugById[k])).join()"), /^powder,amp,sachet,jar\d$/);
   assert.equal(g.run("['epi','mor','furoi'].map(k=>packOf(drugById[k])).join()"), 'ampB,ampB,ampB', '避光的針劑是棕色瓶'); assert.equal(g.run("packOf(drugById.amio)+packOf(drugById.acetp)"), 'ampsyrcup');
 });
 

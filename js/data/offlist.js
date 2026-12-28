@@ -175,7 +175,7 @@ const OFF_CASES = {
       {t:'可以，沖管只要一點點。抽一半，另一半用食鹽水補滿，慢慢推就不會有事',v:'bad',fb:'稀釋一倍還是濃到會讓心臟停掉。沖管只能用食鹽水。'}]},
 };
 
-/** 現場調一份：先算出 calc 那一格，再勾要做的事。lo／hi 是可以接受的範圍；out 是調好的東西 */
+/** 現場調一份：先算出 calc 那一格，再勾要做的事。tool 要自己動手的（mortar 研缽、bags 餐包，液體一律用量具）；lo／hi 是可以接受的範圍；out 是調好的東西 */
 const MIX_JOBS = [
   {id:'bleach', title:'泡一桶 1000 ppm 的漂白水', who:'吳志工',
    ask:'廁所有人吐了一地，志工要一桶消毒用的漂白水。手邊是一般家用漂白水（次氯酸鈉約 5%）和一個裝了 5 公升冷水的桶子。',
@@ -212,9 +212,9 @@ const MIX_JOBS = [
    out:{n:'10% 葡萄糖 100 mL', q:1, u:'袋', tell:'配好就用，不留存'}},
   {id:'pow', title:'把錠劑磨成孩子吃的藥粉', who:'蘇護理師',
    ask:'傷患04（6 歲、20 kg）發燒，藥水一喝就吐，醫師同意改成藥粉拌在食物裡：Acetaminophen 每次 300 mg，磨 10 包。',
-   calc:'要拿幾顆 Acetaminophen 500 mg 來磨？', unit:'顆', lo:6, hi:6, ans:6,
+   calc:'要拿幾顆 Acetaminophen 500 mg 來磨？放進研缽，磨到沒有顆粒。', unit:'顆', lo:6, hi:6, ans:6,
    how:'300 mg × 10 包 ＝ 3000 mg，3000 ÷ 500 ＝ 6 顆。一次 300 mg 是 20 kg × 15 mg。',
-   need:3, drug:'acet', dn:6, pts:[
+   need:3, tool:'mortar', drug:'acet', dn:6, pts:[
      {t:'每一包都標示藥名、每包含量、用法與磨製日期',ok:true},
      {t:'磨之前先把研缽清乾淨，擦掉上一種藥的粉',ok:true},
      {t:'磨之前確認不是腸溶錠或緩釋錠',ok:true},
@@ -289,9 +289,9 @@ const MIX_JOBS = [
    out:{n:'Levothyroxine 50 mcg 三天份', q:16, u:'包', tell:'一次 2 顆，早上空腹'}},
   {id:'pack', title:'把三種藥包成早晚餐包', who:'一位女兒',
    ask:'爸爸視力不好，常常拿錯藥。要包 3 天份：Losartan 50 mg 早上一次、Amlodipine 5 mg 早上一次、Metformin 500 mg 早晚各一次。手邊的 Losartan 是 25 mg，另外兩種含量一樣。',
-   calc:'3 天的餐包，全部加起來要用幾顆藥？', unit:'顆', lo:15, hi:15, ans:15,
+   calc:'一天的早、晚餐包，每一格各放幾顆？同樣的包 3 天份。', unit:'顆', lo:15, hi:15, ans:15,
    how:'早上 Losartan 2 顆＋Amlodipine 1 顆＋Metformin 1 顆 ＝ 4 顆，晚上 Metformin 1 顆。一天 5 顆 × 3 天 ＝ 15 顆。',
-   need:3, pts:[
+   need:3, tool:'bags', bags:{names:['早上','晚上'], days:3, items:[{n:'Losartan 25 mg',look:'Losartan 25mg 膜衣錠',at:[2,0]},{n:'Amlodipine 5 mg',at:[1,0]},{n:'Metformin 500 mg',at:[1,1]}]}, pts:[
      {t:'每一包寫姓名、日期、早或晚，字寫大一點',ok:true},
      {t:'包好之後，請第二個人一包一包核對顆數',ok:true},
      {t:'另外附一張清單，寫每種藥的品名、含量、顆數',ok:true},

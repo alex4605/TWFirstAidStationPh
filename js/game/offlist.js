@@ -81,8 +81,10 @@ function answerOdd(j, i){
 /* ---------- 臨場調製 ----------
    先算一個數字，再勾要做的事。調的時候不告訴你對不對；拿去用的人會發現。 */
 const mixNum = j => /^\d+(\.\d+)?$/.test(String(j.num||'').trim()) ? +j.num : null;
-const mixRight = j => { const n=mixNum(j); return n!=null && n>=j.lo && n<=j.hi; };
-const mixReady = j => mixNum(j)!=null && j.picked.length>=j.need;
+const mixRight = j => { const n=mixNum(j); return n!=null && n>=j.lo && n<=j.hi && (!j.bags||bagsRight(j)); };
+const mixReady = j => mixNum(j)!=null && (j.tool!=='mortar'||(j.grind||0)>=100) && j.picked.length>=j.need;
+/** 還差哪一步 */
+const mixTodo = j => mixNum(j)==null ? j.unit==='mL'?'還沒量':j.tool?'還沒放藥':'還沒填數量' : j.tool==='mortar'&&(j.grind||0)<100 ? '還有顆粒，再磨一下' : '';
 const mixShort = j => !!j.drug && drugById[j.drug].have<j.dn;
 function renderMix(j){
   const done=j.status==='done';
@@ -90,22 +92,23 @@ function renderMix(j){
     <div class="paper" data-t="調製"><div class="prow"><span>情境</span><b style="color:var(--ink-dim);font-weight:400">${j.ask}</b></div></div>`;
   if (done){
     const good=j.pts.filter((p,i)=>p.ok&&j.picked.includes(i)).length, miss=j.pts.filter((p,i)=>p.ok&&!j.picked.includes(i));
-    h+=`<div class="note ${mixRight(j)?'ok':''}" style="${mixRight(j)?'':'border-left-color:var(--bad)'}"><b>${mixRight(j)?'算對了':'算錯了'}：你${j.unit==='mL'?'量了':'填'} ${mixNum(j)} ${j.unit}${mixRight(j)?'':`，應該是 ${j.ans} ${j.unit}`}</b><br>${j.how}</div>
+    h+=`<div class="note ${mixRight(j)?'ok':''}" style="${mixRight(j)?'':'border-left-color:var(--bad)'}"><b>${j.bags?`${mixRight(j)?'分對了':'分錯了'}：你放的是 ${bagsText(j.bags,j.fill)}${mixRight(j)?'':`；應該是 ${bagsText(j.bags)}`}`:`${mixRight(j)?'算對了':'算錯了'}：你${j.unit==='mL'?'量了':j.tool==='mortar'?'磨了':'填'} ${mixNum(j)} ${j.unit}${mixRight(j)?'':`，應該是 ${j.ans} ${j.unit}`}`}</b><br>${j.how}</div>
       <div class="note ${passed(j)?'ok':'warn'}">該做的 <b>${good}</b>　不該做的 <b>${j.score[1]}</b><br>${j.picked.map(i=>`${j.pts[i].ok?'✓':'✗'} ${j.pts[i].t}`).join('<br>')}</div>
       ${miss.length?`<div class="note">你沒有做：<br>${miss.map(p=>'・'+p.t).join('<br>')}</div>`:''}</div>`;
     put('detail',h); return;
   }
-  const pour=j.unit==='mL';                                // 液體用量具量，看刻度；數顆數的才用填的
-  h+=pour ? `<div class="field mixnum"><label>${j.calc}</label></div>${gaugeHtml(j)}`
+  const pour=j.unit==='mL', hand=pour||!!j.tool;           // 液體用量具量，磨粉用研缽，餐包一格一格放；其他才用填的
+  h+=hand ? `<div class="field mixnum"><label>${j.calc}</label></div>${pour?gaugeHtml(j):j.tool==='mortar'?mortarHtml(j):bagsHtml(j)}`
     : `<div class="field mixnum"><label for="mix-n">${j.calc}</label><span><input type="text" inputmode="decimal" autocomplete="off" id="mix-n" value="${esc(j.num||'')}" placeholder="算好再填"> ${j.unit}</span></div>`;
   h+=`<div class="note">再選出你要做的事（至少 ${j.need} 項）。<b>選到不該做的會扣分。</b></div>
     <div class="acts">${j.pts.map((p,i)=>`<label class="chk ${j.picked.includes(i)?'on':''}"><input type="checkbox" data-ck="${i}" ${j.picked.includes(i)?'checked':''}><span>${p.t}</span></label>`).join('')}</div>
     <div class="btnrow cntfoot stick"><button class="pbtn" data-cmd="mixgo" ${mixReady(j)&&!mixShort(j)?'':'disabled'}>開始調製（${T.mix} 分鐘）</button>
-      <span class="ckn">${mixShort(j)?`${drugShort(drugById[j.drug])} 不夠，調不出來`:mixNum(j)==null?pour?'還沒量':'還沒填數量':ckCount(j)}</span>${mixShort(j)?'<button class="gbtn" data-cmd="mixno">告訴對方沒辦法調</button>':''}</div></div>`;
+      <span class="ckn">${mixShort(j)?`${drugShort(drugById[j.drug])} 不夠，調不出來`:mixTodo(j)||ckCount(j)}</span>${mixShort(j)?'<button class="gbtn" data-cmd="mixno">告訴對方沒辦法調</button>':''}</div></div>`;
   if (put('detail',h)){
     const D=$('detail'), go=D.querySelector('[data-cmd="mixgo"]'), no=D.querySelector('[data-cmd="mixno"]'), n=$('mix-n');
     const ready=()=>{ go.disabled=!(mixReady(j)&&!mixShort(j)); };      // 打字、拉空針的時候不重畫，不然會中斷
-    if (pour) bindGauge(j, ()=>{ ready(); D.querySelector('.cntfoot .ckn').textContent=ckCount(j); });
+    const moved=()=>{ ready(); D.querySelector('.cntfoot .ckn').textContent=mixTodo(j)||ckCount(j); };
+    if (pour) bindGauge(j, moved); else if (j.tool==='mortar') bindMortar(j, moved); else if (j.tool==='bags') bindBags(j);
     else n.oninput=()=>{ j.num=n.value; ready(); };
     if (n) n.onchange=()=>{ dirty.detail=true; };
     go.onclick=()=>{ if (mixReady(j)&&!mixShort(j)) answerMix(j); };
