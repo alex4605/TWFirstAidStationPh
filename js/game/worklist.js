@@ -55,7 +55,7 @@ function pushJob(spec){
     log(`待辨識區：${j.from} 送來的 ${j.items.length} 項品項需要比對後才能上架。`, 'l-warn');
   } else if (j.kind==='crowd'){
     j.picked=[]; j.pts=j.pts.slice();
-    log(`※ 領藥窗口：${j.title}`, 'l-bad');
+    log(`※ ${j.where||'領藥窗口'}：${j.title}`, 'l-bad');
     const tx=j.intro.replace(/<[^>]+>/g,' '), first=t=>/^[^。？！]*[。？！]?/.exec(t)[0], q=/「([^「」]+)/.exec(tx);
     if (q) say(j.who, first(q[1]), 6400); else narrate(first(tx), 6400);      // 引號裡的才是當事人說的話
   } else if (j.kind==='lang'){

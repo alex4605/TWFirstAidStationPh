@@ -188,7 +188,7 @@ const PHASE_CROWD = [
    {t:'跟他們說北部比較安全，趁現在路還通快點走',ok:false},
    {t:'請阿公路上先不要打胰島素，到了再開始',ok:false}],
   coda:'他們又坐下來了。爸爸說，等站長回來再決定。'},
- {id:'p-sell', day:LATE, who:'避難民眾', title:'有人在走廊賣藥', deleg:true, zone:'pub',
+ {id:'p-sell', day:LATE, who:'避難民眾', title:'有人在走廊賣藥', deleg:true, where:'走廊', zone:'pub',
   intro:'吳志工跑來說，有個人在走廊用一顆五十塊賣抗生素，已經有三個人買了。藥是散的，裝在夾鏈袋裡。',
   need:3, pts:[
    {t:'先找到買了的三個人，問吃了沒、對什麼過敏',ok:true},
@@ -198,7 +198,7 @@ const PHASE_CROWD = [
    {t:'大聲把他罵走，讓旁邊的人知道不可以這樣',ok:false},
    {t:'看起來是真的抗生素，買了的人先吃完再說',ok:false}],
   coda:'那個人說，他也只是想換兩包奶粉。'},
- {id:'p-drone', stage:'hold', who:'一群年輕人', title:'他們要出去拍天上的東西', deleg:true, zone:'ramp',
+ {id:'p-drone', stage:'hold', who:'一群年輕人', title:'他們要出去拍天上的東西', deleg:true, zone:'ramp', where:'車道口',
   intro:'四個年輕人拿著手機站在車道口，要出去拍無人機：「拍一下就進來。」<br><br>嗡嗡聲正停在上面。',
   need:3, pts:[
    {t:'請他們先退到轉角裡面，再說原因',ok:true},
@@ -208,7 +208,7 @@ const PHASE_CROWD = [
    {t:'讓他們快去快回，一次出去一個人就好',ok:false},
    {t:'把手機全部收過來，等停火再還給他們',ok:false}],
   coda:'最高的那個把手機放進口袋，問：「那個水要搬去哪裡？」'},
- {id:'p-itch', day:DEEP, who:'隔壁幾戶', title:'大家要那一家人搬出去', deleg:false, zone:'pub',
+ {id:'p-itch', day:DEEP, who:'隔壁幾戶', title:'大家要那一家人搬出去', deleg:false, where:'公共空間', zone:'pub',
   intro:'公共空間裡，七八個人圍著一家四口。「他們身上有蟲，會傳給我們的小孩。叫他們去外面睡。」<br><br>媽媽抱著孩子，一直說他們有洗澡。',
   need:3, pts:[
    {t:'先站到中間，請大家退開，讓那一家人有地方坐',ok:true},

@@ -159,7 +159,7 @@ const ROW={
   flow:j=>({title:j.title, sub:'出入庫', who:j.who, pat:`「${cut(j.from.say,34)}」`, chips:j.status==='done'?chip(j.score[1]?'err':j.score[2]?'ret':'done',`正確 ${j.score[0]}／${j.rows.length}`):''}),
   idn:j=>({title:`${j.items.length} 項不熟悉的包裝`, sub:`待辨識區　·　${j.from}`, who:j.who, pat:cut(j.items.map(x=>x.brand.split('（')[0]).join('、'),34),
     chips:j.status==='done'?(j.skipped?chip('err','未辨識即上架'):chip('done','已辨識上架')):''}),
-  crowd:j=>({title:j.title, sub:'領藥窗口　·　現場狀況', who:j.who, pat:cut(j.intro.replace(/<[^>]+>/g,' '),34),
+  crowd:j=>({title:j.title, sub:`${j.where||'領藥窗口'}　·　現場狀況`, who:j.who, pat:cut(j.intro.replace(/<[^>]+>/g,' '),34),
     chips:(j.helperTook&&j.status==='pending'?chip('',`${j.helperTook}已到場`):'')
       +(j.status!=='done'?'':j.score[2]?chip('err','以藥處理情緒'):passed(j)?chip('done','處理適當'):chip('ret','不完整'))}),
   lang:j=>({title:j.nm||'語言不通的病人', sub:`領藥窗口　·　${j.flagTxt}`, who:j.who, pat:`${j.age}歲${j.sex}・${j.dx}`,
