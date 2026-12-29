@@ -41,6 +41,6 @@ function phaseJobs(){
   swap('rx', rx.filter(j=>j.flag&&!j.lockBy&&j.preferBy), PHASE_RX.filter(j=>j.flag), true);
   swap('con', RAW_JOBS.filter(j=>j.kind==='con').concat(EXTRA_CONSULTS), PHASE_CON);
   swap('edu', RAW_JOBS.filter(j=>j.kind==='edu').concat(EXTRA_EDU), PHASE_EDU);
-  swap('ass', EXTRA_ASSISTS, []);
-  swap('crowd', CROWD_CASES, []);
+  swap('ass', EXTRA_ASSISTS, PHASE_ASS);
+  swap('crowd', CROWD_CASES, PHASE_CROWD);
 }
