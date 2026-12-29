@@ -154,14 +154,14 @@ const RAW_JOBS = JOBS.slice();            // 編排之前的固定題目：審�
   place(deal(SCAV_FROM, rint(2,3), 'scav', 3).map(f=>makeScav(f)), 90, endT-70, 70, {kind:'scav'});
   // 語言不通的傷患：1–2 位
   place(deal(LANG_CASES, rint(1,2), 'lang', 2), 90, endT-70, 60, {kind:'lang'});
-  // 窗口前的人：一場 2–4 件
-  place(deal(CROWD_CASES, rint(2,4), 'crowd', 4), 70, endT-40, 55, {kind:'crowd'});
+  // 窗口前的人：一場 2–4 件，再加傍晚一件。傍晚那一件挑人多的時候會發生的
+  const crowd=deal(CROWD_CASES, rint(3,5), 'crowd', 5), late=crowd.find(c=>['surge','shout','hoard','film','argue','dark','drunk','mask'].includes(c.id)) || crowd[0];
+  place(crowd.filter(c=>c!==late), 70, endT-40, 55, {kind:'crowd'});
   // 幫手
   HELPERS.forEach(h=>out.push({t:h.t, kind:'help', h}));
 
   /* 傍晚：領藥人潮跟著藥袋一起來；夜班交接前，急救車要補齊。 */
-  { const c=deal(CROWD_CASES.filter(c=>['surge','shout','hoard','film','argue'].includes(c.id) ) ,2,'evecrowd',1).find(c=>!out.some(j=>j.kind==='crowd'&&j.id===c.id));
-    if (c) out.push({...c, kind:'crowd', t:eve+rint(4,12)}); }
+  out.push({...late, kind:'crowd', t:eve+rint(4,12)});
   out.push({...deal(EVENING_CARTS,1,'eve')[0], kind:'ass', t:rint(645,680)});
   // 黃昏：如果這一場抽到了空襲或通訊中斷，讓其中一個落在天快黑的時候
   { const d=out.find(j=>j.kind==='evt' && (j.id==='raid'||j.id==='comms')); if (d) d.t=rint(585,640); }

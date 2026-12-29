@@ -85,3 +85,10 @@ test('空檔時剛做完的那一件還沒看完，時鐘不走，也不會被�
   const g = open(); g.run("S.speed=1; autoBg(); var a=pushJob({...EXTRA_CONSULTS[0],kind:'con'}); a.status='done'; a.doneAt=S.t; a.picked=0; S.sel=a.n");
   assert.equal(g.run('clockRate(.1)'), 0); g.run('S.sel=null'); assert.equal(g.run('clockRate(.1)'), g.run('FLOW.bg'));
 });
+
+test('人多的地點加開的處方、現場和車，不會跟上一班一樣', () => {
+  const L = [1, 2, 3, 4].map(k => { const g = loadGame({ seed: `GAPS-${k}` }); g.run("setWho({from:'clinic',also:'no',place:'front'}); applyWho()");
+    return J(g, "JOBS.filter(j=>(j.kind==='rx'&&!j.bag&&!j.stat)||j.kind==='crowd'||j.kind==='logi').map(j=>j.kind==='rx'?'rx|'+j.pid+j.d+j.dose:j.kind==='crowd'?'crowd|'+j.id:'logi|'+j.c.f)"); });
+  const rate = k => { let n = 0, rep = 0; L.slice(1).forEach((now, i) => { const was = new Set(L[i]); now.filter(x => x.startsWith(k)).forEach(x => { n++; if (was.has(x)) rep++; }); }); return rep / n; };
+  assert.ok(rate('crowd') <= .1, `現場 ${rate('crowd')}`); assert.ok(rate('logi') <= .1, `車 ${rate('logi')}`); assert.ok(rate('rx') < .2, `處方 ${rate('rx')}`);
+});

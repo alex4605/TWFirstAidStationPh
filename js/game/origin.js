@@ -122,8 +122,8 @@ const keyedPick=(L,k)=>L[Math.floor(keyedRand(k)*L.length)];
 const same=(a,b)=>a.pid===b.pid && a.d===b.d;
 /** 找一個不跟大量傷患撞在一起的時間 */
 function freeTime(k,from,to){ const t=Math.round(from+keyedRand(k)*(to-from)); return t>S_MCI.t-14 && t<S_MCI.t+26 ? S_MCI.t+30 : t; }
-/** 多出來的處方：不拿下一班馬上要發的那幾張，從後面一手半開始拿 */
-const laterCards=(L,key,K)=>DECK ? dealFrom(L, L.length, key, DECK.pos*K+Math.round(K*2.4)) : keyedShuffle(L,'more');
+/** 地點多出來的那幾件：從同一副牌的另一半拿，下一班、下下班才不會馬上又遇到。L 和 K 要跟編班時發的那一副一樣 */
+const laterCards=(L,key,K)=>DECK ? dealFrom(L, L.length, key, DECK.pos*K+Math.max(Math.round(L.length/2),K*2)) : keyedShuffle(L,'more');
 function addRx(j,k){
   let by=j.preferBy && DOC[j.preferBy] ? j.preferBy : null;
   if (!by){ const L=j.flag?PRESCRIBERS.filter(d=>d.kinds.includes(j.flag)):PRESCRIBERS.filter(d=>d.err<.1); by=keyedPick(L.length?L:PRESCRIBERS,k+'by').n; }
@@ -140,8 +140,9 @@ function applyWho(){
   if (p.rx<0) keyedShuffle(plain,'fewer').slice(0,n).forEach(j=>{ drop(j); RX_STAT.total--; RX_STAT.by[j.by].ok--; });
   if (p.rx>0){
     const unused=L=>L.filter((a,i)=>!a.stat && !JOBS.some(b=>b.kind==='rx'&&same(a,b)) && L.findIndex(b=>!b.stat&&same(a,b))===i);
-    unused(laterCards(RAW_JOBS.filter(j=>j.kind==='rx'&&!j.flag&&!j.stat).concat(RX_CLEAN),'rx',21)).slice(0,n-1).forEach((j,i)=>addRx(j,'more'+i));
-    keyedShuffle(unused(RX_FLAGGED).filter(j=>!j.lockBy),'morebad').slice(0,1).forEach(j=>addRx(j,'morebad'));
+    const pool=RAW_JOBS.filter(j=>j.kind==='rx').concat(RX_CLEAN,RX_FLAGGED).filter(j=>!j.stat);
+    unused(laterCards(pool.filter(j=>!j.flag),'rx',21)).slice(0,n-1).forEach((j,i)=>addRx(j,'more'+i));
+    unused(laterCards(pool.filter(j=>j.flag&&!j.lockBy),'bad',3)).slice(0,1).forEach(j=>addRx(j,'morebad'));
   }
   // 交戰區外圍：一定會有一次警報，還有遠處的砲聲
   if (p.raid && !JOBS.some(j=>j.kind==='evt'&&j.id==='raid')) JOBS.push({kind:'evt', id:'raid', t:freeTime('raid',200,560)});
@@ -149,17 +150,17 @@ function applyWho(){
   // 窗口前的人
   const crowd=JOBS.filter(j=>j.kind==='crowd');
   if (p.crowd<0 && crowd.length>1) drop(keyedPick(crowd,'crowd'));
-  if (p.crowd>0) (DECK?dealFrom(CROWD_CASES,99,'crowd',DECK.pos*4+6):keyedShuffle(CROWD_CASES,'crowd')).filter(c=>!crowd.some(j=>j.id===c.id)).slice(0,p.crowd)
+  if (p.crowd>0) laterCards(CROWD_CASES,'crowd',5).filter(c=>!crowd.some(j=>j.id===c.id)).slice(0,p.crowd)
     .forEach((c,i)=>JOBS.push({...c, kind:'crowd', t:freeTime('crowd'+i,60,650)}));
   // 車
   const cars=JOBS.filter(j=>j.kind==='logi');
   if (p.convoy<0 && cars.length>1) drop(keyedPick(cars,'car'));
-  const car=(mode,k)=>{ const L=CONVOYS.filter(c=>!JOBS.some(j=>j.kind==='logi'&&j.c===c)); if (L.length) JOBS.push({kind:'logi', c:keyedPick(L,k), mode, t:freeTime(k,150,600)}); };
+  const car=(mode,k)=>{ const c=laterCards(CONVOYS,'car',3).find(c=>!JOBS.some(j=>j.kind==='logi'&&j.c===c)); if (c) JOBS.push({kind:'logi', c, mode, t:freeTime(k,150,600)}); };
   if (p.take) car('take','cartake');
   if (f.convoy) car('give','cargive');
   // 現場求援：換成你做得來的，換不到就由別人去
-  const spare=keyedShuffle(EMT_ASSIST.filter(a=>canTake(a) && !JOBS.some(j=>j.kind==='emt2'&&j.title===a.title)),'emt1');
-  JOBS.filter(j=>j.kind==='emt2' && !canTake(j)).forEach(j=>{ const a=spare.pop(), t=j.t; drop(j); if (a) JOBS.push({...a,t}); });
+  const spare=dealKeyed(EMT_ASSIST.filter(a=>canTake({...a,kind:'emt2'})),99,'emt1',4).filter(a=>!JOBS.some(j=>j.kind==='emt2'&&j.title===a.title));
+  JOBS.filter(j=>j.kind==='emt2' && !canTake(j)).forEach(j=>{ const a=spare.shift(), t=j.t; drop(j); if (a) JOBS.push({...a,t}); });
   if (S.who) startFlow();              // 點收、備出庫、排效期、找批號
   if (S.who) startOdd();                // 清單以外的東西、要你現場調的
   JOBS.sort((a,b)=>a.t-b.t);
