@@ -201,3 +201,8 @@ test('懷孕只有女性選得到：換成別的就取消；以前選過懷孕�
   assert.deepEqual([f({ duty: 'army' }).body, f({ duty: 'no' }).body, f({ duty: 'f' }).body], ['ok', 'ok', 'preg']); assert.deepEqual([f({}).duty, f({}).body], ['f', 'preg']);
   g.run(`setWho({from:'second',also:'no',place:'town',duty:'f',body:'preg'})`); assert.equal(g.run('lookKey()'), 'fp'); g.run(`setWho({from:'second',also:'no',place:'town',duty:'army'})`); assert.equal(g.run('lookKey()'), 'm');
 });
+
+test('每個急救站都有自己的背景：選地點時看得到，簡報也換成那一站', () => {
+  const g = loadGame({ seed: 'BG' }), P = J(g, 'PLACE'), all = Object.values(P).map(p => p.bg); assert.equal(new Set(all).size, 4); assert.ok(all.every(t => t.length >= 50 && t.length <= 130));
+  for (const k in P) { g.run(`setWho({from:'second',also:'no',place:'${k}'}); openOrigin()`); assert.ok(g.run("$('sheet').innerHTML").includes(P[k].bg), k); g.run('openBrief()'); assert.ok(g.run("$('sheet').innerHTML").includes(P[k].bg), k); }
+});

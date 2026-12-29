@@ -16,7 +16,7 @@ function openOrigin(){
   const card=([k,q])=>{ const L=WHO_OF[k]; return `<section class="whoq"><h2 id="wq-${k}">${q}</h2>
       ${k==='place'?placeMap(w.place):groups(L).map(([g,ids])=>`<div class="whoset${g?' grp':''}" role="group" aria-label="${g||q}">${g?`<em>${g}</em>`:''}${ids.map(id=>`<button data-who="${k}" data-v="${id}" aria-pressed="${w[k]===id}">${L[id].s||L[id].n}${L[id].lv?`<small>${L[id].lv}</small>`:''}</button>`).join('')}</div>`).join('')}
       <div class="whofx" id="wf-${k}" aria-live="polite">${about(L[w[k]])}</div></section>`; };
-  const about=o=>`<p>${o.d}</p><ul>${effects(o).map(([good,t])=>`<li class="${good?'up':'down'}">${t}</li>`).join('')}</ul>`;
+  const about=o=>`<p>${o.d}</p>${o.bg?`<p class="placebg">${o.bg}</p>`:''}<ul>${effects(o).map(([good,t])=>`<li class="${good?'up':'down'}">${t}</li>`).join('')}</ul>`;
   const draw=()=>{ if (w.duty!=='f' && w.body==='preg') w.body='ok';
     $('sheet').querySelectorAll('[data-v="preg"]').forEach(b=>{ b.hidden=w.duty!=='f'; });      // 只有選了女性才看得到
     for (const k in WHO_OF){ $('sheet').querySelectorAll(`[data-who="${k}"]`).forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===w[k]))); $('wf-'+k).innerHTML=about(WHO_OF[k][w[k]]); } const mine=skillsOf(w); $('sheet').querySelectorAll('[data-skill]').forEach(b=>b.setAttribute('aria-pressed',String(mine.includes(b.dataset.skill))));

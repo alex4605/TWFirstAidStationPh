@@ -124,3 +124,4 @@ html.narrow #readtag:not([hidden]){display:block;width:max-content;margin:2px 0 
 .spots>[aria-pressed="true"],.spots>.on{border-color:var(--amber);background:#241f16} .spots>[aria-pressed="true"]>b,.spots>.on>b{color:var(--amber-hi)} .spots>:disabled{opacity:.5}
 html.narrow .mpin.st small{display:block;margin:0;text-align:center} html.narrow .mpin.st span{font-size:12.5px;text-align:center}
 .story p{font-family:var(--serif,serif);font-size:15px;line-height:1.85;color:var(--ink);max-width:34em;margin:0 0 8px} div.story{border-left:2px solid var(--amber-dim);padding:2px 0 2px 14px;margin:0 0 14px}
+.placebg{font-family:var(--serif,serif);font-size:15px;line-height:1.85;color:var(--ink);max-width:36em;border-left:2px solid var(--amber-dim);padding-left:14px;margin:6px 0 10px}
