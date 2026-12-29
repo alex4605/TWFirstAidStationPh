@@ -91,6 +91,7 @@ js/
     scavenge.js       志工搜刮回來的外來 OTC 藥品清點題庫
     rx-bank.js        處方題庫
     rx-more.js        處方題庫（二）：第 19 位以後的病人、STAT、藥袋
+    nights.js         接續的夜晚：每晚換一組情況（第一晚的在 ending.js）
     phases.js         只在前三天、第七天後、第十一天後出現的處方與題目
     cases-more.js     情境題庫（二）：衛教、求援、現場、語言、化災、謠言、交班前
     offlist.js        非標準品項與臨場調製的題目

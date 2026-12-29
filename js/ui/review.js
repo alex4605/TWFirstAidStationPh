@@ -24,6 +24,8 @@ const REVIEW=(()=>{
     lang:{n:'語言不通', L:()=>LANG_CASES.map(j=>({t:`${j.flagTxt}　${j.who}`, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
     crowd:{n:'現場秩序', L:()=>[...CROWD_CASES,...PHASE_CROWD].map(j=>({t:j.title, tag:j.who, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
     cbr:{n:'化學災害', L:()=>[CBRNE,...CBRNE_MORE].map(c=>({t:c.title, q:[c.intro], steps:steps(c.steps)}))},
+    night:{n:'接續的夜晚', L:()=>Object.values(NIGHT_CASES).flat().map(c=>({t:c.title, tag:c.t, ans:[['good',c.full||c.wake],['good',c.wake&&c.orders],['mid',c.full&&c.orders],['mid',c.helper],['bad',c.risky],['bad',c.none]]
+      .filter(x=>x[1]).map(([v,t])=>({v, t:t.replace('@','值夜的幫手').replace('%','他')}))}))},
     odd:{n:'非標準品項', L:()=>Object.entries(OFF_CASES).map(([id,c])=>({t:OFFLIST[id].n, tag:OFFLIST[id].src, q:[OFFLIST[id].tell, `${c.who}：「${c.q}」`, c.ctx], ans:opts(c.opts)}))},
     mix:{n:'臨場調製', L:()=>MIX_JOBS.map(m=>({t:m.title, tag:m.who, q:[m.ask, m.calc, `答案：${m.ans} ${m.unit}${m.lo===m.hi?'':`（${m.lo}～${m.hi} 都算對）`}。${m.how}`, need(m.need)], ans:pts(m.pts)}))},
     demo:{n:'用法示範', L:()=>DEMOS.map(d=>({t:d.n, tag:SCAV_FORMS.filter(x=>d.of.includes(x.k)).map(x=>x.n).join('、'), q:d.steps.map((x,i)=>`${i+1}. ${x}`), note:[d.why]}))},

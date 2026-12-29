@@ -115,8 +115,14 @@ function runNight(mode, wake, nh){
   const up=x=>x.replace('你被叫醒','你醒著').replace('，然後回去睡','').replace('，然後回床上','').replace('該被叫醒的事','該親自做的事');
   const push=(t,title,ok,txt)=>ev.push({t,title,ok,txt:awake?up(txt):txt});
 
+  /* 接續的夜晚換一組情況，判定照舊；第一晚（和每輪完一圈）是原本那三件 */
+  const other=k=>{ const L=NIGHT_CASES[k], i=(DAY-4)%(L.length+1); return i?L[i-1]:null; };
+  const tell=(c,ok,way)=>push(c.t,c.title,ok,nh?c[way].replace('@',nh.h.name).replace('%',nh.h.ta):c[way]);
+
   // 22:40 留觀區止痛
-  if (H.pack && H.orders)
+  const med=other('med'), ped=other('ped'), ctrl=other('ctrl');
+  if (med) tell(med,...(H.pack && H.orders?['ok','full']:H.orders?['mid','orders']:helperOK?['mid','helper']:['bad','none']));
+  else if (H.pack && H.orders)
     push('22:40','留觀區 3 床需要口服止痛','ok','護理師直接取用你分裝貼標好的備藥包，對照書面指示給藥。沒有人需要在半夜從瓶子裡數藥。');
   else if (H.orders)
     push('22:40','留觀區 3 床需要口服止痛','mid','沒有備藥包，護理師自己從瓶子裡數，但你的書面指示讓劑量沒有出錯。花了她 25 分鐘。');
@@ -126,7 +132,8 @@ function runNight(mode, wake, nh){
     push('22:40','留觀區 3 床需要口服止痛','bad','沒有備藥包也沒有書面指示。護理師在昏暗的藥局裡自己找藥、自己算劑量，其中一床的間隔給錯了。');
 
   // 01:15 兒童發燒
-  if (wakeFor('ped'))
+  if (ped) tell(ped,...(wakeFor('ped')?['ok','wake']:H.orders?['ok','orders']:['bad','none']));
+  else if (wakeFor('ped'))
     push('01:15','傷患04（6 歲、20 kg）發燒','ok','你被叫醒。你自己換算體重、用 120mg/5mL 藥水給藥，然後回去睡。這是你今晚少數幾次完全正確的事。');
   else if (H.orders)
     push('01:15','傷患04（6 歲、20 kg）發燒','ok','你的書面指示上寫著「所有退燒止痛一律用藥水，成人錠不要動」，護理師照做了。你寫下來的那一行救了這一次。');
@@ -134,7 +141,8 @@ function runNight(mode, wake, nh){
     push('01:15','傷患04（6 歲、20 kg）發燒','bad','沒有人知道那個孩子不能用成人錠。半夜一點多，一整顆成人 500 mg 錠餵了下去——那是 25 mg/kg。');
 
   // 03:30 管制藥品
-  if (wakeFor('ctrl'))
+  if (ctrl) tell(ctrl,...(wakeFor('ctrl')?['ok','wake']:H.ctrl && helperOK?['mid','helper']:helperBad?['bad','risky']:['bad','none']));
+  else if (wakeFor('ctrl'))
     push('03:30','傷患12 疼痛，需要管制藥品','ok','你被叫醒，親自開鎖、取藥、逐筆登記、請護理師共同核對，然後回床上。這正是你該被叫醒的事。');
   else if (H.ctrl && helperOK)
     push('03:30','傷患12 疼痛，需要管制藥品','mid',`${nh.h.name} 依交接簿冊完成登記，但雙人核對只有${nh.h.ta}一個人簽。帳對得起來，程序不完整。`);

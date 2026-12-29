@@ -101,3 +101,16 @@ test('值班日誌：一天一行接續下去，舊存檔與壞掉的資料不�
   h.run("CARRY.diary=[{d:3,note:'<img src=x>',rx:'x'},{d:99,note:'a'},null,{note:1}]"); assert.equal(h.run('diaryAll().length'), 2); assert.doesNotMatch(h.run('diaryHtml()'), /<img|NaN|undefined/);
   h.run('delete CARRY.diary'); assert.equal(h.run('diaryAll().length'), 1);
 });
+
+test('接續的夜晚換情況：連續四晚不重複，判定跟第一晚一樣，沒有漏換的記號', () => {
+  const seen = new Set();
+  for (const day of [4, 5, 6, 7]) for (const [H, wake, mode] of [['pack:true,orders:true,ctrl:true', '["ctrl","ped"]', 'split'], ['pack:false,orders:false,ctrl:false', '[]', 'delegate'], ['pack:false,orders:false,ctrl:false', '[]', 'awake']]) {
+    const g = loadGame({ seed: 'NC', day }); g.run(`S.started=true; S.t=720; clockOut(); S.genOn=true; S.fuel=200; S.fridge=4; S.handover={${H},note:''}; runNight('${mode}',${wake},null)`);
+    const ev = J(g, 'S.night.ev'), txt = ev.map(e => e.title + e.txt).join(); assert.doesNotMatch(txt, /[@%]|undefined/);
+    const bad = ev.filter(e => e.ok === 'bad').length; if (mode === 'split') assert.equal(bad, 0, txt); if (mode === 'delegate') { assert.ok(bad >= 3, txt); ev.slice(0, 3).forEach(e => seen.add(e.title)); }
+    if (mode === 'awake') assert.doesNotMatch(txt, /被叫醒|回去睡|回床上/);
+  }
+  assert.ok(seen.size >= 10, [...seen].join());
+  const g = loadGame({ seed: 'NC', day: 5 }); g.run("S.started=true; clockOut(); S.handover={pack:false,orders:false,ctrl:true,note:''}; var h={name:'小林',ta:'她',risky:[]}; runNight('delegate',[],{h,briefed:true})");
+  assert.doesNotMatch(g.run('S.night.ev.map(e=>e.txt).join()'), /[@%]/); assert.ok(g.run('S.night.ev.some(e=>e.txt.includes(h.name))'));
+});
