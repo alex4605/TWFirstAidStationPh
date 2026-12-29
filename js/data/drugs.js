@@ -101,7 +101,7 @@ function doStocktake(byWho){
     d.book=d.have; d.counted=true;
   });
   const again=S.counted, last=(S.counts||[]).slice(-1)[0];
-  S.counted=true; S.stockOff=off; (S.counts=S.counts||[]).push({t:S.t,off});
+  S.counted=true; (S.counts=S.counts||[]).push({t:S.t,off});
   const low=DRUGS.filter(d=>d.have>0 && d.have/d.q<.25).map(d=>drugShort(d));
   const out=DRUGS.filter(d=>d.have<=0).map(d=>drugShort(d));
   log(`${again?`第 ${S.counts.length} 次盤點完成`:'盤點完成'}${byWho?`（${byWho}）`:''}：${off?`${off} 項帳面與實際不符。`:`帳面與架上一致${last?`，${clock(last.t)} 之後沒有對不上的`:''}。`}`, off?'l-warn':'l-ok');

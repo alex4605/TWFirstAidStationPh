@@ -153,3 +153,10 @@ test('早上的簡圖跟說的一樣：登陸場的數目對得上，僵持以�
     assert.equal(g.run('JSON.stringify([warMap(),(DAY_SHIFT++,warMap())])').includes('front hold'), true); assert.equal(g.run('(DAY_SHIFT++,warMap())'), g.run('(DAY_SHIFT++,warMap())'));
   }
 });
+
+test('接續以後走進同一個地方，看到的跟第一天、跟昨天都不一樣', () => {
+  const look = day => { const g = loadGame({ seed: 'LK', day }); return J(g, "Object.fromEntries(Object.keys(ZONE_LOOK).map(z=>[z,zoneLook(z)]))"); };
+  const [a, b, c] = [4, 5, 6].map(look); assert.deepEqual(a, J(loadGame({ seed: 'LK' }), 'ZONE_LOOK'));
+  for (const z of ['pharm', 'tx1', 'obs', 'admin']) { assert.notDeepEqual(a[z], b[z]); assert.notDeepEqual(b[z], c[z]); assert.equal(b[z].length, 2); }
+  assert.equal(loadGame({ seed: 'LK' }).run('Object.keys(DAY_LOOK).every(z=>z in ZONE_LOOK)'), true);
+});
