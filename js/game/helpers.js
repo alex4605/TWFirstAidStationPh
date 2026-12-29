@@ -330,9 +330,15 @@ function tickHelperWork(dt){
   const j=cand[0];
   j.taken=h; h.idle=0;
   h.job={j, remain:dispTime(j)*(h.briefed?1.0:1.25), total:dispTime(j)};
-  say(h.h.name, `#${num(j)} ${j.pat.nm} 這張我來配，你先忙。`, 4200);
+  helperSay(h.h.name, j, HELP_TAKE, 4200);
   dirty.q=dirty.helpers=true;
 }
+/* 幫手配藥時說的話，一天會聽到幾十次，換著說。# 是單號，@ 是病人，& 是藥 */
+const HELP_TAKE=['# @ 這張我來配，你先忙。','# 我拿了，@ 的。','@ 這張我配。#，對吧？','# 給我，你看你手上那張。','我接著配 #，@。','# @，我去拿藥。'];
+const HELP_SHORT=['# 的 & 架上不夠配一整張，這張還你決定。','# 的 & 我數過了，不夠一整張。放回你這邊。','& 不夠。# 我沒有動，等你決定。','# 配不成，& 只剩一點。要先給一部分嗎？'];
+const HELP_DONE=['# 好了。','# 配好了，@ 的。','@ 那張好了，#。'];
+const HELP_DONE_BRIEFED=['# 好了。我照你說的位置拿的。','# 配好了，標籤也對過了。','@ 那張好了。數了兩次，一樣。','# 好了，袋子上的字你要看一下嗎？','# 好了。長得像的那盒我沒有拿錯。'];
+const helperSay=(name,j,L,ms)=>say(name, pick2(L,j).replace('#',`#${num(j)}`).replace('@',j.pat.nm).replace('&',drugShort(j.drug)), ms);
 function finishHelperRx(h,j){
   j.taken=null;
   if (j.status!=='pending'){ dirty.q=true; return; }   // 你自己已經處理掉了
@@ -340,7 +346,7 @@ function finishHelperRx(h,j){
   // 看得出問題的人會先停下來問你；其他情形都要去架上拿，不夠就配不成
   if (!(j.flag && h.briefed) && j.drug.have<n){
     foundShort(j, n);
-    say(name, `#${num(j)} 的 ${drugShort(j.drug)} 架上不夠配一整張，這張還你決定。`, 5200);
+    helperSay(name, j, HELP_SHORT, 5200);
     dirty.q=true; return;
   }
   if (j.flag){
@@ -373,7 +379,7 @@ function finishHelperRx(h,j){
     log(`※ ${name} 取到同名不同劑量的品項（未經作業簡介）。`,'l-bad');
     mark('P10', false, `${name} 因不熟現行品項而取錯（未做作業簡介）`);
   } else {
-    say(name, `#${num(j)} 好了。${h.briefed?'我照你說的位置拿的。':''}`, 3800);
+    helperSay(name, j, h.briefed?HELP_DONE_BRIEFED:HELP_DONE, 3800);
     mark('P1', true, `#${num(j)} 由 ${name} 獨立完成調劑`);
     mark('P10', true, `${name} 在授權範圍內獨立完成一張處方`);
   }

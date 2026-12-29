@@ -81,7 +81,7 @@ test('頭皮不會從頭髮、帽子裡刺出來（精簡版的面數少，最�
     ms.forEach(m=>{ m.material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}); });
     for(let x=-.06;x<=.061;x+=.01) for(let z=-.08;z<=.05;z+=.01){ R.set(o.set(x,2.2,z),d); const h=R.intersectObjects(ms)[0]; if(!h) continue; n++; const c=h.object.geometry.attributes.color; if(c.getX(h.face.a)>.5&&c.getY(h.face.a)<.2) bad++; }
     if (${front}) for(let x=-.09;x<=.091;x+=.01) for(let y=HEADY+.09;y<HEADY+.14;y+=.01){ R.set(o.set(x,y,2),f); const h=R.intersectObjects(ms)[0]; if(!h) continue; n++; const c=h.object.geometry.attributes.color; if(c.getX(h.face.a)>.5&&c.getY(h.face.a)<.2) bad++; } return [bad,n]; })()`);
-  for (const lo of ['true', 'false']) for (const k of ["style:'short'", "style:'bob'", "style:'bun'", "style:'tail'", 'cap:0x0000ff', 'bonnet:0x0000ff', 'helmet:0x0000ff', 'ppe:true']) {
+  for (const lo of ['true', 'false']) for (const k of ["style:'short'", "style:'bob'", "style:'bun'", "style:'tail'", "style:'thin'", 'cap:0x0000ff', 'bonnet:0x0000ff', 'helmet:0x0000ff', 'ppe:true']) {
     const [bad, n] = poke(`lo:${lo},${k}`); assert.ok(n > 100, '量得到頭頂'); assert.equal(bad, 0, `lo:${lo} ${k} 有 ${bad}／${n} 處露出頭皮`);
   }
   // 戴帽子的人，頭髮也不能從帽頂穿出來（把髮色換成要找的紅色）
