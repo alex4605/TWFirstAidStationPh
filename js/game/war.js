@@ -60,7 +60,17 @@ function warBar(){
 }
 /** 下班檢討只放這一小塊：長的那一段早上看過了 */
 const warShort = () => `<div class="war"><p>${S.who?`<b>${WAR_STAGE[warStage()].n}。</b>`:''}明天早上會有新的消息。</p>${warBar()}</div>`;
-const warHtml = () => `<div class="war"><p><b>${WAR_STAGE[warStage()].n}。</b>${WAR_STAGE[warStage()].d(LANDINGS())}</p><p>${warLine()}</p>${warBar()}</div>`;
+const warHtml = () => `<div class="war"><div class="wartop"><div><p><b>${WAR_STAGE[warStage()].n}。</b>${WAR_STAGE[warStage()].d(LANDINGS())}</p><p>${warLine()}</p></div>${warMap()}</div>${warBar()}</div>`;
+/* 憑印象畫的簡圖：登陸場在哪裡、多大，這一站在哪裡。運動戰的線每天在動，用虛線；僵持以後是實線。不是真的地形，也不標地名 */
+const ISLAND='M75.7 9.3L84.9 15.5L95.9 23.2L88.5 32.8L90.2 44.8L80.5 64L74.8 90.4L67.8 114.4L58.6 131.2L48.5 150.4L45.4 172L39.7 167.2L35.3 151.8L26.5 145.6L19.9 137.4L11.5 120.2L10.6 109.6L14.6 95.2L15.9 81.8L26.5 68.8L33.5 54.4L41 38.6L52 23.2L63 17.4L70.4 13.6Z';
+function warMap(){
+  const d=warDay(), hold=warStage()==='hold', two=LANDINGS()===2, wob=k=>hold?0:(warRand('front'+k+d)-.5)*4;
+  const L=[[50,25,hold?19:12+Math.min(6,d)+wob('n')], [10,112,hold?10:6+Math.min(3,d/2)+wob('a')], ...(two?[[27,147,hold?8:6+wob('b')]]:[])];
+  return `<svg class="warmap" viewBox="-22 0 130 178" role="img" aria-label="簡圖：北部有一個最大的登陸場，南部有${two?'兩個':'一個'}，這一站在南部"><clipPath id="wm-land"><path d="${ISLAND}"/></clipPath>
+    <path class="land" d="${ISLAND}"/><g clip-path="url(#wm-land)">${L.map(([x,y,r])=>`<circle class="front${hold?' hold':''}" cx="${x}" cy="${y}" r="${r.toFixed(1)}"/>`).join('')}</g>
+    ${L.map(([x,y,r],i)=>`<path class="come" d="M${(x-r-(i?9:15)).toFixed(1)} ${y-(i?2:8)}L${(x-r*.55).toFixed(1)} ${y}"/>`).join('')}
+    <circle class="here" cx="36" cy="126" r="3.4"/><text class="here" x="43" y="129.6">這一站</text><text x="4" y="13">主戰場</text></svg>`;
+}
 /* ---------- 天上 ---------- */
 const SKY_LINE = {
   jet: ['飛機的聲音很低，從頭上過去。過了幾秒，南邊悶響了兩聲。','警報器響到一半停了。遠處的爆炸先到，震動後到。','兩架，也可能三架。大家抬頭看天花板，像看得到一樣。','轟的一聲在很遠的地方。架上的瓶子輕輕碰在一起。',

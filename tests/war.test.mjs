@@ -144,3 +144,12 @@ test('昨天領了七天份，今天不會又來領同一張；件數、開立�
   assert.equal(g.run("JOBS.filter(j=>j.kind==='rx').length"), probe.run("JOBS.filter(j=>j.kind==='rx').length"));
   assert.equal(g.run('Object.values(RX_STAT.by).reduce((a,b)=>a+b.ok+b.bad,0)===RX_STAT.total'), true);
 });
+
+test('早上的簡圖跟說的一樣：登陸場的數目對得上，僵持以後線就不動了', () => {
+  for (let i = 0; i < 8; i++) {
+    const g = loadGame({ seed: 'MAP-' + i }), n = g.run('LANDINGS()'), html = since => { g.run(`setWho({from:'second',also:'no',place:'town',since:'${since}'})`); return g.run('warHtml()'); };
+    const a = html('d2'), b = html('d12'); assert.equal((a.match(/<circle class="front/g) || []).length, n + 1); assert.match(a, n === 2 ? /兩個/ : /一個，/);
+    assert.doesNotMatch(a, /front hold/); assert.match(b, /front hold/); assert.doesNotMatch(a + b, /NaN|undefined/);
+    assert.equal(g.run('JSON.stringify([warMap(),(DAY_SHIFT++,warMap())])').includes('front hold'), true); assert.equal(g.run('(DAY_SHIFT++,warMap())'), g.run('(DAY_SHIFT++,warMap())'));
+  }
+});
