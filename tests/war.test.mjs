@@ -174,3 +174,10 @@ test('志工去的地方不會落在登陸場那一側，也不會疊在一起',
     P.forEach((a, x) => P.slice(x + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 5, place + JSON.stringify([a, b]))));
   }
 });
+
+test('檢討報告不寫「天亮：未能安全處理」；早上說的件數跟真的一樣', () => {
+  const g = loadGame({ seed: 'DAWN' }); g.run("S.started=true; runNight('delegate',[],null)");
+  assert.ok(!/天亮：/.test(g.run('JSON.stringify(S.comp.P8)')));
+  const ev = J(g, 'S.night.ev'), n = ev.filter(e => e.ok === 'bad' && e.title !== '天亮').length;
+  assert.ok(n >= 2); assert.ok(ev.find(e => e.title === '天亮').txt.includes(`看見${'零一兩三四五六'[n]}件`), ev.find(e => e.title === '天亮').txt);
+});

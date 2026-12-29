@@ -182,8 +182,9 @@ function runNight(mode, wake, nh){
       :`你睡了大約四個小時，${woken?`被叫醒 ${woken} 次`:'沒有人來叫你'}。這是這幾天最接近正常的一晚。`);
     mark('P8', true, '採分段休息並設定明確的叫醒條件'); }
   else { fatigue=fatigueAfter(mode);
-    if (ev.filter(e=>e.ok==='bad').length>=2){
-      push('06:00','天亮','bad','你睡滿了。代價是你早上一進藥局，就看見三件昨晚沒有人處理好的事。');
+    const bad=ev.filter(e=>e.ok==='bad').length;
+    if (bad>=2){
+      push('06:00','天亮','bad',`你睡滿了。代價是你早上一進藥局，就看見${'零一兩三四五六七八九'[bad]}件昨晚沒有人處理好的事。`);
       mark('P8', false, '完全授權夜間作業，但留下的書面與授權不足以支撐'); }
     else { push('06:00','天亮','ok','你睡滿了，而且站還在運轉。你昨天留下的東西撐住了今晚。');
       mark('P8', true, '完整的書面交代與適當授權，使夜間作業在無藥師下仍安全'); }
@@ -192,7 +193,7 @@ function runNight(mode, wake, nh){
   // 夜裡的時間軸：20:00 之後的排前面，跨過午夜的接在後面
   const nk=t=>(t<'12:00'?'1':'0')+t; ev.sort((a,b)=>nk(a.t)<nk(b.t)?-1:1);
   S.night={mode,wake,ev,fatigue};
-  ev.forEach(e=>{ if(e.ok==='bad') mark('P8',false,`${e.t} ${e.title}：未能安全處理`);
+  ev.filter(e=>e.title!=='天亮').forEach(e=>{ if(e.ok==='bad') mark('P8',false,`${e.t} ${e.title}：未能安全處理`);
     else if (e.ok==='ok') mark('P8',true,`${e.t} ${e.title}：安全處理`); });
 
   openModal(`<h1>夜間</h1><p class="kicker">20:00–08:00 · 夜班藥師編制 0 人 · ${NIGHT_N[mode]}</p>
