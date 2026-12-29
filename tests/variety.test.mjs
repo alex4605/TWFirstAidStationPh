@@ -279,3 +279,12 @@ test('交班時每種過夜方式都先寫出明早的疲勞，而且跟真的�
   const html = g.run("$('sheet').innerHTML"); g.run("S.handover={pack:true,orders:true,ctrl:true,note:'x'}; runNight('delegate',[],null)");
   assert.ok(html.includes('明早疲勞約 ' + Math.round(g.run('S.night.fatigue'))), html.slice(900, 1800)); assert.match(html, /明早疲勞約 100：數藥台不幫你算/);
 });
+
+test('一路打到停火：早上的消息、夜裡的事、每個人的開場白，不會連兩天都一樣', () => {
+  for (let i = 0; i < 25; i++) {
+    const g = loadGame({ seed: 'SAY' + i + '-1' }); const L = JSON.parse(g.run('(()=>{ const o=[]; for(let d=2;warAt(d).left>1&&d<29;d++) o.push(warAt(d).news); return JSON.stringify(o); })()'));
+    L.forEach((n, k) => assert.ok(k === 0 || n !== L[k - 1], `SAY${i} 第 ${k + 2} 天：${n}`)); assert.ok(new Set(L).size >= L.length * .7, L.join('|'));
+  }
+  const g = loadGame({ seed: 'SAYX' }); g.run('S.who={}'); const day = d => { g.run('DAY_SHIFT=' + d); return g.run("warNight()[1]+warLine1('張醫師',[])"); };
+  assert.notEqual(day(0), day(1)); assert.notEqual(day(8), day(9));
+});
