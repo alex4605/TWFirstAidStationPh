@@ -165,11 +165,11 @@ function runNight(mode, wake, nh){
   if (mode==='awake'){ fatigue=Math.min(100,S.fatigue+42);
     push('06:00','天亮','mid',`你一夜沒睡。所有事都經過你，所以幾乎沒有出錯——但你現在的判斷力比昨天差得多，而${dayName(DAY+1)}的白班還是只有你一個藥師。`);
     mark('P8', false, '整夜未休息，違反人員輪替原則，隔日作業風險升高'); }
-  else if (mode==='split'){ fatigue=Math.max(0,S.fatigue-28+woken*5);
+  else if (mode==='split'){ fatigue=Math.max(0,Math.min(S.fatigue-28,S.fatigue*.55)+woken*5);      // 累到封頂的人，睡一覺退得比較多：不然接續第二天起，整天都是 100
     push('06:00','天亮',woken>3?'mid':'ok',woken>3?`你被叫醒 ${woken} 次，每一次都只睡了半小時。站撐住了，你沒有真的休息到。`
       :`你睡了大約四個小時，${woken?`被叫醒 ${woken} 次`:'沒有人來叫你'}。這是這幾天最接近正常的一晚。`);
     mark('P8', true, '採分段休息並設定明確的叫醒條件'); }
-  else { fatigue=Math.max(0,S.fatigue-34);
+  else { fatigue=Math.max(0,Math.min(S.fatigue-34,S.fatigue*.4));
     if (ev.filter(e=>e.ok==='bad').length>=2){
       push('06:00','天亮','bad','你睡滿了。代價是你早上一進藥局，就看見三件昨晚沒有人處理好的事。');
       mark('P8', false, '完全授權夜間作業，但留下的書面與授權不足以支撐'); }

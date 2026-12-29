@@ -230,7 +230,7 @@ function bindQueue(){
     if (cmd==='next'){ S.sel=null; S.bgOff=false; dirty.q=dirty.detail=dirty.stock=true; if (!S.bg && !bgNext()) skipAhead(); }      // 看完結果：空檔工作自己接著做；沒有可以做的就等下一個人
     if (cmd==='desk'){ S.sel=null; dirty.q=dirty.detail=dirty.stock=true; }
     if (cmd==='rest') startWork('短暫休息',T.rest,()=>{ S.fatigue=Math.max(0,S.fatigue-restGain());
-      log('短暫休息結束。','l-ok'); narrate('你坐了十分鐘。腰還是痠，但視野清楚了一點。'); });
+      log('短暫休息結束。','l-ok'); narrate('你坐了一會兒。腰還是痠，但視野清楚了一點。'); });
   });
 }
 /** 空檔工作列與交辦給幫手 */

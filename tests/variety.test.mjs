@@ -267,3 +267,9 @@ test('戰局不同，站裡的人說的話不同；每一句只說一次，說�
   assert.equal(g.run("Object.values(WAR_SAY).every(o=>Object.keys(o).every(k=>k in GREETS))&&Object.values(WAR_LOOK).every(o=>Object.keys(o).every(k=>k in ZONE_LOOK))"), true);
   const L = J(g, 'Object.values(WAR_SAY).flatMap(o=>Object.values(o).flat())'); assert.equal(new Set(L).size, L.length);
 });
+
+test('昨晚怎麼睡，今天真的有差：累到封頂的人睡滿，早上不會還是六七十分', () => {
+  const night = (mode, f) => { const g = loadGame({ seed: 'SLEEP' }); playShift(g, { seed: 1, skill: .9 }); g.run(`S.fatigue=${f}; S.handover={pack:true,orders:true,ctrl:true,note:'x'}; runNight('${mode}',[],null)`); return g.run('S.night.fatigue'); };
+  const full = night('delegate', 100), part = night('split', 100), none = night('awake', 100); assert.ok(full <= 45 && full < part && part <= 60 && none === 100, [full, part, none].join());
+  assert.ok(night('delegate', 50) <= 16);
+});
