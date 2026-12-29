@@ -160,3 +160,8 @@ test('接續以後走進同一個地方，看到的跟第一天、跟昨天都�
   for (const z of ['pharm', 'tx1', 'obs', 'admin']) { assert.notDeepEqual(a[z], b[z]); assert.notDeepEqual(b[z], c[z]); assert.equal(b[z].length, 2); }
   assert.equal(loadGame({ seed: 'LK' }).run('Object.keys(DAY_LOOK).every(z=>z in ZONE_LOOK)'), true);
 });
+
+test('隔天同一個人打招呼，不會又從第一句開始', () => {
+  const say = day => { const g = loadGame({ seed: 'GR', day }); g.run('S.started=true'); return ['周護理師', '吳志工', '郭醫師'].map(n => g.run(`greetLine('${n}',[])`)); };
+  const [a, b, c] = [4, 5, 6].map(say); a.forEach((t, i) => { assert.ok(t && b[i] && c[i]); assert.notEqual(t, b[i]); assert.notEqual(b[i], c[i]); });
+});

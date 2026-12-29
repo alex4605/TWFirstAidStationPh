@@ -174,8 +174,9 @@ const GREET_IF=[
   [/退我的那張|那張攔下來/, ()=>S.jobs.some(j=>j.status==='returned' && j.by==='陳醫師')],
   [/那支冷藏的/, ()=>S.jobs.some(j=>j.cold && j.status==='done')],
   [/處理的那位太太/, ()=>S.jobs.some(j=>j.kind==='crowd' && j.status==='done')]];
+const turnBy=(L,n)=>L.map((_,i)=>L[(i+n)%L.length]);      // 從第 n 句開始輪：接續的日子不會每天都從第一句講起
 /** 走近時他會說的下一句。said：已經說過的；都說完就沒有了 */
-const greetLine=(name,said)=>warLine1(name,said)||(GREETS[name]||[]).find(t=>!said.includes(t) && !GREET_IF.some(([re,ok])=>re.test(t) && !ok()));
+const greetLine=(name,said)=>warLine1(name,said)||turnBy(GREETS[name]||[],DAY-4).find(t=>!said.includes(t) && !GREET_IF.some(([re,ok])=>re.test(t) && !ok()));
 function zoneOfPat(p){ return p.tag===1?'tx1' : p.tag===2?'obs' : 'pub'; }
 
 /** 口服藥拿走時說的話，照早上、中午前、下午、傍晚 */
