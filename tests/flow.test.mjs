@@ -6,11 +6,11 @@ import { loadGame } from './lib/game.mjs';
 const J = (g, code) => JSON.parse(g.run(`JSON.stringify(${code})`));
 const open = (g, mode, k) => g.run(`S.jobs.length=0; S.task=null; var j=pushJob({kind:'flow',mode:'${mode}',k:${k}}); S.sel=j.n; j.mode`);
 const finish = g => g.run('answerFlow(j); { const t=S.task; S.task=null; t.then(); }');
-const RIGHT = `({recv:()=>{j.ans=j.rows.map(r=>r.err)}, pack:()=>{j.ans=j.rows.map(r=>r.ans)}, fefo:()=>{j.seq=fefoWant(j);j.out=j.rows.map((r,i)=>i).filter(i=>expired(j.rows[i].e))}, recall:()=>{j.out=j.rows.map((r,i)=>i).filter(i=>j.rows[i].hit)}})[j.mode]()`;
+const RIGHT = `({bags:()=>{j.ans=j.rows.map(r=>r.err)}, recv:()=>{j.ans=j.rows.map(r=>r.err)}, pack:()=>{j.ans=j.rows.map(r=>r.ans)}, fefo:()=>{j.seq=fefoWant(j);j.out=j.rows.map((r,i)=>i).filter(i=>expired(j.rows[i].e))}, recall:()=>{j.out=j.rows.map((r,i)=>i).filter(i=>j.rows[i].hit)}})[j.mode]()`;
 
-test('四種出入庫都有解：照對的做，每一列都是對的', () => {
+test('五種出入庫都有解：照對的做，每一列都是對的', () => {
   const g = loadGame({ seed: 'FLOW1' });
-  for (const mode of ['recv', 'pack', 'fefo', 'recall']) for (let k = 0; k < 30; k++) {
+  for (const mode of ['recv', 'pack', 'bags', 'fefo', 'recall']) for (let k = 0; k < 30; k++) {
     open(g, mode, k); g.run(RIGHT);
     assert.ok(g.run('j.rows.length>=2 && flowReady(j) && flowPassed(j)'), `${mode} ${k}`);
   }
@@ -23,6 +23,15 @@ test('點收：每一列標的錯，跟單子和箱子的差別是同一件事',
       const seen = r.got.n !== r.n ? 'item' : r.got.q !== r.q ? 'qty' : now ? 'exp' : r.got.warm ? 'cold' : 'ok';
       assert.equal(seen, r.err, JSON.stringify(r)); assert.ok(r.got.q > 0); } }
   assert.ok(['ok', 'item', 'qty', 'exp', 'cold'].every(x => n[x] > 3), JSON.stringify(n)); assert.ok(n.ok > n.item + n.qty + n.exp + n.cold, '大部分是對的');
+});
+test('覆核藥袋：標的錯跟看得到的差別一致；代號都是架上真的有的', () => {
+  const g = loadGame({ seed: 'FLOW7' }), n = {};
+  assert.deepEqual(J(g, 'FLOW_BAGS.filter(b=>!OFFLIST[b[0]]).map(b=>b[0])'), []); assert.ok(g.run('FLOW_NAMES.length===16'));
+  for (let k = 0; k < 80; k++) { open(g, 'bags', k);
+    for (const r of J(g, 'j.rows')) { n[r.err] = (n[r.err] || 0) + 1; assert.equal(r.q, r.per * r.day * r.days);
+      const d = [r.got.n !== r.n && 'item', r.got.q !== r.q && 'qty', r.got.nm !== r.nm && 'who', r.got.day !== r.day && 'use'].filter(Boolean);
+      assert.deepEqual(d, r.err === 'ok' ? [] : [r.err], JSON.stringify(r)); } }
+  assert.ok(['ok', 'item', 'qty', 'who', 'use'].every(x => n[x] > 3), JSON.stringify(n));
 });
 test('效期與批號：不會有兩盒同一個月，也不會有「不是那一批」卻長得一模一樣的', () => {
   const g = loadGame({ seed: 'FLOW3' });

@@ -103,7 +103,6 @@ const RAW_JOBS = JOBS.slice();            // 編排之前的固定題目：審�
   RX_STAT.by    = tally;
   const conPool = raw.filter(j=>j.kind==='con').concat(EXTRA_CONSULTS);
   const eduPool = raw.filter(j=>j.kind==='edu').concat(EXTRA_EDU);
-  const assPool = ASSISTS.concat(EXTRA_ASSISTS);
   const emtAll = raw.filter(j=>j.kind==='emt');
   const out = [];
 
@@ -137,14 +136,14 @@ const RAW_JOBS = JOBS.slice();            // 編排之前的固定題目：審�
     bagJobs.filter(j=>j.bag===id).forEach((j,k)=>out.push({...j, t:tb+k}));
   });
 
-  // 抽樣：諮詢 5–6、衛教 3–4、支援作業 3
+  // 抽樣：諮詢 5–6、衛教 3–4、支援作業 3–4
   function place(list, from, to, jit, extra){
     const ts=spread(list.length, from, to, jit);
     list.forEach((j,i)=>out.push({...j, ...(extra||{}), t:ts[i]}));
   }
   place(sample(conPool, rint(4,6)), 55, endT-30, 40);
   place(sample(eduPool, rint(2,4)), 40, endT-40, 45);
-  place(sample(assPool, rint(2,3)), 80, endT-60, 50, {kind:'ass'});
+  place([...sample(EXTRA_ASSISTS, rint(2,3)), ...sample(ASSISTS,1)], 80, endT-60, 50, {kind:'ass'});     // 一件是站裡固定的備藥，其他是戰場後方常見的
   // 「大量傷患前：預先抽藥備妥」：有抽到這一件，就排在街口爆炸前 38 分鐘（跟原本寫好的那一場一樣），不然做了也用不到
   { const pre=out.find(j=>j.kind==='ass' && j.id==='a3'); if (pre) pre.t=mciT-38; }
 

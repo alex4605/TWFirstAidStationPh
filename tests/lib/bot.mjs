@@ -53,7 +53,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
       const c = D.get('detail').querySelector('#' + id); if (c && !c.checked && r() < .7) check(c, 'detail'); });
     if (inDetail('[data-cmd="flowgo"]').length) {           // 出入庫：照 skill 做對或做錯
       g.run(`{ const j=S.jobs.find(x=>x.n===S.sel), ok=${r() < skill}; j.rec=${r() < .7};
-        if (j.mode==='recv') j.ans=j.rows.map(x=>ok?x.err:'ok'); if (j.mode==='pack') j.ans=j.rows.map(x=>x.ans+(ok?0:-1)||1);
+        if (j.mode==='recv'||j.mode==='bags') j.ans=j.rows.map(x=>ok?x.err:'ok'); if (j.mode==='pack') j.ans=j.rows.map(x=>x.ans+(ok?0:-1)||1);
         if (j.mode==='fefo'){ j.seq=fefoWant(j); if (!ok) j.seq.reverse(); j.out=j.rows.map((x,i)=>i).filter(i=>expired(j.rows[i].e)); }
         if (j.mode==='recall') j.out=j.rows.map((x,i)=>i).filter(i=>ok?j.rows[i].hit:!j.rows[i].hit); dirty.detail=true; }`);
       refresh(); click(inDetail('[data-cmd="flowgo"]')[0], 'detail'); return;
