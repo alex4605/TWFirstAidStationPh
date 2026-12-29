@@ -10,6 +10,9 @@ const WAKE = [
   {id:'doubt',n:'任何人對藥品有疑義'},
   {id:'none', n:'不要叫我，除非有人快死了'},
 ];
+/** 這樣過一夜，明早的疲勞。累到封頂的人睡一覺退得比較多：不然接續第二天起，整天都是 100 */
+const fatigueAfter=(mode,woken=0)=>mode==='awake' ? Math.min(100,S.fatigue+42)
+  : mode==='split' ? Math.max(0,Math.min(S.fatigue-28,S.fatigue*.55)+woken*5) : Math.max(0,Math.min(S.fatigue-34,S.fatigue*.4));
 /** 夜間三種過法在紀錄與 AAR 裡的寫法 */
 const NIGHT_N = {awake:'整夜自己守著',split:'分段睡 4 小時並設定叫醒條件',delegate:'完整交代後睡滿'};
 /** 20:00。手上的事放下來；之後不能再配藥（startWork、startBg 看 S.over），檢討報告上的數字才不會再變 */
@@ -30,6 +33,7 @@ function openHandover(){
   const q=pending().length;
   const nightHelper = S.helpers.find(x=>x.active && x.scope.includes('night'));
   const cost=eveCost(), need=m=>m?`${m} 分鐘`:'<b style="color:var(--ok)">白天已經做好了</b>';
+  const morning=m=>{ const v=Math.round(fatigueAfter(m)); return `明早疲勞約 ${v}${v>=EXHAUSTED?'：數藥台不幫你算':v>=TIRED?'：五對要自己核對':''}`; };
   const packHelper  = S.helpers.find(x=>x.active && x.scope.includes('pack'));
   openModal(`<h1>20:00</h1>
     <p class="kicker">依指引附表：夜班藥師編制 0 人 · 二班輪值 20:00–08:00</p>
@@ -42,11 +46,11 @@ function openHandover(){
 
     <h2>你今晚怎麼過</h2>
     <button class="opt" data-m="awake"><b>整夜自己守著</b>
-      <span>所有事都經過你。代價是明天早上你會帶著滿格疲勞開始白班——而指引要求的是人員輪替，不是硬撐。</span></button>
+      <span>所有事都經過你。代價是明天早上你會帶著滿格疲勞開始白班——而指引要求的是人員輪替，不是硬撐。<b>${morning('awake')}</b></span></button>
     <button class="opt" data-m="split"><b>分段睡 4 小時，設定叫醒條件</b>
-      <span>你睡在庫備品區的行軍床上。符合條件的事會把你叫起來，其餘由現場自行處理。</span></button>
+      <span>你睡在庫備品區的行軍床上。符合條件的事會把你叫起來，其餘由現場自行處理。<b>${morning('split')}，每被叫醒一次加 5</b></span></button>
     <button class="opt" data-m="delegate"><b>完整交代後，睡滿</b>
-      <span>把整夜交給現場與你授權的人。你明天才有判斷力——前提是你今天留下的東西夠清楚。</span></button>
+      <span>把整夜交給現場與你授權的人。你明天才有判斷力——前提是你今天留下的東西夠清楚。<b>${morning('delegate')}</b></span></button>
 
     <h2>你留下什麼</h2>
     <div class="note" id="eveleft"></div>
@@ -162,14 +166,14 @@ function runNight(mode, wake, nh){
   });
   // 疲勞
   let fatigue;
-  if (mode==='awake'){ fatigue=Math.min(100,S.fatigue+42);
+  if (mode==='awake'){ fatigue=fatigueAfter(mode);
     push('06:00','天亮','mid',`你一夜沒睡。所有事都經過你，所以幾乎沒有出錯——但你現在的判斷力比昨天差得多，而${dayName(DAY+1)}的白班還是只有你一個藥師。`);
     mark('P8', false, '整夜未休息，違反人員輪替原則，隔日作業風險升高'); }
-  else if (mode==='split'){ fatigue=Math.max(0,Math.min(S.fatigue-28,S.fatigue*.55)+woken*5);      // 累到封頂的人，睡一覺退得比較多：不然接續第二天起，整天都是 100
+  else if (mode==='split'){ fatigue=fatigueAfter(mode,woken);
     push('06:00','天亮',woken>3?'mid':'ok',woken>3?`你被叫醒 ${woken} 次，每一次都只睡了半小時。站撐住了，你沒有真的休息到。`
       :`你睡了大約四個小時，${woken?`被叫醒 ${woken} 次`:'沒有人來叫你'}。這是這幾天最接近正常的一晚。`);
     mark('P8', true, '採分段休息並設定明確的叫醒條件'); }
-  else { fatigue=Math.max(0,Math.min(S.fatigue-34,S.fatigue*.4));
+  else { fatigue=fatigueAfter(mode);
     if (ev.filter(e=>e.ok==='bad').length>=2){
       push('06:00','天亮','bad','你睡滿了。代價是你早上一進藥局，就看見三件昨晚沒有人處理好的事。');
       mark('P8', false, '完全授權夜間作業，但留下的書面與授權不足以支撐'); }

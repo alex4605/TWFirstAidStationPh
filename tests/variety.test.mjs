@@ -273,3 +273,9 @@ test('昨晚怎麼睡，今天真的有差：累到封頂的人睡滿，早上�
   const full = night('delegate', 100), part = night('split', 100), none = night('awake', 100); assert.ok(full <= 45 && full < part && part <= 60 && none === 100, [full, part, none].join());
   assert.ok(night('delegate', 50) <= 16);
 });
+
+test('交班時每種過夜方式都先寫出明早的疲勞，而且跟真的算出來的一樣', () => {
+  const g = loadGame({ seed: 'NIGHTNUM' }); playShift(g, { seed: 2, skill: .9 }); g.run('S.fatigue=90; S.night=null; openHandover()');
+  const html = g.run("$('sheet').innerHTML"); g.run("S.handover={pack:true,orders:true,ctrl:true,note:'x'}; runNight('delegate',[],null)");
+  assert.ok(html.includes('明早疲勞約 ' + Math.round(g.run('S.night.fatigue'))), html.slice(900, 1800)); assert.match(html, /明早疲勞約 100：數藥台不幫你算/);
+});
