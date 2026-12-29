@@ -165,3 +165,12 @@ test('隔天同一個人打招呼，不會又從第一句開始', () => {
   const say = day => { const g = loadGame({ seed: 'GR', day }); g.run('S.started=true'); return ['周護理師', '吳志工', '郭醫師'].map(n => g.run(`greetLine('${n}',[])`)); };
   const [a, b, c] = [4, 5, 6].map(say); a.forEach((t, i) => { assert.ok(t && b[i] && c[i]); assert.notEqual(t, b[i]); assert.notEqual(b[i], c[i]); });
 });
+
+test('志工去的地方不會落在登陸場那一側，也不會疊在一起', () => {
+  for (const place of ['rural', 'town', 'city', 'front']) for (let i = 0; i < 25; i++) {
+    const g = loadGame({ seed: 'SP' + i }); g.run(`S.who={...(S.who||{}),place:'${place}'}`);
+    const P = J(g, 'scoutSpots().map(scoutAt)');
+    assert.ok(P.every(a => a.x <= 86), place + JSON.stringify(P));
+    P.forEach((a, x) => P.slice(x + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 5, place + JSON.stringify([a, b]))));
+  }
+});

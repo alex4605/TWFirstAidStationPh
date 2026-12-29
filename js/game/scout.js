@@ -6,9 +6,9 @@
 /* 急救站在地圖上的位置（0–100 的比例）。離前線越近越危險 */
 const STATION_AT={rural:[20,30], town:[42,62], city:[63,38], front:[84,66]};
 /* 只有一個的地方有固定位置；其他（巷口的藥局、附近的診所）每一站旁邊都有 */
-const FAR_AT={'山上的衛生室':[9,13], '藥品物流倉':[50,88], '停擺的洗腎中心':[70,17], '燒掉一半的消防分隊':[76,84], '車站的失物招領':[52,24], '工地的急救箱':[31,82], '移防的部隊醫務所':[93,40], '量販店的保健食品區':[30,50], '飯店的服務中心':[79,33]};
+const FAR_AT={'山上的衛生室':[9,13], '藥品物流倉':[50,88], '停擺的洗腎中心':[70,17], '燒掉一半的消防分隊':[76,84], '車站的失物招領':[52,24], '工地的急救箱':[31,82], '移防的部隊醫務所':[86,46], '量販店的保健食品區':[30,50], '飯店的服務中心':[79,33]};
 const SCOUT_MAX=3, SCOUT_OPTS=7, SCOUT_LAST=480;                // 一班最多幾組、地圖上幾個地方、幾點之後不再派人
-const NEAR_SLOT=[[-10,-13],[11,-11],[-14,6],[13,9],[-3,18],[2,-20],[-20,-4],[19,-2]];
+const NEAR_SLOT=[[-10,-13],[11,-11],[-14,6],[13,9],[-3,18],[2,-20],[-20,-4],[19,-2],[-22,14],[-12,27],[-25,-18]];
 const planned=()=>JOBS.filter(j=>j.kind==='scav');
 /** 今天地圖上有哪些地方：志工本來就打算去的，加上另外幾個 */
 function scoutSpots(){
@@ -19,8 +19,9 @@ function scoutSpots(){
 const scoutFrom=w=>SCAV_FROM.find(f=>f.where===w);
 /** 在地圖上的位置、多遠、來回幾分鐘、回來時會多顯眼 */
 function scoutAt(w){
-  const [sx,sy]=STATION_AT[me().place], W=scoutSpots(), c=v=>Math.max(6,Math.min(94,v)), fars=W.map(x=>FAR_AT[x]).filter(Boolean);
-  const slots=NEAR_SLOT.map(o=>[c(sx+o[0]),c(sy+o[1])]).filter(p=>fars.every(f=>Math.hypot(p[0]-f[0],p[1]-f[1])>9)), [x,y]=FAR_AT[w]||slots[W.filter(x=>!FAR_AT[x]).indexOf(w)%slots.length];      // 避開已經有點的地方
+  const [sx,sy]=STATION_AT[me().place], W=scoutSpots(), c=v=>Math.max(6,Math.min(94,v)), open=NEAR_SLOT.filter(o=>sx+o[0]<=86),   // 再過去是登陸場
+    fars=W.map(x=>FAR_AT[x]).filter(Boolean);
+  const slots=open.map(o=>[c(sx+o[0]),c(sy+o[1])]).filter(p=>fars.every(f=>Math.hypot(p[0]-f[0],p[1]-f[1])>9)), [x,y]=FAR_AT[w]||slots[W.filter(x=>!FAR_AT[x]).indexOf(w)%slots.length];      // 避開已經有點的地方
   const km=Math.hypot(x-sx,y-sy), far=!!FAR_AT[w]&&km>22;
   return {x, y, far, min:Math.round((50+km*4)/5)*5, expo:far?6:3};
 }

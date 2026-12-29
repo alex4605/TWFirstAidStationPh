@@ -68,10 +68,10 @@ function openBrief(){
   <h2>外面的消息</h2>
   ${warHtml()}
   <p><b>現在你是本站唯一的藥師${cert()?`，同時持有 ${cert()}`:''}。</b>白班只有你一位藥師，夜班沒有。</p>
-  <h2>怎麼玩</h2>
+  ${CARRY?'<details class="ver"><summary>怎麼玩</summary>':'<h2>怎麼玩</h2>'}
   <ol class="how"><li><b>工作佇列有單子進來。</b>處方、來問問題的人、要你幫忙的人，都排在一起。急的先做。</li>
     <li><b>核對，再決定。</b>處方箋、病人紀錄和庫存對得起來，就去數藥交付；有疑慮，就問開立者、換藥或退回。</li>
-    <li><b>每件事都要花時間。</b>放太久，對方會不等你。做到 20:00，交代今晚，再看今天的檢討。</li></ol>
+    <li><b>每件事都要花時間。</b>放太久，對方會不等你。做到 20:00，交代今晚，再看今天的檢討。</li></ol>${CARRY?'</details>':''}
   <h2>今天請志工去哪裡找藥</h2>
   <div id="scoutbox">${scoutPane()}</div>
   <p style="color:var(--ink-faint)">第一次遇到的工作，畫面上會提示怎麼操作。<b style="color:var(--ink-dim)">空白鍵</b>隨時可以暫停。</p>
