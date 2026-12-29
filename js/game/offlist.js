@@ -61,7 +61,7 @@ function spawnOdd(c){
 /* ---------- 交出去之前貼用法標籤 ----------
    錠劑以外的東西長得很像：眼藥水和耳滴、藥膏和牙膏、栓劑和膠囊。貼哪一張，看架上那一瓶寫什麼。 */
 const WAYS={eye:'點眼睛',ear:'滴耳朵',nose:'噴鼻子',lung:'吸進肺裡',skin:'擦在皮膚',patch:'貼在皮膚',rect:'塞肛門',vag:'放陰道',mouth:'用在嘴巴裡，不要吞',inj:'打針',oral:'用喝的',wound:'塞進傷口',water:'泡在水裡',tool:'拿來用的，不能吃',food:'當食物吃'};
-const WAY_ART={udrop:'eye',eyetube:'eye',nasal:'nose',patch:'patch',supp:'rect',enema:'rect',vtab:'vag',ring:'vag',syr:'inj',kit:'inj',amp:'inj',ampB:'inj',vial:'inj',pen:'inj',autoinj:'inj',mdi:'lung',dpi:'lung',disk:'lung',neb:'lung',tube:'skin',tub:'skin',tin:'skin',syrup:'oral',syrcup:'oral',syrW:'oral',jarS:'oral',strip:'eye',gauze:'wound',syrS:'oral',syrT:'oral',infus:'inj',sachet:'oral'};
+const WAY_ART={carp:'inj',jug:'tool',udrop:'eye',eyetube:'eye',nasal:'nose',patch:'patch',supp:'rect',enema:'rect',vtab:'vag',ring:'vag',syr:'inj',kit:'inj',amp:'inj',ampB:'inj',vial:'inj',pen:'inj',autoinj:'inj',mdi:'lung',dpi:'lung',disk:'lung',neb:'lung',tube:'skin',tub:'skin',tin:'skin',syrup:'oral',syrcup:'oral',syrW:'oral',jarS:'oral',strip:'eye',gauze:'wound',syrS:'oral',syrT:'oral',infus:'inj',sachet:'oral'};
 const WAY_WORD=[[/器材|清潔用/,'tool'],[/食品）|奶粉|管灌/,'food'],[/止血紗布/,'wound'],[/飲水消毒/,'water'],[/耳(?!後)/,'ear'],[/鼻/,'nose'],[/(?<!雞)眼/,'eye'],[/漱口|口內|口腔|舌下|喉/,'mouth'],[/灌腸|直腸|肛門|栓劑/,'rect'],[/陰道/,'vag'],[/吸入|霧化/,'lung'],[/貼片|貼布/,'patch'],[/注射|長效針|預充/,'inj'],[/乳膏|軟膏|(?<!口服)凝膠|外用|藥膏|乳液|洗劑|酒精/,'skin'],[/口服|糖漿|懸液|喝/,'oral']];
 const wayOf=x=>{ const w=WAY_WORD.find(([re])=>re.test(x.f)); return w?w[1]:WAY_ART[x.art]; };
 const formOf=id=>SCAV_FORMS.find(x=>x.mg.some(m=>chronicId(x,m)===id));

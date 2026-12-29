@@ -8,7 +8,7 @@
    這些全部是搜刮來的，不在本站的七日儲備裡，也不會有人開成處方。附件六列了、這一站卻沒有的，why 裡會寫明。
    like 本站清單上最像、最容易併錯的那一項（沒有就不寫）、why 為什麼不能併 */
 /** 錠劑以外的品項，分在四個 forms-*.js */
-const SCAV_FORMS = [...FORMS_FACE, ...FORMS_SKIN, ...FORMS_INJECT, ...FORMS_EMERGENCY, ...FORMS_HOUSEHOLD, ...FORMS_BODY];
+const SCAV_FORMS = [...FORMS_FACE, ...FORMS_SKIN, ...FORMS_INJECT, ...FORMS_EMERGENCY, ...FORMS_HOUSEHOLD, ...FORMS_PLACES, ...FORMS_BODY];
 const SCAV_CHRONIC = [
   {k:'rosu', n:'Rosuvastatin', mg:['5mg','10mg','20mg'], per:[14], airy:true, f:'膜衣錠', use:'降血脂', foil:{'5mg':['黃色','#e3bd36'],'10mg':['橘色','#de8238']},
    why:'附件六有列 10mg，但本站庫存沒有。三種含量長得像，要分開標示。'},
@@ -217,7 +217,7 @@ const SCAV_CHRONIC = [
    why:'本站庫存沒有事前避孕藥。跟其他避孕藥的成分不同，不能混在一起。'},
   {k:'drsp', n:'Drospirenone／Ethinylestradiol', mg:['3／0.02mg'], per:[28], f:'膜衣錠', use:'事前避孕藥',
    why:'本站庫存沒有事前避孕藥。一片 28 顆，最後 4 顆沒有藥效，順序不能亂，不能剪開。'},
-  ...TABLETS_SPECIALIST, ...TABLETS_CLINIC, ...SCAV_FORMS,
+  ...TABLETS_SPECIALIST, ...TABLETS_CLINIC, ...TABLETS_PLACES, ...SCAV_FORMS,
 ];
 /* 筆針與針頭。筆針要冷藏，每一支只能給一個人用 */
 const SCAV_PENS = [

@@ -96,6 +96,7 @@ js/
                               eye-nose 眼耳鼻口腔與吸入、skin 擦的和貼的、inject 打的、oral-rectal 藥水與栓劑
     forms-emergency.js      同上，品項與題目放一起：急救、解毒、止血、淨水
     forms-household.js      同上：保健食品、檢測耗材、奶粉、清潔用品
+    forms-places.js         同上：牙科、洗腎中心、婦產科、動物醫院、診所和病房才有的
     chronic.js              社區常見的處方藥、筆針與針頭的品項（欄位說明在這裡）
     tablets-specialist.js   專科在吃的長期用藥：品項與題目
     tablets-clinic.js       門診常開的長期用藥：品項與題目
