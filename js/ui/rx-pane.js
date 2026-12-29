@@ -67,7 +67,7 @@ function renderRx(j){
         (p.events||[]).length?`<div class="kv"><span>事件</span><b class="alert">${p.events.map(e=>e.t+' '+e.txt).join('、')}</b></div>`:''}</div>
     <div class="note stockline ${stock<=0?'warn':''}" style="--tint:${tintOf(j.drug)}">${pic(packOf(j.drug))}<div>
       ${sure?'實際庫存':'<b style="color:var(--warn)">帳面</b>庫存'}　<b>${stock} / 七日儲備 ${j.drug.q} ${j.drug.u}</b>${j.drug.note?'　·　'+j.drug.note:''}
-      ${sure||!fresh('rx')?'':`<br><span style="color:var(--ink-faint)">${dayName(DAY)}了，這個數字還沒有人核對過。架上不一定有這麼多。</span>`}
+      ${stock<=0?(pend?'<br>架上沒有了。按「有疑慮」：改用別的，或用「庫存不足」退回。':''):sure||!fresh('rx')?'':`<br><span style="color:var(--ink-faint)">${dayName(DAY)}了，這個數字還沒有人核對過。架上不一定有這麼多。</span>`}
       ${j.drug.pk?`<br>包裝：${j.drug.pk.type==='blister'?`排裝，${stripTxt(j.drug.pk.per)}`:'罐裝，散裝計數'}`:''}
       ${given?`<br>此病人今日已給同品項 <b>${given}</b> 次`:''}</div></div>
     ${j.cold?`<div class="note cold">冷藏品項。冷藏庫目前 <b>${S.fridge.toFixed(1)}℃</b>${S.fridge>8?'　—　已脫離 2–8℃，效價存疑。':'　—　冷鏈正常。'}</div>`:''}
@@ -143,7 +143,7 @@ function renderRxActions(j,h,stock){
         <button class="gbtn" id="retno">取消</button></div></div>
     <div class="btnrow cntfoot stick rxbar" id="rxbar" ${F.open?'hidden':''}>${S.atBench?`<button class="pbtn" data-cmd="disp" ${can&&!shortNow?'':'disabled'}>${needsCount(j)?(j.drug.f==='口服'?'沒問題，去數藥':'沒問題，去取藥'):'沒問題，調劑'}</button>`
       :`<button class="pbtn" data-walk="pharm">走回調劑檯</button>`}
-      <button class="gbtn" data-cmd="doubt">有疑慮</button>
+      <button class="${stock<=0&&S.atBench?'pbtn':'gbtn'}" data-cmd="doubt">有疑慮</button>
       <span class="packt">${shortNow?'庫存不夠整張':stock<=0?'庫存為 0':needsCount(j)||!S.atBench?'':`${dispTime(j).toFixed(0)} 分鐘${j.pat.child?'・含磨粉分裝':''}`}</span></div></div>`;
   if (put('detail',h)){
     const q=c=>$('detail').querySelector(`[data-cmd="${c}"]`);
