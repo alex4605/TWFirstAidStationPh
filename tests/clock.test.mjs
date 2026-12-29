@@ -117,3 +117,17 @@ test('敲氣泡：抽上來會有氣泡，沒敲掉就少了一點；敲完推�
 test('問每小時幾毫升的，是填數字，不是拉空針', () => {
   assert.deepEqual([...open().run("MIX_JOBS.filter(m=>/每小時幾毫升|每分鐘幾滴/.test(m.calc)&&m.unit==='mL').map(m=>m.id)")], []);
 });
+
+test('電子秤：先放空盒再歸零，挖到目標重量；忘了歸零會少給，會說是忘了歸零', () => {
+  const g = open(), html = () => g.dom.get('detail').innerHTML, ids = [...g.run("MIX_JOBS.filter(m=>m.tool==='scale').map(m=>m.id)")];
+  assert.ok(ids.length >= 2);
+  for (const id of ids) {
+    g.run(`var j=pushJob({...MIX_JOBS.find(m=>m.id==='${id}'),kind:'mix',t:S.t}); S.sel=j.n; j.picked=[0,1,2]; renderDetail()`);
+    assert.match(html(), /scalebox/); assert.equal(g.run('mixReady(j)+mixTodo(j)'), 'false還沒放空盒');
+    g.run("scaleDo(j,'jar'); scaleDo(j,'tare')"); assert.equal(g.run('scaleShows(j)'), 0); assert.equal(g.run('mixReady(j)+mixTodo(j)'), 'false盒子還是空的');
+    const fill = `for (let i=0;i<200 && Math.abs(scaleShows(j)-j.ans)>(j.hi-j.lo)/2;i++){ const d=j.ans-scaleShows(j), s=SCOOP(j); scaleDo(j,(d>0?'+':'-')+(Math.abs(d)>s[0]?0:Math.abs(d)>s[1]?1:2)); }`;
+    g.run(fill); assert.ok(g.run('mixReady(j)&&mixRight(j)'), id+' 挖得到目標重量');
+    g.run(`j.scale=null; j.num=''; scaleDo(j,'jar'); ${fill}`); assert.ok(g.run('!mixRight(j)&&tareOff(j)'), id+' 沒歸零，看起來到了，其實少一個盒子的重量');
+    g.run("j.status='done'; j.score=[3,0]; renderDetail()"); assert.match(html(), /忘了歸零/);
+  }
+});
