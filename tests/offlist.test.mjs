@@ -38,7 +38,7 @@ test('搜刮來的東西：留下就用得到，丟掉的來要就沒有', () =>
 });
 
 test('臨場調製：算對、標示完整才有人拿走；算錯要整份作廢', () => {
-  const go = (k, pick) => { const g = start({}); g.run(`const j=pushJob({...MIX_JOBS.find(m=>m.drug),kind:'mix'}); j.num=String(j.ans*${k}); j.picked=j.pts.map((p,i)=>i).filter(i=>j.pts[i].ok===${pick});
+  const go = (k, pick) => { const g = start({}); g.run(`const j=pushJob({...MIX_JOBS.find(m=>m.drug),kind:'mix'}); j.num=String(j.ans*${k}); j.purged=true; j.picked=j.pts.map((p,i)=>i).filter(i=>j.pts[i].ok===${pick});
     const h0=drugById[j.drug].have; answerMix(j); finish(); const c=S.pending.find(c=>c.mixed);`);
     assert.equal(g.run('h0-drugById[j.drug].have'), g.run('j.dn'), '用掉的原料要扣'); assert.ok(g.run("S.odd.some(x=>x.id==='mix'+j.n)"));
     g.run('pickMixed(c.mixed)'); assert.ok(!g.run("S.odd.some(x=>x.id==='mix'+j.n)")); return g.run('S.mixGood||0'); };

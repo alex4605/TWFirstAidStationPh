@@ -1,5 +1,5 @@
 "use strict";
-/* 還開著 STILL OPEN — 動手的小工具：量取（空針、量筒）、研缽磨粉、分餐包、讀溫度計、床邊核對
+/* 還開著 STILL OPEN — 動手的小工具：量取（空針、量筒）、敲氣泡、研缽磨粉、分餐包、讀溫度計、床邊核對
    這幾件事以前只是等進度條。現在要你自己做一次，做得對不對由做出來的結果決定。
    狀態都放在工作物件 j 裡：面板整塊重畫也不會掉。 */
 
@@ -23,8 +23,8 @@ function ticksOf(g){
 const syrPlunger = v => `<path d="M${v} 21H${v+7}V55H${v}Z" class="gp"/><path d="M${v+7} 33H${v+76}V43H${v+7}Z" class="gr"/><path d="M${v+76} 22H${v+82}V54H${v+76}Z" class="gr"/>`;
 /** 液面：中間低、兩邊高。看最低的那一點 */
 const cylLiquid = y => `<path d="M37 ${y-4}Q75 ${y+4} 113 ${y-4}V206H37Z" class="gl"/><path d="M37 ${y-4}Q75 ${y+4} 113 ${y-4}" class="gm"/>`;
-function gaugeFill(g,v){
-  if (g.k==='syr'){ const x=SYR.x0+SYR.w*v/g.max; return `<path d="M${SYR.x0} 21H${x}V55H${SYR.x0}Z" class="gl"/>${syrPlunger(x)}`; }
+function gaugeFill(g,v,j){
+  if (g.k==='syr'){ const x=SYR.x0+SYR.w*v/g.max; return `<path d="M${SYR.x0} 21H${x}V55H${SYR.x0}Z" class="gl"/>${airBubs(j,x)}${syrPlunger(x)}`; }
   return v ? cylLiquid(CYL.y0-CYL.h*v/g.max) : '';
 }
 function gaugeHtml(j){
@@ -32,17 +32,40 @@ function gaugeHtml(j){
   return `<div class="gauge-t ${g.k}"><svg viewBox="${syr?'0 0 360 76':'0 0 156 222'}" class="gsvg" role="slider" tabindex="0" aria-label="${syr?`${g.max} mL 空針`:`${g.max} mL 量筒`}" aria-valuemin="0" aria-valuemax="${g.max}" aria-valuenow="${v}">
       ${syr?`<path d="M4 37H34V39H4Z" class="gr"/><path d="M32 31H46V45H32Z" class="gr"/><path d="M46 19H272V57H46Z" class="gb"/><path d="M270 10H275V66H270Z" class="gr"/>`
         :`<path d="M34 12L28 8H122L116 12V208H34Z" class="gb"/><path d="M18 208H132V216H18Z" class="gr"/>`}
-      <g class="gfill">${gaugeFill(g,v)}</g><g class="gt">${ticksOf(g)}</g></svg>
+      <g class="gfill">${gaugeFill(g,v,j)}</g><g class="gt">${ticksOf(g)}</g></svg>
     <div class="gbtns"><button class="sbtn" data-ga="-${g.big}" aria-label="少一大格">−大格</button><button class="sbtn" data-ga="-1" aria-label="少一小格">−小格</button>
-      <button class="sbtn" data-ga="1" aria-label="多一小格">＋小格</button><button class="sbtn" data-ga="${g.big}" aria-label="多一大格">＋大格</button></div></div>`;
+      <button class="sbtn" data-ga="1" aria-label="多一小格">＋小格</button><button class="sbtn" data-ga="${g.big}" aria-label="多一大格">＋大格</button></div>${airHtml(j)}</div>`;
+}
+/* 敲氣泡：抽上來的藥裡會有幾顆氣泡，占掉的地方就是少掉的藥。
+   彈針筒讓氣泡浮到針頭那一端，推掉，再拉回刻度。沒有做也可以往下走，拿到的人會發現少了。 */
+const AIR={n:4, steps:2};
+const airLeft = j => !!j.air && !j.purged;
+const airTap = j => { if (!airLeft(j) || (j.floated||0)>=AIR.n) return false; j.floated=(j.floated||0)+1; return true; };
+function airPush(j){ if (!airLeft(j) || (j.floated||0)<AIR.n) return; const g=gaugeOf(j); j.purged=true; j.num=String(snapTo(g,gaugeAt(j)-AIR.steps*g.step)); }
+function airBubs(j,x){
+  if (!j || !airLeft(j) || !gaugeAt(j)) return '';
+  const w=Math.max(4,x-SYR.x0), up=j.floated||0, q=k=>keyedRand('air'+j.id+k);
+  return Array.from({length:AIR.n},(_,i)=>{ const a=i<up, r=2.6+q('r'+i)*2.2;
+    return `<circle class="bub" cx="${(a?SYR.x0+4+(i%2)*4:SYR.x0+w*(.3+.6*q('x'+i))).toFixed(1)}" cy="${(a?30+i*5:27+q('y'+i)*22).toFixed(1)}" r="${Math.min(r,w/3).toFixed(1)}"/>`; }).join('');
+}
+const airSays = j => j.purged ? '空氣推掉了。看一下刻度，不夠再拉回來。' : !gaugeAt(j) ? '先把藥抽上來。' : (j.floated||0)>=AIR.n ? '氣泡都浮到針頭那一端了。' : j.floated ? '還有氣泡黏在旁邊。' : '針頭朝上看一下，裡面有沒有氣泡。';
+const airHtml = j => j.air ? `<div class="gbtns air"><button class="sbtn" data-air="tap">彈一彈針筒</button><button class="sbtn" data-air="push">把空氣推掉</button><p class="mstate">${airSays(j)}</p></div>` : '';
+/** 按鈕能不能按、底下那句話，跟著現在的樣子走 */
+function airShow(j){
+  const box=$('detail').querySelector('.air'); if (!box) return;
+  const f=j.floated||0, has=airLeft(j)&&gaugeAt(j)>0;
+  box.querySelector('[data-air="tap"]').disabled=!has||f>=AIR.n; box.querySelector('[data-air="push"]').disabled=!has||f<AIR.n; box.querySelector('.mstate').textContent=airSays(j);
 }
 /** 拖、按鈕、方向鍵都可以。changed：放手之後要做什麼 */
 function bindGauge(j, changed){
   const D=$('detail'), svg=D.querySelector('.gsvg'); if (!svg) return;
   const g=gaugeOf(j), box=svg.getAttribute('viewBox').split(' ').map(Number);
-  const set=v=>{ v=snapTo(g,v); if (String(v)===j.num) return; j.num=String(v); svg.setAttribute('aria-valuenow',v); svg.querySelector('.gfill').innerHTML=gaugeFill(g,v); changed(); };
+  const set=v=>{ v=snapTo(g,v); if (String(v)===j.num) return; j.num=String(v); svg.setAttribute('aria-valuenow',v); svg.querySelector('.gfill').innerHTML=gaugeFill(g,v,j); airShow(j); changed(); };
   const at=e=>{ const r=svg.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*box[2], y=(e.clientY-r.top)/r.height*box[3];
     return g.k==='syr' ? (x-SYR.x0-3)/SYR.w*g.max : (CYL.y0-y)/CYL.h*g.max; };
+  const again=()=>{ const v=gaugeAt(j); svg.setAttribute('aria-valuenow',v); svg.querySelector('.gfill').innerHTML=gaugeFill(g,v,j); airShow(j); changed(); };
+  D.querySelectorAll('[data-air]').forEach(b=>b.onclick=()=>{ if (b.dataset.air==='tap') airTap(j); else airPush(j); sfx('pill'); again(); });
+  airShow(j);
   let on=false;
   svg.onpointerdown=e=>{ on=true; if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId); set(at(e)); };
   svg.onpointermove=e=>{ if (on) set(at(e)); };

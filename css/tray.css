@@ -82,6 +82,7 @@ html.narrow #coach button{padding:9px 12px} html.narrow.short #coach{padding:6px
 .gsvg{display:block;width:100%;touch-action:none;cursor:grab} .cyl .gsvg{width:190px;flex:none} .gsvg:focus-visible{outline:2px solid var(--amber)}
 .gb{fill:rgba(210,232,236,.1);stroke:#93aab0;stroke-width:1.4} .gl{fill:#7fc4d8;opacity:.62} .gm{fill:none;stroke:#d9f3fa;stroke-width:1.4} .gp{fill:#30383b;stroke:#59666a} .gr{fill:#8d999c;stroke:#5c686b;stroke-width:.6}
 .gt path{stroke:#dfe8ea;stroke-width:1} .gt text{fill:#eef3f4;font:9.5px var(--mono);stroke:none} .cyl .gt text{font-size:9px}
+.bub{fill:#0f1517;fill-opacity:.55;stroke:#eaf8fc;stroke-width:1} .air .sbtn:disabled{opacity:.45} .air .mstate{flex:1 1 100%;margin:0}
 .gbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .gbtns .sbtn{flex:1 1 40%;min-height:34px;font-size:12.5px}
 .thermo{display:flex;gap:14px;align-items:center;margin-bottom:10px} .thermo svg{width:132px;flex:none} .thermo>div{flex:1;min-width:0}
 .tb{fill:#e9e6dc;stroke:#a9a494} .tg{fill:#f8fbfb;stroke:#9aa7aa} .tl{fill:#b8323a} .tok{fill:#8fbf86;opacity:.55} .thermo .gt path{stroke:#333c3f} .thermo text{fill:#262d30;font:9.5px var(--mono)}
@@ -103,7 +104,7 @@ html.narrow #coach button{padding:9px 12px} html.narrow.short #coach{padding:6px
 /* 泡乾粉懸液 */
 .ssvg{flex:0 1 150px;min-width:110px;max-width:170px} .ssvg text{font:11px var(--sans);fill:var(--amber-hi)} .spl{stroke:var(--amber-hi);stroke-width:1.6;stroke-dasharray:5 3} .spf{fill:none;stroke:#fff;stroke-width:2;opacity:.7}
 .susp .gbtns{display:flex;gap:8px;flex:1 1 100%;margin:0} .susp .gbtns .sbtn{flex:1 1 0}
-.susp .sbtn:not(:disabled),.mortar .sbtn:not(:disabled){border-color:var(--amber);color:var(--ink)}
+.susp .sbtn:not(:disabled),.air .sbtn:not(:disabled),.mortar .sbtn:not(:disabled){border-color:var(--amber);color:var(--ink)}
 /* 點滴的滴管：水滴照滾輪的速度掉。這是要數的東西，所以系統設定「減少動態」時也要照走 */
 .dsvg{flex:0 1 96px;min-width:80px;max-width:110px;touch-action:none} .dl{stroke:#a9c3ca;stroke-width:3;fill:none} .dd{fill:#cfe9f2;opacity:0} .dr{fill:none;stroke:#e9f6fa;opacity:0} .dw{fill:var(--amber);stroke:#0e1416}
 .dripbox.on .dd{animation:dripfall var(--drip) cubic-bezier(.5,0,.9,.6) infinite!important;animation-duration:var(--drip)!important} .dripbox.on .dr{animation:dripring var(--drip) linear infinite!important;animation-duration:var(--drip)!important}

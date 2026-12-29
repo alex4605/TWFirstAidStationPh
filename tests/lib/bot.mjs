@@ -60,6 +60,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     }
     const mx = inDetail('#mix-n')[0];                        // 臨場調製：算對或算錯
     if (inDetail('.gsvg').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.num=String(${r() < skill}?j.ans:j.ans+2*gaugeOf(j).step*5); dirty.detail=true; }`); refresh(); }      // 量取：拉到對的或錯的刻度
+    if (inDetail('.air').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.purged=${r() < skill}; dirty.detail=true; }`); refresh(); }      // 敲氣泡
     if (inDetail('.susp').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.bot={w:${r() < skill}?j.line:j.line+20,loose:true,clump:0,still:false}; dirty.detail=true; }`); refresh(); }
     if (inDetail('.dripbox').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.roller=1; while (!dripRight(j)&&j.roller<DRIP.max) j.roller++; if (!${r() < skill}) j.roller=5; dirty.detail=true; }`); refresh(); }
     if (inDetail('.msvg').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.num=String(j.ans+(${r() < skill}?0:2)); j.grind=100; dirty.detail=true; }`); refresh(); }

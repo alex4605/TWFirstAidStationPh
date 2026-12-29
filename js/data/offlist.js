@@ -201,7 +201,7 @@ const MIX_JOBS = [
    out:{n:'75% 酒精 500 mL', q:1, u:'瓶', tell:'外用、易燃'}},
   {id:'d10', title:'配 100 mL 的 10% 葡萄糖', who:'周護理師',
    ask:'有個孩子血糖低，醫師要 10% 葡萄糖。站內只有 Dextrose 50% 20 mL 的安瓿。護理師請你配 100 mL，用無菌注射用水稀釋。',
-   calc:'要抽幾毫升 50% 葡萄糖，再加注射用水到 100 mL？', unit:'mL', lo:20, hi:20, ans:20,
+   calc:'要抽幾毫升 50% 葡萄糖，再加注射用水到 100 mL？', unit:'mL', air:true, lo:20, hi:20, ans:20,
    how:'10% × 100 mL ＝ 10 g；50% 葡萄糖每 mL 有 0.5 g，所以是 20 mL，再加 80 mL 注射用水。',
    need:3, drug:'d50', dn:1, pts:[
      {t:'無菌操作，配好後請第二個人核對濃度',ok:true},
@@ -234,7 +234,7 @@ const MIX_JOBS = [
    out:{n:'Morphine 1 mg/mL 10 mL', q:1, u:'支', tell:'管制藥品，標示濃度'}},
   {id:'mg', title:'把硫酸鎂稀釋成 20%', who:'李護理師',
    ask:'一位孕婦血壓很高、頭痛、看東西模糊，醫師要先給硫酸鎂 4 g。架上是 50%、10 mL 的安瓿，50% 不能直接打進血管，請你用生理食鹽水稀釋成 20%。',
-   calc:'要抽幾毫升 50% 硫酸鎂，才是 4 g？', unit:'mL', lo:8, hi:8, ans:8,
+   calc:'要抽幾毫升 50% 硫酸鎂，才是 4 g？', unit:'mL', air:true, lo:8, hi:8, ans:8,
    how:'50% ＝ 每 mL 有 0.5 g，4 g 就是 8 mL。4 g 要變成 20%，總體積是 20 mL，所以再加 12 mL 生理食鹽水。',
    need:3, drug:'mgso4', dn:1, pts:[
      {t:'標示藥名、總量 4 g、濃度 20%、時間與配製者',ok:true},
@@ -300,7 +300,7 @@ const MIX_JOBS = [
    out:{n:'自製補液水 3 公升', q:1, u:'桶', tell:'24 小時內喝完'}},
   {id:'insp', title:'配一支 1 IU/mL 的胰島素', who:'周護理師',
    ask:'傷患03 血糖一直降不下來，醫師要用空針幫浦給胰島素。請你用 Actrapid（1000 IU/10 mL）和生理食鹽水，配成 50 mL、每 mL 1 IU。',
-   calc:'要抽幾毫升 Actrapid？', unit:'mL', lo:.5, hi:.5, ans:.5,
+   calc:'要抽幾毫升 Actrapid？', unit:'mL', air:true, lo:.5, hi:.5, ans:.5,
    how:'50 mL × 1 IU ＝ 50 IU。1000 IU/10 mL ＝ 每 mL 100 IU，50 ÷ 100 ＝ 0.5 mL，再加生理食鹽水到 50 mL。',
    need:3, pts:[
      {t:'用胰島素專用空針抽，請第二個人看著刻度核對',ok:true},
@@ -333,7 +333,7 @@ const MIX_JOBS = [
    out:{n:'早晚餐包 3 天份', q:6, u:'包', tell:'每包寫姓名、日期、早或晚'}},
   {id:'hcdrip', title:'泡一袋 24 小時的 Hydrocortisone', who:'李護理師',
    ask:'腎上腺功能不足的那位太太，第一針 Hydrocortisone 100 mg 已經打了，血壓上來了。醫師接著要 200 mg 加進 500 mL 的 5% 葡萄糖，24 小時滴完。這一袋用輸液幫浦。',
-   calc:'幫浦要設定每小時幾毫升？（四捨五入到整數）', unit:'mL', lo:20.8, hi:21, ans:21,
+   calc:'幫浦要設定每小時幾毫升？（四捨五入到整數）', unit:'mL／小時', lo:20.8, hi:21, ans:21,
    how:'200 mg ÷ 100 mg ＝ 2 瓶。500 mL ÷ 24 小時 ＝ 20.8，設定每小時 21 mL。',
    need:3, drug:'hydro', dn:2, pts:[
      {t:'標示藥名、總量 200 mg、泡製時間、流速與配製者',ok:true},

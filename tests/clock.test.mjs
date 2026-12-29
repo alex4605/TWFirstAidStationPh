@@ -102,3 +102,18 @@ test('調滴速：滾輪沒轉不能開始；每一張都調得到；算對但�
   assert.equal(g.run('var k={}; [0,750,1500,2250,3000].forEach(t=>dripTap(k,t)); tapRate(tapsOf.get(k))'), 80); assert.equal(g.run('dripTap(k,9000); tapsOf.get(k).length'), 1, '停太久就重新數');
   assert.ok(g.run("(()=>{ const o={...MIX_JOBS.find(m=>m.id==='drip'),num:'67',picked:[]}; delete o.roll; return mixRight(o); })()"), '上一版存檔裡的這張單不用轉滾輪');
 });
+
+test('敲氣泡：抽上來會有氣泡，沒敲掉就少了一點；敲完推掉，再拉回刻度才算對', () => {
+  const g = open(), html = () => g.dom.get('detail').innerHTML;
+  assert.ok(g.run("MIX_JOBS.filter(m=>m.air).length>=3 && MIX_JOBS.filter(m=>m.air).every(m=>m.unit==='mL'&&gaugeOf(m).k==='syr')"));
+  g.run("var j=pushJob({...MIX_JOBS.find(m=>m.id==='d10'),kind:'mix',t:S.t}); S.sel=j.n; renderDetail()"); assert.doesNotMatch(html(), /class="bub/, '還沒抽，沒有氣泡');
+  g.run("j.num='20'; j.picked=[0,1,2]; renderDetail()"); assert.match(html(), /class="bub/); assert.ok(g.run('mixReady(j)&&!mixRight(j)&&airOff(j)'), '看得到氣泡，但不會幫你擋下來');
+  g.run('airPush(j)'); assert.ok(g.run('airLeft(j)'), '氣泡還沒浮上去，推了也沒用');
+  g.run('while(airTap(j));airPush(j)'); assert.equal(g.run('airLeft(j)'), false); assert.ok(g.run('mixNum(j)<20'), '空氣推掉，刻度也跟著少了');
+  g.run("j.num='20'"); assert.ok(g.run('mixRight(j)')); g.run('renderDetail()'); assert.doesNotMatch(html(), /class="bub/);
+  g.run("j.gone=0; delete j.air; delete j.purged"); assert.ok(g.run('mixRight(j)'), '上一版存檔裡的這張單不用敲');
+});
+
+test('問每小時幾毫升的，是填數字，不是拉空針', () => {
+  assert.deepEqual([...open().run("MIX_JOBS.filter(m=>/每小時幾毫升|每分鐘幾滴/.test(m.calc)&&m.unit==='mL').map(m=>m.id)")], []);
+});
