@@ -66,3 +66,31 @@ function stepDrones(now){
   M.drones.forEach((g,i)=>{ g.visible=i<n; if (!g.visible) return; const [x,y,a,w]=DRONES[i];
     g.position.set(x+Math.sin(t*w+i*2)*a, y+Math.sin(t*w*1.7+i)*.09, -22.2+i*.01); g.rotation.z=Math.cos(t*w+i*2)*.08; g.userData.lamp.opacity=CALM||(t*1.3+i*.37)%1<.18?1:.12; });
 }
+
+/* ---------- 住下來 ----------
+   前幾天：行李箱立著、紙箱還沒拆。僵持以後：曬衣繩、一排鞋子、用紙板隔出來的家。
+   兩組各烘成一個網格，照日子顯示其中一組。都不擋路。 */
+function buildLiving(){
+  const B=(L,w,h,d,c,x,y,z,ry,rz)=>{ const o=box(w,h,d,c,{rough:.95}); o.position.set(x,y,z); o.rotation.set(0,ry||0,rz||0); L.push(o); return o; };
+  const sets={
+    move(L){
+      [[.15,4.55,0x7a3b35,.2],[3.95,4.95,0x2f4a6a,-.3],[-1.55,4.05,0x55585a,.5],[2.05,4.75,0x4a5a4a,-.1]].forEach(([x,z,c,ry])=>{      // 行李箱：箱身、兩條飾線、拉桿
+        B(L,.42,.60,.24,c,x,.34,z,ry); [-.1,.1].forEach(q=>B(L,.02,.56,.25,shadeHex(c,.7),x+Math.cos(ry)*q,.34,z-Math.sin(ry)*q,ry)); B(L,.24,.02,.03,0x20262a,x,.93,z,ry); [-.1,.1].forEach(q=>B(L,.015,.30,.02,0x8f9896,x+Math.cos(ry)*q,.78,z-Math.sin(ry)*q,ry)); });
+      [[-8.45,-8.0,0,.05],[-8.43,-8.03,1,-.08],[-8.50,-7.45,0,.12]].forEach(([x,z,k,ry])=>{ B(L,.50,.36,.40,0x8a7a5e,x,.18+k*.37,z,ry); B(L,.505,.012,.06,0xb7a988,x,.365+k*.37,z,ry); B(L,.18,.12,.006,0xd2cfc2,x-.08,.18+k*.37,z+.205,ry); }); },
+    hold(L){
+      const y=2.02, z=6.02;                                                                            // 曬衣繩：南牆前面，衣服長短不一
+      B(L,6.4,.012,.012,0xb9beb6,1.7,y,z);
+      [[-1.1,0x7f93a0,0],[-.45,0xb09a7a,0],[.2,0x4f5a66,1],[.85,0x9a6f6a,0],[1.5,0xc9c6ba,2],[2.25,0x6f8468,0],[2.9,0x3a4450,1],[3.6,0xa8a294,0],[4.3,0x80606a,2]].forEach(([x,c,k],i)=>{ const a=(i%3-1)*.03;
+        if (k===0){ B(L,.42,.52,.03,c,x,y-.29,z,0,a); [-1,1].forEach(q=>B(L,.15,.24,.028,shadeHex(c,.92),x+q*.26,y-.17,z,0,q*.35)); }      // 上衣和兩隻袖子
+        else if (k===1) [-1,1].forEach(q=>B(L,.17,.74,.03,c,x+q*.095,y-.40,z,0,a)); else B(L,.52,.40,.02,c,x,y-.21,z,0,a);                  // 長褲、毛巾
+        [-.14,.14].forEach(q=>B(L,.02,.06,.04,0xb8842f,x+q,y+.005,z)); });
+      [0x2b3236,0x8a8f8c,0x6a4a3e,0x3f5f78,0x20262a].forEach((c,i)=>[-.055,.055].forEach(q=>{ B(L,.085,.05,.24,c,.9+i*.32+q,.03,4.05,q*.6); B(L,.08,.05,.10,shadeHex(c,.8),.9+i*.32+q,.07,4.10,q*.6); }));      // 一排鞋子
+      [[1.85,5.55,1.05],[4.85,5.5,1.0],[-1.95,5.3,.9]].forEach(([x,z0,h],i)=>{ B(L,.03,h,1.0,[0x9a8460,0x8a7656,0xa08c68][i],x,h/2,z0,0); B(L,.034,h*.4,.02,0x6f5f45,x,h*.5,z0+.1); B(L,.30,.02,1.0,0x8a7656,x+.14,.012,z0); });      // 紙板隔間
+      B(L,.34,.10,.24,0x20262a,4.2,.05,3.9); [[4.1,3.72],[4.3,3.7],[4.42,3.95]].forEach(([x,z0],i)=>{ B(L,.075,.012,.15,0x14181a,x,.008,z0,i*.7); B(L,.065,.004,.13,0x2f6a76,x,.016,z0,i*.7); }); },      // 大家輪流充電的那一格
+  };
+  M.living={};
+  for (const k in sets){ const L=[]; sets[k](L); L.forEach(o=>o.updateMatrixWorld(true));
+    const m=new THREE.Mesh(bakeGeo(L,o=>o.matrixWorld,false,true),bakedShader(new THREE.MeshStandardMaterial({vertexColors:true}))); m.castShadow=m.receiveShadow=true; m.visible=false; m.userData.nav=0; scene.add(m); M.living[k]=m; }
+  dressLiving();
+}
+function dressLiving(){ if (renderer && M.living) for (const k in M.living) M.living[k].visible=k===warStage(); }
