@@ -204,3 +204,9 @@ test('沒查證但最後婉拒的人，不會被記「未查驗即接受」；�
     g.run(end); assert.equal(/未查驗即接受/.test(g.run('JSON.stringify(S.comp.P10)')), want, end);
   }
 });
+
+test('分段睡：夜裡好幾件沒處理好，早上不會說「最接近正常的一晚」', () => {
+  const g = loadGame({ seed: 'SPL' }); g.run("S.started=true; runNight('split',[],null)");
+  const ev = J(g, 'S.night.ev'), n = ev.filter(e => e.ok === 'bad').length, t = ev.find(e => e.title === '天亮').txt;
+  assert.ok(n > 1); assert.match(t, new RegExp(`夜裡有${'零一兩三四五六'[n]}件事沒有處理好`)); assert.doesNotMatch(t, /最接近正常/);
+});

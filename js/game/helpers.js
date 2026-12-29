@@ -336,6 +336,7 @@ function tickHelperWork(dt){
 /* 幫手配藥時說的話，一天會聽到幾十次，換著說。# 是單號，@ 是病人，& 是藥 */
 const HELP_TAKE=['# @ 這張我來配，你先忙。','# 我拿了，@ 的。','@ 這張我配。#，對吧？','# 給我，你看你手上那張。','我接著配 #，@。','# @，我去拿藥。'];
 const HELP_SHORT=['# 的 & 架上不夠配一整張，這張還你決定。','# 的 & 我數過了，不夠一整張。放回你這邊。','& 不夠。# 我沒有動，等你決定。','# 配不成，& 只剩一點。要先給一部分嗎？'];
+const HELP_NONE=['# 配不成，& 一點都沒有了。','& 的格子是空的。# 還給你。','# 的 & 沒有了，這張要你決定。'];
 const HELP_DONE=['# 好了。','# 配好了，@ 的。','@ 那張好了，#。'];
 const HELP_DONE_BRIEFED=['# 好了。我照你說的位置拿的。','# 配好了，標籤也對過了。','@ 那張好了。數了兩次，一樣。','# 好了，袋子上的字你要看一下嗎？','# 好了。長得像的那盒我沒有拿錯。'];
 const helperSay=(name,j,L,ms)=>say(name, pick2(L,j).replace('#',`#${num(j)}`).replace('@',j.pat.nm).replace('&',drugShort(j.drug)), ms);
@@ -346,7 +347,7 @@ function finishHelperRx(h,j){
   // 看得出問題的人會先停下來問你；其他情形都要去架上拿，不夠就配不成
   if (!(j.flag && h.briefed) && j.drug.have<n){
     foundShort(j, n);
-    helperSay(name, j, HELP_SHORT, 5200);
+    helperSay(name, j, j.drug.have>0?HELP_SHORT:HELP_NONE, 5200);
     dirty.q=true; return;
   }
   if (j.flag){

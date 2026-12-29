@@ -177,9 +177,9 @@ function runNight(mode, wake, nh){
   if (mode==='awake'){ fatigue=fatigueAfter(mode);
     push('06:00','天亮','mid',`你一夜沒睡。所有事都經過你，所以幾乎沒有出錯——但你現在的判斷力比昨天差得多，而${dayName(DAY+1)}的白班還是只有你一個藥師。`);
     mark('P8', false, '整夜未休息，違反人員輪替原則，隔日作業風險升高'); }
-  else if (mode==='split'){ fatigue=fatigueAfter(mode,woken);
+  else if (mode==='split'){ const late=ev.filter(e=>e.ok==='bad').length; fatigue=fatigueAfter(mode,woken);
     push('06:00','天亮',woken>3?'mid':'ok',woken>3?`你被叫醒 ${woken} 次，每一次都只睡了半小時。站撐住了，你沒有真的休息到。`
-      :`你睡了大約四個小時，${woken?`被叫醒 ${woken} 次`:'沒有人來叫你'}。這是這幾天最接近正常的一晚。`);
+      :`你睡了大約四個小時，${woken?`被叫醒 ${woken} 次`:'沒有人來叫你'}。${late>1?`早上才知道，夜裡有${'零一兩三四五六七八九'[late]}件事沒有處理好。`:'這是這幾天最接近正常的一晚。'}`);
     mark('P8', true, '採分段休息並設定明確的叫醒條件'); }
   else { fatigue=fatigueAfter(mode);
     const bad=ev.filter(e=>e.ok==='bad').length;
