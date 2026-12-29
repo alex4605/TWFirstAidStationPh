@@ -92,13 +92,15 @@ js/
     rx-bank.js        處方題庫
     offlist.js        非標準品項與臨場調製的題目
     demos.js                特殊劑型的用法示範：每一種四個步驟
-    forms-eye-nose.js       搜刮回來的錠劑以外品項與題目：眼、耳、鼻、口腔、吸入
-    forms-skin.js           同上：藥膏、凝膠、外用液、貼片
-    forms-inject.js         同上：針劑、預充針、注射筆、長效針
-    forms-oral-rectal.js    同上：藥水、栓劑、灌腸、陰道用藥
+    forms-*.js              搜刮回來的錠劑以外品項。題目在同名的 forms-*-cases.js：
+                              eye-nose 眼耳鼻口腔與吸入、skin 擦的和貼的、inject 打的、oral-rectal 藥水與栓劑
+    forms-emergency.js      同上，品項與題目放一起：急救、解毒、止血、淨水
+    forms-household.js      同上：保健食品、檢測耗材、奶粉、清潔用品
     chronic.js              社區常見的處方藥、筆針與針頭的品項（欄位說明在這裡）
-    chronic-cases-metabolic.js  上一項的題目：血壓、血脂、心臟、血糖、荷爾蒙、骨質與痛風
-    chronic-cases-general.js    上一項的題目：感染、神經與精神、腸胃、呼吸道、過敏、避孕與成藥
+    tablets-specialist.js   專科在吃的長期用藥：品項與題目
+    chronic-cases-*.js      社區處方藥的題目：metabolic 血壓血脂血糖荷爾蒙、infection 感染、mind 神經與精神、
+                              airway 呼吸道與過敏、general 腸胃、婦科與其他
+    flow.js                 出入庫的題材：送來的單位、包裝、藥袋
     window-q.js       交付時窗口多問的一句
   scenario.js         以種子隨機編排這一場
   game/               遊戲規則
@@ -117,13 +119,15 @@ js/
     routine.js        標籤核對、窗口一問、同一病人合併
     origin.js         開局三題：身分與地點帶來的差別
     offlist.js        非標準品項與臨場調製
+    flow.js           出入庫：點收、備出庫、覆核藥袋、排效期、找批號
     events.js         突發事件、冷鏈、空襲威脅
     loop.js           主迴圈與畫質自動調整
     ending.js         20:00 交班、夜間、AAR
     carry.js          接續下一天
     save.js           值班中的存檔與讀檔
   ui/
-    history.js        版本沿革（v1.6 以後；改了遊戲行為補在這裡）
+    history.js        版本沿革（這一版；改了遊戲行為補在這裡）
+    history-mid.js    版本沿革（v1.6 到 v1.10）
     history-old.js    版本沿革（v0.5 到 v1.5）
     docs.js           開場簡報與設計文件
     rx-paper.js       六種處方箋格式
@@ -131,6 +135,8 @@ js/
     package-art.js    藥品包裝的圖：安瓿、藥罐、鋁箔排、吸入器、筆針與藥片外形
     tray.js           數藥台：數藥盤、剪藥排、取針劑
     bench-tools.js    動手的小工具：量取、研缽、餐包、泡乾粉懸液、讀溫度計、床邊核對
+    drip-tool.js      調點滴：滾輪、水滴、按節拍數滴速
+    flow-pane.js      出入庫的工作面板
     job-panes.js      右欄的工作面板：諮詢、求援、衛教、支援、語言、物資調撥、幫手報到、重大現場
     rx-pane.js        處方的工作面板
     shelf.js          藥品架與值班紀錄
@@ -150,7 +156,7 @@ js/
   scene3d.js          three.js 三維場景：初始化、燈光、後製、鏡頭與每一格
   audio.js            聲音（WebAudio 即時合成，沒有音檔）
   main.js             對話框、版面判斷、事件繫結、啟動
-docs/                 給藥師審閱的題目稿（v1.10、v1.11 搜刮藥品與窗口一問）、臨床內容鎖、AI 協作防護說明
+docs/                 給藥師審閱的題目稿（沒空全看，先看「審題稿-高風險短稿」）、臨床內容鎖、AI 協作防護說明
 tests/                自動測試：題庫結構、人物模型與走路、時鐘與動手工具、回歸、存檔、整班模擬、瀏覽器實測
 tools/                靜態檢查、臨床內容鎖
 CLAUDE.md             給 AI 協作者的規矩

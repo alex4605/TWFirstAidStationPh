@@ -50,7 +50,7 @@ function openDoc(back){
     <li>其他職類的人會走過來站在領藥窗口等你回答。他們站在那裡的時候，時間在走。</li>
     <li>處方會寫在不同的紙上——管制藥品專用處方箋、口頭醫囑紀錄、轉抄單、慢性病連續處方箋、英文處方。同一個錯，在不同的紙上長得不一樣。</li></ul>
   <h2>版本沿革</h2>
-  ${HISTORY()}${HISTORY_OLD()}
+  ${HISTORY()}${HISTORY_MID()}${HISTORY_OLD()}
   <div class="btnrow"><button class="pbtn" id="dclose" data-esc>回上一頁</button></div>`,
   ()=>{ $('dclose').onclick=()=>{ if (typeof back==='function') back(); else closeModal(); }; });
 }
