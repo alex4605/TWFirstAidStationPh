@@ -319,9 +319,9 @@ function doPartial(j){
 function doReturn(j, reason, txt){
   startWork(`退回並溝通：#${num(j)}`, T.ret*shareOf('record'), ()=>{
     j.status='returned'; j.doneAt=S.t; j.reason=reason; j.txt=txt; S.returned++;
-    startReturnVisit(j);
     // 處方本身沒錯，但架上真的不夠：以「庫存不足」退回並給替代建議，是對的處置
-    const shortOK = !j.flag && j.short && j.drug.have < j.short && reason==='stock';
+    const shortOK = j.shortOK = !j.flag && reason==='stock' && (j.drug.have<=0 || j.short && j.drug.have < j.short);
+    startReturnVisit(j);
     S.decisions.push({t:clock(S.t),rx:j.n,pat:j.pat.nm,drug:j.drug.n,
       reason:REASON_N[reason],txt,right:j.flag===reason||shortOK,hadFlag:!!j.flag||shortOK});
     if (shortOK){

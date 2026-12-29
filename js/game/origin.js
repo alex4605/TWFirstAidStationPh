@@ -164,12 +164,15 @@ function addRx(j,k){
   JOBS.push({...j, by, t:freeTime(k,20,665)});
   RX_STAT.total++; if (j.flag) RX_STAT.bad++; RX_STAT.by[by][j.flag?'bad':'ok']++;
 }
-/** 昨天才領了七天份的，今天不會又來領同一張：換成別人的。輪到的牌裡都用過了，就照原本的 */
-function skipFed(){
-  const fed=gaveSoFar(), has=j=>(j.pid+'|'+j.d) in fed; if (!Object.keys(fed).length) return;
-  const pool=keyedShuffle(RAW_JOBS.filter(j=>j.kind==='rx').concat(RX_CLEAN).filter(j=>!j.stat && !j.flag && !j.dep && !has(j) && !JSON.stringify(j).includes('第四天')),'fed'+DAY);
+/** 兩種處方換成別張：昨天才領了七天份的，今天不會又來領；早上架上就沒有的藥，醫師知道，一天最多還是開三張。
+    輪到的牌裡都用過了，就照原本的 */
+const EMPTY_RX=3;
+function swapRx(){
+  const fed=gaveSoFar(), has=j=>(j.pid+'|'+j.d) in fed, none=j=>drugById[j.d].have<=0; let empty=0;
+  const pool=keyedShuffle(RAW_JOBS.filter(j=>j.kind==='rx').concat(RX_CLEAN).filter(j=>!j.stat && !j.flag && !j.dep && !has(j) && !none(j) && !JSON.stringify(j).includes('第四天')),'fed'+DAY);
   JOBS.forEach((o,i)=>{
-    if (i<S.nextJob || o.kind!=='rx' || o.stat || o.flag || o.bag || o.dep || !has(o)) return;
+    if (i<S.nextJob || o.kind!=='rx' || o.stat || o.flag || o.bag || o.dep) return;
+    if (!has(o) && !(none(o) && ++empty>EMPTY_RX)) return;
     const k=pool.findIndex(j=>!JOBS.some(b=>b.kind==='rx' && same(j,b))); if (k<0) return;
     JOBS[i]={...pool.splice(k,1)[0], kind:'rx', t:o.t, by:o.by}; });
 }
@@ -197,7 +200,7 @@ function applyWho(){
     .forEach((c,i)=>JOBS.push({...c, kind:'crowd', t:freeTime('crowd'+i,60,650)}));
   if (DAY<=4 || !CARRY) applySince();
   phaseJobs();
-  skipFed();
+  swapRx();
   if (S.who) planSky();
   planScouts();
   // 車

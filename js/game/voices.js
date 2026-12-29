@@ -210,7 +210,8 @@ const BACK_SAY=['這張沒有問題，@ 還在等。請儘速配發。','我又�
   '我去翻了 @ 的紀錄，沒有找到你說的那個問題。先照這張給。','@ 的這張沒有錯。你要是還不放心，配好我們再一起看一次。','我知道你是好意。但是 @ 這張沒有問題，已經等一陣子了。'];
 function startReturnVisit(j){
   const from = zc(zoneById[/護理師$/.test(j.by)?'obs':'tx1']);
-  const line = j.flag && j.flag===j.reason
+  const line = j.shortOK ? `我不知道架上已經不夠了。${j.pat.nm} 那邊我去說。`
+    : j.flag && j.flag===j.reason
     ? `你講得對。${j.pat.nm} 那張我重開一張，改成你建議的。`
     : j.flag ? `我不同意這個理由。${j.pat.nm} 的處方我原樣送回，請照開立配發。`
              : pick2(BACK_SAY,j).replace('@',j.pat.nm);

@@ -1024,3 +1024,17 @@ test('人在車道口的現場狀況，來催的人不會說「窗口那邊」',
   const g = open(); g.run("var said=[]; say=(a,b)=>said.push(b); var j=pushJob({...PHASE_CROWD.find(c=>c.where==='車道口'),kind:'crowd'}); said.length=0; nag(j)");
   assert.match(g.run('said.join()'), /車道口那邊/);
 });
+
+test('架上一點都沒有的藥，用「庫存不足」退回是對的；醫師不會又開回同一個沒有的藥', () => {
+  const g = loadGame({ seed: 'EMPTY' }); g.run("S.started=true; startWork=(t,m,f)=>f(); JOBS.length=0; S.pending.length=0; drugById.ns.have=0; var j=pushJob({kind:'rx',pid:1,d:'ns',dose:'500 mL IV ×1',by:'張醫師',flag:null})||S.jobs[S.jobs.length-1]");
+  const wrong = g.run('S.wrongBlock'); g.run("doReturn(j,'stock','換成別的')"); assert.equal(g.run('S.wrongBlock'), wrong); assert.equal(g.run('S.pickups.some(p=>/沒有問題|沒有錯/.test(JSON.stringify([p.line||"",p.text||""])))'), false);
+  const n = g.run('S.jobs.length'); g.run('S.running=true; for(let i=0;i<600;i++) step(.1)');
+  assert.equal(g.run(`S.jobs.slice(${n}).some(x=>x.kind==='rx' && x.d==='ns')`), false);
+});
+
+test('早上就知道沒有的藥，醫師一天最多照開三張', () => {
+  for (const seed of ['MT-1', 'MT-2', 'MT-3']) {
+    const g = loadGame({ seed, day: 13 }); g.run("DRUGS.forEach((d,i)=>{ if(i%2) d.have=0; }); setWho({from:'ward',also:'no',place:'town',since:'d4'}); applyWho()");
+    const n = g.run("JOBS.filter(j=>j.kind==='rx'&&!j.stat&&!j.flag&&!j.bag&&!j.dep&&drugById[j.d].have<=0).length"); assert.ok(n <= 3, `${seed} ${n}`);
+  }
+});

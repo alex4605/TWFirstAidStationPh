@@ -166,6 +166,8 @@ function step(dt){
     if (c.reissue){ pushJob({kind:'rx',pid:b.pid,d:b.d,dose:b.dose,by:b.by,flag:b.flag,why:b.why,
       alt:b.alt,altD:b.altD,ctrl:b.ctrl,stat:b.stat,reissued:true});
       log(`${b.by} 把處方 #${num(b)} 原樣送回。`,'l-warn'); }
+    else if (b.reason==='stock' && !b.altD && b.drug.have<=0)
+      log(`${b.by}：「架上沒有就先不開這個。${b.pat.nm} 我用別的方式處理，等補給到了再說。」`,'l-ok');
     else { pushJob({kind:'rx',pid:b.pid,d:b.altD||b.d,dose:'依你的建議修正',by:b.by,flag:null,corrected:true,
       why:'這是依你的攔截建議開立的修正處方。'});
       log(`${b.by} 依你的建議開立修正處方。`,'l-ok'); }

@@ -45,7 +45,7 @@ let CARRY = null;
 const usableCarry = c => !!c && ['drugs','patients','sup'].every(k=>c[k] && typeof c[k]==='object')
   && Array.isArray(c.helpers) && c.helpers.every(x=>x && x.h && Array.isArray(x.scope))
   && Number.isFinite(c.fuel) && Number.isFinite(c.fatigue);
-const ODD_NIGHT=.22, FUEL_LOW=35;                              // 搜刮品每晚大約少掉兩成；油低於這個數，清晨會有人先送一桶
+const ODD_NIGHT=.22, FUEL_LOW=35, AID_MAX=4;                              // 搜刮品每晚大約少掉兩成；油低於這個數，清晨會有人先送一桶
 function applyCarry(){
   if (DAY<=4) return false;
   try { CARRY = JSON.parse(localStorage.getItem(CARRY_KEY(DAY))||'null'); } catch(e){ CARRY=null; }
@@ -59,6 +59,9 @@ function applyCarry(){
       d.have-=used; if (used>0) d.counted=false;   // 帳面沒動
     }
   });
+  // 歸零的常用藥：夜裡有人分一點過來，撐一天用。管制和冷藏的不會這樣送
+  S.nightAid = keyedShuffle(DRUGS.filter(d=>d.have<=0 && d.st==='rt'),'aid'+DAY).slice(0,AID_MAX).map(d=>{
+    const n=d.q>=100 ? Math.ceil(d.q*.12/10)*10 : Math.ceil(d.q*.12); d.have+=n; d.book+=n; return d.id; });
   S.sup = {...S.sup, ...CARRY.sup};
   // 清單以外的東西（較早的存檔沒有這一塊）
   S.oddSeen = Array.isArray(CARRY.oddSeen) ? CARRY.oddSeen.map(id=>ODD_WAS[id]||id) : [];
@@ -118,6 +121,7 @@ function carryBriefHtml(){
       ${S.fuelAid?'<li>清晨有人送來一桶柴油。說是油快用完的站先給。<b>省電用，才撐得到明天</b>。</li>':''}
       ${S.oddUsed?`<li>搜刮回來的藥，夜裡用掉或讓人帶走 <b>${S.oddUsed} 樣</b></li>`:''}
       <li>留下來的幫手：${CARRY.helpers.length?CARRY.helpers.map(x=>`<b>${x.h.name}</b>（${x.h.skill}）`).join('、'):'沒有'}</li>
+      ${S.nightAid&&S.nightAid.length?`<li>夜裡鄰站分過來一點：<b>${S.nightAid.map(id=>drugShort(drugById[id])).join('、')}</b>，大概撐一天</li>`:''}
       ${out.length?`<li>已經歸零：<b>${out.join('、')}</b></li>`:''}
       <li>夜裡沒有藥師，用掉的藥沒有人記在帳上——<b>今天的帳面比昨天更不準</b>。</li></ul>`;
 }

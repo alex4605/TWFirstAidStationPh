@@ -220,3 +220,10 @@ test('架上的 Atropine 不夠一次用的時候，不排神經性毒劑那一�
   }
   assert.ok(met > 0);
 });
+
+test('接續時，昨天歸零的藥夜裡會有人送來一點：最多四樣、量不多、帳面一樣，不含管制和冷藏', () => {
+  const a = loadGame({ seed: 'AID' }); playShift(a, { seed: 1, skill: .9 }); a.run("DRUGS.forEach((d,i)=>{ if(i%2) d.have=d.book=0; }); goNextDay()");
+  const b = loadGame({ seed: 'AID', day: 5, storage: Object.fromEntries(a.store) }), got = JSON.parse(b.run("JSON.stringify(S.nightAid.map(id=>{ const d=drugById[id]; return [d.st,d.have,d.book,d.q]; }))"));
+  assert.equal(got.length, 4); got.forEach(([st, have, book, q]) => { assert.ok(st === 'rt'); assert.ok(have > 0 && have <= q * .15 + 10); assert.equal(have, book); });
+  b.run('openBrief()'); assert.match(b.run("$('sheet').innerHTML"), /夜裡鄰站分過來一點/);
+});
