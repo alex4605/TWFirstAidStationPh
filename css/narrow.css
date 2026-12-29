@@ -69,6 +69,8 @@ html.narrow body[data-tab="log"] #log{height:auto;min-height:0;font-size:11.5px;
 html.narrow #bgbar{padding:5px 8px;gap:7px;flex-wrap:nowrap;overflow-x:auto;
   -webkit-overflow-scrolling:touch}
 html.narrow #bgbar::-webkit-scrollbar{height:0}
+html.narrow #bgbar:not(.run):not(.held){gap:5px} html.narrow #bgbar:not(.run):not(.held) button{padding-left:7px;padding-right:7px;font-size:11.5px}      /* 盤點過多一個勾，還是要一次看得到四件 */
+@media (max-width:374px){ html.narrow #bgbar:not(.run):not(.held) button{padding-left:5px;padding-right:5px} html.narrow #bgbar:not(.run):not(.held){gap:4px} }
 /* 手機：做完的空檔工作不必佔一格 */
 html.narrow #bgbar button:disabled{display:none}
 html.narrow .bgl{display:none}
