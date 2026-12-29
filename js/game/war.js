@@ -105,7 +105,7 @@ function stepWar(){
   // 停火以後才會有人問的：兩題諮詢、一題衛教
   if (S.who) [...keyedShuffle(PHASE_CON.filter(j=>j.stage==='peace'),'peace').slice(0,2),...PHASE_EDU.filter(j=>j.stage==='peace')].forEach((j,i)=>JOBS.push({...j,t:Math.round(S.t+18+i*50+keyedRand('peace'+i)*20)}));
   { const rest=JOBS.splice(S.nextJob).sort((a,b)=>a.t-b.t); JOBS.push(...rest); }
-  log('16:00。停火生效。','l-key'); dirty.top=dirty.detail=true; redrawBoard(); if (M && M.day) M.day.k=-1;
+  log('停火生效。','l-key'); dirty.top=dirty.detail=true; redrawBoard(); if (M && M.day) M.day.k=-1;
   whenFree(()=>openModal(`<h1>停火</h1><p class="kicker">${clock(S.t)} · ${dayName(DAY)}</p>
     <p>最後一聲是三點五十幾分。然後就沒有了。</p>
     <p>沒有人說話。過了一會兒，有個孩子問：「結束了嗎？」周護理師說：「外面的結束了。」</p>

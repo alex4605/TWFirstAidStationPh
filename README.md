@@ -137,7 +137,8 @@ js/
     since.js          第幾天進站：庫存、帳、架上已經有的搜刮品
     scout.js          搜刮：請志工去哪裡、幾點回來、帶回什麼
     loop.js           主迴圈與畫質自動調整
-    ending.js         20:00 交班、夜間、AAR
+    ending.js         20:00 交班、夜間
+    aar.js            檢討報告（AAR）
     carry.js          接續下一天
     save.js           值班中的存檔與讀檔
   ui/

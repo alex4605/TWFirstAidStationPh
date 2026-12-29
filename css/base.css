@@ -435,7 +435,7 @@ textarea{resize:vertical;min-height:52px;font-family:var(--mono);font-size:12.5p
 .cmrow .cid{font-family:var(--mono);font-weight:700;color:var(--amber)}
 .cmrow .cev{font-size:11.5px;color:var(--ink-faint);display:block;margin-top:3px;font-family:var(--mono);line-height:1.6}
 .verd{font-family:var(--mono);font-size:11.5px;text-align:right;font-weight:700}
-.verd.v0{color:var(--ok)} .verd.v1{color:var(--warn)} .verd.v2{color:var(--bad-tx)} .verd.v3{color:var(--ink-faint);font-weight:400}
+.verd.v0{color:var(--ok)} .verd.v1{color:var(--warn)} .verd.v2{color:var(--bad-tx)}
 
 #tabs{display:none}
 #moreset{display:contents}
