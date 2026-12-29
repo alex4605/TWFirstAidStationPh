@@ -91,6 +91,31 @@ function buildLiving(){
   M.living={};
   for (const k in sets){ const L=[]; sets[k](L); L.forEach(o=>o.updateMatrixWorld(true));
     const m=new THREE.Mesh(bakeGeo(L,o=>o.matrixWorld,false,true),bakedShader(new THREE.MeshStandardMaterial({vertexColors:true}))); m.castShadow=m.receiveShadow=true; m.visible=false; m.userData.nav=0; scene.add(m); M.living[k]=m; }
+  M.art=new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.15), new THREE.MeshStandardMaterial({transparent:true,roughness:.95,color:0xb4b4ac,depthWrite:false}));
+  M.art.position.set(9.0,1.72,6.42); M.art.rotation.y=Math.PI; M.art.receiveShadow=true; M.art.userData.nav=0; scene.add(M.art);
   dressLiving();
 }
-function dressLiving(){ if (renderer && M.living) for (const k in M.living) M.living[k].visible=k===warStage(); }
+function dressLiving(){
+  if (!renderer || !M.living) return;
+  for (const k in M.living) M.living[k].visible=k===warStage();
+  const n=kidArtN(); M.art.visible=n>0; if (!n || M.art.userData.n===n) return;
+  const m=M.art.material; if (m.map) m.map.dispose(); m.map=kidArt(n); m.needsUpdate=true; M.art.userData.n=n;
+}
+/* 小孩畫的圖，用膠帶貼在牆上。第五天開始有，兩天多一張 */
+const kidArtN=()=>Math.max(0,Math.min(8,Math.floor((warDay()-3)/2)));
+const KID_ART=[
+  g=>{ g.arc(20,18,9,0,7); g.moveTo(8,70); g.lineTo(104,70); g.moveTo(40,70); g.lineTo(40,42); g.lineTo(80,42); g.lineTo(80,70); g.moveTo(34,44); g.lineTo(60,22); g.lineTo(86,44); },                  // 太陽和家
+  g=>{ [[30,34],[56,28],[80,44]].forEach(([x,y])=>{ g.moveTo(x+7,y); g.arc(x,y,7,0,7); g.moveTo(x,y+7); g.lineTo(x,y+24); g.lineTo(x-7,y+34); g.moveTo(x,y+24); g.lineTo(x+7,y+34); g.moveTo(x-12,y+14); g.lineTo(x+12,y+14); }); },      // 三個人牽手
+  g=>{ g.ellipse(52,48,24,13,0,0,7); g.moveTo(88,38); g.arc(80,38,9,0,7); g.moveTo(74,31); g.lineTo(74,22); g.lineTo(80,29); g.moveTo(28,46); g.quadraticCurveTo(12,40,16,22); [36,46,60,68].forEach(x=>{ g.moveTo(x,58); g.lineTo(x,72); }); },      // 貓
+  g=>{ g.rect(24,26,64,44); g.moveTo(56,34); g.lineTo(56,62); g.moveTo(42,48); g.lineTo(70,48); },      // 藥箱
+  g=>{ [24,40,56,72].forEach(y=>{ g.moveTo(8,y); for (let x=8;x<100;x+=16) g.quadraticCurveTo(x+8,y-9,x+16,y); }); g.moveTo(40,20); g.lineTo(74,20); g.lineTo(66,30); g.lineTo(48,30); g.lineTo(40,20); },      // 海和船
+  g=>{ g.moveTo(28,42); g.lineTo(84,42); g.arc(56,42,28,0,Math.PI); g.moveTo(44,34); g.quadraticCurveTo(40,26,46,18); g.moveTo(60,34); g.quadraticCurveTo(56,26,62,18); },      // 一碗熱的
+  g=>{ g.moveTo(56,74); g.lineTo(56,44); g.arc(56,30,20,1.57,7.85); g.moveTo(56,60); g.lineTo(70,52); },      // 樹
+  g=>{ g.moveTo(20,72); g.lineTo(20,20); g.lineTo(92,20); g.lineTo(92,72); g.moveTo(92,44); g.lineTo(20,44); g.moveTo(60,34); g.arc(56,34,5,0,7); },      // 打開的門，外面有太陽
+];
+function kidArt(n){
+  return canvasTex(512,256,c=>{ const R=mulberry(0x51d), INK=['#b5452f','#2f6a9a','#8a5a2a','#2f7a4c','#2a5f8a','#a8702a','#3a7a3a','#7a4a8a'];
+    for (let i=0;i<8;i++){ const x=18+(i%4)*124+R()*12, y=22+Math.floor(i/4)*116+R()*14, a=(R()-.5)*.16, tone=['#d8d4c4','#cfd2cc','#ddd6b8'][i%3]; if (i>=n) continue;
+      c.save(); c.translate(x,y); c.rotate(a); c.fillStyle=tone; c.fillRect(0,0,112,84); c.fillStyle='rgba(190,170,110,.85)'; c.fillRect(44,-6,24,12);
+      c.strokeStyle=INK[i]; c.lineWidth=3.2; c.lineCap=c.lineJoin='round'; c.beginPath(); KID_ART[i](c); c.stroke(); c.restore(); } });
+}

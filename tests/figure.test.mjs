@@ -144,3 +144,10 @@ test('轉頭的時候，馬尾整束跟著頭走，不會有一截被肩膀扯�
       if (A.skinWeight.getX(i)<.999 || A.skinIndex.getX(i)!==BONE.head) out.push(A.position.getY(i).toFixed(2)); } }); return {n,out:out.length}; })()`);
   assert.ok(r.n > 50, `沒有找到頭髮（${r.n}）`); assert.equal(r.out, 0);
 });
+
+test('小孩不會是白頭髮，也不會頭髮稀疏', () => {
+  const g = open();
+  const bad = g.run(`(()=>{ const K=[], s=sculptPerson; sculptPerson=(c,k,l)=>{ K.push(k); return s(c,k,l); }; for (let i=0;i<60;i++) person(0x8899aa,false,{lo:true,floor:true,child:.6}); sculptPerson=s;
+    return K.filter(k=>k.hair===HAIR[HAIR.length-1]||k.style==='thin').length; })()`);
+  assert.equal(bad, 0);
+});

@@ -285,8 +285,8 @@ const personSkinMat=()=>PMATS||(PMATS=new THREE.MeshStandardMaterial({vertexColo
 function person(col, lying, kit){
   kit={...kit};
   const lo=!!kit.lo, r=n=>Math.floor(fxRnd(0,n));
-  if (kit.hair==null) kit.hair=HAIR[r(HAIR.length)];
-  if (kit.style==null) kit.style=kit.long===true?'tail':kit.long===false?'short':['short','short','short','bob','bun','tail','thin'][r(7)];
+  if (kit.hair==null) kit.hair=HAIR[r(HAIR.length-(kit.child?1:0))];      // 最後一個是花白，小孩不會有
+  if (kit.style==null) kit.style=kit.long===true?'tail':kit.long===false?'short':['short','short','short','bob','bun','tail','thin'][r(kit.child?6:7)];
   if (lying) kit.barefoot=kit.asleep=true;
   const g=new THREE.Group(), inner=new THREE.Group(); g.add(inner);
   const B=sculptPerson(kit.own?0xffffff:col, kit, lo?0:MOBILE()?1:2), bones=makeRig();

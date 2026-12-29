@@ -64,7 +64,7 @@ function skipDarkLights(){
 function optimizeStatic(){
   const keep=new Set(), dyn=new Set();
   const K=o=>{ if (o && o.isObject3D) keep.add(o); };
-  [M.player,M.bench,M.lock,M.genLed,M.pool,M.cone,M.work,M.winLight,M.fglow,dust,debrisPts,M.motes]
+  [M.player,M.art,M.bench,M.lock,M.genLed,M.pool,M.cone,M.work,M.winLight,M.fglow,dust,debrisPts,M.motes]
     .forEach(K);
   Object.values(M.outside||{}).forEach(K);                              // 只顯示選到的地點那一組，不能併進大塊
   Object.values(M.living).forEach(K);
