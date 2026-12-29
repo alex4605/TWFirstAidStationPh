@@ -6,14 +6,23 @@
 /** t：T 表裡哪一項多或少幾分鐘；x：哪一項乘上幾倍（數藥、剪、裝那些不到一分鐘的） */
 const ORAL={strip:1,cut:1,cutTurn:1,cutLeft:1,five:1,open:1};
 const timesBy=(o,k)=>Object.fromEntries(Object.keys(o).map(f=>[f,k]));
+/* g：畫面上分在哪一組。old：以前的選項，拆細之後不再列出來，但舊存檔照原本的樣子接著玩 */
 const FROM = {
-  shop:  {n:'社區藥局藥師', d:'每天站在櫃檯前，一個一個跟人說怎麼吃。針劑好幾年沒碰了。', t:{conPub:-1,edu:-1,lang:-1,crowd:-2, ass:2,assLong:2}, x:{vial:2}},
-  clinic:{n:'診所藥師',     d:'流感季一個早上兩百張，手比眼睛快。很少有人跟你討論用藥。', t:{partial:-1, con:1,logi:1}, x:timesBy(ORAL,.55)},
-  hosp:  {n:'醫院藥師',     d:'一天幾百張，口服、針劑、單一劑量都快。但你多半站在調劑檯後面，很少第一線回答民眾的問題。', t:{count:-6,recount:-3,pack:-6,ass:-1,assLong:-2, wq:2,conPub:2,edu:2,lang:1,crowd:2}, x:{...timesBy(ORAL,.7),vial:.5}},
-  clin:  {n:'醫院臨床藥師', d:'跟著查房，開口就能跟醫師談。調劑檯反而很久沒站了。', t:{ask:-1,con:-1,sub:-1,look:-1, count:4,recount:2}, x:timesBy({...ORAL,vial:1},1.5)},
-  plant: {n:'藥廠藥師',     d:'批號、效期、包裝，一眼就看得出哪裡不對。你很少直接面對病人。', t:{idnIntl:-2,idnDom:-1,count:-6,recount:-3,tidy:-3, edu:1,crowd:2,ask:1}, x:{scavRow:.6}},
-  rep:   {n:'藥商藥師',     d:'各家品項、替代品和物流窗口你都熟，還有人願意為你多跑一趟。調劑手生。', t:{logi:-2,reqList:-2,sub:-1,idnIntl:-1, ret:1}, x:timesBy({...ORAL,vial:1},1.5), convoy:1},
-  none:  {n:'原未執業',     d:'有執照，沒有站過調劑檯。每一步都要多想一下，但你還沒有被這三天磨掉。', t:{ask:1,sub:1,count:4,recount:2}, x:timesBy({...ORAL,vial:1},1.6), fresh:1},
+  owner: {g:'社區', n:'社區藥局負責藥師', s:'負責藥師', d:'進貨、盤點、管制簿冊、跟廠商講電話，都是你。針劑好幾年沒碰了。', t:{logi:-1,reqList:-2,count:-6,recount:-3,conPub:-1, ass:2,assLong:2}, x:{vial:2}},
+  second:{g:'社區', n:'社區藥局第二藥師', s:'第二藥師', d:'整天站在櫃檯前，一邊配一邊教。訂貨和談判都是老闆在做。', t:{edu:-1,lang:-1,crowd:-2,conPub:-1, logi:1,reqList:2,ask:1}, x:{...timesBy(ORAL,.8),vial:2}},
+  clinic:{g:'社區', n:'診所藥師',     d:'流感季一個早上兩百張，手比眼睛快。很少有人跟你討論用藥。', t:{partial:-1, con:1,logi:1}, x:timesBy(ORAL,.55)},
+  ward:  {g:'醫院', n:'住院調劑藥師', d:'單一劑量、針劑、一車一車推上病房。你很少看到吃藥的那個人。', t:{pack:-8,ass:-1,assLong:-2, wq:2,conPub:2,edu:1,crowd:2}, x:{...timesBy(ORAL,.75),vial:.5}},
+  opd:   {g:'醫院', n:'門診調劑藥師', d:'號碼一直跳，一天幾百張，口服藥閉著眼睛都拿得到。沒有時間慢慢談。', t:{partial:-1,con:1,ask:1,ass:1,assLong:1}, x:{...timesBy(ORAL,.55),vial:1.4}},
+  review:{g:'醫院', n:'諮詢審單藥師', d:'整天看處方、接電話、回答問題。哪裡怪怪的，你一眼就停下來。手上的動作慢一點。', t:{ask:-1,con:-1,conPub:-1,look:-1, count:4,recount:2}, x:timesBy({...ORAL,vial:1},1.35)},
+  er:    {g:'醫院', n:'急診藥師',     d:'推急救車、抽藥、跟醫師隔著床喊劑量。坐下來慢慢衛教不是你的日常。', t:{con:-1,ass:-2,assLong:-3,partial:-1, edu:1,conPub:1,count:4,tidy:2}, x:{vial:.45}},
+  tcm:   {g:'醫院', n:'中藥藥局藥師', d:'秤、分包、煎煮，還要問清楚他同時在吃什麼西藥。針劑和急救藥離你很遠。', t:{mix:-2,odd:-1,edu:-1, ask:1,con:1,ass:2,assLong:2}, x:{vial:2}},
+  chemo: {g:'醫院', n:'化療藥局藥師', d:'在操作檯前穿著隔離衣，一支一支算、一袋一袋配。很安靜，沒有人會對著你吼。', t:{mix:-2,doff:-2,ass:-1, crowd:2,wq:1,lang:1}, x:{...timesBy(ORAL,1.25),vial:.55}},
+  clin:  {g:'醫院', n:'醫院臨床藥師', s:'臨床藥師', d:'跟著查房，開口就能跟醫師談。調劑檯反而很久沒站了。', t:{ask:-1,con:-1,sub:-1,look:-1, count:4,recount:2}, x:timesBy({...ORAL,vial:1},1.5)},
+  plant: {g:'其他', n:'藥廠藥師',     d:'批號、效期、包裝，一眼就看得出哪裡不對。你很少直接面對病人。', t:{idnIntl:-2,idnDom:-1,count:-6,recount:-3,tidy:-3, edu:1,crowd:2,ask:1}, x:{scavRow:.6}},
+  rep:   {g:'其他', n:'藥商藥師',     d:'各家品項、替代品和物流窗口你都熟，還有人願意為你多跑一趟。調劑手生。', t:{logi:-2,reqList:-2,sub:-1,idnIntl:-1, ret:1}, x:timesBy({...ORAL,vial:1},1.5), convoy:1},
+  none:  {g:'其他', n:'原未執業',     d:'有執照，沒有站過調劑檯。每一步都要多想一下，但你還沒有被這三天磨掉。', t:{ask:1,sub:1,count:4,recount:2}, x:timesBy({...ORAL,vial:1},1.6), fresh:1},
+  shop:  {old:1, n:'社區藥局藥師', d:'每天站在櫃檯前，一個一個跟人說怎麼吃。針劑好幾年沒碰了。', t:{conPub:-1,edu:-1,lang:-1,crowd:-2, ass:2,assLong:2}, x:{vial:2}},
+  hosp:  {old:1, n:'醫院藥師',     d:'一天幾百張，口服、針劑、單一劑量都快。但你多半站在調劑檯後面，很少第一線回答民眾的問題。', t:{count:-6,recount:-3,pack:-6,ass:-1,assLong:-2, wq:2,conPub:2,edu:2,lang:1,crowd:2}, x:{...timesBy(ORAL,.7),vial:.5}},
 };
 const ALSO = {
   no:  {n:'無', d:'翻身、量生命徵象這些基礎照護，站裡每個人都要會，一樣會找你。有人倒下時由護理師主責。', t:{}, x:{}},
@@ -152,6 +161,7 @@ function applyWho(){
   if (p.crowd<0 && crowd.length>1) drop(keyedPick(crowd,'crowd'));
   if (p.crowd>0) laterCards(CROWD_CASES,'crowd',5).filter(c=>!crowd.some(j=>j.id===c.id)).slice(0,p.crowd)
     .forEach((c,i)=>JOBS.push({...c, kind:'crowd', t:freeTime('crowd'+i,60,650)}));
+  planScouts();
   // 車
   const cars=JOBS.filter(j=>j.kind==='logi');
   if (p.convoy<0 && cars.length>1) drop(keyedPick(cars,'car'));
@@ -195,7 +205,7 @@ function familyTime(c){
    從上面的表算出來，不另外寫一份說明：數字改了，畫面上講的就跟著改。 */
 const T_NAME={ask:'問開立者',sub:'改用替代品項',partial:'先給第一劑',ret:'退回處方',con:'回覆諮詢',conPub:'回答民眾的諮詢',wq:'回答窗口的提問',edu:'用藥指導',lang:'語言不通的傷患',crowd:'窗口秩序',logi:'物流與徵調',
   ass:'支援作業',assLong:'較長的支援作業',look:'查手冊',count:'盤點',recount:'再盤一次',pack:'分裝備藥包',tidy:'紀錄歸檔',iceBg:'預製冰塊',ice:'臨時製冰',doff:'脫防護衣', rest:'短暫休息',
-  idnIntl:'辨識外國品項',idnDom:'辨識國內品項',reqList:'要求書面清單',emtCover:'護理師處理現場'};
+  idnIntl:'辨識外國品項',idnDom:'辨識國內品項',reqList:'要求書面清單',mix:'臨場調製',odd:'判斷非標準品項',emtCover:'護理師處理現場'};
 /** 一個選項帶來的差別：[是不是變輕鬆, 文字] */
 function effects(o){
   const out=[], min=k=>T_BASE[k];

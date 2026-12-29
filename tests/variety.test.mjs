@@ -99,3 +99,37 @@ test('人多的地點加開的處方、現場和車，不會跟上一班一樣',
   const rate = k => { let n = 0, rep = 0; L.slice(1).forEach((now, i) => { const was = new Set(L[i]); now.filter(x => x.startsWith(k)).forEach(x => { n++; if (was.has(x)) rep++; }); }); return rep / n; };
   assert.ok(rate('crowd') <= .1, `現場 ${rate('crowd')}`); assert.ok(rate('logi') <= .1, `車 ${rate('logi')}`); assert.ok(rate('rx') < .2, `處方 ${rate('rx')}`);
 });
+
+/* ---------- 地圖與身分 ---------- */
+const brief = (place, seed = 'K7QF2A-2') => { const g = loadGame({ seed }); g.run(`setWho({from:'second',also:'no',place:'${place}'}); openBrief()`); return g; };
+
+test('地圖：四個站上都看得到地方，先照原本的計畫選好；換了地方，班表就跟著換，主亂數不動', () => {
+  for (const p of ['rural', 'town', 'city', 'front']) { const g = brief(p), at = g.run('rng.at()');
+    assert.deepEqual(J(g, 'S.go'), J(g, 'planned().map(j=>j.from.where)')); const W = J(g, 'scoutSpots()'); assert.ok(W.length >= 7 && new Set(W).size === W.length);
+    const P = J(g, 'scoutSpots().map(scoutAt)'); assert.ok(P.every(a => a.x > 3 && a.x < 97 && a.y > 3 && a.y < 97 && a.min >= 60 && a.min < 480), JSON.stringify(P));
+    assert.ok(P.every((a, i) => P.every((b, k) => k <= i || Math.hypot(a.x - b.x, a.y - b.y) > 6)), p + ' 兩個點疊在一起');
+    g.run('S.go=[scoutSpots()[5],scoutSpots()[6]]; applyWho()'); assert.deepEqual(J(g, 'planned().map(j=>j.from.where).sort()'), [W[5], W[6]].sort());
+    assert.ok(g.run('JOBS.every((j,i)=>!i||j.t>=JOBS[i-1].t)')); assert.equal(g.run('rng.at()'), at); }
+});
+
+test('地圖：一個都不派也可以；派了越遠越顯眼，也多帶一項', () => {
+  const g = brief('town'); g.run('S.go=[]; applyWho()'); assert.equal(g.run('planned().length'), 0);
+  const h = brief('town'); h.run("S.spots=SCAV_FROM.map(f=>f.where)");
+  const L = J(h, "S.spots.map(w=>{ const a=scoutAt(w), b=scoutBox(w); return [a.far,a.expo,b.rows.filter(r=>r.ok==='in').length,JSON.stringify(b)===JSON.stringify(scoutBox(w))]; })"), avg = f => { const X = L.filter(x => x[0] === f); return X.reduce((n, x) => n + x[2], 0) / X.length; };
+  assert.ok(L.every(x => x[1] === (x[0] ? 6 : 3) && x[3])); assert.ok(avg(true) > avg(false) + .5, `${avg(true)} ${avg(false)}`);
+});
+
+test('白天可以加派一趟，只有一次；頭頂上有東西、太晚就不行；存檔接得回來', () => {
+  const g = brief('town'); g.run("applyWho(); S.started=true; S.autopause=false; closeModal(false); $('modal').hidden=true; S.t=100; var w=scoutSpots().find(x=>!S.sent.includes(x)), n=JOBS.length; S.stage=3; sendScout(w)");
+  assert.equal(g.run('JOBS.length-n'), 0); g.run('S.stage=1; S.t=500; sendScout(w)'); assert.equal(g.run('JOBS.length-n'), 0);
+  g.run('S.t=100; sendScout(w)'); assert.equal(g.run('JOBS.length-n'), 1); assert.ok(g.run('JOBS.every((j,i)=>!i||i<=S.nextJob||j.t>=JOBS[i-1].t)')); assert.match(g.run('scoutWhyNot()'), /加派過/);
+  assert.equal(g.run('saveGame()'), true); const h = loadGame({ seed: 'K7QF2A-2', storage: Object.fromEntries(g.store) }); h.run("restoreSave(readSave()); closeModal(false); $('modal').hidden=true; openMap()");
+  assert.deepEqual(J(h, 'S.sent'), J(g, 'S.sent')); assert.ok(h.run("$('sheet').innerHTML").includes(g.run('w'))); assert.ok(!/undefined|NaN/.test(h.run("$('sheet').innerHTML")));
+});
+
+test('身分拆細：社區、醫院分組列出；以前的兩個選項不再列出，舊存檔照樣能用', () => {
+  const g = loadGame({ seed: 'ID', storage: { 'stillopen.who': JSON.stringify({ from: 'hosp', also: 'no', place: 'town' }) } });
+  assert.equal(g.run('lastWho().from'), 'ward'); g.run('openOrigin()'); const h = g.run("$('sheet').innerHTML");
+  for (const n of ['負責藥師', '第二藥師', '住院調劑藥師', '門診調劑藥師', '諮詢審單藥師', '急診藥師', '中藥藥局藥師', '化療藥局藥師', '臨床藥師']) assert.ok(h.includes(n), n);
+  assert.ok(!/data-v="(shop|hosp)"/.test(h)); g.run("setWho({from:'shop',also:'no',place:'town'})"); assert.equal(g.run('me().from'), 'shop'); assert.equal(g.run('T.crowd'), 3);
+});

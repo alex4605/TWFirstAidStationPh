@@ -226,6 +226,7 @@ function bindQueue(){
     if (cmd==='look') lookUp(selJob());
     if (cmd==='unpark'){ resumeParked(); if (!S.running) setSpeed(S.speed||1); }
     if (cmd==='power') openPower();
+    if (cmd==='map') openMap();
     if (cmd==='next'){ S.sel=null; S.bgOff=false; dirty.q=dirty.detail=dirty.stock=true; if (!S.bg && !bgNext()) skipAhead(); }      // 看完結果：空檔工作自己接著做；沒有可以做的就等下一個人
     if (cmd==='desk'){ S.sel=null; dirty.q=dirty.detail=dirty.stock=true; }
     if (cmd==='rest') startWork('短暫休息',T.rest,()=>{ S.fatigue=Math.max(0,S.fatigue-restGain());

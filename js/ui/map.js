@@ -1,0 +1,47 @@
+"use strict";
+/* 還開著 STILL OPEN — 地圖：選急救站、請志工去哪裡找藥。底圖是示意的，不是真的地方 */
+const MAP_SVG=`<svg viewBox="0 0 200 124" preserveAspectRatio="none" aria-hidden="true">
+  <defs><pattern id="mp-h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V5" stroke="#a5483c" stroke-width="1.3" opacity=".55"/></pattern></defs>
+  <rect width="200" height="124" fill="#0e1719"/>
+  <g fill="none" stroke="#2b4038" stroke-width=".9"><path d="M-4 52C14 44 22 52 36 40S52 14 74 -4"/><path d="M-4 40C10 34 18 40 28 30S42 10 56 -4"/><path d="M-4 27C8 24 14 27 21 20S30 6 38 -4"/><path d="M-4 14C4 13 9 13 13 9S18 2 21 -4"/></g>
+  <path d="M-4 96C30 88 44 104 74 96S104 66 130 70 176 92 204 84" fill="none" stroke="#1d3d49" stroke-width="7"/><path d="M-4 96C30 88 44 104 74 96S104 66 130 70 176 92 204 84" fill="none" stroke="#27525f" stroke-width="1"/>
+  <g fill="none" stroke="#34424a" stroke-width="1.6"><path d="M-4 66C20 60 26 42 40 37S70 66 84 77 112 52 126 47 156 74 168 82 190 74 204 70"/><path d="M84 77C92 96 98 108 100 128"/><path d="M126 47C130 30 134 14 140 -4"/><path d="M84 77C70 92 62 100 58 128"/></g>
+  <g fill="#1b272c" stroke="#2c3b42" stroke-width=".5">${Array.from({length:42},(_,i)=>{ const c=i%7, r=Math.floor(i/7); return `<rect x="${106+c*6.4}" y="${28+r*6.6}" width="${3+(i*7%3)}" height="${3+(i*5%3)}"/>`; }).join('')}${Array.from({length:12},(_,i)=>`<rect x="${72+(i%4)*6.6}" y="${66+Math.floor(i/4)*7}" width="${2.6+(i%2)}" height="3"/>`).join('')}</g>
+  <path d="M204 -4H182C176 18 190 34 184 52S172 98 186 128H204Z" fill="url(#mp-h)"/><path d="M182 -4C176 18 190 34 184 52S172 98 186 128" fill="none" stroke="#c0584a" stroke-width="1.4" stroke-dasharray="4 3"/>
+</svg>`;
+const mapPin=(x,y,cls,attr,txt)=>`<button class="mpin ${cls}" style="left:${x}%;top:${y}%" ${attr}><i></i><span>${txt}</span></button>`;
+const mapBox=(pins,name,extra)=>`<div class="smap" role="group" aria-label="${name}">${MAP_SVG}<em class="mfront">前線</em>${extra||''}${pins}</div>`;
+/** 選急救站 */
+const placeMap=cur=>mapBox(Object.entries(PLACE).map(([id,o])=>mapPin(...STATION_AT[id],'st',`data-who="place" data-v="${id}" aria-pressed="${cur===id}"`,`${o.n}<small>${o.lv}</small>`)).join(''),'選急救站的位置');
+/** 志工去哪裡：L 是選了的地方。line 畫出路線 */
+function scoutMap(L, attr){
+  const [sx,sy]=STATION_AT[me().place], S0=scoutSpots();
+  const roads=`<svg class="mroads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${S0.filter(w=>L.includes(w)).map(w=>{ const a=scoutAt(w); return `<path d="M${sx} ${sy}L${a.x} ${a.y}"/>`; }).join('')}</svg>`;
+  return mapBox(`<span class="mhere" style="left:${sx}%;top:${sy}%" title="本站"></span>`+S0.map((w,i)=>{ const a=scoutAt(w); return mapPin(a.x,a.y,`go ${a.far?'far':''}`,`${attr}="${i}" aria-pressed="${L.includes(w)}" aria-label="${w}"`,String(i+1)); }).join(''),'請志工去哪裡找藥',roads);
+}
+const spotLine=(w,when)=>{ const a=scoutAt(w); return `${when}・曝光 +${a.expo}${a.far?'・遠，多一項用得到的':''}`; };
+/** 開站前的那一塊：地圖加清單，兩邊點哪一個都可以 */
+function scoutPane(){
+  const L=S.go, when=scoutTimes(L), W=scoutSpots();
+  return `${scoutMap(L,'data-go')}<div class="spots">${W.map((w,i)=>`<button data-go="${i}" aria-pressed="${L.includes(w)}" ${!L.includes(w)&&L.length>=SCOUT_MAX?'disabled':''}><b>${i+1}</b><span>${w}<small>${spotLine(w, L.includes(w)?clock(when[w])+' 回來':`來回 ${scoutAt(w).min} 分`)}</small><small>${scoutHint(w)}</small></span></button>`).join('')}</div>
+    <p class="sm">選了 ${L.length} 組，最多 ${SCOUT_MAX} 組。不派也可以：少幾箱要整理，天上也比較安靜。</p>`;
+}
+function bindScout(){
+  const box=$('scoutbox'); if (!box) return;
+  box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const w=scoutSpots()[+b.dataset.go], on=S.go.includes(w);
+    if (!on && S.go.length>=SCOUT_MAX) return;
+    S.go=on?S.go.filter(x=>x!==w):[...S.go,w]; sfx('ui'); box.innerHTML=scoutPane(); bindScout(); });
+}
+/** 白天打開地圖：誰在外面、幾點回來，要不要再跑一趟 */
+function openMap(){
+  if (S.over || !$('modal').hidden) return;
+  const W=scoutSpots(), sent=S.sent||planned().map(j=>j.from.where), no=scoutWhyNot();
+  const st=w=>{ const j=JOBS.slice(S.nextJob).find(x=>x.kind==='scav'&&x.from.where===w); return S.jobs.some(x=>x.kind==='scav'&&x.from.where===w)?'已經帶回來了':!j?'沒有回來':j.held?'停在外面，等天上安靜':S.t<(j.out||0)?`${clock(j.out)} 出發，${clock(j.t)} 左右回來`:`在路上，${clock(j.t)} 左右回來`; };
+  openModal(`<h1>地圖</h1><p class="mlede">你不離站，請志工去。越遠越晚回來，進出也越顯眼。${no?`<br><b>${no}。</b>`:'今天還可以加派一趟。'}</p>${scoutMap(sent,'data-look')}
+    <div class="spots">${W.map((w,i)=>sent.includes(w)?`<div class="spot on"><b>${i+1}</b><span>${w}<small>${st(w)}</small></span></div>`
+      :`<button data-send="${i}" ${no?'disabled':''}><b>${i+1}</b><span>${w}<small>${spotLine(w,`${clock(S.t+scoutAt(w).min)} 回來`)}</small><small>${scoutHint(w)}</small></span></button>`).join('')}</div>
+    <div class="btnrow"><button class="gbtn" id="mp-x" data-esc>回去</button></div>`,()=>{
+    $('mp-x').onclick=()=>closeModal();
+    $('sheet').querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{ const t=$('sheet').querySelectorAll('.spots>*')[+b.dataset.look]; if (t && t.scrollIntoView) t.scrollIntoView({block:'nearest'}); });
+    $('sheet').querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>{ sendScout(W[+b.dataset.send]); closeModal(); }); });
+}

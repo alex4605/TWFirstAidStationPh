@@ -328,6 +328,8 @@ function idlePane(){
         <span class="aw">${TURN()?(p?`讓時間過去，最多 ${T.waitUp} 分鐘。有人來、有人催就停`:'空檔工作會繼續做'):'空檔工作會繼續做。一有新工作或突發事件，就回到原本的速度'}</span></span><span class="ac">${S.skip?'等待中':TURN()?'等':'快轉'}</span></button>`}
       ${S.genHit?'':`<button class="act" data-cmd="power"><span class="an">用電與曝光
         <span class="aw">曝光度 ${Math.round(S.expo)}，第 ${S.stage} 級「${EXPO_N[S.stage]}」。現在${{full:'全開',dim:'省電',off:'停機'}[powerNow()]}</span></span><span class="ac">看看</span></button>`}
+      <button class="act" data-cmd="map"><span class="an">地圖
+        <span class="aw">志工去了哪裡、幾點回來。${scoutWhyNot()||'今天還可以請他們再跑一趟'}</span></span><span class="ac">打開</span></button>
       <button class="act" data-cmd="rest"><span class="an">短暫休息
         <span class="aw">${T.rest} 分鐘・疲勞 ${Math.round(S.fatigue)}／100。${TIRED} 以上五對要自己核對，${EXHAUSTED} 以上數藥台不幫你算</span></span><span class="ac">執行</span></button></div>
     ${TURN()?'<div class="note" style="margin-top:10px"><b>時鐘只在你動手的時候走。</b>看單、想、數藥都不花時間；每件事要花幾分鐘，寫在按鈕上。</div>':''}

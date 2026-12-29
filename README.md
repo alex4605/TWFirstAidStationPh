@@ -126,6 +126,7 @@ js/
     flow.js           出入庫：點收、備出庫、覆核藥袋、排效期、找批號
     events.js         突發事件、冷鏈、打擊
     expo.js           曝光度：來源、各級的影響、用電三段
+    scout.js          搜刮：請志工去哪裡、幾點回來、帶回什麼
     loop.js           主迴圈與畫質自動調整
     ending.js         20:00 交班、夜間、AAR
     carry.js          接續下一天
@@ -148,6 +149,7 @@ js/
     shelf.js          藥品架與值班紀錄
     render.js         面板的骨架：重畫時機、頂列、幫手、佇列、每一種工作由誰畫
     review.js         審題與題目細節
+    map.js            地圖：選急救站、派志工
     origin.js         開局三題的畫面
     menu.js           主選單、暫停選單、設定
   figure.js           人物模型（骨架、五官、裝備）與走路、做事的動作

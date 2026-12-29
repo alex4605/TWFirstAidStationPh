@@ -46,7 +46,7 @@ function tickThreat(dt){
 /** 盤旋得太低時，車和志工停在外面等。等到退了才進來；天黑還沒退，今天就不來了 */
 function heldOutside(spec){
   if (spec.kind!=='logi' && spec.kind!=='scav') return false;
-  if (S.stage<3){ bumpExpo(spec.kind==='logi'?5:3); return false; }
+  if (S.stage<3){ bumpExpo(spec.kind==='logi'?5:spec.ex||3); return false; }
   const who=spec.kind==='logi'?`${spec.c.f}的車`:`${spec.from.who}和搜刮回來的箱子`;
   if (!spec.held) log(`${who}停在兩條街外。上面還在盤旋，不敢開過來。`,'l-warn');
   if (S.t>665){ log(`${who}等不到天上安靜，今天不來了。`,'l-bad'); S.turned=(S.turned||0)+1; return true; }

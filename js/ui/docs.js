@@ -56,6 +56,7 @@ function openDoc(back){
 }
 function openBrief(){
   const again=DAY>4;                   // 接續的人已經看過說明：先給昨天留下來的，說明收起來
+  S.spots=null; S.go=planned().map(j=>j.from.where);      // 先照志工原本打算去的選好
   openModal(`<h1>${again?dayName(DAY)+'早上':'還開著'}</h1>
   <p class="kicker">STILL OPEN　·　民防急救站 PCC 訓練模擬　v1.11　${meLine()}　·　${placeOf().n}（${placeOf().lv}）</p>
   <div class="note warn">本系統為決策訓練輔助工具，不能取代任何正式訓練、認證課程或臨床指導。
@@ -68,6 +69,8 @@ function openBrief(){
   <ol class="how"><li><b>工作佇列有單子進來。</b>處方、來問問題的人、要你幫忙的人，都排在一起。急的先做。</li>
     <li><b>核對，再決定。</b>處方箋、病人紀錄和庫存對得起來，就去數藥交付；有疑慮，就問開立者、換藥或退回。</li>
     <li><b>每件事都要花時間。</b>放太久，對方會不等你。做到 20:00，交代今晚，再看今天的檢討。</li></ol>
+  <h2>今天請志工去哪裡找藥</h2>
+  <div id="scoutbox">${scoutPane()}</div>
   <p style="color:var(--ink-faint)">第一次遇到的工作，畫面上會提示怎麼操作。<b style="color:var(--ink-dim)">空白鍵</b>隨時可以暫停。</p>
   <details class="ver"><summary>今天開藥的是這些人</summary>
   <div class="tblwrap"><table class="stack">
@@ -112,7 +115,7 @@ function openBrief(){
     「新事件自動暫停」預設開啟——這是訓練工具，不是手速遊戲。</p></details>
   <div class="btnrow"><button class="pbtn" id="start">我了解，開始白班</button>${again&&CARRY?'':'\n    <button class="gbtn" id="rewho">改身分與地點</button>'}
     <button class="gbtn" id="readdoc">先看設計文件 v1.11</button></div>`,
-  ()=>{ $('start').onclick=()=>{ useDeck(); applyWho(); S.started=true; closeModal(false); S.running=true; syncSpeed(); lastSave=S.t-SAVE_EVERY;
+  ()=>{ bindScout(); $('start').onclick=()=>{ useDeck(); applyWho(); S.started=true; closeModal(false); S.running=true; syncSpeed(); lastSave=S.t-SAVE_EVERY;
       log('白班開始。藥局開設，庫備醫藥品依附件六上架，管制藥品櫃已上鎖。','l-key');
       log(`冷藏庫 ${S.fridge.toFixed(1)}℃，帳面：Insulin ${drugById.ins.book} 支、破傷風類毒素 ${drugById.tt.book} ${drugById.tt.u}、Oxytocin ${drugById.oxy.book} 支。`,'l-cold'); };
     if ($('rewho')) $('rewho').onclick=openOrigin;
