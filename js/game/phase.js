@@ -13,7 +13,7 @@ const FIT = {
     ass:/藥只剩兩天|藥不夠，先給誰|沒有人來領|藥袋用完|換一家廠牌|外國醫療隊|用剩的藥|淹過水|帳面跟架上/, crowd:/換藥吃|都在咳|還回來|來要安眠藥|放進口袋|整棟樓|塞錢/ },
 };
 const fits = (when,j) => { const f=FIT[when]; return j.kind==='rx' ? f.rx.includes(j.pid) : f[j.kind] ? f[j.kind].test(j.q||j.topic||j.title||'') : false; };
-const inDays = (j,d=warDay()) => !j.day || (d>=j.day[0] && d<=j.day[1]);
+const inDays = (j,d=warDay()) => j.stage ? j.stage===(S.peace?'peace':warStage(d)) : !j.day || (d>=j.day[0] && d<=j.day[1]);
 const samePhaseCard = (a,b) => a.kind==='rx' ? same(a,b) : (a.q||a.topic||a.title)===(b.q||b.topic||b.title);
 /** 換幾成：離標準那幾天越遠，換得越多 */
 const PHASE_MIX = {early:.6, late:.55, deep:.75};

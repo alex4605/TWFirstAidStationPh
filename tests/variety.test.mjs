@@ -212,7 +212,7 @@ test('日子不同，來的事不同：前三天多外傷、後面多斷藥與�
   const at = (since, seed) => { const g = loadGame({ seed }); g.run("S.r0=rng.at()"); g.run(`setWho({from:'second',also:'no',place:'town',since:'${since}'}); applyWho()`); assert.equal(g.run('rng.at()===S.r0'), true); return g; };
   const share = (g, w) => g.run(`(L=>L.filter(j=>fits('${w}',j)||j.day).length/L.length)(JOBS.filter(j=>j.kind==='rx'&&!j.stat))`), N = {};
   for (const s of ['d2', 'd4', 'd7', 'd12']) for (let i = 1; i <= 4; i++) { const g = at(s, 'PH-' + i), d = g.run('warDay()');
-    assert.ok(g.run('JOBS.every(j=>inDays(j))'), s); const own = g.run('JOBS.filter(j=>j.day).length'); assert.ok(s === 'd4' ? own === 0 : own >= 4, `${s} ${own}`);
+    assert.ok(g.run('JOBS.every(j=>inDays(j))'), s); const own = g.run('JOBS.filter(j=>j.day||j.stage).length'); assert.ok(s === 'd4' ? own === 0 : own >= 4, `${s} ${own}`);
     (N[s] ??= []).push([share(g, 'early'), share(g, 'late'), g.run("JOBS.filter(j=>j.kind==='rx').length"), g.run('Object.values(RX_STAT.by).reduce((a,b)=>a+b.ok+b.bad,0)===RX_STAT.total')]);
     const keys = J(g, "JOBS.filter(j=>['con','edu','ass','crowd'].includes(j.kind)).map(j=>j.kind+(j.q||j.topic||j.title))"); assert.equal(new Set(keys).size, keys.length, s + d); }
   const avg = (s, k) => N[s].reduce((a, r) => a + r[k], 0) / N[s].length; assert.ok(avg('d2', 0) > avg('d4', 0) + .1, JSON.stringify(N)); assert.ok(avg('d12', 1) > avg('d4', 1) + .1, JSON.stringify(N));
@@ -230,7 +230,7 @@ test('停火日當天：下午四點生效，天上安靜、沒有下一天；�
   let day = 0, seed = 'PEACE-1'; { const g = loadGame({ seed }); day = g.run('(()=>{ let d=1; while(warAt(d).left>0) d++; return d; })()'); }
   const g = loadGame({ seed, day }), who = { from: 'er', also: 'no', place: 'front', family: 'lost', mind: 'promise', why: 'stuck' };
   g.run(`setWho(${JSON.stringify(who)}); openBrief()`); assert.match(g.run("$('sheet').innerHTML"), /今天下午四點停火/);
-  playShift(g, { seed: 3, skill: .9, who }); assert.equal(g.run('S.peace'), true); assert.equal(g.run('heatRate()'), 0);
+  playShift(g, { seed: 3, skill: .9, who }); assert.equal(g.run('S.peace'), true); assert.equal(g.run("S.jobs.filter(j=>j.stage==='peace').length"), 3); assert.equal(g.run('heatRate()'), 0);
   const h = g.run("$('sheet').innerHTML"); assert.match(h, /這一站開到了最後一天/); assert.match(h, /借別人的電話/); assert.ok(!/id="nextday"/.test(h)); assert.ok(!/undefined|NaN/.test(h));
   g.run('saveNextDay()'); assert.equal(g.run('readSave()'), null); assert.match(h, /你交出去/); assert.equal(g.run('soFar().days'), 1);
   g.run('CARRY={sum:{days:3,rx:100,stop:5,err:0,ask:9}}'); assert.equal(g.run('soFar().rx-S.dispensed'), 100); assert.equal(g.run('soFar().days'), 4); g.run('CARRY={}'); assert.equal(g.run('soFar().stop===S.blocked'), true);
