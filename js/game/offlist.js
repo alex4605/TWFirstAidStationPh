@@ -86,8 +86,8 @@ const demoOf=j=>tagWay(j)&&j.tag ? demoFor(j.id) : null;
 function demoHtml(j){
   const d=demoOf(j); if (!d) return '';
   const s=j.show||{at:0,miss:0}, end=s.at>=d.steps.length;
-  if (end) return `<div class="note ${s.miss?'warn':'ok'}"><b>${d.n}：示範完了${s.miss?`，中間講錯 ${s.miss} 次`:'，他自己做了一遍，都對'}</b><ol class="demodone">${d.steps.map(x=>`<li>${x}</li>`).join('')}</ol>${d.why}</div>`;
-  return `<div class="note tagrow"><b>「可以做一次給我看嗎？」</b><br>${d.n}：照順序按，第 ${s.at+1} 步是哪一個？
+  if (end) return `<div class="note ${s.miss?'warn':'ok'}"><b>${d.n}：${d.now?'做完了':'示範完了'}${s.miss?`，中間講錯 ${s.miss} 次`:d.now?'，每一步都講對':'，他自己做了一遍，都對'}</b><ol class="demodone">${d.steps.map(x=>`<li>${x}</li>`).join('')}</ol>${d.why}</div>`;
+  return `<div class="note tagrow"><b>「${d.now?'我來做，你一步一步講！':'可以做一次給我看嗎？'}」</b><br>${d.n}：照順序按，第 ${s.at+1} 步是哪一個？
     <div class="demo">${keyedShuffle(d.steps.map((x,i)=>i),'demo'+j.id).map(i=>`<button class="gbtn" data-step="${i}" ${i<s.at?'disabled':''}>${i<s.at?`<b>${i+1}</b>`:''}${d.steps[i]}</button>`).join('')}</div>
     ${s.bad!=null?`<span class="demobad">等一下，還沒到「${d.steps[s.bad]}」。</span>`:''}</div>`;
 }

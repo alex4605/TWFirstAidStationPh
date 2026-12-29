@@ -217,7 +217,7 @@ const SCAV_CHRONIC = [
    why:'本站庫存沒有事前避孕藥。跟其他避孕藥的成分不同，不能混在一起。'},
   {k:'drsp', n:'Drospirenone／Ethinylestradiol', mg:['3／0.02mg'], per:[28], f:'膜衣錠', use:'事前避孕藥',
    why:'本站庫存沒有事前避孕藥。一片 28 顆，最後 4 顆沒有藥效，順序不能亂，不能剪開。'},
-  ...TABLETS_SPECIALIST, ...SCAV_FORMS,
+  ...TABLETS_SPECIALIST, ...TABLETS_CLINIC, ...SCAV_FORMS,
 ];
 /* 筆針與針頭。筆針要冷藏，每一支只能給一個人用 */
 const SCAV_PENS = [

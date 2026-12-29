@@ -98,6 +98,7 @@ js/
     forms-household.js      同上：保健食品、檢測耗材、奶粉、清潔用品
     chronic.js              社區常見的處方藥、筆針與針頭的品項（欄位說明在這裡）
     tablets-specialist.js   專科在吃的長期用藥：品項與題目
+    tablets-clinic.js       門診常開的長期用藥：品項與題目
     chronic-cases-*.js      社區處方藥的題目：metabolic 血壓血脂血糖荷爾蒙、infection 感染、mind 神經與精神、
                               airway 呼吸道與過敏、general 腸胃、婦科與其他
     flow.js                 出入庫的題材：送來的單位、包裝、藥袋
