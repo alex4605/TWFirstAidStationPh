@@ -226,7 +226,7 @@ function bindQueue(){
     if (cmd==='look') lookUp(selJob());
     if (cmd==='unpark'){ resumeParked(); if (!S.running) setSpeed(S.speed||1); }
     if (cmd==='power') openPower();
-    if (cmd==='next'){ S.sel=null; S.bgOff=false; dirty.q=dirty.detail=dirty.stock=true; if (!bgNext()) skipAhead(); }      // 看完結果：空檔工作自己接著做；沒有可以做的就等下一個人
+    if (cmd==='next'){ S.sel=null; S.bgOff=false; dirty.q=dirty.detail=dirty.stock=true; if (!S.bg && !bgNext()) skipAhead(); }      // 看完結果：空檔工作自己接著做；沒有可以做的就等下一個人
     if (cmd==='desk'){ S.sel=null; dirty.q=dirty.detail=dirty.stock=true; }
     if (cmd==='rest') startWork('短暫休息',T.rest,()=>{ S.fatigue=Math.max(0,S.fatigue-restGain());
       log('短暫休息結束。','l-ok'); narrate('你坐了十分鐘。腰還是痠，但視野清楚了一點。'); });
@@ -287,12 +287,13 @@ function bindKeys(){
     if (k==='escape' && S.started){ openPause(); return; }
     if (k==='n'){ nextJob(); return; }
     // 數藥時直接打數字：游標跳進「幾顆」那一格，這個字就打進去
-    const cj=selJob(), cntIn=cj&&cj.counting&&!S.task&&/^\d$/.test(k)&&$('detail').querySelector('[data-set="total"]');
+    const cj=selJob(), cntIn=cj&&cj.counting&&!S.task&&/^\d$/.test(k)&&($('detail').querySelector('#knack-n')||$('detail').querySelector('[data-set="total"]'));
     if (cntIn){ cntIn.focus(); if (more){ cntIn.value=''; cntIn.value=cj.cnt.total||''; } else cntIn.select(); return; }      // 剛打過一個字、畫面在中間重畫了：接在後面，不要蓋掉
     if (/^[1-9]$/.test(k)){ pickNth(+k,e.timeStamp); return; }
     if (k==='enter' && e.repeat){ e.preventDefault(); return; }      // 按住不放不能一路送出去，下一步要重新按
     if (k==='enter' && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)){ const b=[...$('detail').querySelectorAll('.pbtn:not(:disabled)')].find(x=>!x.closest('[hidden],.rxbar'));      // 收起來的表單、還沒核對的處方都不能用 Enter 送出
-      if (b && !S.task && settled(e.timeStamp)) b.click(); return; }
+      const nx=!$('nextbar').hidden && $('nextbar').querySelector('.pbtn:not(:disabled)'), go=b||nx;      // 這一件看完了：Enter 直接往下
+      if (go && !S.task && settled(e.timeStamp)) go.click(); return; }
     if (k==='v'){ player.wide=!player.wide; e.preventDefault(); }
     if (k===' ' && e.target.tagName!=='BUTTON'){ setSpeed(S.running?0:(S.speed||1)); e.preventDefault(); } };
   window.addEventListener('keydown',e=>kd(e,true));

@@ -64,24 +64,26 @@ function setPower(p){
     log(S.dim?'改成省電：發電機只供冰箱和一盞燈。':'發電機恢復全開，燈都亮了。',S.dim?'l-cold':'l-ok'); }
   dirty.top=dirty.detail=true;
 }
-const perHour = v => `${v>=0?'+':'−'}${Math.abs(v*60).toFixed(0)}`;
+const perHour = v => { const n=Math.round(v*60); return n?`${n>0?'+':'−'}${Math.abs(n)}`:'0'; };
+const drift = v => { const n=Math.round(v*60); return Math.abs(n)<2?'大約停在現在這樣':`每小時 ${perHour(v)}`; };
 function openPower(){
   if (S.over || !S.started) return;
   const h=heatParts(), net=heatNet(), eta=expoEta(), now=powerNow(), ok=canPower(), base=heatRate();
-  const net1=g=>perHour(g+h.crowd-.05), row=(n,v,s)=>`<tr><td>${n}</td><td class="num">${v}</td><td>${s}</td></tr>`;
-  const opt=(p,t,s,on)=>`<button class="opt ${on?'good':''}" data-power="${p}" ${on||!ok?'disabled':''}><b>${on?'現在：':''}${t}</b><span>${s}</span></button>`;
+  const net1=g=>drift(g+h.crowd-.05), row=(n,v,s)=>`<tr><td>${n}</td><td class="num">${v}</td><td>${s}</td></tr>`;
+  const opt=(p,t,s,on)=>on ? `<div class="note ok"><b>現在：${t}</b><br>${s}</div>` : `<button class="opt" data-power="${p}" ${ok?'':'disabled'}><b>${t}</b><span>${s}</span></button>`;
   openModal(`<h1>曝光度 ${Math.round(S.expo)}</h1><p class="kicker">第 ${S.stage} 級・${EXPO_N[S.stage]}</p>
     <div class="expobar"><i style="width:${Math.round(S.expo)}%"></i>${EXPO_AT.slice(1).map((x,i)=>`<em style="left:${x}%">${i+2} 級</em>`).join('')}</div>
     <p><b>${EXPO_FX[S.stage]}</b><br>${eta?`照現在這樣，大約 <b>${Math.max(1,Math.round(eta.min))} 分鐘後（${clock(Math.min(720,S.t+eta.min))}）</b>${eta.up?`升到第 ${S.stage+1} 級「${EXPO_N[S.stage+1]}」：${EXPO_FX[S.stage+1]}`:`退到第 ${S.stage-1} 級。`}`:'照現在這樣，大約會停在這裡。'}</p>
+    <h2>用電</h2>${ok?'':`<div class="note warn">${S.genHit?'配電室受損，發電機今天不會再開。':'沒有油了。補到油才能開。'}</div>`}
+    ${opt('full','全開',`${net1(base)}。配藥照平常的速度。`,now==='full')}
+    ${opt('dim','省電：只留冰箱和一盞燈',`${net1(base*.22)}。冰箱照常，油省四成；配藥慢 ${Math.round((T.dim-1)*100)}%。`,now==='dim')}
+    ${opt(T.genShort,`停機 ${T.genShort} 分鐘`,`${drift(h.crowd-.35)}。冰箱會回溫，現在 ${S.fridge.toFixed(1)}℃；配藥慢 ${Math.round((T.dark-1)*100)}%。`,now==='off')}
+    <h2>從哪裡來</h2>
     <table class="aar"><tr><th>來源</th><th>每小時</th><th></th></tr>
       ${row('發電機',perHour(h.gen),now==='off'?'停著':now==='dim'?'省電，只剩冰箱和一盞燈':'全開')}
       ${row('窗口前的人',perHour(h.crowd),`${outside()} 個在等。超過 2 個就看得出來，把人處理完就會退`)}
       ${row('自然消退',perHour(-h.cool),now==='off'?'發電機停著，退得快':'')}
       ${row('<b>合計</b>',`<b>${perHour(net)}</b>`,'車開到門口、志工回來，每次再加 3 到 5')}</table>
-    <h2>用電</h2>${ok?'':`<div class="note warn">${S.genHit?'配電室受損，發電機今天不會再開。':'沒有油了。補到油才能開。'}</div>`}
-    ${opt('full','全開',`每小時 ${net1(base)}。配藥照平常的速度。`,now==='full')}
-    ${opt('dim','省電：只留冰箱和一盞燈',`每小時 ${net1(base*.22)}。冰箱照常，油省四成；配藥慢 ${Math.round((T.dim-1)*100)}%。`,now==='dim')}
-    ${opt(T.genShort,`停機 ${T.genShort} 分鐘`,`每小時 ${perHour(h.crowd-.35)}。冰箱會回溫，現在 ${S.fridge.toFixed(1)}℃；配藥慢 ${Math.round((T.dark-1)*100)}%。`,now==='off')}
     <div class="btnrow"><button class="gbtn" id="pw-x" data-esc>回去</button></div>`,
   ()=>{ $('sheet').querySelectorAll('[data-power]').forEach(b=>b.onclick=()=>{ const p=b.dataset.power;
       setPower(isNaN(p)?p:+p); S.decisions.push({t:clock(S.t),cold:true,choice:b.querySelector('b').textContent,txt:`曝光度 ${Math.round(S.expo)}`}); closeModal(); });

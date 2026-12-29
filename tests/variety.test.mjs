@@ -70,3 +70,18 @@ test('用電：面板打得開、選了就生效；配電室壞了或沒油就�
   g.run('S.genOn=false; S.genHit=true; setPower("full")'); assert.equal(g.run('powerNow()'), 'off');
   assert.doesNotThrow(() => g.run('expoAar(); openPower()'));
 });
+
+test('順手：排裝連續數對三次才有；照填的總數拿、用最省的剪法；數錯就重來，太累也不行', () => {
+  const g = open(); g.run("const rx=(d,dose)=>{ const j=pushJob({kind:'rx',pid:33,d,dose,by:'張醫師',flag:null,t:S.t}); j.drug.have=j.drug.book=200; S.sel=j.n; j.counting=true; j.cnt={total:0,strips:0,loose:0}; return j; }; const c=ok=>judgeCount({n:1,drug:drugById.ibu,dose:'400 mg PO tid ×3 天份',counted:{total:ok?18:17,strips:1,loose:ok?8:7,want:18,right:ok,packRight:true}})");
+  g.run('c(true);c(true)'); assert.equal(g.run('handy()'), false); g.run('c(true)'); assert.equal(g.run('handy()'), true);
+  g.run("var j=rx('ibu','400 mg PO tid ×3 天份'); renderDetail()"); assert.match(g.run("$('detail').innerHTML"), /順手了/);
+  g.run('quickStrips(j,18)'); assert.deepEqual(J(g, '[j.cnt.strips,j.cnt.loose]'), [1, 8]);
+  assert.ok(Math.abs(g.run('cutTime(j.drug,j.cnt)') - g.run('bestCut(j.drug,8).t')) < .001); assert.equal(g.run("picksOf(j.drug,j.cnt).join('').split('1').length-1"), 8);
+  g.run('quickStrips(j,20)'); assert.deepEqual(J(g, '[j.cnt.strips,j.cnt.loose]'), [2, 0]); assert.equal(g.run('picksOf(j.drug,j.cnt).every(m=>!m.includes("1"))'), true);
+  g.run('S.fatigue=EXHAUSTED'); assert.equal(g.run('handy()'), false); g.run('S.fatigue=0; c(false)'); assert.equal(g.run('handy()'), false);
+});
+
+test('空檔時剛做完的那一件還沒看完，時鐘不走，也不會被下一個人換掉', () => {
+  const g = open(); g.run("S.speed=1; autoBg(); var a=pushJob({...EXTRA_CONSULTS[0],kind:'con'}); a.status='done'; a.doneAt=S.t; a.picked=0; S.sel=a.n");
+  assert.equal(g.run('clockRate(.1)'), 0); g.run('S.sel=null'); assert.equal(g.run('clockRate(.1)'), g.run('FLOW.bg'));
+});

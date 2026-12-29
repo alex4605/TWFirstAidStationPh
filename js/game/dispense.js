@@ -38,6 +38,9 @@ function foundShort(j, n){
 function judgeCount(j){
   const c=j.counted; if (!c || !c.want || c.judged) return; c.judged=true;
   if (c.vial) return judgeVial(j,c); const d=j.drug, sig=sigOf(j), {total,strips,loose,right,packRight}=c;
+  if (d.pk.type==='blister'){ const was=S.knack||0; S.knack=right&&packRight?was+1:0;
+    if (S.knack===KNACK) log('排裝連續數對三次，順手了：之後填總共幾顆，手會照最省的剪法拿好。','l-ok');
+    else if (was>=KNACK && !S.knack) log('數錯了一次。先一排一排慢慢數，連續對三次再說。','l-warn'); }
   if (right && packRight){
     mark('P2', true, `#${num(j)} ${drugShort(d)} 數量正確（${sig.per}顆 × ${sig.perDay}次 × ${sig.days}日 = ${sig.total}）`);
   } else if (!right){
@@ -50,6 +53,15 @@ function judgeCount(j){
 }
 /** 對標籤時覺得數量不對：回數藥台，剛才數的還在檯面上 */
 function recount(j){ j.labeling=null; j.counted=null; j.counting=true; dirty.detail=true; reveal('.counttop','.tray'); }
+/** 排裝連續數對這麼多次，就算順手了。顆數還是要自己算，省下來的是一排一排拿、一刀一刀剪。累過頭就不行 */
+const KNACK=3, handy=()=>(S.knack||0)>=KNACK && S.fatigue<EXHAUSTED;
+/** 順手：照算好的總數，整排的先拿，零頭用最省的剪法 */
+function quickStrips(j, n){
+  const d=j.drug, per=d.pk.per, c=j.cnt, loose=n%per, b=loose?bestCut(d,loose):null;
+  c.strips=Math.floor(n/per); c.loose=loose; c.fresh='';
+  if (b){ c.picks=[...leftOf(d),0].map((_,i)=>i===b.s?b.sel:'0'.repeat(per)); c.pickN=loose; }
+  sfx('strip'); dirty.detail=true;
+}
 function submitCount(j, total, strips, loose){
   const sig=sigOf(j), d=j.drug;
   const right = total===sig.total;

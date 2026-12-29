@@ -172,7 +172,7 @@ function renderBg(){
   const pct=Math.max(0,Math.min(100,(1-S.bg.remain/S.bg.total)*100));
   put('bgbar', `<span class="bgl">空檔工作</span>
     <span class="bgt">${S.bg.name}${S.bg.helper?`　·　${S.bg.helper} 一起做`:''}
-      ${S.task?'<b class="hold">　—　手上有正事，已自動暫停</b>':`　·　剩 ${S.bg.remain.toFixed(0)} 分${bgSplit()?'（邊看單邊做，比較慢）':''}${TURN()&&S.bg.hold?AUTO()?'　—　有人來了，處理完會自己接下去':'　—　有人來了，先停著':''}`}</span>
+      ${S.task?'<b class="hold">　—　手上有正事，已自動暫停</b>':`　·　剩 ${S.bg.remain.toFixed(0)} 分${bgSplit()?'（邊看單邊做，比較慢）':''}${TURN()&&S.bg.hold?onYou()?AUTO()?'　—　有人來了，處理完會自己接下去':'　—　有人來了，先停著':'　—　看完手上這一件，就接著做':''}`}</span>
     <span class="bgp"><i style="width:${pct.toFixed(0)}%"></i></span>
     <span class="bgb">${TURN()&&S.bg.hold&&!S.task?'<button class="sbtn hb" data-bg="go">繼續做</button>':''}<button class="sbtn" data-bg="stop">放下</button>${autoBtn()}</span>`);
   el.className = S.task?'held':'run';

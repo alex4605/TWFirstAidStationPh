@@ -70,9 +70,10 @@ function clockRate(raw){
   if (!TURN()) return S.speed*PACE[SET.pace]*readRate(raw);
   if (S.task) return Math.max(2,S.task.total/(S.task.walk?WALK_SEC:TASK_SEC));
   if (S.skip) return FLOW.skip;
-  if (S.bg && !(S.bg.hold && onYou())) return FLOW.bg;
-  const j=selJob();
-  return onYou() || (j && j.status!=='pending') ? 0 : AUTO() ? FLOW.auto : FLOW.idle;      // 剛做完的那一件還攤在面前：先讓你看完結果
+  // 有人在等、或剛做完的那一件還攤在面前：雜事先停，讓人看完
+  const j=selJob(), hold=onYou() || (!!j && j.status!=='pending');
+  if (S.bg && !(S.bg.hold && hold)) return FLOW.bg;
+  return hold ? 0 : AUTO() ? FLOW.auto : FLOW.idle;      // 剛做完的那一件還攤在面前：先讓你看完結果
 }
 /** 往前走這一格。「動手才走」一格可能是好幾分鐘，切成小段走，中間發生的事才會照順序發生 */
 function advance(min){

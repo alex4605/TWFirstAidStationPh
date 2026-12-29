@@ -179,7 +179,7 @@ function renderNext(){
   const j=selJob(), on=!!j && j.status!=='pending' && !S.task && !S.over, bar=$('nextbar'); bar.hidden=!on; if (!on) return;
   const n=pending().sort(byUrgency)[0];
   put('nextbar', n ? `<button class="pbtn" data-j="${n.n}">接下一件</button><span><b>${KN[n.kind][0]} #${num(n)}</b> ${ROW[n.kind](n).title}</span>`
-    : AUTO() ? `<button class="pbtn" data-cmd="next">看完了</button><span>${bgNext()?`沒有人在等，接著做「${BGJOBS[bgNext()].n}」`:'沒有人在等，等下一個人來'}</span>`
+    : AUTO() ? `<button class="pbtn" data-cmd="next">看完了</button><span>${S.bg||bgNext()?`沒有人在等，接著做「${S.bg?S.bg.name:BGJOBS[bgNext()].n}」`:'沒有人在等，等下一個人來'}</span>`
     : `<button class="pbtn" data-cmd="skip" ${S.skip?'disabled':''}>${S.skip?'等待中':TURN()?'等下一個人來':'快轉到有人來'}</button><button class="gbtn" data-cmd="desk">做空檔工作</button>`);
 }
 function renderQueue(){

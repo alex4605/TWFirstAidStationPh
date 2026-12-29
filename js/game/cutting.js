@@ -58,7 +58,7 @@ function bestCut(d, n){
   [...leftOf(d),full].forEach((av,s,all)=>{ const at=[...av].map((x,k)=>x==='1'?k:-1).filter(k=>k>=0); if (at.length<n) return;
     for (let m=0;m<1<<at.length;m++){ let c=0; for (let x=m;x;x&=x-1) c++; if (c!==n) continue;
       const a=av.split('').fill('0'); at.forEach((k,i)=>{ if (m>>i&1) a[k]='1'; }); const sel=a.join(''), p=cutPath(av,sel);
-      const t=p.cuts?p.cuts*T.cut+p.turns*T.cutTurn:s<all.length-1?T.cutLeft:T.strip; if (!best||t<best.t-1e-9) best={t,av,sel}; } });
+      const t=p.cuts?p.cuts*T.cut+p.turns*T.cutTurn:s<all.length-1?T.cutLeft:T.strip; if (!best||t<best.t-1e-9) best={t,av,sel,s}; } });
   return best;
 }
 /** 下剪刀的三種方式。i：點的那一格；回傳新的選法 */
