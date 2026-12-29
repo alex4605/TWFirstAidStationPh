@@ -10,7 +10,7 @@ const MAP_SVG=`<svg viewBox="0 0 200 124" preserveAspectRatio="none" aria-hidden
   <path d="M204 -4H182C176 18 190 34 184 52S172 98 186 128H204Z" fill="url(#mp-h)"/><path d="M182 -4C176 18 190 34 184 52S172 98 186 128" fill="none" stroke="#c0584a" stroke-width="1.4" stroke-dasharray="4 3"/>
 </svg>`;
 const mapPin=(x,y,cls,attr,txt)=>`<button class="mpin ${cls}" style="left:${x}%;top:${y}%" ${attr}><i></i><span>${txt}</span></button>`;
-const mapBox=(pins,name,extra)=>`<div class="smap" role="group" aria-label="${name}">${MAP_SVG}<em class="mfront">前線</em>${extra||''}${pins}</div>`;
+const mapBox=(pins,name,extra)=>`<div class="smap" role="group" aria-label="${name}">${MAP_SVG}<em class="mfront">登陸場方向</em>${extra||''}${pins}</div>`;
 /** 選急救站 */
 const placeMap=cur=>mapBox(Object.entries(PLACE).map(([id,o])=>mapPin(...STATION_AT[id],'st',`data-who="place" data-v="${id}" aria-pressed="${cur===id}"`,`${o.n}<small>${o.lv}</small>`)).join(''),'選急救站的位置');
 /** 志工去哪裡：L 是選了的地方。line 畫出路線 */

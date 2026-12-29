@@ -144,6 +144,7 @@ function step(dt){
     if (c.odd){ spawnOdd(c); continue; }                 // 清單以外的東西：有人來要、調好的有人來拿
     if (c.mixed){ pickMixed(c.mixed); continue; }
     if (c.boom){ farBoom(); continue; }
+    if (c.sky){ skyPass(c); continue; }
     if (c.grab){ grabbed(); continue; }
     if (c.draw){ fetchDrawn(); continue; }
     if (c.fu){ spawnFollowUp(c.fu); continue; }        // 給錯的藥，從別人的嘴裡回來

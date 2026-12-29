@@ -70,9 +70,9 @@ function optimizeStatic(){
   Object.values(M.glows||{}).forEach(K);
   if (M.emg) [...M.emg.glows,...M.emg.exit].forEach(K);
   [M.baskets,M.labels,M.occ,M.sec,M.lights,...M.occ.map(m=>m.userData.hang)].forEach(a=>(a||[]).forEach(K));
-  [M.sift,M.burst,M.rubble,M.shelfIM,M.clock.g].forEach(K);
+  [M.sift,M.burst,M.rubble,M.shelfIM,M.clock.g,...M.drones].forEach(K);
   M.npcs.forEach(n=>K(n.g));
-  [M.player,M.clock.g,dust,M.motes,...M.sec,...M.npcs.map(n=>n.g)].forEach(o=>dyn.add(o));
+  [M.player,M.clock.g,dust,M.motes,...M.drones,...M.sec,...M.npcs.map(n=>n.g)].forEach(o=>dyn.add(o));
   scene.updateMatrixWorld(true);
   /* 分組：沒有貼圖的實心材質不管顏色、粗糙度、金屬度、自發光，全部烘進頂點，
      整個地下室的箱子、桌腳、管線、椅子就只剩幾個網格（投影的、不投影的、會呼吸的）。
@@ -450,7 +450,7 @@ function stepLights(dt,now){
     if (f.next<=0){ f.burst=fxRnd(.25,.9); f.next=fxRnd(6,22); }
     if (f.burst>0){ f.burst-=dt; M.flick.intensity*= Math.random()<.5 ? .08 : .7; }
   }
-  stepLamps(); stepClock(); stepDaylight();
+  stepLamps(); stepClock(); stepDaylight(); stepDrones(now);
   // 光暈跟著燈的狀態走
   if (M.glows){
     const G=M.glows, on=S.genOn?1:.25;

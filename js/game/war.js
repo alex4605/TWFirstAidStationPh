@@ -6,14 +6,26 @@
    只看種子和第幾天，不抽主亂數，也不看玩家做了什麼：把種子給別人，停火日是同一天。 */
 const WAR_MIN=14, WAR_MAX=28;
 const warRand = k => { let h=2166136261; for (const c of SEED+'|war|'+k) h=Math.imul(h^c.charCodeAt(0),16777619); h=Math.imul(h^h>>>15,2246822507); h=Math.imul(h^h>>>13,3266489909); return ((h^h>>>16)>>>0)/4294967296; };
-/* 每天的消息：機率到多少、停火日移幾天、說法 */
+/* ---------- 戰局 ----------
+   南部有一到兩個登陸場，北部有一個最大的，主決戰在那裡。這一站在南部。
+   前幾天是運動戰：前線每天在動，天上以傳統空襲為主，後面跟著無人機。
+   之後僵持：前線不太動，飛機少了，無人機整天都在，也開始有非傳統武器。
+   空襲從第一天到停火前最後幾分鐘都沒有停過，變的只有多密、是哪一種。 */
+const LANDINGS = () => warRand('land')<.5?1:2;
+const HOLD_FROM = () => 6+Math.floor(warRand('hold')*4);         // 第 6–9 天開始僵持
+const warStage = (d=warDay()) => d<HOLD_FROM()?'move':'hold';
+const WAR_STAGE = {
+  move:{n:'運動戰', sky:[3,.3], heat:1,    d:n=>`南部的登陸場有${n===2?'兩個，':'一個，'}北部那一個最大，兩邊的主力都在那裡。前線每天都在動。天上多半是飛機，無人機跟在後面。`},
+  hold:{n:'僵持',   sky:[6,.8], heat:1.15, d:n=>`前線不太動了。南部的${n===2?'兩個登陸場':'登陸場'}沒有再往前，也沒有退；北部還在打。飛機少了，無人機整天都在。聞到奇怪的味道，先不要靠近。`},
+};
+/* 每天的消息：機率到多少、停火日移幾天、說法。運動戰的時候看戰況，僵持以後看談判 */
 const WAR_NEWS=[
-  [.05, 3,['談判代表離開了會場，沒有說什麼時候回來。','北邊又開了一條新的戰線。收音機念完就換成音樂。']],
-  [.14, 2,['停火的草案被退回來。兩邊都說是對方改的。','港口又關了。船在外海等。']],
-  [.30, 1,['說好今天要談的，延到明天。','談判還在談，地點換了第三次。']],
-  [.55, 0,['沒有新的消息。收音機念了一整個早上的失蹤名單。','外面跟昨天一樣。有人說要談了，也有人說談不成。','訊號斷斷續續，只聽得到「持續協商」四個字。']],
-  [.82,-1,['兩邊同意先交換傷患。這是第一次。','救援車隊今天可以走指定的路。只有早上兩個小時。']],
-  [1,  -2,['有一段路停火了六個小時，沒有人開槍。','兩邊的代表一起出現在照片裡。沒有握手，但是坐在同一張桌子。']],
+  [.05, 3,{move:['北部的登陸場又擴大了。收音機念完就換成音樂。'], hold:['談判代表離開了會場，沒有說什麼時候回來。']}],
+  [.14, 2,{move:['南部的公路斷了兩段。要送上去的東西都停在路邊。'], hold:['停火的草案被退回來。兩邊都說是對方改的。']}],
+  [.30, 1,{move:['昨天守住的那個路口，今天早上換人了。','北部還在增兵，兩邊都是。'], hold:['說好今天要談的，延到明天。','談判還在談，地點換了第三次。']}],
+  [.55, 0,{move:['沒有新的消息。收音機念了一整個早上的失蹤名單。','地圖上的線動了一點，又動回來。'], hold:['外面跟昨天一樣。有人說要談了，也有人說談不成。','訊號斷斷續續，只聽得到「持續協商」四個字。']}],
+  [.82,-1,{move:['北部的登陸場沒有再擴大。這是第一次。','南部的橋守住了，補給車今天過得來。'], hold:['兩邊同意先交換傷患。','救援車隊今天可以走指定的路。只有早上兩個小時。']}],
+  [1,  -2,{move:['北部的登陸場被切成兩塊。收音機念了兩遍。'], hold:['地面停火了六個小時。天上沒有停。','兩邊的代表一起出現在照片裡。沒有握手，但是坐在同一張桌子。']}],
 ];
 /** 從第一天推到第 d 天：那天早上聽到什麼、停火日估在哪一天。最後兩天內定案，不再變 */
 function warAt(d){
@@ -22,7 +34,7 @@ function warAt(d){
     if (end-n<=1){ news=null; moved=0; continue; }
     const r=warRand('n'+n), row=WAR_NEWS.find(x=>r<x[0])||WAR_NEWS[3], was=end;
     end=Math.min(WAR_MAX, Math.max(WAR_MIN, n+1, end+row[1]));
-    moved=end-was; const L=(WAR_NEWS.find(x=>x[1]===moved)||row)[2]; news=L[Math.floor(warRand('t'+n)*L.length)];
+    moved=end-was; const L=(WAR_NEWS.find(x=>x[1]===moved)||row)[2][warStage(n)]; news=L[Math.floor(warRand('t'+n)*L.length)];
   }
   return {end, news, moved, left:end-d};
 }
@@ -46,14 +58,35 @@ function warBar(){
   const d=warDay(), g=warGuess(), first=DAY_SHIFT+4, a=g.left<=1?g.end:d+g.lo, b=g.left<=1?g.end:d+g.hi, n=Math.max(WAR_MAX,b,d);
   return `<div class="warbar" role="img" aria-label="今天是${dayName(DAY)}，估計停火在第 ${a}${b>a?` 到 ${b}`:''} 天">${Array.from({length:n},(_,i)=>i+1).map(k=>`<i class="${k===d?'now':k<d?(k>=first?'mine':'past'):k>=a&&k<=b?'end':''}">${k===d||k===1||k===a||(k===b&&b>a+2)?`<b>${k}</b>`:''}</i>`).join('')}</div>`;
 }
-const warHtml = () => `<div class="war"><p>${warLine()}</p>${warBar()}</div>`;
+const warHtml = () => `<div class="war"><p><b>${WAR_STAGE[warStage()].n}。</b>${WAR_STAGE[warStage()].d(LANDINGS())}</p><p>${warLine()}</p>${warBar()}</div>`;
+/* ---------- 天上 ---------- */
+const SKY_LINE = {
+  jet: ['飛機的聲音很低，從頭上過去。過了幾秒，南邊悶響了兩聲。','警報器響到一半停了。遠處的爆炸先到，震動後到。','兩架，也可能三架。大家抬頭看天花板，像看得到一樣。','轟的一聲在很遠的地方。架上的瓶子輕輕碰在一起。'],
+  drone: ['嗡嗡聲從車道口過去，停了一下，又走了。','頭上有好幾台，聲音高低不一樣。沒有人再去數。','嗡嗡聲繞了一圈回來。窗口前的人自己往裡面站了一步。','遠處劈啪一聲，嗡嗡聲少了一個。剩下的還在。','有一台停在上面不動。周護理師把手電筒關掉。'],
+};
+/** 今天天上的安排：開局選過身分才有。密度和種類看戰局 */
+function planSky(){
+  const d=warDay(), st=warStage(), [n,drone]=WAR_STAGE[st].sky, more=LANDINGS()-1, N=n+more+(keyedRand('sky')<.5?1:0);
+  for (let i=0;i<N;i++) S.pending.push({at:20+(i+.15+.7*keyedRand('sky'+i))*680/N, sky:keyedRand('skyk'+i)<drone?'drone':'jet', i});
+  // 非傳統武器是僵持以後的事；在那之前只會是工廠的氯氣外洩
+  const c=JOBS.find(j=>j.kind==='cbr'), all=[CBRNE,...CBRNE_MORE];
+  if (st==='move'){ if (c && c.id!=='cbr2') Object.assign(c,{...all.find(x=>x.id==='cbr2'), kind:'cbr', t:c.t}); }
+  else if (!c && keyedRand('cbr')<.6) JOBS.push({...laterCards(all,'cbr',1)[0], kind:'cbr', t:freeTime('cbr',300,600)});
+  // 運動戰的時候，警報比較常響
+  if (st==='move' && d>1 && keyedRand('raid')<.5 && !JOBS.some(j=>j.kind==='evt'&&j.id==='raid')) JOBS.push({kind:'evt', id:'raid', t:freeTime('raid',200,560)});
+}
+function skyPass(c){
+  log(keyedPick(SKY_LINE[c.sky],'skyl'+c.i),'l-warn');
+  if (c.sky==='jet'){ shake=Math.max(shake,.35); if (M) M.farFlash=1; sfx('jet'); }
+  else { S.buzz=S.t+3; if (S.stage<3) S.expo=Math.min(EXPO_AT[2]-1,S.expo+1.5); }
+}
 /** 停火日的下午四點。之後天上不再有東西，但窗口前的人還在 */
 function stepWar(){
   if (S.peace || S.t<WAR_HOUR || S.over || !warLast()) return;
   S.peace=true; S.expo=Math.min(S.expo,EXPO_AT[1]-1);
   for (let i=JOBS.length-1;i>=S.nextJob;i--) if (JOBS[i].kind==='evt' && ['raid','comms'].includes(JOBS[i].id)) JOBS.splice(i,1);
-  S.pending=S.pending.filter(c=>!c.boom);
-  log('16:00。停火生效。','l-key'); dirty.top=dirty.detail=true;
+  S.pending=S.pending.filter(c=>!c.boom && !c.sky);
+  log('16:00。停火生效。','l-key'); dirty.top=dirty.detail=true; redrawBoard(); if (M && M.day) M.day.k=-1;
   whenFree(()=>openModal(`<h1>停火</h1><p class="kicker">${clock(S.t)} · ${dayName(DAY)}</p>
     <p>最後一聲是三點五十幾分。然後就沒有了。</p>
     <p>沒有人說話。過了一會兒，有個孩子問：「結束了嗎？」周護理師說：「外面的結束了。」</p>

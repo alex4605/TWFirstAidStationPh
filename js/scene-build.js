@@ -123,6 +123,7 @@ function buildStores(small){
   M.genLed.position.set(-12.0,1.32,-1.85); scene.add(M.genLed);
   // 行政區白板
   const wb=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.3), new THREE.MeshStandardMaterial({map:dutyBoard(),color:0xa8a8a4,roughness:.6}));
+  M.board=TEXDRAW[TEXDRAW.length-1];
   wb.position.set(-10.5,1.98,-9.40); scene.add(wb);
   [[0,.67,2.68,.045],[0,-.67,2.68,.045],[-1.32,0,.045,1.38],[1.32,0,.045,1.38]].forEach(([x,y,w,h])=>{ const f=box(w,h,.03,0x7f8a88,{rough:.4,metal:.4}); f.position.set(-10.5+x,1.98+y,-9.39); scene.add(f); });
   wallClock(-3.0,2.18,-9.40);

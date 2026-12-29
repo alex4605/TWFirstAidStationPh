@@ -9,7 +9,7 @@ const EXPO_FX=['','沒有影響。','遠處有嗡鳴。大家繃著，你會累�
 /* 照常開，大約下午三點到六點半之間會挨一次。每一天快慢不同 */
 const DIM_TIRED=1.3, DIM_BG=.6;                               // 省電時燈太暗：眼睛累得快、雜事做得慢
 const tiredBy = () => EXPO_TIRED[S.stage]*(S.genOn&&S.fuel>0&&!S.dim ? 1 : DIM_TIRED);
-const heatRate = () => (.17+.07*keyedRand('heat'+SEED+DAY))*placeOf().heat*(S.peace?0:1);      // 停火以後天上沒有東西
+const heatRate = () => (.17+.07*keyedRand('heat'+SEED+DAY))*placeOf().heat*(S.peace?0:S.who?WAR_STAGE[warStage()].heat:1);      // 停火以後天上沒有東西
 /** 站在外面等的人：窗口前的、來問的、來領的。兩個以內看不出來 */
 const outside = () => pending().filter(j=>['con','edu','lang','crowd','odd','wq','logi','scav'].includes(j.kind)).length;
 /** 現在每分鐘加多少、退多少 */
@@ -83,10 +83,10 @@ function openPower(){
     ${opt(T.genShort,`停機 ${T.genShort} 分鐘`,`${drift(h.crowd-.35)}。冰箱會回溫，現在 ${S.fridge.toFixed(1)}℃；配藥慢 ${Math.round((T.dark-1)*100)}%。`,now==='off')}
     <h2>從哪裡來</h2>
     <table class="aar"><tr><th>來源</th><th>每小時</th><th></th></tr>
-      ${row('發電機',perHour(h.gen),now==='off'?'停著':now==='dim'?'省電，只剩冰箱和一盞燈':'全開')}
+      ${row('發電機',perHour(h.gen),now==='off'?'停著':now==='dim'?'省電，只剩冰箱和一盞燈':S.who&&warStage()==='hold'&&!S.peace?'全開。僵持以後無人機整天都在，熱訊號更容易被找到':'全開')}
       ${row('窗口前的人',perHour(h.crowd),`${outside()} 個在等。超過 2 個就看得出來，把人處理完就會退`)}
       ${row('自然消退',perHour(-h.cool),now==='off'?'發電機停著，退得快':'')}
-      ${row('<b>合計</b>',`<b>${perHour(net)}</b>`,'車開到門口、志工回來，每次再加 3 到 5')}</table>
+      ${row('<b>合計</b>',`<b>${perHour(net)}</b>`,'車開到門口、志工回來，每次再加 3 到 5；無人機從頭上過，加 1 到 2')}</table>
     <div class="btnrow"><button class="gbtn" id="pw-x" data-esc>回去</button></div>`,
   ()=>{ $('sheet').querySelectorAll('[data-power]').forEach(b=>b.onclick=()=>{ const p=b.dataset.power;
       setPower(isNaN(p)?p:+p); S.decisions.push({t:clock(S.t),cold:true,choice:b.querySelector('b').textContent,txt:`曝光度 ${Math.round(S.expo)}`}); closeModal(); });

@@ -248,3 +248,13 @@ test('一天接一天：隔天不會又是同一批題目；搜刮品夜裡會�
   assert.ok(left < had * .95 && left > had * .55, `${had}→${left}`); assert.equal(b.run('S.oddUsed'), had - left);
   assert.ok(b.run('S.fuel') >= 45, b.run('S.fuel')); assert.equal(b.run('S.genOn'), true); b.run('openBrief()'); assert.match(b.run("$('sheet').innerHTML"), /夜裡用掉或讓人帶走/);
 });
+
+test('戰局：先運動戰、後僵持；空襲每天都有、只有密度和種類不同；非傳統武器只在僵持以後；停火以後天上沒有東西', () => {
+  const c = { move: { jet: 0, drone: 0, n: 0 }, hold: { jet: 0, drone: 0, n: 0 } }, cbr = new Set();
+  for (let i = 1; i <= 12; i++) for (const since of ['d2', 'd4', 'd7', 'd12']) { const g = loadGame({ seed: 'SKY-' + i }); g.run('S.r0=rng.at()'); g.run(`setWho({from:'ward',also:'no',place:'town',since:'${since}'}); applyWho()`);
+    const st = g.run('warStage()'), sky = J(g, 'S.pending.filter(p=>p.sky).map(p=>p.sky)'); assert.equal(g.run('rng.at()===S.r0'), true); assert.ok(sky.length >= 3, since); sky.forEach(k => c[st][k]++); c[st].n++;
+    const h = g.run('HOLD_FROM()'); assert.ok(h >= 6 && h <= 9); assert.equal(st, g.run('warDay()') < h ? 'move' : 'hold'); if (since === 'd2') assert.equal(st, 'move'); if (since === 'd12') assert.equal(st, 'hold');
+    J(g, "JOBS.filter(j=>j.kind==='cbr').map(j=>j.id)").forEach(id => { if (st === 'move') assert.equal(id, 'cbr2'); else cbr.add(id); });
+    g.run('S.expo=10; [0,1,2,3].forEach(i=>{ skyPass({sky:"jet",i}); skyPass({sky:"drone",i}); })'); assert.equal(g.run('S.expo'), 16); }
+  assert.ok(c.move.jet > c.move.drone, JSON.stringify(c)); assert.ok(c.hold.drone > c.hold.jet * 2); assert.ok((c.hold.jet + c.hold.drone) / c.hold.n > (c.move.jet + c.move.drone) / c.move.n + 1); assert.ok(cbr.size >= 2, [...cbr].join());
+});

@@ -132,7 +132,7 @@ function setWho(w){
   Object.assign(T, S.who?timesFor(S.who):T_BASE);      // 沒選過：原本那一套，一項都不動
   COMP.P9[0]=cert()?`${cert()} 執業範圍`:'基礎照護與執業範圍';
   DAY_SHIFT=sinceOf().shift; $('dayname').textContent=dayName(DAY);
-  dressOutside(); dressPlayer();
+  dressOutside(); dressPlayer(); redrawBoard();
   document.querySelectorAll('.brand i').forEach(e=>{ e.textContent=meLine(); });
 }
 
@@ -188,6 +188,7 @@ function applyWho(){
     .forEach((c,i)=>JOBS.push({...c, kind:'crowd', t:freeTime('crowd'+i,60,650)}));
   if (DAY<=4 || !CARRY) applySince();
   phaseJobs();
+  if (S.who) planSky();
   planScouts();
   // 車
   const cars=JOBS.filter(j=>j.kind==='logi');
