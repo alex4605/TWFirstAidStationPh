@@ -972,3 +972,10 @@ test('固定不變的說明做過兩張就收起來，但「至少幾項、選�
   g.run("for(let i=0;i<2;i++) S.jobs.push({n:900+i,kind:'edu',status:'done'}); dirty.detail=true; renderDetail()");
   assert.doesNotMatch(D.innerHTML, /說錯比沒說更糟/); assert.match(D.innerHTML, /至少 \d 項，選錯會扣分/);
 });
+
+test('臨場調製拉完空針，底下的「已選幾項」不可以把 <b> 標籤原樣印出來', () => {
+  const g = open();
+  g.run(`var MV; bindGauge=(j,m)=>{ MV=m; }; var j=pushJob({...MIX_JOBS.find(m=>m.unit==='mL'&&!m.line),kind:'mix'}); S.sel=j.n; dirty.detail=true; uiClock=-1e9; flushUI(); j.num='1'; j.picked=[0]; MV()`);
+  const n = g.dom.get('detail').querySelector('.cntfoot .ckn');
+  assert.ok(!/<b>/.test(n.textContent), n.textContent); assert.match(n.innerHTML, /已選 <b>1<\/b> 項/);
+});

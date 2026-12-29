@@ -150,7 +150,7 @@ function renderMix(j){
   if (put('detail',h)){
     const D=$('detail'), go=D.querySelector('[data-cmd="mixgo"]'), no=D.querySelector('[data-cmd="mixno"]'), n=$('mix-n');
     const ready=()=>{ go.disabled=!(mixReady(j)&&!mixShort(j)); };      // 打字、拉空針的時候不重畫，不然會中斷
-    const moved=()=>{ ready(); D.querySelector('.cntfoot .ckn').textContent=mixTodo(j)||ckCount(j); };
+    const moved=()=>{ ready(); D.querySelector('.cntfoot .ckn').innerHTML=mixTodo(j)||ckCount(j); };
     if (j.line) bindSusp(j);
     if (pour) bindGauge(j, moved); else if (j.tool==='mortar') bindMortar(j, moved); else if (j.tool==='bags') bindBags(j);
     else n.oninput=()=>{ j.num=n.value; ready(); };

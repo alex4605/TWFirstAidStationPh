@@ -71,3 +71,9 @@ test('膠囊不可以寫成「錠」', () => {
   const g = loadGame({ seed: 'SCAV2' });
   assert.deepEqual(J(g, "Array.from({length:80},()=>makeScav().rows).flat().filter(r=>/膠囊/.test(r.name)&&/錠/.test(r.packTxt)).map(r=>r.name+r.packTxt)"), []);
 });
+test('查手冊排除掉的選項要寫出原因，不能只有一條刪除線', () => {
+  const g = loadGame({ seed: 'LOOK1' });
+  g.run("var j=pushJob({kind:'odd',id:'losa25',...OFF_CASES.losa25}); j.id='losa25'; j.out=1; S.sel=j.n; dirty.detail=true; renderDetail()");
+  const B = g.dom.get('detail').querySelectorAll('[data-choice]'); assert.equal(B.length, 4);
+  assert.match(g.dom.get('detail').innerHTML, /disabled[^>]*><b>[^<]+<\/b><span>查過手冊/);
+});

@@ -17,7 +17,7 @@ function renderChoiceJob(j, cfg){
     put('detail',h); return;
   }
   h+=`<div class="acts">${j.opts.map((o,i)=>
-    `<button class="opt" data-choice="${i}" ${i===j.out?'disabled':''}><b>${o.t}</b></button>`).join('')}</div>
+    `<button class="opt" data-choice="${i}" ${i===j.out?'disabled':''}><b>${o.t}</b>${i===j.out?'<span>查過手冊，這個先排除。</span>':''}</button>`).join('')}</div>
     ${canLook(j)?`<div class="btnrow lookrow"><button class="gbtn" data-cmd="look">沒把握，先查手冊（${T.look} 分鐘）</button></div>`:''}
     <div class="note">${cfg.foot}</div></div>`;
   if (put('detail',h)) $('detail').querySelectorAll('[data-choice]').forEach(btn=>

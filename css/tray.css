@@ -129,3 +129,4 @@ html.narrow #coach button{padding:9px 12px} html.narrow.short #coach{padding:6px
 .flow-no{position:absolute;right:7px;top:7px;width:26px;height:26px;border:1px solid var(--line);border-radius:50%;text-align:center;font:600 14px/24px var(--mono);color:var(--amber-hi)} .flow-c.out{background:#352629} .flow-c.out .flow-art{opacity:.45}
 .flow-x{min-height:36px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink-dim);font-size:13px;cursor:pointer} .flow-x[aria-pressed="true"]{color:var(--bad-tx)}
 @media(max-width:400px){.flow-line{grid-template-columns:58px minmax(0,1fr) auto;gap:7px}}
+@media(max-width:360px){.bags{grid-template-columns:minmax(0,1.1fr) repeat(var(--n),minmax(0,1fr));gap:3px;overflow-wrap:anywhere} .bgp .pill{height:16px}}
