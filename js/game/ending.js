@@ -176,6 +176,7 @@ function runNight(mode, wake, nh){
     else { push('06:00','天亮','ok','你睡滿了，而且站還在運轉。你昨天留下的東西撐住了今晚。');
       mark('P8', true, '完整的書面交代與適當授權，使夜間作業在無藥師下仍安全'); }
   }
+  if (S.who) push(...warNight().slice(0,2),'mid',warNight()[2]);
   // 夜裡的時間軸：20:00 之後的排前面，跨過午夜的接在後面
   const nk=t=>(t<'12:00'?'1':'0')+t; ev.sort((a,b)=>nk(a.t)<nk(b.t)?-1:1);
   S.night={mode,wake,ev,fatigue};

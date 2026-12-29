@@ -130,7 +130,7 @@ function step(dt){
       }
     }
     if (heldOutside(spec)) continue;                 // 盤旋得太低：車和志工先不進來
-    if (spec.kind==='evt') fireEvent(spec.id); else pushJob(spec);
+    if (spec.kind==='evt'){ if (spec.id==='raid' && S.who) raidIntro(); fireEvent(spec.id); } else pushJob(spec);
   }
   for (let i=S.pending.length-1;i>=0;i--){
     const c = S.pending[i];

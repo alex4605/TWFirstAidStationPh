@@ -354,7 +354,7 @@ function stepPlayer(dt){
     player.zone=zid;
     $('hud-place').firstChild.textContent = z? `${z.name}・${z.k}` : '車道口外';
     if (zid && ZONE_LOOK[zid]){
-      const lines=ZONE_LOOK[zid];
+      const lines=warLook(zid)?[warLook(zid),...ZONE_LOOK[zid]]:ZONE_LOOK[zid];
       const i = (player.seen=player.seen||{}), k=i[zid]=(i[zid]||0);
       if (lines[k]) narrate(lines[k]);      // 各說一次；之後再經過就安靜
       i[zid]=k+1;

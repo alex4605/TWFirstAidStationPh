@@ -258,3 +258,11 @@ test('戰局：先運動戰、後僵持；空襲每天都有、只有密度和�
     g.run('S.expo=10; [0,1,2,3].forEach(i=>{ skyPass({sky:"jet",i}); skyPass({sky:"drone",i}); })'); assert.equal(g.run('S.expo'), 16); }
   assert.ok(c.move.jet > c.move.drone, JSON.stringify(c)); assert.ok(c.hold.drone > c.hold.jet * 2); assert.ok((c.hold.jet + c.hold.drone) / c.hold.n > (c.move.jet + c.move.drone) / c.move.n + 1); assert.ok(cbr.size >= 2, [...cbr].join());
 });
+
+test('戰局不同，站裡的人說的話不同；每一句只說一次，說完回到平常那幾句；沒選過身分的不受影響', () => {
+  const g = loadGame({ seed: 'TALK-1' }); assert.equal(g.run("greetLine('周護理師',[])===GREETS['周護理師'][0]"), true); assert.equal(g.run("warLook('ramp')"), undefined);
+  g.run("setWho({from:'ward',also:'no',place:'town',since:'d12'})"); const a = g.run("greetLine('周護理師',[])"); assert.match(a, /上面會停一台/); assert.equal(g.run(`greetLine('周護理師',[${JSON.stringify(a)}])===GREETS['周護理師'][0]`), true);
+  g.run('S.peace=true'); assert.match(g.run("greetLine('站長',[])"), /明天照常開/); assert.match(g.run('warNight().join()'), /很安靜/);
+  assert.equal(g.run("Object.values(WAR_SAY).every(o=>Object.keys(o).every(k=>k in GREETS))&&Object.values(WAR_LOOK).every(o=>Object.keys(o).every(k=>k in ZONE_LOOK))"), true);
+  const L = J(g, 'Object.values(WAR_SAY).flatMap(o=>Object.values(o).flat())'); assert.equal(new Set(L).size, L.length);
+});

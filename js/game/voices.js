@@ -175,7 +175,7 @@ const GREET_IF=[
   [/那支冷藏的/, ()=>S.jobs.some(j=>j.cold && j.status==='done')],
   [/處理的那位太太/, ()=>S.jobs.some(j=>j.kind==='crowd' && j.status==='done')]];
 /** 走近時他會說的下一句。said：已經說過的；都說完就沒有了 */
-const greetLine=(name,said)=>(GREETS[name]||[]).find(t=>!said.includes(t) && !GREET_IF.some(([re,ok])=>re.test(t) && !ok()));
+const greetLine=(name,said)=>warLine1(name,said)||(GREETS[name]||[]).find(t=>!said.includes(t) && !GREET_IF.some(([re,ok])=>re.test(t) && !ok()));
 function zoneOfPat(p){ return p.tag===1?'tx1' : p.tag===2?'obs' : 'pub'; }
 
 function pickupLine(j,who){
@@ -189,7 +189,7 @@ function pickupLine(j,who){
     case '霧化': return `霧化的，我直接接上去。${p.nm}，${dose}。`;
     case '輸液': return `${drugShort(d)}，我先掛上，跑完再過來拿。`;
     case '外用': return `外用的，${p.nm} 那邊我來換藥。`;
-    default:    return `${p.nm} 的 ${drugShort(d)}，${dose}。我跟晚餐一起送過去。`;
+    default:    return `${p.nm} 的 ${drugShort(d)}，${dose}。${S.t<170?'我現在就拿過去。':S.t<300?'我跟午餐一起送過去。':S.t<480?'我等一下巡房帶過去。':'我跟晚餐一起送過去。'}`;
   }
 }
 function startPickup(j){

@@ -24,12 +24,13 @@ function tickWaiting(){
 }
 /** 來催過、還可以請他再等一下的：每一件只能一次。STAT 和現場的事不能叫人等 */
 const canWait = () => pending().filter(j=>j.nagged && !j.asked && !j.stat && !SCENE[j.kind] && waitOf(j));
+const WAIT_SAY=['你抬頭說了一句「我看到你了，還要一下」。對方點點頭，坐了回去。','「還沒好，但是我沒有忘記。」他說好，往旁邊站了一步。','你比了一個手勢，還要一下。他把手上的單子折好，繼續等。','你把順序講給他聽：前面還有兩件急的。他說那先做急的。','「再給我一點時間。」對方沒有說話，但是沒有走。','你叫得出他的名字。光是這樣，他就願意再等。'];
 /** 先應一聲。人會走，多半不是等太久，是沒有人理 */
 function askWait(){
   const L=canWait(); if (!L.length || S.task) return;
   startWork('跟來催的人說一聲', T.askWait, ()=>{
     const A=L.filter(j=>j.status==='pending'); A.forEach(j=>{ j.asked=true; j.grace=(j.grace||0)+T.moreWait; });
-    if (A.length){ log(`你跟來催的 ${A.length} 個人說了還要多久，他們願意再等 ${T.moreWait} 分鐘。`,'l-ok'); narrate('你抬頭說了一句「我看到你了，還要一下」。對方點點頭，坐了回去。'); }
+    if (A.length){ log(`請 ${A.map(j=>'#'+num(j)).join('、')} 再等 ${T.moreWait} 分鐘。`,'l-ok'); narrate(WAIT_SAY[(S.askN=(S.askN||0)+1)%WAIT_SAY.length]); }
     dirty.q=dirty.detail=true; });
 }
 /** 現場的事：不是等不到就走，是別人放下手上的來接手 */
@@ -39,9 +40,10 @@ function nag(j){
   if (SCENE[j.kind]){ const left=Math.round(waitLeft(j)); say(j.kind==='emt2'?j.who:pick2(NURSES,j), SCENE[j.kind][1], 4200);
     log(`#${num(j)} ${j.title} 還沒有人處理。再 ${left} 分鐘左右，就得找別人接手。`,'l-warn'); dirty.q=true; return; }
   const left=Math.round(waitLeft(j)), who=j.kind==='rx' ? j.by : j.kind==='con'||j.kind==='odd' ? j.who : j.pat ? j.pat.nm : j.nm||'窗口的病人';
-  say(j.kind==='rx'?pick2(NURSES,j):who, j.kind==='rx'?`${j.pat.nm} 那張 ${rxShort(j)}，好了嗎？${j.ctrl||j.cold?'再等下去，醫師說要取消了。':'再不好我就自己進去拿了。'}`:'請問還要等很久嗎？', 4200);
+  say(j.kind==='rx'?pick2(NURSES,j):who, j.kind==='rx'?`${j.pat.nm} 那張 ${rxShort(j)}，${j.ctrl||j.cold?pick2(NAG_CTRL,j):pick2(NAG_RX,j)}`:pick2(NAG_ASK,j), 4200);
   log(`#${num(j)} 有人來催了。再放 ${left} 分鐘左右，對方就不等了。`,'l-warn'); dirty.q=true;
 }
+const NAG_RX=['好了嗎？再不好我就自己進去拿了。','好了嗎？人在問我了。','還要多久？我那邊只剩這一件沒做。','排到了嗎？我可以先幫你拿盒子。'], NAG_CTRL=['好了嗎？再等下去，醫師說要取消了。','好了嗎？簿冊我帶來了，就等你。'], NAG_ASK=['請問還要等很久嗎？','不好意思，我還在這裡。','我是不是排錯地方了？'];
 const pick2=(arr,j)=>arr[Math.floor(keyedRand('wait'+j.n)*arr.length)];        // 固定跟著單號走，不動到主亂數
 /** 不等了。管制與冷藏藥品有上鎖、有看管，架上也可能不夠：這幾種拿不走，只能取消 */
 function giveUp(j){

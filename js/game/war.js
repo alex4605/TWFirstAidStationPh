@@ -76,7 +76,7 @@ function planSky(){
   if (st==='move' && d>1 && keyedRand('raid')<.5 && !JOBS.some(j=>j.kind==='evt'&&j.id==='raid')) JOBS.push({kind:'evt', id:'raid', t:freeTime('raid',200,560)});
 }
 function skyPass(c){
-  log(keyedPick(SKY_LINE[c.sky],'skyl'+c.i),'l-warn');
+  const L=SKY_LINE[c.sky], k=S.skyN=(S.skyN??Math.floor(keyedRand('skyl')*20))+1; log(L[k%L.length],'l-warn');
   if (c.sky==='jet'){ shake=Math.max(shake,.35); if (M) M.farFlash=1; sfx('jet'); }
   else { S.buzz=S.t+3; if (S.stage<3) S.expo=Math.min(EXPO_AT[2]-1,S.expo+1.5); }
 }
