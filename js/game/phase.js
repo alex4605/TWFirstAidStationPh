@@ -1,6 +1,6 @@
 "use strict";
 /* 還開著 STILL OPEN — 日子不同，來的事不同
-   第四到第六天是原本的樣子，一件都不換。其他日子，把不像那個時候的處方、諮詢、衛教、支援、現場換成像的。
+   第四天是原本的樣子，一件都不換；第五、六天只放進幾題跟戰局有關的。其他日子，把不像那個時候的處方、諮詢、衛教、支援、現場換成像的。
    換的是「哪幾題」，時間和件數不變。全部用固定亂數，不動主亂數。 */
 const warDay = () => DAY+DAY_SHIFT;
 const phaseOf = d => d<=3?'early':d<=6?'mid':d<=10?'late':'deep';
@@ -15,11 +15,12 @@ const fits = (when,j) => { const f=FIT[when]; return j.kind==='rx' ? f.rx.includ
 const inDays = (j,d=warDay()) => j.stage ? j.stage===(S.peace?'peace':warStage(d)) : !j.day || (d>=j.day[0] && d<=j.day[1]);
 const samePhaseCard = (a,b) => a.kind==='rx' ? same(a,b) : (a.q||a.topic||a.title)===(b.q||b.topic||b.title);
 /** 換幾成：離標準那幾天越遠，換得越多 */
-const PHASE_MIX = {early:.6, late:.55, deep:.75};
+const PHASE_MIX = {early:.6, mid:.3, late:.55, deep:.75};
 function phaseJobs(){
-  const ph=phaseOf(warDay()), k0='phase'+warDay(); if (ph==='mid') return;
+  const ph=phaseOf(warDay()), k0='phase'+warDay(); if (warDay()===4) return;
   const like=ph==='early'?'early':'late', unlike=like==='early'?'late':'early';
   const swap=(kind,bank,fresh,bad)=>{
+    if (ph==='mid'){ bank=[]; fresh=fresh.filter(j=>j.stage); if (!fresh.length) return; }
     const mine=JOBS.filter((j,i)=>i>=S.nextJob && j.kind===kind && !j.stat && !j.bag && !j.dep && !j.lockBy && (kind!=='rx'||!!j.flag===bad)
       && !(j.pid===1&&j.d==='acet') && !(j.pid===12&&j.d==='mor') && j.id!=='a3' && !RUMOURS.some(r=>r.q===j.q));
     // 每一份題庫一天只拿三分之一，照牌組接著往下發：接續下一天時，不會又是同一批

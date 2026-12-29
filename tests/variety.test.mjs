@@ -288,3 +288,10 @@ test('一路打到停火：早上的消息、夜裡的事、每個人的開場�
   const g = loadGame({ seed: 'SAYX' }); g.run('S.who={}'); const day = d => { g.run('DAY_SHIFT=' + d); return g.run("warNight()[1]+warLine1('張醫師',[])"); };
   assert.notEqual(day(0), day(1)); assert.notEqual(day(8), day(9));
 });
+
+test('第四天照原本的樣子；接續到第五、六天，開始混進跟戰局有關的幾題，件數不變', () => {
+  const g = loadGame({ seed: 'MID-1' }); g.run("setWho({from:'ward',also:'no',place:'town',since:'d4'}); DAY_SHIFT=0; applyWho()");
+  const own = 'JOBS.filter(j=>j.stage||j.day).length'; assert.equal(g.run(own), 0);
+  const h = loadGame({ seed: 'MID-1' }); h.run('S.who=null; DAY_SHIFT=1; var n=JOBS.length; phaseJobs()'); assert.ok(h.run(own) >= 2, String(h.run(own))); assert.equal(h.run('JOBS.length'), h.run('n'));
+  assert.equal(h.run("JOBS.filter(j=>j.stage).every(j=>j.stage==='move')"), true);
+});
