@@ -134,7 +134,7 @@ const FLOW_AFTER={
       addOdd(r.got.id, r.got.q, `${j.from.where}送來的`); queueOdd(r.got.id, S.t+15+keyedRand('flowq'+r.got.id)*80);
     });
     if (m.includes('bad')) say('蘇護理師','藥師，剛剛那一箱我上架的時候覺得怪怪的，跟單子不一樣。',5200);
-    else if (j.rows.some(r=>r.err!=='ok')) say(j.who,'真的欸。你不說我還沒發現，我把差異寫在單子上帶回去。',5200);
+    else if (j.rows.some(r=>r.err!=='ok')) say(j.who,pick2(['真的欸。你不說我還沒發現，我把差異寫在單子上帶回去。','少的我簽，多的你留著。下一趟我再跟他們對。','我回去再找一次。找不到就是真的沒有。'],j),5200);
   },
   pack(j,m){
     j.rows.forEach((r,i)=>takeStock(drugById[r.id], Math.min(drugById[r.id].have, j.ans[i]*r.per)));
@@ -145,7 +145,7 @@ const FLOW_AFTER={
   bags(j,m){
     const i=m.indexOf('bad'), r=j.rows[i];
     if (i>=0) S.pending.push({at:S.t+40+keyedRand('flowb'+j.k)*60, note:{who:j.rows[i].nm, txt:{item:`藥師，這包藥跟我平常吃的不一樣，我不敢吃。`, qty:`藥師，我數了好幾次，${r.days} 天的藥不夠啊。`, who:'藥師，這包上面不是我的名字欸，我的呢？', use:'藥師，袋子上寫的跟醫師講的不一樣，到底一天吃幾次？'}[r.err]}});
-    say(j.who, i>=0||m.includes('mid')?'好，那我拿去發了。':j.rows.some(x=>x.err!=='ok')?'還好有你看第二眼。我把那幾包拆掉重裝。':'呼，都對。那我拿去發了。',5000);
+    say(j.who, i>=0||m.includes('mid')?'好，那我拿去發了。':j.rows.some(x=>x.err!=='ok')?pick2(['還好有你看第二眼。我把那幾包拆掉重裝。','差一個字就給錯人了。我重裝，裝完再拿給你看。','我裝到後面眼睛都花了。這幾包我重來。'],j):'呼，都對。那我拿去發了。',5000);
   },
   fefo(j,m){
     const id=j.rows[0].id; addOdd(id, 1, '剛排好效期的'); queueOdd(id, S.t+20+keyedRand('flowf'+id)*70);

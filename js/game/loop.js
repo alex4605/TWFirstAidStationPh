@@ -160,7 +160,7 @@ function step(dt){
     if (c.remind){                          // 先給一劑的那張，剩下的要有人回來要
       const r=c.src;
       log(`護理站問 #${num(r)} ${drugShort(r.drug)} 剩下的劑量什麼時候給。`,'l-warn');
-      say('李護理師', `藥師，${r.pat.nm} 那張只拿到一劑，後面呢？`, 4600);
+      say(pick2(NURSES,r), pick2(['藥師，@ 那張只拿到一劑，後面呢？','@ 下一次的時間快到了，剩下的好了嗎？','我來拿 @ 後面的份。你說先給一劑，我記在交班本上了。','@ 剛剛問我，明天的藥在哪裡。'],r).replace('@',r.pat.nm), 4600);
       continue; }
     const b = c.src;
     if (c.reissue){ pushJob({kind:'rx',pid:b.pid,d:b.d,dose:b.dose,by:b.by,flag:b.flag,why:b.why,

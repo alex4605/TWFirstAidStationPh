@@ -203,12 +203,15 @@ function startPickup(j){
   S.pickups.push({who, job:j, kind:'take', phase:'walk',
     pos:[from[0],from[1]], home:[from[0],from[1]], t:0, said:false});
 }
+/** 退錯了一張沒問題的處方，醫師拿回來時說的話 */
+const BACK_SAY=['這張沒有問題，@ 還在等。請儘速配發。','我又看了一次，劑量、天數、過敏都對。@ 的藥麻煩你了。','你是看到哪裡覺得不對？我這邊看是沒有問題。先給 @，等一下再跟我說。',
+  '沒有錯。我寧可你多問一次，但是這張可以給 @。','@ 這張我照原本的開。你擔心的那一點，我剛剛問過他了。'];
 function startReturnVisit(j){
   const from = zc(zoneById[/護理師$/.test(j.by)?'obs':'tx1']);
   const line = j.flag && j.flag===j.reason
     ? `你講得對。${j.pat.nm} 那張我重開一張，改成你建議的。`
     : j.flag ? `我不同意這個理由。${j.pat.nm} 的處方我原樣送回，請照開立配發。`
-             : `這張沒有問題，${j.pat.nm} 還在等。請儘速配發。`;
+             : pick2(BACK_SAY,j).replace('@',j.pat.nm);
   S.pickups.push({who:j.by, job:j, kind:'argue', phase:'walk', line,
     pos:[from[0],from[1]], home:[from[0],from[1]], t:0, said:false});
 }
@@ -224,7 +227,7 @@ function tickPickups(dt){
       if (!k.said){ k.said=true;
         if (k.kind==='take'){
           say(k.who, pickupLine(k.job,k.who));
-          if (k.job.annotated) say('你','我在單子上註記了疑慮，請一併看一下。',3800);
+          if (k.job.annotated) say('你',pick2(['我在單子上註記了疑慮，請一併看一下。','有一個地方我不放心，寫在單子背面了。','給之前先看一下我寫的那一行。'],k.job),3800);
           else if (k.job.flag) say(k.who,'……好，我拿走了。',2600);
         } else say(k.who, k.line, 6200);
       }
