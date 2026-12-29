@@ -178,6 +178,11 @@ const GREET_IF=[
 const greetLine=(name,said)=>warLine1(name,said)||(GREETS[name]||[]).find(t=>!said.includes(t) && !GREET_IF.some(([re,ok])=>re.test(t) && !ok()));
 function zoneOfPat(p){ return p.tag===1?'tx1' : p.tag===2?'obs' : 'pub'; }
 
+/** 口服藥拿走時說的話，照早上、中午前、下午、傍晚 */
+const CARRY_SAY=[['我現在就拿過去。','剛好要過去，我順手帶。','他剛吃過早餐，我現在給他。'],
+  ['我跟午餐一起送過去。','我先拿過去放他床邊的盒子，等一下看著他吃。','我現在就拿過去。'],
+  ['我等一下巡房帶過去。','他在睡，醒了我就給。','我拿過去，順便再量一次血壓。','收到，我現在過去。'],
+  ['我跟晚餐一起送過去。','我交班前送過去。','我現在拿過去，寫在交班本上。','他剛剛還在問，我這就拿給他。']];
 function pickupLine(j,who){
   const d=j.drug, p=j.pat, z=zoneById[zoneOfPat(p)].name;
   const dose=j.dose;
@@ -189,7 +194,7 @@ function pickupLine(j,who){
     case '霧化': return `霧化的，我直接接上去。${p.nm}，${dose}。`;
     case '輸液': return `${drugShort(d)}，我先掛上，跑完再過來拿。`;
     case '外用': return `外用的，${p.nm} 那邊我來換藥。`;
-    default:    return `${p.nm} 的 ${drugShort(d)}，${dose}。${S.t<170?'我現在就拿過去。':S.t<300?'我跟午餐一起送過去。':S.t<480?'我等一下巡房帶過去。':'我跟晚餐一起送過去。'}`;
+    default:    return `${p.nm} 的 ${drugShort(d)}，${dose}。${keyedPick(CARRY_SAY[S.t<170?0:S.t<300?1:S.t<480?2:3],'carry'+j.n)}`;
   }
 }
 function startPickup(j){

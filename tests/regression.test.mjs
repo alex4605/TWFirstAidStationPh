@@ -1001,3 +1001,17 @@ test('臨床內容鎖跑得起來：題庫改名時工具要跟著改，不可�
   const r = spawnSync(process.execPath, [fileURLToPath(new URL('../tools/clinical-lock.mjs', import.meta.url))], { encoding: 'utf8' });
   assert.match(r.stdout + r.stderr, /✔ 臨床內容|則變動還沒有經過審閱/, (r.stderr || '').slice(0, 300));
 });
+
+test('曝光度在門檻上下小幅擺動時，不會同一分鐘說走了、下一分鐘又說來了', () => {
+  const g = open({ seed: 'FLAP' });
+  g.run('S.stage=2; S.expo=EXPO_AT[2]+.1; tickThreat(.001); var a=S.stage; S.expo=EXPO_AT[2]-1; tickThreat(.001); var b=S.stage; S.expo=EXPO_AT[2]-6; tickThreat(.001)');
+  assert.deepEqual([g.run('a'), g.run('b'), g.run('S.stage')], [3, 3, 2]);
+});
+test('同一個成分有錠劑也有藥水時，紀錄上分得出是哪一個', () => {
+  const g = open(); const names = g.run('JSON.stringify(DRUGS.map(drugShort))'); const L = JSON.parse(names);
+  assert.deepEqual(L.filter((n, i) => L.indexOf(n) !== i), []);
+});
+test('同一個下午送藥的人不會每次都說同一句', () => {
+  const g = open(); g.run('S.t=500'); const L = JSON.parse(g.run("JSON.stringify([1,2,3,4,5,6,7,8].map(n=>pickupLine({n,drug:drugById.acet,pat:PATIENTS[5],dose:'500 mg',by:'李護理師'},'李護理師').split('。').slice(1).join('')))"));
+  assert.ok(new Set(L).size >= 3, L.join('|'));
+});

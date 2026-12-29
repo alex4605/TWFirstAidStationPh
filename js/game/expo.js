@@ -3,6 +3,7 @@
    天上的東西看的是熱、光和人。曝光度會上升，有三個來源：發電機、窗口前的人龍、開到門口的車。
    你能決定的是用電：全開做事最快，但會一直上升；省電會慢慢退，但燈暗、人累得快；停機退得最快，但冰箱會回溫。每往上一級，站裡就多一件事變難，第四級就是打擊。 */
 const EXPO_AT=[0,32,58,82];                                   // 第 1～4 級從多少開始
+const EXPO_BACK=4;                                            // 盤旋要多退這麼多才算離開：不然會在門檻上來來回回
 const EXPO_TIRED=[1,1,1.15,1.3,1.3];                          // 各級累得多快（第 0 格不用）
 const EXPO_N=['','安靜','聽得到','頭頂上','打擊'];
 const EXPO_FX=['','沒有影響。','遠處有嗡鳴。大家繃著，你會累得比較快。','補給車和搜刮的志工不敢進來，要等它退下去；你也累得更快。','配電室和藥架受損，發電機今天不會再開。'];
@@ -23,7 +24,7 @@ const addHeat = (k,n) => { (S.heat=S.heat||{gen:0,crowd:0,car:0})[k]+=n; };
 function bumpExpo(n){ S.expo=Math.min(100,S.expo+n); addHeat('car',n); dirty.top=true; }
 /** 照現在這樣，幾分鐘後到上一級（退的時候是下一級）；沒有要變就是 null */
 function expoEta(){
-  const v=heatNet(), up=EXPO_AT[S.stage], down=EXPO_AT[S.stage-1];
+  const v=heatNet(), up=EXPO_AT[S.stage], down=EXPO_AT[S.stage-1]-(S.stage===3?EXPO_BACK:0);
   if (v>.004 && up) return {up:true, min:(up-S.expo)/v};
   if (v<-.004 && S.stage>1) return {up:false, min:(S.expo-down)/-v};
   return null;
@@ -33,7 +34,8 @@ function tickThreat(dt){
     if (!S.genPause && !S.genOn && S.fuel>0 && !S.genHit){ S.genOn=true; log('發電機重新啟動，冷藏庫開始降溫。','l-ok'); } }
   const h=heatParts();
   S.expo=Math.max(0,Math.min(100,S.expo+dt*heatNet())); addHeat('gen',dt*h.gen); addHeat('crowd',dt*h.crowd);
-  const st=S.expo>=EXPO_AT[3]?4:S.expo>=EXPO_AT[2]?3:S.expo>=EXPO_AT[1]?2:1, up=st>S.stage;
+  const lv=v=>v>=EXPO_AT[3]?4:v>=EXPO_AT[2]?3:v>=EXPO_AT[1]?2:1, now=lv(S.expo);
+  const st=S.stage===3 && now===2 && S.expo>=EXPO_AT[2]-EXPO_BACK ? 3 : now, up=st>S.stage;
   S.stageMax=Math.max(S.stageMax||1,st); if (st>=3) S.stageHigh=(S.stageHigh||0)+dt;
   if (st!==S.stage){ S.stage=st; dirty.top=dirty.detail=true;
     if (st===2) log(up?'遠處低頻嗡鳴，同一方位重複出現。要壓下來，點上面的「曝光」改用電。':'嗡鳴聲慢慢遠了。車子又敢進來了。', up?'l-warn':'l-ok');
