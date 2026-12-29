@@ -220,6 +220,7 @@ function bindQueue(){
     const cmd=c.dataset.cmd;
     if (cmd==='bgstart') startBg(c.dataset.bgid);
     if (cmd==='skip') skipAhead();
+    if (cmd==='askwait') askWait();
     if (cmd==='park') parkTask();
     if (cmd==='look') lookUp(selJob());
     if (cmd==='unpark'){ resumeParked(); if (!S.running) setSpeed(S.speed||1); }

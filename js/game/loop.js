@@ -135,6 +135,7 @@ function step(dt){
     if (S.t<c.at) continue;
     S.pending.splice(i,1);
     if (c.follow){ pushJob({...FOLLOWUP[c.follow], t:S.t}); log('先前的諮詢回覆帶回了一張處方。','l-warn'); continue; }
+    if (c.note){ say(c.note.who, c.note.txt, 5600); continue; }
     if (c.steal){ doTheft(c.steal); continue; }
     if (c.fam){ familyTime(c); continue; }
     if (c.own){ ownMeds(c); continue; }

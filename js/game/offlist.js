@@ -60,9 +60,9 @@ function spawnOdd(c){
 }
 /* ---------- 交出去之前貼用法標籤 ----------
    錠劑以外的東西長得很像：眼藥水和耳滴、藥膏和牙膏、栓劑和膠囊。貼哪一張，看架上那一瓶寫什麼。 */
-const WAYS={eye:'點眼睛',ear:'滴耳朵',nose:'噴鼻子',lung:'吸進肺裡',skin:'擦在皮膚',patch:'貼在皮膚',rect:'塞肛門',vag:'放陰道',mouth:'用在嘴巴裡，不要吞',inj:'打針',oral:'用喝的'};
-const WAY_ART={udrop:'eye',eyetube:'eye',nasal:'nose',patch:'patch',supp:'rect',enema:'rect',vtab:'vag',ring:'vag',syr:'inj',kit:'inj',amp:'inj',ampB:'inj',vial:'inj',pen:'inj',autoinj:'inj',mdi:'lung',dpi:'lung',disk:'lung',neb:'lung',tube:'skin',tub:'skin',tin:'skin',syrup:'oral',syrcup:'oral',syrW:'oral',syrS:'oral',syrT:'oral',infus:'inj',sachet:'oral'};
-const WAY_WORD=[[/耳(?!後)/,'ear'],[/鼻/,'nose'],[/(?<!雞)眼/,'eye'],[/漱口|口內|口腔|舌下|喉/,'mouth'],[/灌腸|直腸|肛門|栓劑/,'rect'],[/陰道/,'vag'],[/吸入|霧化/,'lung'],[/貼片|貼布/,'patch'],[/注射|長效針|預充/,'inj'],[/乳膏|軟膏|(?<!口服)凝膠|外用|藥膏|乳液|洗劑|酒精/,'skin'],[/口服|糖漿|懸液|喝/,'oral']];
+const WAYS={eye:'點眼睛',ear:'滴耳朵',nose:'噴鼻子',lung:'吸進肺裡',skin:'擦在皮膚',patch:'貼在皮膚',rect:'塞肛門',vag:'放陰道',mouth:'用在嘴巴裡，不要吞',inj:'打針',oral:'用喝的',wound:'塞進傷口',water:'泡在水裡',tool:'拿來用的，不能吃',food:'當食物吃'};
+const WAY_ART={carp:'inj',udrop:'eye',eyetube:'eye',nasal:'nose',patch:'patch',supp:'rect',enema:'rect',vtab:'vag',ring:'vag',syr:'inj',kit:'inj',amp:'inj',ampB:'inj',vial:'inj',pen:'inj',autoinj:'inj',mdi:'lung',dpi:'lung',disk:'lung',neb:'lung',tube:'skin',tub:'skin',tin:'skin',syrup:'oral',syrcup:'oral',syrW:'oral',jarS:'oral',strip:'eye',gauze:'wound',syrS:'oral',syrT:'oral',infus:'inj',sachet:'oral'};
+const WAY_WORD=[[/器材|清潔用/,'tool'],[/食品）|奶粉|管灌/,'food'],[/止血紗布/,'wound'],[/飲水消毒/,'water'],[/耳(?!後)/,'ear'],[/鼻/,'nose'],[/(?<!雞)眼/,'eye'],[/漱口|口內|口腔|舌下|喉/,'mouth'],[/灌腸|直腸|肛門|栓劑/,'rect'],[/陰道/,'vag'],[/吸入|霧化/,'lung'],[/貼片|貼布/,'patch'],[/注射|長效針|預充/,'inj'],[/乳膏|軟膏|(?<!口服)凝膠|外用|藥膏|乳液|洗劑|酒精/,'skin'],[/口服|糖漿|懸液|喝/,'oral']];
 const wayOf=x=>{ const w=WAY_WORD.find(([re])=>re.test(x.f)); return w?w[1]:WAY_ART[x.art]; };
 const formOf=id=>SCAV_FORMS.find(x=>x.mg.some(m=>chronicId(x,m)===id));
 const tagWay=j=>{ const x=j.status==='done'&&j.opts[j.picked].v==='good'&&OFF_CASES[j.id].use&&formOf(j.id); return x?wayOf(x):null; };
@@ -86,8 +86,8 @@ const demoOf=j=>tagWay(j)&&j.tag ? demoFor(j.id) : null;
 function demoHtml(j){
   const d=demoOf(j); if (!d) return '';
   const s=j.show||{at:0,miss:0}, end=s.at>=d.steps.length;
-  if (end) return `<div class="note ${s.miss?'warn':'ok'}"><b>${d.n}：示範完了${s.miss?`，中間講錯 ${s.miss} 次`:'，他自己做了一遍，都對'}</b><ol class="demodone">${d.steps.map(x=>`<li>${x}</li>`).join('')}</ol>${d.why}</div>`;
-  return `<div class="note tagrow"><b>「可以做一次給我看嗎？」</b><br>${d.n}：照順序按，第 ${s.at+1} 步是哪一個？
+  if (end) return `<div class="note ${s.miss?'warn':'ok'}"><b>${d.n}：${d.now?'做完了':'示範完了'}${s.miss?`，中間講錯 ${s.miss} 次`:d.now?'，每一步都講對':'，他自己做了一遍，都對'}</b><ol class="demodone">${d.steps.map(x=>`<li>${x}</li>`).join('')}</ol>${d.why}</div>`;
+  return `<div class="note tagrow"><b>「${d.now?'我來做，你一步一步講！':'可以做一次給我看嗎？'}」</b><br>${d.n}：照順序按，第 ${s.at+1} 步是哪一個？
     <div class="demo">${keyedShuffle(d.steps.map((x,i)=>i),'demo'+j.id).map(i=>`<button class="gbtn" data-step="${i}" ${i<s.at?'disabled':''}>${i<s.at?`<b>${i+1}</b>`:''}${d.steps[i]}</button>`).join('')}</div>
     ${s.bad!=null?`<span class="demobad">等一下，還沒到「${d.steps[s.bad]}」。</span>`:''}</div>`;
 }
@@ -123,10 +123,14 @@ function answerOdd(j, i){
 /* ---------- 臨場調製 ----------
    先算一個數字，再勾要做的事。調的時候不告訴你對不對；拿去用的人會發現。 */
 const mixNum = j => /^\d+(\.\d+)?$/.test(String(j.num||'').trim()) ? +j.num : null;
-const mixRight = j => { const n=mixNum(j); return n!=null && n>=j.lo && n<=j.hi && (!j.bags||bagsRight(j)) && (!j.line||suspRight(j)); };
-const mixReady = j => mixNum(j)!=null && (j.tool!=='mortar'||(j.grind||0)>=100) && (!j.line||suspReady(j)) && j.picked.length>=j.need;
+const mixRight = j => { const n=mixNum(j); return n!=null && n>=j.lo && n<=j.hi && (!j.bags||bagsRight(j)) && (!j.line||suspRight(j)) && (!j.roll||dripRight(j)) && !airLeft(j); };
+/** 數字算對了，可是滾輪沒有調到那個速度 */
+const dripOff = j => { const n=mixNum(j); return !!j.roll && n>=j.lo && n<=j.hi && !dripRight(j); };
+/** 刻度拉對了，可是裡面有氣泡，藥其實少了 */
+const airOff = j => { const n=mixNum(j); return airLeft(j) && n>=j.lo && n<=j.hi; };
+const mixReady = j => mixNum(j)!=null && (j.tool!=='mortar'||(j.grind||0)>=100) && (!j.line||suspReady(j)) && (!j.roll||dripReady(j)) && j.picked.length>=j.need;
 /** 還差哪一步 */
-const mixTodo = j => j.line&&!suspReady(j) ? '藥水還沒泡好' : mixNum(j)==null ? j.unit==='mL'?'還沒量':j.tool?'還沒放藥':'還沒填數量' : j.tool==='mortar'&&(j.grind||0)<100 ? '還有顆粒，再磨一下' : '';
+const mixTodo = j => j.line&&!suspReady(j) ? '藥水還沒泡好' : mixNum(j)==null ? j.unit==='mL'?'還沒量':j.tool?'還沒放藥':'還沒填數量' : j.tool==='mortar'&&(j.grind||0)<100 ? '還有顆粒，再磨一下' : j.roll&&!dripReady(j) ? '滴速還沒調' : '';
 const mixShort = j => !!j.drug && drugById[j.drug].have<j.dn;
 function renderMix(j){
   const done=j.status==='done';
@@ -134,7 +138,7 @@ function renderMix(j){
     <div class="paper" data-t="調製"><div class="prow"><span>情境</span><b style="color:var(--ink-dim);font-weight:400">${j.ask}</b></div></div>`;
   if (done){
     const good=j.pts.filter((p,i)=>p.ok&&j.picked.includes(i)).length, miss=j.pts.filter((p,i)=>p.ok&&!j.picked.includes(i));
-    h+=`<div class="note ${mixRight(j)?'ok':''}" style="${mixRight(j)?'':'border-left-color:var(--bad)'}"><b>${j.bags?`${mixRight(j)?'分對了':'分錯了'}：你放的是 ${bagsText(j.bags,j.fill)}${mixRight(j)?'':`；應該是 ${bagsText(j.bags)}`}`:`${mixRight(j)?'算對了':j.line&&!suspRight(j)?`水加${j.bot.w>j.line?'太多，藥太淡':'太少，藥太濃'}了`:'算錯了'}：你${j.unit==='mL'?'量了':j.tool==='mortar'?'磨了':'填'} ${mixNum(j)} ${j.unit}${mixRight(j)?'':j.line&&mixNum(j)===j.ans?'，量是對的，但瓶子裡的濃度不對':`，應該是 ${j.ans} ${j.unit}`}`}</b><br>${j.how}</div>
+    h+=`<div class="note ${mixRight(j)?'ok':''}" style="${mixRight(j)?'':'border-left-color:var(--bad)'}"><b>${j.bags?`${mixRight(j)?'分對了':'分錯了'}：你放的是 ${bagsText(j.bags,j.fill)}${mixRight(j)?'':`；應該是 ${bagsText(j.bags)}`}`:`${mixRight(j)?'算對了':j.line&&!suspRight(j)?`水加${j.bot.w>j.line?'太多，藥太淡':'太少，藥太濃'}了`:dripOff(j)?'算對了，滴速沒調準':airOff(j)?'刻度對，裡面有氣泡':'算錯了'}：你${j.unit==='mL'?'量了':j.tool==='mortar'?'磨了':'填'} ${mixNum(j)} ${j.unit}${mixRight(j)?'':j.line&&mixNum(j)===j.ans?'，量是對的，但瓶子裡的濃度不對':dripOff(j)?`，可是滾輪那邊每分鐘大約滴 ${dripRate(j)} 滴`:airOff(j)?'，可是氣泡占掉一些，藥其實不到這個量':`，應該是 ${j.ans} ${j.unit}`}`}</b><br>${j.how}</div>
       <div class="note ${passed(j)?'ok':'warn'}">該做的 <b>${good}</b>　不該做的 <b>${j.score[1]}</b><br>${j.picked.map(i=>`${j.pts[i].ok?'✓':'✗'} ${j.pts[i].t}`).join('<br>')}</div>
       ${miss.length?`<div class="note">你沒有做：<br>${miss.map(p=>'・'+p.t).join('<br>')}</div>`:''}</div>`;
     put('detail',h); return;
@@ -143,6 +147,7 @@ function renderMix(j){
   if (j.line) h+=`<div class="field mixnum"><label>先把這一瓶泡好：水位最後要停在線上。</label></div>${suspHtml(j)}`;
   h+=hand ? `<div class="field mixnum"><label>${j.calc}</label></div>${pour?gaugeHtml(j):j.tool==='mortar'?mortarHtml(j):bagsHtml(j)}`
     : `<div class="field mixnum"><label for="mix-n">${j.calc}</label><span><input type="text" inputmode="decimal" autocomplete="off" id="mix-n" value="${esc(j.num||'')}" placeholder="算好再填"> ${j.unit}</span></div>`;
+  if (j.roll) h+=`<div class="field mixnum"><label>再把滾輪調到你算出來的滴速。</label></div>${dripHtml(j)}`;
   h+=`<div class="note">再選出你要做的事（至少 ${j.need} 項）。<b>選到不該做的會扣分。</b></div>
     <div class="acts">${j.pts.map((p,i)=>`<label class="chk ${j.picked.includes(i)?'on':''}"><input type="checkbox" data-ck="${i}" ${j.picked.includes(i)?'checked':''}><span>${p.t}</span></label>`).join('')}</div>
     <div class="btnrow cntfoot stick"><button class="pbtn" data-cmd="mixgo" ${mixReady(j)&&!mixShort(j)?'':'disabled'}>開始調製（${T.mix} 分鐘）</button>
@@ -150,10 +155,10 @@ function renderMix(j){
   if (put('detail',h)){
     const D=$('detail'), go=D.querySelector('[data-cmd="mixgo"]'), no=D.querySelector('[data-cmd="mixno"]'), n=$('mix-n');
     const ready=()=>{ go.disabled=!(mixReady(j)&&!mixShort(j)); };      // 打字、拉空針的時候不重畫，不然會中斷
-    const moved=()=>{ ready(); D.querySelector('.cntfoot .ckn').textContent=mixTodo(j)||ckCount(j); };
-    if (j.line) bindSusp(j);
+    const moved=()=>{ ready(); D.querySelector('.cntfoot .ckn').innerHTML=mixTodo(j)||ckCount(j); };
+    if (j.line) bindSusp(j); if (j.roll) bindDrip(j, moved);
     if (pour) bindGauge(j, moved); else if (j.tool==='mortar') bindMortar(j, moved); else if (j.tool==='bags') bindBags(j);
-    else n.oninput=()=>{ j.num=n.value; ready(); };
+    else n.oninput=()=>{ j.num=n.value; moved(); };
     if (n) n.onchange=()=>{ dirty.detail=true; };
     go.onclick=()=>{ if (mixReady(j)&&!mixShort(j)) answerMix(j); };
     if (no) no.onclick=()=>{ j.status='gone'; j.doneAt=S.t; j.gone=`材料不夠，沒有調成。${j.who} 去想別的辦法了。`; mark('P4',true,`${j.title}：材料不足，如實告知`,1); log(`${j.title}：材料不夠，如實告訴 ${j.who}。`,'l-warn'); dirty.q=dirty.detail=true; };
@@ -176,6 +181,8 @@ function answerMix(j){
 /** 有人來拿調好的東西 */
 function pickMixed(j){
   S.odd=(S.odd||[]).filter(x=>x.id!=='mix'+j.n); dirty.stock=true;
+  if (dripOff(j)){ say(j.who,'我站在旁邊數了一分鐘，滴的速度跟袋子上寫的不一樣。我重新調過了。',5200); log(`※ ${j.out.n} 標示正確，但滴速沒有調準：應該每分鐘 ${j.ans} 滴。`,'l-bad'); return; }
+  if (airOff(j)){ say(j.who,'針筒裡還有氣泡，實際的量不夠。我敲掉重抽了一次。',5200); log(`※ ${j.out.n} 的針筒裡有氣泡，藥量不足，重抽。`,'l-bad'); return; }
   if (!mixRight(j)){ say(j.who,`藥師，我照你寫的再算了一次，濃度不對。這一份我不敢用。`,5200); log(`※ ${j.out.n} 濃度不對，整份作廢。${j.how}`,'l-bad'); return; }
   if (!passed(j)){ say(j.who,'數字是對的，可是有些地方沒處理好。這一份要重來。',5200); log(`${j.out.n} 濃度正確，但標示或做法有問題，沒有人敢用，作廢。`,'l-warn'); return; }
   say(j.who,'標示很清楚，我直接拿走了。謝謝。',4200); log(`${j.who} 拿走了 ${j.out.n}。`,'l-ok');

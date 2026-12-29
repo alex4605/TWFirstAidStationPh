@@ -3,7 +3,7 @@
 /* 包裝的圖：每一種畫一次，要用幾個就引用幾次。--tint 是標籤的顏色（跟品項走） */
 const ART={
   amp:   ['0 0 22 60', `<path d="M9 2.5Q11 .6 13 2.5L13.4 14Q13.6 17 12.6 18.6L12.6 20Q19.5 22 19.5 28V55Q19.5 58.5 16 58.5H6Q2.5 58.5 2.5 55V28Q2.5 22 9.4 20V18.6Q8.4 17 8.6 14Z" fill="url(#gGlass)" stroke="#6b8a92" stroke-width=".7"/>
-          <path d="M3.4 31H18.6V55Q18.6 57.6 16 57.6H6Q3.4 57.6 3.4 55Z" fill="#bfe0e6" opacity=".55"/><rect x="8.8" y="18" width="4.4" height="1.7" fill="#d8693f"/>
+          <path d="M3.4 31H18.6V55Q18.6 57.6 16 57.6H6Q3.4 57.6 3.4 55Z" style="fill:var(--liq,#bfe0e6)" opacity=".55"/><rect x="8.8" y="18" width="4.4" height="1.7" fill="#d8693f"/>
           <rect x="2.5" y="34" width="17" height="15" style="fill:var(--tint)"/><path d="M5 38H17M5 41.5H14M5 45H16" stroke="#3b4246" stroke-width="1" opacity=".65"/><path d="M5 24V55" stroke="#fff" stroke-width="1.3" opacity=".55"/>`],
   big:   ['0 0 30 60', `<path d="M12.6 2.5Q15 .6 17.4 2.5L18 11Q18.2 14 17 15.6V17Q27.5 19 27.5 26V55Q27.5 58.5 24 58.5H6Q2.5 58.5 2.5 55V26Q2.5 19 13 17V15.6Q11.8 14 12 11Z" fill="url(#gGlass)" stroke="#6b8a92" stroke-width=".7"/>
           <path d="M3.4 25H26.6V55Q26.6 57.6 24 57.6H6Q3.4 57.6 3.4 55Z" fill="#bfe0e6" opacity=".55"/><rect x="12.4" y="15" width="5.2" height="1.7" fill="#d8693f"/>
@@ -23,7 +23,7 @@ const ART={
 };
 /* 避光儲存的針劑用棕色瓶。Epinephrine 是作者指定的，其他是查得到仿單寫「避光」的；查不到的沒有列。Amiodarone 作者遇到的多半是透明瓶 */
 const AMBER=['epi','furoi','diaz','mor','fent'];
-ART.ampB=[ART.amp[0], ART.amp[1].replaceAll('gGlass','gBrown').replace('#6b8a92','#4a2a12').replace('fill="#bfe0e6" opacity=".55"','fill="#5a2f10" opacity=".45"').replace('stroke="#fff" stroke-width="1.3" opacity=".55"','stroke="#f2c08a" stroke-width="1.3" opacity=".5"')];
+ART.ampB=[ART.amp[0], ART.amp[1].replaceAll('gGlass','gBrown').replace('#6b8a92','#4a2a12').replace('style="fill:var(--liq,#bfe0e6)" opacity=".55"','fill="#5a2f10" opacity=".45"').replace('stroke="#fff" stroke-width="1.3" opacity=".55"','stroke="#f2c08a" stroke-width="1.3" opacity=".5"')];
 /* 罐子：多半是白色平口罐（作者指定），差別在標籤的版型和顏色；同一個品項每次都長一樣。
    --tint 是標籤底色，--cap 是標籤上的色塊；棕色小瓶只給要避光的 Nitroglycerin */
 const LID='style="fill:var(--cap,#e8e4d8)"', INK='stroke="#3b4246" stroke-width="1.1" opacity=".6"';
@@ -44,7 +44,7 @@ Object.assign(ART,{
   syrW:['0 0 34 66', `<rect x="9" y="1.5" width="16" height="10" rx="1.6" ${LID} stroke="#8f8a7c" stroke-width=".7"/><path d="M12 2V11M15 2V11M18 2V11M21 2V11" stroke="#000" stroke-width=".6" opacity=".18"/><path d="M10 11.5H24V15Q31 16 31 23V60Q31 64.5 27 64.5H7Q3 64.5 3 60V23Q3 16 10 15Z" fill="#fbfaf6" stroke="#a7a294" stroke-width=".8"/><rect x="3" y="26" width="28" height="30" style="fill:var(--tint)"/><rect x="3" y="26" width="28" height="7" style="fill:var(--cap)"/><path d="M7 38H27M7 43H20M7 48H25" ${INK}/>`],
   syrS:['0 0 38 50', `<rect x="7" y="1.5" width="24" height="12" rx="1.8" ${LID} stroke="#8f8a7c" stroke-width=".7"/><path d="M11 2V13M15 2V13M19 2V13M23 2V13M27 2V13" stroke="#000" stroke-width=".6" opacity=".18"/><path d="M8 13.5H30Q35 14.5 35 19V44Q35 48.5 31 48.5H7Q3 48.5 3 44V19Q3 14.5 8 13.5Z" fill="#f3efe4" stroke="#a7a294" stroke-width=".8"/><rect x="3" y="20" width="32" height="22" fill="#fff" stroke="#c9c4b6" stroke-width=".5"/><rect x="3" y="35" width="32" height="7" style="fill:var(--tint)"/><path d="M7 25H29M7 30H20" ${INK}/>`],
   syrT:['0 0 30 72', `<rect x="9" y="1.5" width="12" height="9" rx="1.4" ${LID} stroke="#5c5a52" stroke-width=".7"/><path d="M10.5 10.5H19.5V17Q27 20 27 27V66Q27 70.5 23 70.5H7Q3 70.5 3 66V27Q3 20 10.5 17Z" fill="url(#gBrown)" stroke="#3f2410" stroke-width=".8"/><rect x="3" y="31" width="24" height="31" fill="#fff"/><path d="M3 62V52L27 42V62Z" style="fill:var(--tint)"/><path d="M6.5 36H23.5M6.5 41H17" ${INK}/>`],
-  infus:['0 0 40 70', `<rect x="13" y="1.5" width="14" height="4" rx="1.2" ${LID} stroke="#5c5a52" stroke-width=".6"/><rect x="12" y="5.5" width="16" height="6" rx="1" fill="url(#gMetal)"/><path d="M14 11.5H26V16Q37 19 37 27V63Q37 68.5 32 68.5H8Q3 68.5 3 63V27Q3 19 14 16Z" fill="url(#gGlass)" stroke="#6b8a92" stroke-width=".8"/><rect x="8" y="29" width="24" height="28" fill="#fbfaf6" stroke="#c9c4b6" stroke-width=".5"/><rect x="8" y="29" width="24" height="7" style="fill:var(--cap)"/><path d="M11 41H29M11 46H23M11 51H27" ${INK}/><path d="M34.5 28V60M33 33H36M33 41H36M33 49H36M33 57H36" stroke="#6b8a92" stroke-width=".8"/>`],
+  infus:['0 0 40 70', `<rect x="13" y="1.5" width="14" height="4" rx="1.2" ${LID} stroke="#5c5a52" stroke-width=".6"/><rect x="12" y="5.5" width="16" height="6" rx="1" fill="url(#gMetal)"/><path d="M14 11.5H26V16Q37 19 37 27V63Q37 68.5 32 68.5H8Q3 68.5 3 63V27Q3 19 14 16Z" fill="url(#gGlass)" stroke="#6b8a92" stroke-width=".8"/><path d="M4 27Q20 24 36 27V63Q36 67.5 32 67.5H8Q4 67.5 4 63Z" style="fill:var(--liq,transparent)"/><rect x="8" y="29" width="24" height="28" fill="#fbfaf6" stroke="#c9c4b6" stroke-width=".5"/><rect x="8" y="29" width="24" height="7" style="fill:var(--cap)"/><path d="M11 41H29M11 46H23M11 51H27" ${INK}/><path d="M34.5 28V60M33 33H36M33 41H36M33 49H36M33 57H36" stroke="#6b8a92" stroke-width=".8"/>`],
   /* 吸入器、眼藥水、鼻噴劑、藥膏、筆針 */
   mdi: ['0 0 40 62', `<rect x="11" y="2" width="16" height="22" rx="3" fill="url(#gMetal)" stroke="#6d7577" stroke-width=".7"/><path d="M7 14H31V44H38Q39 44 39 46V56Q39 58 37 58H13Q7 58 7 52Z" style="fill:var(--cap)" stroke="#20282b" stroke-width=".7"/><rect x="10" y="26" width="18" height="16" style="fill:var(--tint)"/><path d="M12.5 30H25M12.5 34H22M12.5 38H24" ${INK}/><path d="M34 45V57" stroke="#000" stroke-width="1" opacity=".3"/>`],
   dpi: ['0 0 34 64', `<path d="M9 3Q9 1 11 1H23Q25 1 25 3L28 15H6Z" fill="#f2f0ea" stroke="#a7a294" stroke-width=".7"/><rect x="5" y="15" width="24" height="33" rx="2" fill="#f7f6f1" stroke="#a7a294" stroke-width=".7"/><rect x="5" y="21" width="24" height="19" style="fill:var(--tint)"/><path d="M8 26H26M8 30.5H21M8 35H24" ${INK}/><path d="M4 48H30V58Q30 62 26 62H8Q4 62 4 58Z" style="fill:var(--cap)" stroke="#20282b" stroke-width=".6"/><path d="M8 49V61M12 49V61M17 49V61M22 49V61M26 49V61" stroke="#000" stroke-width=".8" opacity=".25"/>`],
@@ -65,11 +65,33 @@ Object.assign(ART,{
   autoinj:['0 0 104 22', `<rect x="2" y="2" width="70" height="18" rx="5" fill="#f4f3ee" stroke="#8f9a9d" stroke-width=".8"/><path d="M2 7Q2 2 7 2H15V20H7Q2 20 2 15Z" style="fill:var(--cap)"/><rect x="22" y="5" width="22" height="12" style="fill:var(--tint)"/><path d="M25 9H41M25 13H36" ${INK}/><rect x="50" y="6" width="16" height="10" rx="2" fill="#cfe6ec" stroke="#7d959d" stroke-width=".6"/><path d="M72 3H92Q97 3 97 8V14Q97 19 92 19H72Z" style="fill:var(--cap)" opacity=".85" stroke="#4d5557" stroke-width=".6"/><path d="M77 4V18M81 4V18M85 4V18M89 4V18" stroke="#000" stroke-width=".7" opacity=".2"/>`],
   syr:['0 0 112 20', `<path d="M2 5H5V15H2Z" fill="#eef1f1" stroke="#8f9a9d" stroke-width=".6"/><path d="M5 8.5H26V11.5H5Z" fill="#eef1f1" stroke="#8f9a9d" stroke-width=".6"/><path d="M24 1.5H27V18.5H24Z" fill="#dfe4e4" stroke="#8f9a9d" stroke-width=".6"/><rect x="27" y="4" width="48" height="12" fill="#e9f3f5" stroke="#7d959d" stroke-width=".8"/><rect x="33" y="5" width="41" height="10" fill="#cfe6ec"/><rect x="29" y="5" width="4" height="10" fill="#3c4447"/><rect x="42" y="4" width="22" height="12" style="fill:var(--tint)" opacity=".92"/><path d="M45 8H61M45 12H56" ${INK}/><path d="M75 6H81V14H75Z" fill="#dfe4e4" stroke="#8f9a9d" stroke-width=".5"/><path d="M80 7L109 8.6V11.4L80 13Z" ${LID} stroke="#5c5a52" stroke-width=".6"/>`],
   kit:['0 0 70 50', `<rect x="1" y="1" width="68" height="48" rx="4" ${LID} stroke="#20282b" stroke-width=".8"/><rect x="5" y="5" width="60" height="40" rx="2" fill="#f3f1ea"/><path d="M11 13H17V17H20V35Q20 37 18 37H10Q8 37 8 35V17H11Z" fill="#dcebee" stroke="#7d959d" stroke-width=".7"/><path d="M9 30H19V36H9Z" fill="#fff"/><path d="M11 11H17V15H11Z" ${LID}/><path d="M28 24H52V32H28Z" fill="#e9f3f5" stroke="#7d959d" stroke-width=".7"/><path d="M24 27H28V29H24ZM22 23H24V33H22Z" fill="#8f9a9d"/><path d="M52 28H62" stroke="#8f9a9d" stroke-width="1.2"/><rect x="26" y="10" width="34" height="8" style="fill:var(--tint)"/><path d="M29 14H54" ${INK}/>`],
+  /* 止血紗布：真空包，捲起來的紗布看得到輪廓。眼科試紙：一包兩片，尖端有染料 */
+  gauze:['0 0 48 48', `<path d="M3 4L6 2H42L45 4V44L42 46H6L3 44Z" style="fill:var(--cap)" stroke="#20282b" stroke-width=".8"/><path d="M3 9H45M3 39H45" stroke="#000" stroke-width=".8" opacity=".25" stroke-dasharray="2 1.4"/><rect x="9" y="12" width="30" height="15" style="fill:var(--tint)"/><path d="M13 16.5H34M13 21H28" ${INK}/><path d="M10 34Q15 29 20 34T30 34T39 34" stroke="#fff" stroke-width="1.3" fill="none" opacity=".35"/><path d="M42 2L45 7" stroke="#fff" stroke-width="1" opacity=".6"/>`],
+  strip:['0 0 44 52', `<rect x="1" y="1" width="42" height="50" rx="1.5" fill="#f4f3ee" stroke="#a7a294" stroke-width=".8"/><rect x="1" y="1" width="42" height="9" ${LID}/>${[11,26].map(x=>`<path d="M${x} 16H${x+7}V40Q${x+7} 45 ${x+3.5} 45T${x} 40Z" fill="#fff" stroke="#b9b4a4" stroke-width=".7"/><path d="M${x} 36H${x+7}V40Q${x+7} 45 ${x+3.5} 45T${x} 40Z" fill="#e8772e"/>`).join('')}`],
+  /* 生活用品：鈕扣電池的吊卡、試紙罐、驗孕棒、水銀體溫計、奶粉罐、夾鏈立袋 */
+  cell:['0 0 40 52', `<path d="M2 3Q2 1 4 1H36Q38 1 38 3V49Q38 51 36 51H4Q2 51 2 49Z" style="fill:var(--cap)" stroke="#20282b" stroke-width=".8"/><rect x="15" y="4" width="10" height="4" rx="2" fill="#0e1416"/><rect x="6" y="11" width="28" height="9" style="fill:var(--tint)"/><path d="M9 15.5H28" ${INK}/><circle cx="20" cy="35" r="12.5" fill="#fff" opacity=".28"/><circle cx="20" cy="35" r="10" fill="url(#gFoil)" stroke="#6d7577" stroke-width=".8"/><circle cx="20" cy="35" r="7.6" fill="none" stroke="#6d7577" stroke-width=".6"/><path d="M20 31V39M16 35H24" stroke="#59626a" stroke-width="1.2"/>`],
+  stripjar:['0 0 30 52', `<path d="M4 12H26V47Q26 51 22 51H8Q4 51 4 47Z" fill="#2c3336" stroke="#0e1416" stroke-width=".8"/><path d="M2.5 4Q2.5 1.5 5 1.5H25Q27.5 1.5 27.5 4V12H2.5Z" style="fill:var(--cap)" stroke="#20282b" stroke-width=".7"/><path d="M27.5 9H30V13H26Z" style="fill:var(--cap)"/><rect x="4" y="18" width="22" height="24" style="fill:var(--tint)"/><path d="M7 23H22M7 27H18M7 38H15" ${INK}/><circle cx="20" cy="35.5" r="4" style="fill:var(--cap)" opacity=".8"/>`],
+  hcg:['0 0 62 18', `<path d="M1 6.5Q1 5 2.5 5H12V13H2.5Q1 13 1 11.5Z" fill="#e9ecec" stroke="#8f979a" stroke-width=".7"/><rect x="11" y="2" width="50" height="14" rx="4" fill="#fbfaf6" stroke="#8f979a" stroke-width=".8"/><rect x="20" y="5.5" width="15" height="7" rx="1.5" fill="#e6e2d8" stroke="#a7a294" stroke-width=".6"/><path d="M25 6.3V11.7" style="stroke:var(--cap)" stroke-width="1.5"/><path d="M47 2H57Q61 2 61 6V12Q61 16 57 16H47Z" style="fill:var(--cap)"/>`],
+  thermo:['0 0 66 14', `<rect x="1" y="5" width="12" height="4" rx="2" fill="url(#gFoil)" stroke="#6d7577" stroke-width=".6"/><path d="M11 3.5H60Q65 3.5 65 7T60 10.5H11Z" fill="#e4f1f3" stroke="#7c9ca4" stroke-width=".8"/><path d="M12 7H40" stroke="#8b9497" stroke-width="1.6"/><path d="M20 4.6V6M25 4.6V6M30 4.6V6M35 4.6V6M40 4.6V6M45 4.6V6M50 4.6V6" stroke="#3a4448" stroke-width=".7"/><path d="M58 3.7H60Q65 3.7 65 7T60 10.3H58Z" style="fill:var(--cap)"/>`],
+  carp:['0 0 96 22', `<path d="M8 5H78V17H8Z" fill="url(#gGlass)" stroke="#6b8a92" stroke-width=".8"/><path d="M2 6.5H8V15.5H2Z" fill="url(#gMetal)" stroke="#59626a" stroke-width=".6"/><rect x="70" y="5" width="9" height="12" style="fill:var(--cap)" stroke="#20282b" stroke-width=".6"/><rect x="24" y="5" width="38" height="12" style="fill:var(--tint)"/><path d="M27 9H56M27 13H46" ${INK}/><path d="M15 5V17" stroke="#6b8a92" stroke-width=".6"/>`],
+  can:['0 0 40 52', `<path d="M3 8V46Q3 51 20 51T37 46V8Z" fill="url(#gFoil)" stroke="#59626a" stroke-width=".8"/><path d="M3 13Q20 18 37 13V43Q20 48 3 43Z" style="fill:var(--tint)"/><path d="M3 13Q20 18 37 13V20Q20 25 3 20Z" style="fill:var(--cap)"/><path d="M9 29.5Q18 31.5 28 30.5M9 34.5Q16 36 23 35.5" ${INK} fill="none"/><ellipse cx="20" cy="7" rx="18" ry="5.6" style="fill:var(--cap)" stroke="#20282b" stroke-width=".7"/><ellipse cx="20" cy="6.4" rx="14.5" ry="3.8" fill="#fff" opacity=".28"/>`],
+  pouch:['0 0 42 52', `<path d="M4 2H38V9Q36.5 28 40 47Q21 53 2 47Q5.5 28 4 9Z" style="fill:var(--cap)" stroke="#20282b" stroke-width=".8"/><path d="M4 7.5H38" stroke="#fff" stroke-width="1" opacity=".45"/><path d="M4 10H38" stroke="#000" stroke-width=".7" opacity=".3"/><rect x="9" y="16" width="24" height="17" rx="1" style="fill:var(--tint)"/><path d="M12 21H29M12 25H24M12 29H19" ${INK}/><path d="M8 41Q21 45 34 41" stroke="#fff" stroke-width="1" fill="none" opacity=".35"/>`],
   /* 筆針的針頭：針座的顏色分長短 */
   needle:['0 0 26 34', `<path d="M13 1V11" stroke="#c9d0d1" stroke-width="1.1"/><path d="M8.5 11H17.5L19 19H7Z" style="fill:var(--cap)"/><path d="M5 19H21L22.5 32H3.5Z" fill="#eef1f1" stroke="#8f9a9d" stroke-width=".7"/><path d="M5 19H21V22.5H4.6Z" style="fill:var(--cap)"/><path d="M8 24V31M13 24V31M18 24V31" stroke="#8f9a9d" stroke-width=".8" opacity=".7"/>`],
   pen: ['0 0 104 18', `<path d="M2 6.5Q2 3 6 3H44V15H6Q2 15 2 11.5Z" style="fill:var(--cap)" stroke="#20282b" stroke-width=".6"/><path d="M8 3V8" stroke="#fff" stroke-width="1.4" opacity=".5"/><rect x="44" y="2" width="44" height="14" rx="1.5" fill="#e6e8e7" stroke="#6d7577" stroke-width=".7"/><rect x="48" y="4.5" width="24" height="9" style="fill:var(--tint)"/><path d="M50.5 7.5H69M50.5 10.7H63" ${INK}/><rect x="76" y="5" width="8" height="6" fill="#20282b"/><path d="M78 8H82" stroke="#e9efe9" stroke-width="1.6"/><rect x="88" y="3.5" width="13" height="11" rx="2" style="fill:var(--cap)" stroke="#20282b" stroke-width=".6"/><path d="M91 4V14M94 4V14M97 4V14" stroke="#000" stroke-width=".7" opacity=".3"/>`],
 });
 ART.powder[1]=ART.powder[1].replace('fill="#c9843e"','style="fill:var(--cap,#c9843e)"'); ART.vial[1]=ART.vial[1].replace('fill="#5f93ad"','style="fill:var(--cap,#5f93ad)"');
+/* 標籤的五種版型：素的、上面一條色帶、左邊一條色帶、斜角、圓點加底線。照標籤那一格的大小算，每一種容器都能用；
+   要顯示哪一種由 --v1 到 --v4 決定（labelOf），同一個品項每次都一樣 */
+const PLAIN=['syrcup','udrop','tub'];
+for (const k of Object.keys(ART)) if (!PLAIN.includes(k) && !/^jar\d/.test(k)) ART[k][1]=ART[k][1].replace(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"(?: rx="[\d.]+")? style="fill:var\(--tint\)"[^>]*\/>/, (all,...a)=>{
+  const [x,y,w,h]=a.map(Number), f=n=>+n.toFixed(1), on=n=>`style="fill:var(--cap);display:var(--v${n},none)"`, r=Math.min(w,h)*.17;
+  return `${all}<rect x="${x}" y="${y}" width="${w}" height="${f(h*.2)}" ${on(1)}/><rect x="${x}" y="${y}" width="${f(w*.13)}" height="${h}" ${on(2)}/><path d="M${f(x+w)} ${f(y+h*.45)}V${f(y+h)}H${f(x+w*.4)}Z" ${on(3)}/><circle cx="${f(x+w-r*1.5)}" cy="${f(y+r*1.6)}" r="${f(r)}" ${on(4)}/><rect x="${x}" y="${f(y+h*.86)}" width="${w}" height="${f(h*.14)}" ${on(4)}/>`; });
+/* 藥膏、眼藥膏、貼片的標籤不是方的，另外畫 */
+{ const on=n=>`style="fill:var(--cap);display:var(--v${n},none)"`, add=(k,after,t)=>{ const i=ART[k][1].indexOf(after); ART[k][1]=ART[k][1].slice(0,i)+t+ART[k][1].slice(i); };
+  add('tube',`<path d="M18 8.5`, `<path d="M14 3.5L48 5.4V8.4L14 7.3Z" ${on(1)}/><path d="M42 5L48 5.4V20.6L42 21Z" ${on(2)}/><path d="M48 9V20.6L26 21.8Z" ${on(3)}/><circle cx="56" cy="13" r="4.6" ${on(4)}/>`);
+  add('eyetube',`<path d="M18 7.5`, `<path d="M14 2.6L46 4.4V6.6L14 5.6Z" ${on(1)}/><path d="M41 4.1L46 4.4V15.6L41 15.9Z" ${on(2)}/><path d="M46 7V15.6L28 16.6Z" ${on(3)}/><circle cx="54" cy="10" r="3.4" ${on(4)}/>`);
+  add('patch',`<path d="M16 24`, `<rect x="1" y="1" width="48" height="5" ${on(1)}/><rect x="1" y="1" width="5" height="52" ${on(2)}/><path d="M49 34V53H26Z" ${on(3)}/><rect x="1" y="47" width="48" height="4" ${on(4)}/>`); }
 /* 藥片的外形：示意用，只分劑型，不代表哪一家廠牌（作者照實物指定的有兩個。Glimepiride：綠色長條錠，圓邊，中間有刻痕；Prednisolone：粉色）。[外形, 顏色, 膠囊另一半的顏色] */
 const PILL={
   caplet:['0 0 11 24', '<rect x=".6" y=".6" width="9.8" height="22.8" rx="4.9" class="pb"/><path d="M2 12H9" class="pl"/>'],
@@ -113,8 +135,10 @@ const nameHash=s=>[...String(s)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777
 const LIQ={acetp:'#b8322f', ibup:'#4b2350'};            // 兒童藥水的顏色（作者指定：Acetaminophen 多半紅色，Ibuprofen 多半深紫色）
 const CAPS=['#3f6f8f','#b5533c','#4d7d58','#7a5c93','#c79a3a','#39484f','#8f9aa0'];
 const capOf=s=>CAPS[(nameHash(s)>>>4)%CAPS.length], jarOf=s=>s==='ntg'?'jarB':'jar'+(1+(nameHash(s)>>>9)%LABELS.length);
+/** 這個名字的標籤用哪一種版型 */
+const labelOf=s=>{ const n=(nameHash(s)>>>13)%5; return n?`;--v${n}:inline`:''; };
 const TINT=['#efe8d6','#e6cfa8','#d9b3a6','#c9d2b4','#b9ccd6','#d8c4dc'];
-const tintOf=d=>TINT[[...d.id].reduce((a,c)=>a+c.charCodeAt(0),0)%TINT.length]+';--cap:'+capOf(d.id)+(LIQ[d.id]?';--liq:'+LIQ[d.id]:'')+(d.f==='口服'?';'+pillVars(d):'');
+const tintOf=d=>TINT[[...d.id].reduce((a,c)=>a+c.charCodeAt(0),0)%TINT.length]+';--cap:'+capOf(d.id)+labelOf(d.id)+(LIQ[d.id]?';--liq:'+LIQ[d.id]:'')+(d.f==='口服'?';'+pillVars(d):'');
 /** 這個品項長什麼樣子：安瓿、大支安瓿、粉末小瓶、液體小瓶、霧化液、輸液袋、藥包、藥水瓶、藥膏罐、排裝、罐裝 */
 function packOf(d){
   if (d.f==='輸液') return 'bag'; if (d.f==='霧化') return 'neb'; if (d.f==='外用') return 'tub';
@@ -132,11 +156,11 @@ const LAY7={a:[8,[1,3,7],[1,3,5,7]], b:[10,[1,3,7,9],[1,5,9]], c:[8,[1,3,5,7],[2
 /** 一排鋁箔的小圖：per 個孔，left 之後的是被壓掉的空孔。look：{lay 7 顆的排法, foil 鋁箔顏色} */
 function blisterSvg(per,left,look){
   if (!per) return '';
-  const {lay,foil,rows:want,dense,roomy,airy,pill:pl}=look||{}, l7=per===7&&(LAY7[lay]||LAY7.c), hole=i=>i<left?'':'x';
+  const {lay,foil,rows:want,dense,roomy,airy,pill:pl,tail}=look||{}, l7=per===7&&(LAY7[lay]||LAY7.c), hole=i=>i<left?'':'x';
   const open=(cls,css)=>`<span class="blister${cls}${pl?` s-${pl[0]}`:''}" style="${css}${foil?`;background:${foil}`:''}${pl?`;--pc:${pl[1]};--pc2:${pl[2]||pl[1]}`:''}" aria-label="${per} 錠一排${left<per?`，剩 ${left} 錠`:''}">`;
   if (l7) return open(' b7',`--n:${l7[0]}`)+[...l7[1].map(c=>[1,c]),...l7[2].map(c=>[2,c])].map(([r,c],i)=>`<i class="${hole(i)}" style="grid-area:${r}/${c}/auto/span 2"></i>`).join('')+'</span>';
   const rows = want ? want : per%7===0&&per>14 ? per/7 : per<=8 ? 1 : 2, cols=Math.ceil(per/rows);      // 避孕藥一片 21／28 顆：一列一個星期
-  return open(dense?' dense':roomy?' roomy':airy?' airy':'',`grid-template-columns:repeat(${cols},1fr)`)+Array.from({length:per},(_,i)=>(per%2&&rows===2&&i===per-1?'<i class="nil"></i>':'')+`<i class="${hole(i)}"></i>`).join('')+'</span>';      // 單數的排：下排倒數第二格本來就沒有藥
+  return open(dense?' dense':roomy?' roomy':airy?' airy':'',`grid-template-columns:repeat(${cols},1fr)`)+Array.from({length:per},(_,i)=>(per%2&&rows===2&&i===per-1?'<i class="nil"></i>':'')+`<i class="${hole(i)}"${tail&&i>=per-tail[0]?` style="--pc:${tail[1]};--pc2:${tail[1]}"`:''}></i>`).join('')+'</span>';      // 單數的排：下排倒數第二格本來就沒有藥
 }
 const CARTON=['#33291c','#2a3036','#2c3226','#352629','#2f2a38'];      // 外盒的底色
 /** 搜刮來的藥片長什麼樣子：[外形, 顏色, 膠囊另一半的顏色]。本站有的照本站的樣子，其他依劑型與名字給一個固定的樣子 */
@@ -152,9 +176,9 @@ function pillLook(name, target){
   return [/膜衣|持續/.test(name)?['oval','caplet','coat'][(g>>>14)%3]:['round','round','tiny','hex'][(g>>>14)%4], c];
 }
 /** 箱子裡實際的樣子：每一盒、每一散排、吃過的那一排都畫出來，可以照著數 */
-const WIDE=new Set(['tube','eyetube','pen','syr','supp','autoinj']);      // 橫著畫的
+const WIDE=new Set(['carp','hcg','thermo','tube','eyetube','pen','syr','supp','autoinj']);      // 橫著畫的
 function scavArt(r){
-  const k=r.name||'', p=r.pack&&{...r.pack, pill:r.pack.pill||pillLook(k,r.ok==='in'?r.target:null)}, tint=`--tint:${TINT[nameHash(k)%TINT.length]};--cap:${(p&&p.cap)||capOf(k)}${p&&p.liq?`;--liq:${p.liq}`:''}`, many=(n,html)=>Array.from({length:n||0},()=>html).join('');
+  const k=r.name||'', p=r.pack&&{...r.pack, pill:r.pack.pill||pillLook(k,r.ok==='in'?r.target:null)}, tint=`--tint:${TINT[nameHash(k)%TINT.length]};--cap:${(p&&p.cap)||capOf(k)}${labelOf(k)}${p&&p.liq?`;--liq:${p.liq}`:''}`, many=(n,html)=>Array.from({length:n||0},()=>html).join('');
   if (!p){ const all=r.per?many(r.total/r.per, blisterSvg(r.per,r.per)):'';            // 不收的那幾項沒有包裝明細：照總數畫
     return all && /^盒裝/.test(r.tell||'') ? `<span class="carton" style="--ct:${CARTON[nameHash(k)%CARTON.length]}"><b>1 盒</b>${all}</span>` : all; }
   if (p.pens) return many(p.pens, `<span class="obj wide" style="${tint}">${pic('pen')}</span>`);
@@ -172,7 +196,7 @@ const LEFT_ART={pen:'autoinj', mil:'autoinj', ownpen:'pen', vet:'sachet', powder
 const oddSource = id => { const o=OFFLIST[id]; if (!o||!o.scav) return null;
   for (const x of SCAV_CHRONIC) for (const mg of x.mg) if (chronicId(x,mg)===id) return {x,mg};
   const pen=SCAV_PENS.find(p=>p.id===id), sep=SCAV_SEP.find(p=>p.name===o.scav); return pen?{pen}:sep?{sep}:null; };
-const oneObj = (art,name) => `<span class="obj${WIDE.has(art)?' wide':''}" style="--tint:${TINT[nameHash(name)%TINT.length]};--cap:${capOf(name)}">${pic(art)}</span>`;
+const oneObj = (art,name) => `<span class="obj${WIDE.has(art)?' wide':''}" style="--tint:${TINT[nameHash(name)%TINT.length]};--cap:${capOf(name)}${labelOf(name)}">${pic(art)}</span>`;
 function oddArt(id){
   const o=OFFLIST[id], s=oddSource(id), name=o?o.n:'';
   if (!s) return LEFT_ART[id]?oneObj(LEFT_ART[id],name):'';
@@ -187,5 +211,5 @@ function oddIcon(id){
   const o=OFFLIST[id], s=oddSource(id), name=o?o.n:id, x=s&&s.x;
   if (s && (s.sep || x&&!x.each)) return pillOf((s.sep||x).pill||pillLook(name));
   const art=x?x.art||(x.each==='條'?'tube':x.each==='小瓶'?'drop':x.each==='包'?'sachet':/鼻|口腔噴/.test(name)?'nasal':'dpi'):s?s.pen.box?'needle':'pen':LEFT_ART[id]||'sachet';
-  return `<span style="--tint:${TINT[nameHash(name)%TINT.length]};--cap:${x&&x.cap||s&&s.pen&&s.pen.cap||capOf(name)}${x&&x.liq?`;--liq:${x.liq}`:''}">${pic(art)}</span>`;
+  return `<span style="--tint:${TINT[nameHash(name)%TINT.length]};--cap:${x&&x.cap||s&&s.pen&&s.pen.cap||capOf(name)}${labelOf(name)}${x&&x.liq?`;--liq:${x.liq}`:''}">${pic(art)}</span>`;
 }

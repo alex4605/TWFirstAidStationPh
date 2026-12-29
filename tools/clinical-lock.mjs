@@ -33,6 +33,7 @@ const BANKS = {
   窗口一問: ['Object.entries(WINDOW_Q).map(([id,x])=>({id,...x}))', q => `${q.id} ${q.q}`],
   物流: ['CONVOYS', q => q.f || q.title], 補給清單: ['ASK_ITEMS', q => q.n || q.id], 外來標示: ['FOREIGN_TAGS', q => q.b],
   搜刮藥品: ['[...SCAV_IN,...SCAV_SEP,...SCAV_NO]', q => q.name || JSON.stringify(q)],
+  藥袋寫法: ['FLOW_BAGS', q => q[0]], 備出庫用量: ['FLOW_PACK', q => q.id],
   社區處方藥: ['SCAV_CHRONIC', q => q.n], 筆針與針頭: ['SCAV_PENS', q => q.n],
   非標準品項: ['Object.entries(OFFLIST).filter(([id])=>OFF_CASES[id]).map(([id,x])=>({id,...x,at:undefined,...OFF_CASES[id]}))', q => q.n],
   臨場調製: ['MIX_JOBS', q => q.title], 用法示範: ['DEMOS', q => q.n],

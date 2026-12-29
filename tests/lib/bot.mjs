@@ -51,9 +51,18 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     inDetail('[data-sc]').forEach(c => { if (r() < .3) check(c, 'detail'); });
     ['lg-rec', 'lg-book', 'cl-led', 'cl-dual'].forEach(id => {
       const c = D.get('detail').querySelector('#' + id); if (c && !c.checked && r() < .7) check(c, 'detail'); });
+    if (inDetail('[data-cmd="flowgo"]').length) {           // 出入庫：照 skill 做對或做錯
+      g.run(`{ const j=S.jobs.find(x=>x.n===S.sel), ok=${r() < skill}; j.rec=${r() < .7};
+        if (j.mode==='recv'||j.mode==='bags') j.ans=j.rows.map(x=>ok?x.err:'ok'); if (j.mode==='pack') j.ans=j.rows.map(x=>x.ans+(ok?0:-1)||1);
+        if (j.mode==='fefo'){ j.seq=fefoWant(j); if (!ok) j.seq.reverse(); j.out=j.rows.map((x,i)=>i).filter(i=>expired(j.rows[i].e)); }
+        if (j.mode==='recall') j.out=j.rows.map((x,i)=>i).filter(i=>ok?j.rows[i].hit:!j.rows[i].hit); dirty.detail=true; }`);
+      refresh(); click(inDetail('[data-cmd="flowgo"]')[0], 'detail'); return;
+    }
     const mx = inDetail('#mix-n')[0];                        // 臨場調製：算對或算錯
     if (inDetail('.gsvg').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.num=String(${r() < skill}?j.ans:j.ans+2*gaugeOf(j).step*5); dirty.detail=true; }`); refresh(); }      // 量取：拉到對的或錯的刻度
+    if (inDetail('.air').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.purged=${r() < skill}; dirty.detail=true; }`); refresh(); }      // 敲氣泡
     if (inDetail('.susp').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.bot={w:${r() < skill}?j.line:j.line+20,loose:true,clump:0,still:false}; dirty.detail=true; }`); refresh(); }
+    if (inDetail('.dripbox').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.roller=1; while (!dripRight(j)&&j.roller<DRIP.max) j.roller++; if (!${r() < skill}) j.roller=5; dirty.detail=true; }`); refresh(); }
     if (inDetail('.msvg').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.num=String(j.ans+(${r() < skill}?0:2)); j.grind=100; dirty.detail=true; }`); refresh(); }
     if (inDetail('.bags').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.fill=j.bags.items.map(x=>x.at.slice()); if (!${r() < skill}) j.fill[0]=[0,2]; j.num=String(j.fill.flat().reduce((a,x)=>a+x,0)*j.bags.days); dirty.detail=true; }`); refresh(); }
     if (inDetail('[data-th]').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.wrote=${r() < skill}?Math.round(S.fridge*2)/2:12; dirty.detail=true; }`); refresh(); }
@@ -88,6 +97,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     if (g.run('!S.running') && r() < .5) g.run('setSpeed(8)');
     if (g.run('canPark()') && r() < .3) { refresh(); click(inDetail('[data-cmd="park"]')[0], 'detail'); parked++; continue; }      // 有 STAT 在等：先放下手上的事
     if (g.run('!!S.task') || g.run('!!S.skip') || r() < .8) continue;
+    if (g.run('!S.task && canWait().length>0')) { acts++; g.run('askWait()'); continue; }      // 有人來催：先應一聲
     if (g.run('TURN() && !flowRate') && r() < .12) { g.run('skipAhead()'); continue; }      // 「動手才走」：有事也可以決定先等一下
     if (r() < .5) { const p = g.run('pending().map(j=>j.n)');
       if (p.length) { g.run(`S.sel=${pick([...p])}`); } }

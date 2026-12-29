@@ -127,7 +127,7 @@ function renderRxActions(j,h,stock){
         <button class="gbtn" id="askno">取消</button></div></div>
     <div class="field" id="subbox" ${F.open==='sub'?'':'hidden'}><label>改用哪一個品項</label>
       <select id="subsel">${subList(j)
-          .map(x=>`<option value="${x.id}" ${F.sub===x.id?'selected':''}>${x.n}　·　${x.f}　·　餘 ${seenQty(x)} ${x.u}</option>`).join('')
+          .map(x=>`<option value="${x.id}" ${F.sub===x.id?'selected':''}>餘 ${seenQty(x)} ${x.u}　${x.n}（${x.f}）</option>`).join('')
           || '<option value="">目前沒有可用的替代品項</option>'}</select>
       <label class="chk" style="margin-top:9px"><input type="checkbox" id="sub-vo" ${F.vo?'checked':''}>
         <span><b>已取得口頭醫囑並記錄</b><small>品項、劑量、時間、雙方姓名，並請開立者 24 小時內補簽</small></span></label>

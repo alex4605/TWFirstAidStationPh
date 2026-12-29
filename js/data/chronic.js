@@ -8,7 +8,7 @@
    這些全部是搜刮來的，不在本站的七日儲備裡，也不會有人開成處方。附件六列了、這一站卻沒有的，why 裡會寫明。
    like 本站清單上最像、最容易併錯的那一項（沒有就不寫）、why 為什麼不能併 */
 /** 錠劑以外的品項，分在四個 forms-*.js */
-const SCAV_FORMS = [...FORMS_FACE, ...FORMS_SKIN, ...FORMS_INJECT, ...FORMS_BODY];
+const SCAV_FORMS = [...FORMS_FACE, ...FORMS_SKIN, ...FORMS_INJECT, ...FORMS_EMERGENCY, ...FORMS_HOUSEHOLD, ...FORMS_PLACES, ...FORMS_BODY];
 const SCAV_CHRONIC = [
   {k:'rosu', n:'Rosuvastatin', mg:['5mg','10mg','20mg'], per:[14], airy:true, f:'膜衣錠', use:'降血脂', foil:{'5mg':['黃色','#e3bd36'],'10mg':['橘色','#de8238']},
    why:'附件六有列 10mg，但本站庫存沒有。三種含量長得像，要分開標示。'},
@@ -217,7 +217,7 @@ const SCAV_CHRONIC = [
    why:'本站庫存沒有事前避孕藥。跟其他避孕藥的成分不同，不能混在一起。'},
   {k:'drsp', n:'Drospirenone／Ethinylestradiol', mg:['3／0.02mg'], per:[28], f:'膜衣錠', use:'事前避孕藥',
    why:'本站庫存沒有事前避孕藥。一片 28 顆，最後 4 顆沒有藥效，順序不能亂，不能剪開。'},
-  ...SCAV_FORMS,
+  ...TABLETS_SPECIALIST, ...TABLETS_CLINIC, ...TABLETS_PLACES, ...SCAV_FORMS,
 ];
 /* 筆針與針頭。筆針要冷藏，每一支只能給一個人用 */
 const SCAV_PENS = [
@@ -234,7 +234,7 @@ SCAV_PENS.forEach(x=>{ OFFLIST[x.id]={n:x.n, q:x.box||2, u:'支', src:'搜刮回
 const chronicId = (x,mg) => x.k + (/\d/.test(mg)?mg:'').replace(/[^\d.／]/g,'').replace(/／/g,'_');
 const chronicPack = (x,mg) => x.each?(x.box?`一盒 ${x.box} ${x.each}`:`一${x.each}一${x.each}裝`) : x.bottle?`罐裝，每罐 ${x.per[0]} 顆`:x.foilBy?`${x.per.map(p=>`${x.foilBy[p][0]}鋁箔一片 ${p} 顆`).join('、')}${x.jar?`，或罐裝 ${x.jar} 顆`:''}`:`每排 ${x.per.join(' 或 ')} 顆${x.box?`，一盒 ${x.box} 排 ${x.box*x.per[0]} 顆`:''}${x.foil&&x.foil[mg]?`，整片${x.foil[mg][0]}`:''}`;
 /** 這一種含量的鋁箔長什麼樣子 */
-const chronicLook = (x,mg,per) => ({...(x.pill?{pill:x.pill}:{}), ...(x.rows?{rows:x.rows}:{}), ...(x.dense?{dense:true}:{}), ...(x.roomy?{roomy:true}:{}), ...(x.airy?{airy:true}:{}), ...(x.foilBy&&x.foilBy[per]?{foil:x.foilBy[per][1]}:{}), ...(x.lay?{lay:x.lay}:{}), ...(x.foil&&x.foil[mg]?{foil:x.foil[mg][1]}:{}), ...(x.art?{art:x.art, cap:x.cap, liq:x.liq}:{})});
+const chronicLook = (x,mg,per) => ({...(x.pill?{pill:x.pill}:{}), ...(typeof x.foil==='string'?{foil:x.foil}:{}), ...(x.tail?{tail:x.tail}:{}), ...(x.rows?{rows:x.rows}:{}), ...(x.dense?{dense:true}:{}), ...(x.roomy?{roomy:true}:{}), ...(x.airy?{airy:true}:{}), ...(x.foilBy&&x.foilBy[per]?{foil:x.foilBy[per][1]}:{}), ...(x.lay?{lay:x.lay}:{}), ...(x.foil&&x.foil[mg]?{foil:x.foil[mg][1]}:{}), ...(x.art?{art:x.art, cap:x.cap, liq:x.liq}:{})});
 /* 更正過成分或含量的品項：舊存檔裡的代號 → 現在的代號 */
 const ODD_WAS = {losa100:'losa50', loam50_5:'amva5_80', loam100_5:'amva5_160', loam100_10:'amva10_160', 'lah50_5_12.5':'avh5_160_12.5', 'lah100_5_12.5':'avh5_160_12.5', lah100_5_25:'avh5_160_25'};
 const chronicName = (x,mg) => `${x.n} ${mg} ${x.f}`;
