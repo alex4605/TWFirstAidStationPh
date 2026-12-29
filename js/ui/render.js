@@ -168,9 +168,10 @@ const ROW={
       chips:j.status!=='done'?'':j.declined?chip('ret','已婉拒'):chip(sc.some(s=>j.h.risky.includes(s))?'err':'done',sc.length?'已授權':'未授權')}; },
   emt:stepRow('現場處置'), cbr:stepRow('CBRNE 應變'),
 };
-/** 佇列的順序：有人倒下與化災、STAT 與求援、十分鐘內就要逾時的、然後先來的先做 */
+/** 佇列的順序：有人倒下與化災、STAT 與求援、來催過或十分鐘內就要逾時的；同一級裡，最快就不等的人先做 */
 const urgency=j=>j.kind==='emt'||j.kind==='cbr' ? 3 : j.stat||j.kind==='emt2' ? 2 : j.nagged || (j.due!=null && j.due-S.t<10) ? 1 : 0;
-const byUrgency=(a,b)=>urgency(b)-urgency(a) || a.issued-b.issued;
+const untilGone=j=>Math.min(waitLeft(j)??999, j.due!=null?j.due-S.t:999);
+const byUrgency=(a,b)=>urgency(b)-urgency(a) || untilGone(a)-untilGone(b) || a.issued-b.issued;
 /** 手上這一件做完了：直接接下一件，不必回佇列找。佇列空了就快轉，或回去做空檔工作 */
 function renderNext(){
   const j=selJob(), on=!!j && j.status!=='pending' && !S.task && !S.over, bar=$('nextbar'); bar.hidden=!on; if (!on) return;
@@ -206,13 +207,14 @@ function renderQueue(){
   const list=hide.length?all.filter(j=>!hide.includes(j)):all;
   const p=pending().length;
   const q=$('qmeta'); q.textContent=`${p} 項待處理`; q.className=p>=4?'hot':'';
-  const rebuilt=put('joblist', list.map(j=>{
+  const wait=S.task?0:canWait().length;
+  const rebuilt=put('joblist', (wait?`<button class="qask" data-cmd="askwait"><b>有 ${wait} 個人在催：先應一聲</b><span>${T.askWait} 分鐘・請他們再等 ${T.moreWait} 分鐘，每件只能一次</span></button>`:'')+list.map(j=>{
     const k=KN[j.kind], {title,sub,who,chips,pat}=ROW[j.kind](j);
     const kd=`<span class="kind ${k[1]}">${k[0]}</span>`;
     return `<button class="job k-${j.kind} ${j.status!=='pending'?'done':j.nagged?'nag':''}"
       data-j="${j.n}" aria-selected="${S.sel===j.n}">
       <span class="j-h"><b>${kd}#${num(j)}${j.kind==='rx'?'　'+j.pat.nm:''}</b><span>${who}</span></span>
-      <span class="j-t">${title}${chips}${j.status==='gone'?chip('err',j.selfTaken?'沒核對就拿走':'沒有等到你'):j.nagged&&j.status==='pending'?chip('hot','來催過了'):''}</span><span class="j-s">${sub}</span>
+      <span class="j-t">${title}${chips}${j.status==='gone'?chip('err',j.selfTaken?'沒核對就拿走':'沒有等到你'):j.nagged&&j.status==='pending'?chip('hot',j.asked?'答應再等一下':'來催過了'):''}</span><span class="j-s">${sub}</span>
       <span class="j-p">${pat}</span>
       ${j.status==='pending'?`<span class="age" data-age="${j.n}"></span>`:''}
     </button>`;

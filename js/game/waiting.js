@@ -22,6 +22,16 @@ function tickWaiting(){
     if (waitLeft(j)<=0) giveUp(j);
   }
 }
+/** 來催過、還可以請他再等一下的：每一件只能一次。STAT 和現場的事不能叫人等 */
+const canWait = () => pending().filter(j=>j.nagged && !j.asked && !j.stat && !SCENE[j.kind] && waitOf(j));
+/** 先應一聲。人會走，多半不是等太久，是沒有人理 */
+function askWait(){
+  const L=canWait(); if (!L.length || S.task) return;
+  startWork('跟來催的人說一聲', T.askWait, ()=>{
+    const A=L.filter(j=>j.status==='pending'); A.forEach(j=>{ j.asked=true; j.grace=(j.grace||0)+T.moreWait; });
+    if (A.length){ log(`你跟來催的 ${A.length} 個人說了還要多久，他們願意再等 ${T.moreWait} 分鐘。`,'l-ok'); narrate('你抬頭說了一句「我看到你了，還要一下」。對方點點頭，坐了回去。'); }
+    dirty.q=dirty.detail=true; });
+}
 /** 現場的事：不是等不到就走，是別人放下手上的來接手 */
 const SCENE={ emt:['P9','那邊還沒有人過去！你離得最近，先過去看一下！'], emt2:['P6','剛才請你幫的忙，還可以嗎？不行的話我找別人。'], crowd:['P15','窗口那邊越來越大聲了，你先出來一下好嗎？'] };
 function nag(j){

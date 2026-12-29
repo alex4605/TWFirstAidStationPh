@@ -128,7 +128,7 @@ const T = {
   reqList:3,                               // 要求對方補一張書面需求清單
   scav:2, scavRow:.8,                      // 搜刮回來的藥：清點基本時間＋每一項
   ice:8,                                   // 冷鏈出事時才臨時製冰
-  nagStat:20, goneStat:45, nagRx:60, goneRx:100, nagWin:50, goneWin:85, nagEmt:8, goneEmt:23, nagHelp:12, goneHelp:30, nagCrowd:25, goneCrowd:55, goneGrace:10, nagMin:15,   // 放著不做：幾分鐘來催、幾分鐘不等了；做完手上的再寬限幾分鐘
+  nagStat:20, goneStat:45, nagRx:60, goneRx:100, nagWin:50, goneWin:85, nagEmt:8, goneEmt:23, nagHelp:12, goneHelp:30, nagCrowd:25, goneCrowd:55, goneGrace:10, nagMin:15, askWait:1, moreWait:30,   // 放著不做：幾分鐘來催、幾分鐘不等了；做完手上的再寬限幾分鐘
   dark:1.25,                               // 發電機停著，調劑檯只剩手電筒：配藥慢這麼多倍
   genLong:60, genShort:20,                 // 躲空襲：把發電機停下來多久
   count:16, recount:8, iceBg:10, pack:20, tidy:8,   // 空檔工作：第一次盤點、之後再盤、預製冰塊、分裝備藥包、紀錄歸檔

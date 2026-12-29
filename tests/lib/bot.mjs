@@ -95,6 +95,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     if (g.run('!S.running') && r() < .5) g.run('setSpeed(8)');
     if (g.run('canPark()') && r() < .3) { refresh(); click(inDetail('[data-cmd="park"]')[0], 'detail'); parked++; continue; }      // 有 STAT 在等：先放下手上的事
     if (g.run('!!S.task') || g.run('!!S.skip') || r() < .8) continue;
+    if (g.run('!S.task && canWait().length>0')) { acts++; g.run('askWait()'); continue; }      // 有人來催：先應一聲
     if (g.run('TURN() && !flowRate') && r() < .12) { g.run('skipAhead()'); continue; }      // 「動手才走」：有事也可以決定先等一下
     if (r() < .5) { const p = g.run('pending().map(j=>j.n)');
       if (p.length) { g.run(`S.sel=${pick([...p])}`); } }

@@ -979,3 +979,19 @@ test('臨場調製拉完空針，底下的「已選幾項」不可以把 <b> 標
   const n = g.dom.get('detail').querySelector('.cntfoot .ckn');
   assert.ok(!/<b>/.test(n.textContent), n.textContent); assert.match(n.innerHTML, /已選 <b>1<\/b> 項/);
 });
+
+test('有人來催的時候，可以先應一聲請他再等一下：每件只能一次，STAT 和現場的事不能叫人等', () => {
+  const g = open({ seed: 'WAIT2' }); g.run(`S.started=true; const pass=m=>{ S.t+=m; tickWaiting(); };
+    var a=rx({d:'ibu',dose:'400 mg PO tid ×3 天份'}), s=rx({d:'ibu',dose:'400 mg PO tid ×3 天份',stat:true}); a.drug.have=a.drug.book=200; S.sel=null; pass(T.nagStat)`);
+  assert.equal(g.run('canWait().length'), 0, '只有 STAT 在催，沒有人可以請他等');
+  g.run('pass(T.nagRx-T.nagStat); var left=waitLeft(a); dirty.q=true; uiClock=-1e9; flushUI()');
+  assert.equal(g.run('canWait().map(j=>j.n).join()'), String(g.run('a.n'))); assert.match(g.dom.get('joblist').innerHTML, /data-cmd="askwait"/);
+  g.run('askWait()'); assert.ok(g.run('!!S.task'), '開口也要花時間'); g.run('var t=S.task; S.task=null; t.then()');
+  assert.equal(g.run('waitLeft(a)-left'), g.run('T.moreWait')); assert.equal(g.run('canWait().length'), 0, '同一件不能一直拖');
+  g.run('pass(T.goneRx-T.nagRx+T.moreWait+1)'); assert.equal(g.run('a.status'), 'gone', '答應的時間過了還是會走');
+});
+
+test('佇列同一級裡，最快就不等的人排前面，不是只看誰先來', () => {
+  const g = open(); assert.deepEqual([...g.run(`S.t=100; [{id:'rx',kind:'rx',issued:38,status:'pending',nagged:true},{id:'crowd',kind:'crowd',issued:60,status:'pending',nagged:true},{id:'new',kind:'con',issued:95,status:'pending'}]
+    .sort(byUrgency).map(x=>x.id)`)], ['crowd', 'rx', 'new']);
+});

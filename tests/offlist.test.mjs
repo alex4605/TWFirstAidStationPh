@@ -191,3 +191,9 @@ test('題目和搜刮品項的代號不可以重複，後面的會把前面的�
     assert.ok(ids.length > 100); assert.deepEqual(ids.filter((k, i) => ids.indexOf(k) !== i), []);
   }
 });
+
+test('不能靠「挑最長的那一個」猜中：後來加的這幾批，正解是最長選項的不到四成', () => {
+  const [n, k] = J(loadGame(), `(()=>{ const C=[...FORMS_HOUSEHOLD,...FORMS_EMERGENCY,...TABLETS_SPECIALIST].flatMap(x=>x.mg.map(m=>OFF_CASES[chronicId(x,m)])).filter(Boolean);
+    return [C.length, C.filter(c=>{ const L=c.opts.map(o=>o.t.length), m=Math.max(...L); return L.filter(x=>x===m).length===1&&c.opts[L.indexOf(m)].v==='good'; }).length]; })()`);
+  assert.ok(n > 55 && k / n < .4, `${k}／${n}`);
+});
