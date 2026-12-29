@@ -56,8 +56,10 @@ function warLine(){
 /** 時間軸：走過的日子、今天、估計停火的範圍 */
 function warBar(){
   const d=warDay(), g=warGuess(), first=DAY_SHIFT+4, a=g.left<=1?g.end:d+g.lo, b=g.left<=1?g.end:d+g.hi, n=Math.max(WAR_MAX,b,d);
-  return `<div class="warbar" role="img" aria-label="今天是${dayName(DAY)}，估計停火在第 ${a}${b>a?` 到 ${b}`:''} 天">${Array.from({length:n},(_,i)=>i+1).map(k=>`<i class="${k===d?'now':k<d?(k>=first?'mine':'past'):k>=a&&k<=b?'end':''}">${k===d||k===1||k===a||(k===b&&b>a+2)?`<b>${k}</b>`:''}</i>`).join('')}</div>`;
+  return `<div class="warbar" role="img" aria-label="今天是${dayName(DAY)}，估計停火在第 ${a}${b>a?` 到 ${b}`:''} 天">${Array.from({length:n},(_,i)=>i+1).map(k=>`<i class="${k===d?'now':k<d?(k>=first?'mine':'past'):k>=a&&k<=b?'end':''}">${k===d||k===1||k===a||(k===b&&b>a+2)?`<b>${k}</b>`:''}</i>`).join('')}</div>${g.left>0?'<small class="warkey">橘色是今天，綠色是估計停火的日子</small>':''}`;
 }
+/** 下班檢討只放這一小塊：長的那一段早上看過了 */
+const warShort = () => `<div class="war"><p>${S.who?`<b>${WAR_STAGE[warStage()].n}。</b>`:''}明天早上會有新的消息。</p>${warBar()}</div>`;
 const warHtml = () => `<div class="war"><p><b>${WAR_STAGE[warStage()].n}。</b>${WAR_STAGE[warStage()].d(LANDINGS())}</p><p>${warLine()}</p>${warBar()}</div>`;
 /* ---------- 天上 ---------- */
 const SKY_LINE = {
@@ -93,6 +95,12 @@ function stepWar(){
     <p>窗口前還有人在排隊。</p>
     <div class="btnrow"><button class="pbtn" id="ok">下一位</button></div>`, ()=>{ $('ok').onclick=()=>closeModal(); }));
 }
+/** 從進站那一天累計到現在：接續的每一天往後加（carry.js 帶過來；較早的存檔沒有這一塊，就從今天算起） */
+function soFar(){
+  const p=CARRY&&CARRY.sum||{}, n=k=>Number.isFinite(p[k])?p[k]:0;
+  return {days:n('days')+1, rx:n('rx')+S.dispensed, stop:n('stop')+S.blocked, err:n('err')+S.errors,
+    ask:n('ask')+S.jobs.filter(j=>['con','edu','lang','odd','wq'].includes(j.kind) && j.status==='done').length};
+}
 /* ---------- 最後一頁 ----------
    照開局選的背景收尾：那些句子不是裝飾，是在這裡等著。 */
 const PEACE = {
@@ -101,10 +109,11 @@ const PEACE = {
   mind:{missed:'那張處方你還是記得。只是後面又多了很多張，你有攔下來的。', patient:'今天沒有人空手走。', promise:'你答應過會回去。明天早上就出發。', proof:'沒有人再問你撐不撐得住。'},
 };
 function peaceHtml(){
-  const w=me(), first=DAY_SHIFT+4, n=warDay()-first+1, line=k=>PEACE[k][w[k]]||'';
+  const w=me(), first=DAY_SHIFT+4, n=warDay()-first+1, line=k=>k==='mind'&&w.mind==='missed'&&!soFar().stop?'那張處方你還是記得。':PEACE[k][w[k]]||'';
   const out=DRUGS.filter(d=>d.have<=0).length, odd=(S.odd||[]).length;
   return `<section class="peace"><h2>這一站開到了最後一天</h2>
     <p>停火在${dayName(DAY)}下午四點生效。你在這裡待了 ${n} 天。</p>
+    <p>${soFar().days>1?'這幾天':'今天'}，你交出去 <b>${soFar().rx}</b> 份藥，攔下 <b>${soFar().stop}</b> 張有問題的處方，回答了 <b>${soFar().ask}</b> 個人。${soFar().err?`有 <b>${soFar().err}</b> 次出了錯，你都記得是誰。`:'沒有一次給錯。'}</p>
     <p>架上有 ${out} 項是空的${odd?`，另外 ${odd} 樣本來不屬於這裡`:''}。帳本最後一頁寫著今天的日期。</p>
     ${w.from?`<p>${line('mind')}${line('why')}${line('family')}</p>`:''}
     <p>晚上八點，夜班沒有藥師。你把燈留著。</p></section>`;

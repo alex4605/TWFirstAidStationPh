@@ -232,7 +232,8 @@ test('停火日當天：下午四點生效，天上安靜、沒有下一天；�
   g.run(`setWho(${JSON.stringify(who)}); openBrief()`); assert.match(g.run("$('sheet').innerHTML"), /今天下午四點停火/);
   playShift(g, { seed: 3, skill: .9, who }); assert.equal(g.run('S.peace'), true); assert.equal(g.run('heatRate()'), 0);
   const h = g.run("$('sheet').innerHTML"); assert.match(h, /這一站開到了最後一天/); assert.match(h, /借別人的電話/); assert.ok(!/id="nextday"/.test(h)); assert.ok(!/undefined|NaN/.test(h));
-  g.run('saveNextDay()'); assert.equal(g.run('readSave()'), null);
+  g.run('saveNextDay()'); assert.equal(g.run('readSave()'), null); assert.match(h, /你交出去/); assert.equal(g.run('soFar().days'), 1);
+  g.run('CARRY={sum:{days:3,rx:100,stop:5,err:0,ask:9}}'); assert.equal(g.run('soFar().rx-S.dispensed'), 100); assert.equal(g.run('soFar().days'), 4); g.run('CARRY={}'); assert.equal(g.run('soFar().stop===S.blocked'), true);
   const b = loadGame({ seed, day: day - 1 }); b.run(`setWho(${JSON.stringify(who)}); openBrief()`); assert.match(b.run("$('sheet').innerHTML"), /明天下午四點生效/); b.run('S.t=700; stepWar()'); assert.ok(!b.run('S.peace'));
 });
 

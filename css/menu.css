@@ -129,3 +129,4 @@ html.narrow .mpin.st small{display:block;margin:0;text-align:center} html.narrow
 .warbar{display:flex;gap:2px;padding-bottom:18px} .warbar i{flex:1;height:8px;background:var(--line);position:relative;font-style:normal} .warbar i.past{background:#3a474b} .warbar i.mine{background:var(--amber-dim)} .warbar i.now{background:var(--amber);height:14px;margin-top:-3px} .warbar i.end{background:#5f8f7a}
 .warbar b{position:absolute;top:13px;left:50%;transform:translateX(-50%);font:500 11px var(--mono);color:var(--ink-dim)} .warbar i.now b{top:16px;color:var(--amber)}
 .peace{border-left:2px solid var(--amber);padding:4px 0 4px 18px;margin:14px 0 22px} .peace p{font-family:var(--serif,serif);font-size:16px;line-height:1.95;max-width:34em;margin:0 0 10px}
+.warkey{display:block;margin-top:4px;color:var(--ink-faint);font-size:12px}
