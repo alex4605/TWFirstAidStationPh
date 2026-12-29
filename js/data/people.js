@@ -44,6 +44,17 @@ const PATIENTS = [
   {id:35,nm:'傷患35',cat:'軍',age:42,sex:'男',wt:78,tag:3,dx:'小腿蜂窩性組織炎',hx:[],allergy:null},
   {id:36,nm:'傷患36',cat:'民',age:57,sex:'男',wt:71,tag:2,dx:'解黑便、暫時禁食',hx:[],allergy:null},
   {id:37,nm:'傷患37',cat:'軍',age:50,sex:'男',wt:80,tag:1,dx:'腹部開放傷',hx:[],allergy:null},
+  // 38–40 只在前三天出現，41–43 第七天以後，44–47 第十一天以後（題目在 js/data/phases.js）
+  {id:38,nm:'傷患38',cat:'民',age:41,sex:'男',wt:78,tag:3,dx:'前臂玻璃割傷、剛縫合',hx:[],allergy:null},
+  {id:39,nm:'傷患39',cat:'民',age:27,sex:'女',wt:58,tag:3,dx:'懷孕 24 週、腳踝扭傷',hx:[],allergy:null},
+  {id:40,nm:'傷患40',cat:'軍',age:29,sex:'男',wt:80,tag:3,dx:'肩膀脫臼、已經復位',hx:[],allergy:null},
+  {id:41,nm:'傷患41',cat:'民',age:63,sex:'女',wt:62,tag:3,dx:'小腿傷口第七天、紅腫流膿',hx:[],allergy:null},
+  {id:42,nm:'傷患42',cat:'民',age:44,sex:'男',wt:70,tag:2,dx:'發燒、血便腹瀉第三天',hx:[],allergy:null},
+  {id:43,nm:'傷患43',cat:'民',age:58,sex:'女',wt:66,tag:3,dx:'高血壓、斷藥一週',hx:['Amlodipine 每日'],allergy:null},
+  {id:44,nm:'傷患44',cat:'民',age:78,sex:'男',wt:46,tag:3,dx:'臥床、薦部壓瘡、吃得很少',hx:[],allergy:null},
+  {id:45,nm:'傷患45',cat:'民',age:39,sex:'女',wt:55,tag:3,dx:'連續兩週睡不好',hx:[],allergy:null},
+  {id:46,nm:'傷患46',cat:'民',age:8,sex:'男',wt:25,tag:3,dx:'全身癢、晚上更癢、低燒',hx:[],allergy:null,child:true},
+  {id:47,nm:'傷患47',cat:'民',age:64,sex:'男',wt:70,tag:3,dx:'發燒咳嗽、同一區第三位',hx:[],allergy:null},
 ];
 /* 藥局紀錄上只有已知的事。下面這些，要開口問了才會知道——
    病人不會主動說他在吃「血液稀釋的藥」、在餵母奶、或今天早上自己吃過兩顆普拿疼。
@@ -73,6 +84,14 @@ const PT_ASK = {
   32:['每天量血糖，早上大概 130'],
   33:['今天早上吃過一顆 Ibuprofen 200 mg'],
   36:['前一個星期每天吃兩顆止痛藥，藥名不記得'],
+  38:['小時候的疫苗都有打，上一次破傷風是四年前'],
+  39:['胎動正常，沒有出血，也沒有肚子痛'],
+  41:['受傷那天只用礦泉水沖過，紗布三天換一次'],
+  42:['今天拉了七次，便裡有血絲'],
+  43:['藥一個禮拜前吃完，沒有頭痛，也沒有胸悶'],
+  44:['（家屬）這兩個禮拜瘦了四公斤，一天只喝幾口粥'],
+  45:['沒有喝酒，白天會突然哭出來'],
+  46:['（家屬）弟弟跟我也在癢，三個人睡同一條被子'],
 };
 const patById = Object.fromEntries(PATIENTS.map(p=>[p.id,p]));
 PATIENTS.forEach(p=>{p.given=[]; p.harm=0; p.educated=[]; p.ask=PT_ASK[p.id]||[]; p.asked=false;});

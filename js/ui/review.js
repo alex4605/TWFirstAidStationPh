@@ -15,9 +15,9 @@ const REVIEW=(()=>{
   const stockArt=d=>`<span style="--tint:${tintOf(d)};${pillVars(d)}">${pic(packOf(d))}${d.f==='口服'?pill(d):''}</span>`;
   const need=n=>`複選，要選到 ${n} 項對的、不能選到錯的`;
   return {
-    rx: {n:'處方', L:()=>[...raw('rx'),...RX_CLEAN,...RX_FLAGGED,...RX_BAGS.flatMap(b=>b.items.map(it=>({...it,pid:b.pid})))].map(rx)},
-    con:{n:'跨職類諮詢', L:()=>[...raw('con'),...EXTRA_CONSULTS,...RUMOURS].map(j=>({t:j.q, tag:j.role, q:[`${j.who}（${j.role}）`, j.ctx], ans:opts(j.opts)}))},
-    edu:{n:'用藥指導', L:()=>[...raw('edu'),...EXTRA_EDU].map(j=>({t:j.topic, q:[who(j.pid), j.ask, need(j.need)], ans:pts(j.pts)}))},
+    rx: {n:'處方', L:()=>[...raw('rx'),...RX_CLEAN,...RX_FLAGGED,...RX_BAGS.flatMap(b=>b.items.map(it=>({...it,pid:b.pid}))),...PHASE_RX].map(rx)},
+    con:{n:'跨職類諮詢', L:()=>[...raw('con'),...EXTRA_CONSULTS,...RUMOURS,...PHASE_CON].map(j=>({t:j.q, tag:j.role, q:[`${j.who}（${j.role}）`, j.ctx], ans:opts(j.opts)}))},
+    edu:{n:'用藥指導', L:()=>[...raw('edu'),...EXTRA_EDU,...PHASE_EDU].map(j=>({t:j.topic, q:[who(j.pid), j.ask, need(j.need)], ans:pts(j.pts)}))},
     wq: {n:'窗口一問', L:()=>Object.entries(WINDOW_Q).flatMap(([id,L])=>[].concat(L).map(w=>({t:w.q, tag:drugById[id]?drugShort(drugById[id]):'', q:[w.who||''], ans:opts(w.opts)})))},
     emt:{n:'EMT-2 現場', L:()=>[...raw('emt').map(j=>({t:j.title, q:[j.intro], steps:steps(j.steps)})), ...EMT_ASSIST.map(j=>({t:j.title, tag:j.who, q:[j.ask], ans:opts(j.opts)}))]},
     ass:{n:'支援作業', L:()=>[...ASSISTS,...EXTRA_ASSISTS,...EVENING_CARTS].map(j=>({t:j.title, tag:j.who, q:[j.ask, need(j.need)], ans:pts(j.pts)}))},

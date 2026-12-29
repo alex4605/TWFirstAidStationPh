@@ -178,7 +178,7 @@ function step(dt){
     if (S.fuel<=0){ S.genOn=false; log('※ 發電機油用罄。','l-bad'); } }
   S.fatigue = Math.min(100,S.fatigue+dt*0.065*stamina()*tiredBy());    // 一整個白班不休息，下午就會累到要自己核對
   tickBg(dt); tickHelperWork(dt); tickChatter(dt); tickPatrol(dt);
-  tickCold(dt); tickThreat(dt); tickRounds(); tickWaiting();
+  tickCold(dt); tickThreat(dt); stepWar(); tickRounds(); tickWaiting();
   for (const j of pending()){
     if (j.kind!=='rx') continue;
     const age = S.t-j.issued;

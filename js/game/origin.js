@@ -187,6 +187,7 @@ function applyWho(){
   if (p.crowd>0) laterCards(CROWD_CASES,'crowd',5).filter(c=>!crowd.some(j=>j.id===c.id)).slice(0,p.crowd)
     .forEach((c,i)=>JOBS.push({...c, kind:'crowd', t:freeTime('crowd'+i,60,650)}));
   if (DAY<=4 || !CARRY) applySince();
+  phaseJobs();
   planScouts();
   // 車
   const cars=JOBS.filter(j=>j.kind==='logi');

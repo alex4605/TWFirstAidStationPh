@@ -65,6 +65,8 @@ function openBrief(){
   ${me().from&&!again?`<div class="story">${storyHtml(me())}</div>`:''}
   <p><b>${placeOf().n}急救站。</b>${placeOf().bg}</p>
   <p>對外轉診中斷${dayName(DAY)}。本站依「急救站設置參考指引」以第一類規格開設。</p>
+  <h2>外面的消息</h2>
+  ${warHtml()}
   <p><b>現在你是本站唯一的藥師${cert()?`，同時持有 ${cert()}`:''}。</b>白班只有你一位藥師，夜班沒有。</p>
   <h2>怎麼玩</h2>
   <ol class="how"><li><b>工作佇列有單子進來。</b>處方、來問問題的人、要你幫忙的人，都排在一起。急的先做。</li>

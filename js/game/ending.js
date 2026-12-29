@@ -33,7 +33,7 @@ function openHandover(){
   const packHelper  = S.helpers.find(x=>x.active && x.scope.includes('pack'));
   openModal(`<h1>20:00</h1>
     <p class="kicker">依指引附表：夜班藥師編制 0 人 · 二班輪值 20:00–08:00</p>
-    <div class="note warn">你不會下班。外面的路在監視之下，你住的地方在三條街外，而且這是${dayName(DAY)}。
+    <div class="note warn">${S.peace?'停火四個小時了，路上的東西還沒有清乾淨，要等天亮才能走。':`你不會下班。外面的路在監視之下，你住的地方在三條街外，而且這是${dayName(DAY)}。`}
       <b>你今晚睡在這裡。</b>問題從「怎麼交班」變成「你要怎麼撐過今晚，還能有明天早上」。</div>
     ${q?`<div class="note">佇列還有 <b>${q} 項</b>未處理。</div>`:'<div class="note ok">佇列已清空。</div>'}
     <div class="note">目前疲勞 <b>${Math.round(S.fatigue)}／100</b>。
@@ -392,6 +392,7 @@ function endGame(){
 
   openModal(`<h1>行動後檢討 AAR</h1>
     <p class="kicker">${meLine()} · ${placeOf().n}（${placeOf().lv}）${bgLine()?` · ${bgLine()}`:''} · ${dayName(DAY)}白班 08:00–20:00 · 第一類急救站</p>
+    ${S.peace?peaceHtml():warHtml()}
     ${AAR.first(missed,tally)}
     ${statTiles([['處方',rxs.length],['調劑',S.dispensed],['退回',S.returned],['正確攔截',S.blocked],['過度阻擋',S.wrongBlock],['給藥事件',S.errors],['攔截率',`<b>${rate}</b>`]])}
     ${moreStats([['向開立者確認',rxs.filter(j=>j.asked).length],['促成更正',rxs.filter(j=>j.viaAsk).length],['替代品項',rxs.filter(j=>j.subTo).length], ['先給第一劑',rxs.filter(j=>j.partial).length],['諮詢正確',S.conGood],['諮詢錯誤',S.conBad],['衛教完整',S.eduGood],
@@ -422,7 +423,7 @@ function endGame(){
     ${fold('本場紀錄',`<div style="max-height:170px;overflow:auto;font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);background:#0e1214;padding:9px;border:1px solid var(--line)">
       ${S.log.map(l=>`${l.t}　${l.m}`).join('<br>')}</div>`)}
     ${none.length?`<p class="evehint" style="margin-top:12px">這一場沒有紀錄的項目：${none.join('、')}——沒有遇到，或你沒有處理。</p>`:''}
-    <div class="btnrow">${storeOK?`<button class="pbtn" id="nextday">接續${dayName(DAY+1)}</button>`:''}<button class="${storeOK?'gbtn':'pbtn'}" id="again">再跑一場</button>
+    <div class="btnrow">${storeOK&&!S.peace?`<button class="pbtn" id="nextday">接續${dayName(DAY+1)}</button>`:''}<button class="${storeOK&&!S.peace?'gbtn':'pbtn'}" id="again">再跑一場</button>
       <button class="gbtn" id="tomenu">回主選單</button><button class="gbtn" id="closeaar">關閉</button></div>`,
     ()=>{ const all=[...$('sheet').querySelectorAll('details')], b=$('foldall');
       b.onclick=()=>{ const open=!all.every(d=>d.open); all.forEach(d=>{ d.open=open; }); b.textContent=open?'全部收起':'全部展開'; };

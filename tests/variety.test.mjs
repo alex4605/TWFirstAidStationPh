@@ -1,6 +1,7 @@
 /* 題目不重複、空檔工作自己接著做、曝光度看得懂也管得到 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { playShift } from './lib/bot.mjs';
 import { loadGame } from './lib/game.mjs';
 
 const J = (g, x) => JSON.parse(g.run(`JSON.stringify(${x})`));
@@ -205,4 +206,32 @@ test('懷孕只有女性選得到：換成別的就取消；以前選過懷孕�
 test('每個急救站都有自己的背景：選地點時看得到，簡報也換成那一站', () => {
   const g = loadGame({ seed: 'BG' }), P = J(g, 'PLACE'), all = Object.values(P).map(p => p.bg); assert.equal(new Set(all).size, 4); assert.ok(all.every(t => t.length >= 50 && t.length <= 130));
   for (const k in P) { g.run(`setWho({from:'second',also:'no',place:'${k}'}); openOrigin()`); assert.ok(g.run("$('sheet').innerHTML").includes(P[k].bg), k); g.run('openBrief()'); assert.ok(g.run("$('sheet').innerHTML").includes(P[k].bg), k); }
+});
+
+test('日子不同，來的事不同：前三天多外傷、後面多斷藥與感染；專屬題只在自己的日子出現；第四到第六天不變', () => {
+  const at = (since, seed) => { const g = loadGame({ seed }); g.run("S.r0=rng.at()"); g.run(`setWho({from:'second',also:'no',place:'town',since:'${since}'}); applyWho()`); assert.equal(g.run('rng.at()===S.r0'), true); return g; };
+  const share = (g, w) => g.run(`(L=>L.filter(j=>fits('${w}',j)||j.day).length/L.length)(JOBS.filter(j=>j.kind==='rx'&&!j.stat))`), N = {};
+  for (const s of ['d2', 'd4', 'd7', 'd12']) for (let i = 1; i <= 4; i++) { const g = at(s, 'PH-' + i), d = g.run('warDay()');
+    assert.ok(g.run('JOBS.every(j=>inDays(j))'), s); const own = g.run('JOBS.filter(j=>j.day).length'); assert.ok(s === 'd4' ? own === 0 : own >= 4, `${s} ${own}`);
+    (N[s] ??= []).push([share(g, 'early'), share(g, 'late'), g.run("JOBS.filter(j=>j.kind==='rx').length"), g.run('Object.values(RX_STAT.by).reduce((a,b)=>a+b.ok+b.bad,0)===RX_STAT.total')]);
+    const keys = J(g, "JOBS.filter(j=>['con','edu','ass','crowd'].includes(j.kind)).map(j=>j.kind+(j.q||j.topic||j.title))"); assert.equal(new Set(keys).size, keys.length, s + d); }
+  const avg = (s, k) => N[s].reduce((a, r) => a + r[k], 0) / N[s].length; assert.ok(avg('d2', 0) > avg('d4', 0) + .1, JSON.stringify(N)); assert.ok(avg('d12', 1) > avg('d4', 1) + .1, JSON.stringify(N));
+  assert.ok(Object.values(N).flat().every(r => r[3])); assert.equal(avg('d12', 2), avg('d4', 2));
+});
+
+test('停火日：每一輪都落在合理的範圍、會隨消息變動、最後兩天定案，估計越來越準', () => {
+  const ends = [], moves = new Set();
+  for (let i = 1; i <= 40; i++) { const g = loadGame({ seed: 'WAR-' + i }), W = J(g, 'Array.from({length:28},(_,i)=>warAt(i+1))'), k = W.findIndex(w => w.left <= 0) + 1;
+    assert.ok(k >= 14 && k <= 28, `${i} ${k}`); assert.equal(W[k - 2].end, k); assert.equal(W[k - 2].left, 1); ends.push(k); W.slice(1, k - 2).forEach(w => { moves.add(w.moved); assert.ok(w.news); }); }
+  assert.ok(new Set(ends).size >= 6, ends.join()); assert.ok(moves.has(1) && moves.has(-1) && moves.has(2)); const avg = ends.reduce((a, b) => a + b) / 40; assert.ok(avg > 15 && avg < 24, avg);
+});
+
+test('停火日當天：下午四點生效，天上安靜、沒有下一天；最後一頁照開局的背景收尾', () => {
+  let day = 0, seed = 'PEACE-1'; { const g = loadGame({ seed }); day = g.run('(()=>{ let d=1; while(warAt(d).left>0) d++; return d; })()'); }
+  const g = loadGame({ seed, day }), who = { from: 'er', also: 'no', place: 'front', family: 'lost', mind: 'promise', why: 'stuck' };
+  g.run(`setWho(${JSON.stringify(who)}); openBrief()`); assert.match(g.run("$('sheet').innerHTML"), /今天下午四點停火/);
+  playShift(g, { seed: 3, skill: .9, who }); assert.equal(g.run('S.peace'), true); assert.equal(g.run('heatRate()'), 0);
+  const h = g.run("$('sheet').innerHTML"); assert.match(h, /這一站開到了最後一天/); assert.match(h, /借別人的電話/); assert.ok(!/id="nextday"/.test(h)); assert.ok(!/undefined|NaN/.test(h));
+  g.run('saveNextDay()'); assert.equal(g.run('readSave()'), null);
+  const b = loadGame({ seed, day: day - 1 }); b.run(`setWho(${JSON.stringify(who)}); openBrief()`); assert.match(b.run("$('sheet').innerHTML"), /明天下午四點生效/); b.run('S.t=700; stepWar()'); assert.ok(!b.run('S.peace'));
 });
