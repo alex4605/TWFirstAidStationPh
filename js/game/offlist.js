@@ -23,11 +23,11 @@ const queueOdd = (id, at, gone) => { if (!(S.oddSeen||[]).includes(id)) S.pendin
    第一天照地點放三樣；之後每天早上多一樣，昨天剩下的還在。 */
 function startOdd(){
   const fresh=DAY<=4 || !CARRY, pool=Object.keys(OFFLIST).filter(id=>OFFLIST[id].at.includes(me().place) && !oddOf(id) && !(S.oddSeen||[]).includes(id));
-  const mix=keyedShuffle(pool,'odd'), show=fresh||DAY%2 ? mix.find(canShow) : null;      // 開站那天和單數天，保證有一樣要示範用法的
+  const mix=DECK?dealKeyed(Object.keys(OFFLIST).filter(id=>OFFLIST[id].at.includes(me().place)),1e4,'odd',4).filter(id=>pool.includes(id)):keyedShuffle(pool,'odd'), show=fresh||DAY%2 ? mix.find(canShow) : null;      // 開站那天和單數天，保證有一樣要示範用法的
   const add=(show?[show,...mix.filter(id=>id!==show)]:mix).slice(0, fresh?placeOf().odd:1);
   add.forEach(id=>addOdd(id, OFFLIST[id].q));
   (S.odd||[]).filter(x=>OFF_CASES[x.id]).forEach(x=>queueOdd(x.id, freeTime('odd'+x.id,35,600)));
-  keyedShuffle(MIX_JOBS,'mix').slice(0, placeOf().mix).forEach((m,i,L)=>JOBS.push({...m, kind:'mix', t:freeTime('mix'+m.id, 50+i*560/L.length, 50+(i+1)*560/L.length)}));
+  dealKeyed(MIX_JOBS, placeOf().mix, 'mix').forEach((m,i,L)=>JOBS.push({...m, kind:'mix', t:freeTime('mix'+m.id, 50+i*560/L.length, 50+(i+1)*560/L.length)}));
 }
 /** 搜刮箱裡的一項處理完了：留下來的以後派得上用場，丟掉的就沒有了 */
 function oddFromScav(name, total, kept){

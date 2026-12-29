@@ -112,7 +112,7 @@ function openBrief(){
     「新事件自動暫停」預設開啟——這是訓練工具，不是手速遊戲。</p></details>
   <div class="btnrow"><button class="pbtn" id="start">我了解，開始白班</button>${again&&CARRY?'':'\n    <button class="gbtn" id="rewho">改身分與地點</button>'}
     <button class="gbtn" id="readdoc">先看設計文件 v1.11</button></div>`,
-  ()=>{ $('start').onclick=()=>{ applyWho(); S.started=true; closeModal(false); S.running=true; syncSpeed(); lastSave=S.t-SAVE_EVERY;
+  ()=>{ $('start').onclick=()=>{ useDeck(); applyWho(); S.started=true; closeModal(false); S.running=true; syncSpeed(); lastSave=S.t-SAVE_EVERY;
       log('白班開始。藥局開設，庫備醫藥品依附件六上架，管制藥品櫃已上鎖。','l-key');
       log(`冷藏庫 ${S.fridge.toFixed(1)}℃，帳面：Insulin ${drugById.ins.book} 支、破傷風類毒素 ${drugById.tt.book} ${drugById.tt.u}、Oxytocin ${drugById.oxy.book} 支。`,'l-cold'); };
     if ($('rewho')) $('rewho').onclick=openOrigin;

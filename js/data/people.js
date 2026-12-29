@@ -25,6 +25,25 @@ const PATIENTS = [
    hx:[],allergy:'Penicillin 過敏（幼時全身疹，未曾休克）'},
   {id:18,nm:'傷患18',cat:'民',age:74,sex:'女',wt:49,tag:3,dx:'心房顫動、長期抗凝血中',
    hx:['Warfarin 每日','Amiodarone 每日'],allergy:null},
+  {id:19,nm:'傷患19',cat:'民',age:52,sex:'女',wt:61,tag:3,dx:'膀胱炎、解尿疼痛，沒有發燒',hx:[],allergy:null},
+  {id:20,nm:'傷患20',cat:'民',age:66,sex:'男',wt:70,tag:3,dx:'冠狀動脈支架置放後八個月、斷藥',hx:['Clopidogrel 每日','Aspirin 每日','Amlodipine 每日'],allergy:null},
+  {id:21,nm:'傷患21',cat:'民',age:38,sex:'男',wt:82,tag:3,dx:'急性腸胃炎、嘔吐',hx:[],allergy:null},
+  {id:22,nm:'傷患22',cat:'民',age:67,sex:'女',wt:55,tag:2,dx:'心衰竭斷藥、下肢水腫',hx:['Furosemide 每日'],allergy:null},
+  {id:23,nm:'傷患23',cat:'民',age:34,sex:'男',wt:76,tag:3,dx:'手掌狗咬傷',hx:[],allergy:null},
+  {id:24,nm:'傷患24',cat:'民',age:9,sex:'女',wt:28,tag:3,dx:'急性中耳炎、耳朵痛',hx:[],allergy:null,child:true},
+  {id:25,nm:'傷患25',cat:'民',age:4,sex:'男',wt:16,tag:3,dx:'感冒發燒',hx:[],allergy:null,child:true},
+  {id:26,nm:'傷患26',cat:'民',age:59,sex:'女',wt:64,tag:3,dx:'第二型糖尿病斷藥、解尿刺痛',hx:['Metformin 每日','Glimepiride 每日'],allergy:null},
+  {id:27,nm:'傷患27',cat:'民',age:72,sex:'男',wt:63,tag:3,dx:'胃潰瘍治療中',hx:['Lansoprazole 每日'],allergy:null},
+  {id:28,nm:'傷患28',cat:'軍',age:29,sex:'男',wt:70,tag:2,dx:'氣喘急性發作',hx:[],allergy:null},
+  {id:29,nm:'傷患29',cat:'民',age:26,sex:'女',wt:52,tag:3,dx:'經血過多、經痛',hx:[],allergy:null},
+  {id:30,nm:'傷患30',cat:'民',age:48,sex:'男',wt:75,tag:3,dx:'前臂二度燙傷（熱湯）',hx:[],allergy:null},
+  {id:31,nm:'傷患31',cat:'民',age:35,sex:'女',wt:57,tag:2,dx:'全身蕁麻疹，原因不明',hx:[],allergy:null},
+  {id:32,nm:'傷患32',cat:'民',age:61,sex:'男',wt:68,tag:3,dx:'糖尿病、雙腳麻',hx:['Metformin 每日','Amlodipine 每日'],allergy:null},
+  {id:33,nm:'傷患33',cat:'民',age:55,sex:'男',wt:72,tag:3,dx:'下背挫傷（搬沙包）',hx:[],allergy:null},
+  {id:34,nm:'傷患34',cat:'民',age:17,sex:'女',wt:50,tag:3,dx:'社區型肺炎、輕度',hx:[],allergy:null},
+  {id:35,nm:'傷患35',cat:'軍',age:42,sex:'男',wt:78,tag:3,dx:'小腿蜂窩性組織炎',hx:[],allergy:null},
+  {id:36,nm:'傷患36',cat:'民',age:57,sex:'男',wt:71,tag:2,dx:'解黑便、暫時禁食',hx:[],allergy:null},
+  {id:37,nm:'傷患37',cat:'軍',age:50,sex:'男',wt:80,tag:1,dx:'腹部開放傷',hx:[],allergy:null},
 ];
 /* 藥局紀錄上只有已知的事。下面這些，要開口問了才會知道——
    病人不會主動說他在吃「血液稀釋的藥」、在餵母奶、或今天早上自己吃過兩顆普拿疼。
@@ -43,6 +62,17 @@ const PT_ASK = {
   15:['（家屬）他有蠶豆症（G6PD 缺乏症），出生時篩檢出來的'],
   16:['純哺乳中，寶寶 2 個月，一天餵 8 次'],
   18:['最近刷牙牙齦會流血，腳上的瘀青變多了'],
+  20:['五天沒有吃 Clopidogrel 了，藥袋留在家裡'],
+  22:['這三天多了兩公斤，晚上要墊三個枕頭才睡得著'],
+  23:['咬人的是鄰居家的狗，狗還在，有打過疫苗'],
+  26:['三餐有吃，只是份量比平常少'],
+  27:['隔壁床給了一包頭痛粉，還沒有吃'],
+  28:['吸入器前天就空了'],
+  29:['沒有懷孕，也沒有血栓的病史'],
+  30:['沒有蠶豆症，也沒有對磺胺類過敏'],
+  32:['每天量血糖，早上大概 130'],
+  33:['今天早上吃過一顆 Ibuprofen 200 mg'],
+  36:['前一個星期每天吃兩顆止痛藥，藥名不記得'],
 };
 const patById = Object.fromEntries(PATIENTS.map(p=>[p.id,p]));
 PATIENTS.forEach(p=>{p.given=[]; p.harm=0; p.educated=[]; p.ask=PT_ASK[p.id]||[]; p.asked=false;});

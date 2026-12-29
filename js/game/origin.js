@@ -105,7 +105,7 @@ function setWho(w){
 /* ---------- 哪些現場輪得到你 ----------
    重大現場的題目是照 EMT-2 寫的，沒有這張證照的人不派，由護理師過去。
    基礎照護站裡每個人都要會：題目與解說都不涉及輸液、注射的那幾件，誰都可能被叫到。脊椎固定要受過訓。 */
-const BASIC_CARE=['幫忙翻身與壓瘡檢查','有人把藥吞不下去卡住了','幫忙固定病人','幫忙量一輪生命徵象'], EMT1_OK=[...BASIC_CARE,'協助脊椎活動限制（SMR）'];
+const BASIC_CARE=['幫忙翻身與壓瘡檢查','有人把藥吞不下去卡住了','幫忙固定病人','幫忙量一輪生命徵象', ...EMT_ASSIST.filter(a=>a.basic).map(a=>a.title)], EMT1_OK=[...BASIC_CARE,'協助脊椎活動限制（SMR）'];
 const LIFT_JOBS=['幫忙翻身與壓瘡檢查','幫忙固定病人','協助脊椎活動限制（SMR）'];
 const canTake = j => j.kind==='emt2' && BODY[me().body].nolift && LIFT_JOBS.includes(j.title) ? false : j.kind==='emt' ? cert()==='EMT-2' : j.kind==='emt2' ? cert()==='EMT-2' || (cert()?EMT1_OK:BASIC_CARE).includes(j.title) : true;
 /** 不是你去，就是護理師放下手上的事去：這段時間找不到第二個人核對 */
@@ -119,9 +119,11 @@ function coverScene(j){
 /* ---------- 開站：把選擇套進今天 ----------
    在按下「開始白班」的那一刻做一次。用的是固定亂數，不動主亂數：同一個種子、同樣的選擇，永遠是同一班。 */
 const keyedPick=(L,k)=>L[Math.floor(keyedRand(k)*L.length)];
-const same=(a,b)=>a.pid===b.pid && a.d===b.d && a.dose===b.dose;
+const same=(a,b)=>a.pid===b.pid && a.d===b.d;
 /** 找一個不跟大量傷患撞在一起的時間 */
 function freeTime(k,from,to){ const t=Math.round(from+keyedRand(k)*(to-from)); return t>S_MCI.t-14 && t<S_MCI.t+26 ? S_MCI.t+30 : t; }
+/** 多出來的處方：不拿下一班馬上要發的那幾張，從後面一手半開始拿 */
+const laterCards=(L,key,K)=>DECK ? dealFrom(L, L.length, key, DECK.pos*K+Math.round(K*2.4)) : keyedShuffle(L,'more');
 function addRx(j,k){
   let by=j.preferBy && DOC[j.preferBy] ? j.preferBy : null;
   if (!by){ const L=j.flag?PRESCRIBERS.filter(d=>d.kinds.includes(j.flag)):PRESCRIBERS.filter(d=>d.err<.1); by=keyedPick(L.length?L:PRESCRIBERS,k+'by').n; }
@@ -137,8 +139,8 @@ function applyWho(){
   const n=Math.round(JOBS.filter(j=>j.kind==='rx').length*Math.abs(p.rx));
   if (p.rx<0) keyedShuffle(plain,'fewer').slice(0,n).forEach(j=>{ drop(j); RX_STAT.total--; RX_STAT.by[j.by].ok--; });
   if (p.rx>0){
-    const unused=L=>L.filter(a=>!a.stat && !JOBS.some(b=>b.kind==='rx'&&same(a,b)));
-    keyedShuffle(unused(RAW_JOBS.filter(j=>j.kind==='rx'&&!j.flag).concat(RX_CLEAN)),'more').slice(0,n-1).forEach((j,i)=>addRx(j,'more'+i));
+    const unused=L=>L.filter((a,i)=>!a.stat && !JOBS.some(b=>b.kind==='rx'&&same(a,b)) && L.findIndex(b=>!b.stat&&same(a,b))===i);
+    unused(laterCards(RAW_JOBS.filter(j=>j.kind==='rx'&&!j.flag&&!j.stat).concat(RX_CLEAN),'rx',21)).slice(0,n-1).forEach((j,i)=>addRx(j,'more'+i));
     keyedShuffle(unused(RX_FLAGGED).filter(j=>!j.lockBy),'morebad').slice(0,1).forEach(j=>addRx(j,'morebad'));
   }
   // 交戰區外圍：一定會有一次警報，還有遠處的砲聲
@@ -147,7 +149,7 @@ function applyWho(){
   // 窗口前的人
   const crowd=JOBS.filter(j=>j.kind==='crowd');
   if (p.crowd<0 && crowd.length>1) drop(keyedPick(crowd,'crowd'));
-  if (p.crowd>0) keyedShuffle(CROWD_CASES.filter(c=>!crowd.some(j=>j.id===c.id)),'crowd').slice(0,p.crowd)
+  if (p.crowd>0) (DECK?dealFrom(CROWD_CASES,99,'crowd',DECK.pos*4+6):keyedShuffle(CROWD_CASES,'crowd')).filter(c=>!crowd.some(j=>j.id===c.id)).slice(0,p.crowd)
     .forEach((c,i)=>JOBS.push({...c, kind:'crowd', t:freeTime('crowd'+i,60,650)}));
   // 車
   const cars=JOBS.filter(j=>j.kind==='logi');

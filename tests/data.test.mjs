@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from './lib/game.mjs';
 
-const g = loadGame({ until: 'js/data/window-q.js' });       // 只載資料，還沒被 scenario.js 編排過
+const g = loadGame({ until: 'js/data/cases-more.js' });       // 只載資料，還沒被 scenario.js 編排過
 const get = expr => JSON.parse(g.run(`JSON.stringify(${expr})`));
 const DRUG = get('Object.keys(drugById)'), PID = get('Object.keys(patById)').map(Number);
 const DOCS = get('Object.keys(DOC)'), REASON = get('Object.keys(REASON_N)'), ZONE = get('ZONES.map(z=>z.id)');
@@ -38,8 +38,8 @@ test('處方的顆數、支數都算得出來，而且在合理範圍', () => {
 });
 
 test('單選題：恰好一個 good、每個選項都有回饋、沒有重複選項', () => {
-  const Q = get(`[...JOBS,...EXTRA_CONSULTS,...EXTRA_ASSISTS,...ASSISTS,...EMT_ASSIST,...Object.values(FOLLOWUP),...Object.values(WINDOW_Q),
-    ...CBRNE.steps].filter(x=>x.opts)`);
+  const Q = get(`[...JOBS,...EXTRA_CONSULTS,...EXTRA_ASSISTS,...ASSISTS,...EMT_ASSIST,...Object.values(FOLLOWUP),...Object.values(WINDOW_Q).flat(),
+    ...CBRNE.steps,...CBRNE_MORE.flatMap(c=>c.steps),...RUMOURS].filter(x=>x.opts)`);
   assert.ok(Q.length > 40);
   every(Q, q => q.opts.filter(o => o.v === 'good').length !== 1 && `good 有 ${q.opts.filter(o => o.v === 'good').length} 個`
     || q.opts.some(o => !['good', 'mid', 'bad'].includes(o.v)) && '選項的 v 寫錯' || q.opts.some(o => !o.t || !o.fb) && '選項缺文字或回饋'
@@ -47,7 +47,7 @@ test('單選題：恰好一個 good、每個選項都有回饋、沒有重複選
 });
 
 test('複選題：need 達得到、至少有一個錯的選項', () => {
-  const Q = get('[...JOBS,...EXTRA_EDU,...LANG_CASES,...CROWD_CASES].filter(x=>x.pts)');
+  const Q = get('[...JOBS,...EXTRA_EDU,...LANG_CASES,...CROWD_CASES,...EVENING_CARTS].filter(x=>x.pts)');
   assert.ok(Q.length > 15);
   every(Q, q => !(q.need >= 1 && q.need <= q.pts.filter(p => p.ok).length) && `need=${q.need}，正解只有 ${q.pts.filter(p => p.ok).length} 個`
     || !q.pts.some(p => p.ok === false) && '沒有錯的選項' || q.pts.some(p => !p.t || typeof p.ok !== 'boolean') && '選項缺文字或 ok');
@@ -65,6 +65,6 @@ test('窗口一問、補給清單、搜刮藥品對應得到藥品', () => {
 
 test('沒有寫到一半的內容', () => {
   const all = g.run(`JSON.stringify([DRUGS,PATIENTS,PRESCRIBERS,REASONS,JOBS,RX_CLEAN,RX_FLAGGED,EXTRA_CONSULTS,EXTRA_EDU,EXTRA_ASSISTS,
-    ASSISTS,CBRNE,FOLLOWUP,WINDOW_Q,LANG_CASES,CROWD_CASES,EMT_ASSIST,CONVOYS,SCAV_IN,SCAV_SEP,SCAV_NO])`);
+    ASSISTS,CBRNE,CBRNE_MORE,RUMOURS,EVENING_CARTS,FOLLOWUP,WINDOW_Q,LANG_CASES,CROWD_CASES,EMT_ASSIST,CONVOYS,SCAV_IN,SCAV_SEP,SCAV_NO])`);
   assert.deepEqual(all.match(/.{0,20}(TODO|FIXME|待補(?!給)|待確認|lorem|\$\{|undefined).{0,20}/gi) || [], []);
 });

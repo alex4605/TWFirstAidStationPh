@@ -46,6 +46,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .gauge b{color:var(--cold);font-weight:700}
 .gauge b.hot{color:var(--warn)} .gauge b.crit{color:var(--bad-tx)}
 .dots{display:flex;gap:3px}.dots i{width:14px;height:5px;background:#222b2e;display:block}
+.expobtn{background:none;border:1px solid var(--line);padding:3px 7px;color:inherit;cursor:pointer;min-height:28px}.expobtn:hover,.expobtn:focus-visible{border-color:var(--amber)}.expobtn label{pointer-events:none}.expobtn b{min-width:1em;text-align:center}
+.expobar{position:relative;height:12px;background:#222b2e;margin:6px 0 24px}.expobar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber-dim),var(--warn))}
+.expobar em{position:absolute;top:0;height:18px;border-left:1px solid var(--ink-dim);padding:12px 0 0 3px;font:normal 11px var(--sans);color:var(--ink-dim)}
+.sbtn.auto{margin-left:6px}.sbtn.auto.on{border-color:var(--amber-dim);color:var(--amber-hi)}
 .dots i.on{background:var(--warn)}.dots i.on.s4{background:var(--bad)}
 .topspacer{flex:1}
 .tbtn{background:#181e21;border:1px solid var(--line);padding:4px 10px;color:var(--ink-dim)}

@@ -89,6 +89,8 @@ function renderTop(){
   $('g-queue').textContent=pending().length;
   const d=$('expodots').children;
   for (let i=0;i<4;i++) d[i].className=i<S.stage?('on'+(S.stage===4?' s4':'')):'';
+  { const v=heatNet(), el=$('g-expo'); el.textContent=S.genHit?'':v>.02?'▲':v<-.02?'▼':'＝';      // 正在上升、正在退、大約停住
+    el.className=S.stage>=3?'crit':S.stage===2?'hot':''; }
   const hf=$('hud-fridge').querySelector('b');
   hf.textContent=S.fridge.toFixed(1)+'℃';
   hf.className=S.fridge>12?'crit':S.fridge>8?'hot':'';
@@ -177,6 +179,7 @@ function renderNext(){
   const j=selJob(), on=!!j && j.status!=='pending' && !S.task && !S.over, bar=$('nextbar'); bar.hidden=!on; if (!on) return;
   const n=pending().sort(byUrgency)[0];
   put('nextbar', n ? `<button class="pbtn" data-j="${n.n}">接下一件</button><span><b>${KN[n.kind][0]} #${num(n)}</b> ${ROW[n.kind](n).title}</span>`
+    : AUTO() ? `<button class="pbtn" data-cmd="next">看完了</button><span>${bgNext()?`沒有人在等，接著做「${BGJOBS[bgNext()].n}」`:'沒有人在等，等下一個人來'}</span>`
     : `<button class="pbtn" data-cmd="skip" ${S.skip?'disabled':''}>${S.skip?'等待中':TURN()?'等下一個人來':'快轉到有人來'}</button><button class="gbtn" data-cmd="desk">做空檔工作</button>`);
 }
 function renderQueue(){
@@ -219,7 +222,7 @@ function renderQueue(){
       ${j.status==='pending'?`<span class="age" data-age="${j.n}"></span>`:''}
     </button>`;
   }).join('') + (done.length>3?`<button class="qmore" data-qf="__done">${qFilter.done?'只看最近做完的三件':`還有 ${hide.length} 件做完的，打開來看`}</button>`:'') || `<div style="padding:14px;color:var(--ink-faint)">${
-    qFilter.kind==='all'&&!qFilter.pendOnly?`還沒有人送單子來。${Object.keys(BGJOBS).some(bgOpen)?'先從畫面下方挑一件空檔工作做，有單子進來會自動放下。':''}`:'這個篩選下沒有項目。'}</div>`);
+    qFilter.kind==='all'&&!qFilter.pendOnly?`還沒有人送單子來。${AUTO()?'空檔工作會自己接著做，想先做哪一件，從畫面下方挑。':Object.keys(BGJOBS).some(bgOpen)?'先從畫面下方挑一件空檔工作做，有單子進來會自動放下。':''}`:'這個篩選下沒有項目。'}</div>`);
   if (rebuilt) queueTimes=[...$('joblist').querySelectorAll('[data-age],[data-left]')].map(el=>{
     const left=el.dataset.left!=null, n=+(left?el.dataset.left:el.dataset.age);
     return {el, left, j:S.jobs.find(x=>x.n===n), m:null}; });
@@ -323,11 +326,12 @@ function idlePane(){
           <span class="ac">${dn&&!BGJOBS[k].again?'已完成':bgOpen(k)?((S.bgLeft||{})[k]<1?'繼續':'開始'):bgBy(k)?`${bgBy(k).h.name}在做`:'進行中'}</span></button>`;}).join('')}
       ${S.over||(p&&!TURN())?'':`<button class="act" data-cmd="skip" ${S.skip?'disabled':''}><span class="an">${TURN()?(p?'先等一下':'等下一個人來'):'快轉到有人來'}
         <span class="aw">${TURN()?(p?`讓時間過去，最多 ${T.waitUp} 分鐘。有人來、有人催就停`:'空檔工作會繼續做'):'空檔工作會繼續做。一有新工作或突發事件，就回到原本的速度'}</span></span><span class="ac">${S.skip?'等待中':TURN()?'等':'快轉'}</span></button>`}
+      ${S.genHit?'':`<button class="act" data-cmd="power"><span class="an">用電與曝光
+        <span class="aw">曝光度 ${Math.round(S.expo)}，第 ${S.stage} 級「${EXPO_N[S.stage]}」。現在${{full:'全開',dim:'省電',off:'停機'}[powerNow()]}</span></span><span class="ac">看看</span></button>`}
       <button class="act" data-cmd="rest"><span class="an">短暫休息
         <span class="aw">${T.rest} 分鐘・疲勞 ${Math.round(S.fatigue)}／100。${TIRED} 以上五對要自己核對，${EXHAUSTED} 以上數藥台不幫你算</span></span><span class="ac">執行</span></button></div>
     ${TURN()?'<div class="note" style="margin-top:10px"><b>時鐘只在你動手的時候走。</b>看單、想、數藥都不花時間；每件事要花幾分鐘，寫在按鈕上。</div>':''}
-    <div class="note" style="margin-top:10px">空檔工作不必一口氣做完。你在等人、等窗口、等別人回話的時候它會繼續，
-      一有工作進來就自動放下，之後從斷點接回去——畫面下方那一列就是它。</div>
+    <div class="note" style="margin-top:10px">${AUTO()?'沒有人在等的時候，空檔工作會自己接著做；一有人來就放下，處理完再接回去。想先做哪一件，點它就換。不要自動，按畫面下方的「自動：開」。':'空檔工作不必一口氣做完。一有工作進來就自動放下，之後從斷點接回去——畫面下方那一列就是它。'}</div>
     <div class="note" style="margin-top:12px"><b>五對</b>　對病人・對藥品・對劑量・對途徑・對時間<br>
       <span style="color:var(--ink-faint)">你不決定誰先救。你決定的是這張處方能不能配得出來、配得對不對，以及配得出來多久。</span></div></div>`;
 }

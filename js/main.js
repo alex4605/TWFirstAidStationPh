@@ -114,6 +114,7 @@ function bindTopbar(){
   };
   $('btn-menu').onclick=openPause;
   $('btn-aar').onclick=()=>{ if(S.over) endGame(); else askEndEarly(); };
+  $('btn-expo').onclick=()=>{ if ($('modal').hidden) openPower(); };
   $('btn-bench').onclick=()=>{ player.wide=false;
     if (!S.task && !atPlace('pharm')){ goTo('pharm'); return; }   // 走回去要時間
     if (S.task && !atPlace('pharm')) return;
@@ -224,6 +225,8 @@ function bindQueue(){
     if (cmd==='park') parkTask();
     if (cmd==='look') lookUp(selJob());
     if (cmd==='unpark'){ resumeParked(); if (!S.running) setSpeed(S.speed||1); }
+    if (cmd==='power') openPower();
+    if (cmd==='next'){ S.sel=null; S.bgOff=false; dirty.q=dirty.detail=dirty.stock=true; if (!bgNext()) skipAhead(); }      // 看完結果：空檔工作自己接著做；沒有可以做的就等下一個人
     if (cmd==='desk'){ S.sel=null; dirty.q=dirty.detail=dirty.stock=true; }
     if (cmd==='rest') startWork('短暫休息',T.rest,()=>{ S.fatigue=Math.max(0,S.fatigue-restGain());
       log('短暫休息結束。','l-ok'); narrate('你坐了十分鐘。腰還是痠，但視野清楚了一點。'); });
@@ -255,7 +258,9 @@ function bindChores(){
       return;
     }
     const b=e.target.closest('[data-bg]'); if(!b||b.disabled) return;
-    if (b.dataset.bg==='stop') stopBg(); else startBg(b.dataset.bg);
+    if (b.dataset.bg==='auto') setOption('auto',SET.auto==='on'?'off':'on');
+    else if (b.dataset.bg==='stop'){ stopBg(); S.bgOff=true; }          // 自己放下的：這一段空檔就不再自動拿起來
+    else { S.bgOff=false; startBg(b.dataset.bg); }
     dirty.bg=true; uiClock=0; flushUI();
   });
 }

@@ -16,14 +16,14 @@ const REVIEW=(()=>{
   const need=n=>`複選，要選到 ${n} 項對的、不能選到錯的`;
   return {
     rx: {n:'處方', L:()=>[...raw('rx'),...RX_CLEAN,...RX_FLAGGED,...RX_BAGS.flatMap(b=>b.items.map(it=>({...it,pid:b.pid})))].map(rx)},
-    con:{n:'跨職類諮詢', L:()=>[...raw('con'),...EXTRA_CONSULTS].map(j=>({t:j.q, tag:j.role, q:[`${j.who}（${j.role}）`, j.ctx], ans:opts(j.opts)}))},
+    con:{n:'跨職類諮詢', L:()=>[...raw('con'),...EXTRA_CONSULTS,...RUMOURS].map(j=>({t:j.q, tag:j.role, q:[`${j.who}（${j.role}）`, j.ctx], ans:opts(j.opts)}))},
     edu:{n:'用藥指導', L:()=>[...raw('edu'),...EXTRA_EDU].map(j=>({t:j.topic, q:[who(j.pid), j.ask, need(j.need)], ans:pts(j.pts)}))},
     wq: {n:'窗口一問', L:()=>Object.entries(WINDOW_Q).flatMap(([id,L])=>[].concat(L).map(w=>({t:w.q, tag:drugById[id]?drugShort(drugById[id]):'', q:[w.who||''], ans:opts(w.opts)})))},
     emt:{n:'EMT-2 現場', L:()=>[...raw('emt').map(j=>({t:j.title, q:[j.intro], steps:steps(j.steps)})), ...EMT_ASSIST.map(j=>({t:j.title, tag:j.who, q:[j.ask], ans:opts(j.opts)}))]},
-    ass:{n:'支援作業', L:()=>[...ASSISTS,...EXTRA_ASSISTS,EVENING_CART].map(j=>({t:j.title, tag:j.who, q:[j.ask, need(j.need)], ans:pts(j.pts)}))},
+    ass:{n:'支援作業', L:()=>[...ASSISTS,...EXTRA_ASSISTS,...EVENING_CARTS].map(j=>({t:j.title, tag:j.who, q:[j.ask, need(j.need)], ans:pts(j.pts)}))},
     lang:{n:'語言不通', L:()=>LANG_CASES.map(j=>({t:`${j.flagTxt}　${j.who}`, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
     crowd:{n:'現場秩序', L:()=>CROWD_CASES.map(j=>({t:j.title, tag:j.who, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
-    cbr:{n:'化學災害', L:()=>[{t:CBRNE.title, q:[CBRNE.intro], steps:steps(CBRNE.steps)}]},
+    cbr:{n:'化學災害', L:()=>[CBRNE,...CBRNE_MORE].map(c=>({t:c.title, q:[c.intro], steps:steps(c.steps)}))},
     odd:{n:'非標準品項', L:()=>Object.entries(OFF_CASES).map(([id,c])=>({t:OFFLIST[id].n, tag:OFFLIST[id].src, q:[OFFLIST[id].tell, `${c.who}：「${c.q}」`, c.ctx], ans:opts(c.opts)}))},
     mix:{n:'臨場調製', L:()=>MIX_JOBS.map(m=>({t:m.title, tag:m.who, q:[m.ask, m.calc, `答案：${m.ans} ${m.unit}${m.lo===m.hi?'':`（${m.lo}～${m.hi} 都算對）`}。${m.how}`, need(m.need)], ans:pts(m.pts)}))},
     demo:{n:'用法示範', L:()=>DEMOS.map(d=>({t:d.n, tag:SCAV_FORMS.filter(x=>d.of.includes(x.k)).map(x=>x.n).join('、'), q:d.steps.map((x,i)=>`${i+1}. ${x}`), note:[d.why]}))},

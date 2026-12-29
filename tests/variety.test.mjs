@@ -1,0 +1,72 @@
+/* 題目不重複、空檔工作自己接著做、曝光度看得懂也管得到 */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadGame } from './lib/game.mjs';
+
+const J = (g, x) => JSON.parse(g.run(`JSON.stringify(${x})`));
+const open = (seed = 'VAR', set = '') => { const g = loadGame({ seed }); g.run(`${set}; S.started=S.running=true; $('modal').hidden=true; JOBS.length=0; S.pending.length=0; S.t=60`); return g; };
+const KEYS = 'JOBS.filter(j=>["rx","con","edu","emt2","crowd","lang","ass"].includes(j.kind)).map(j=>j.kind+"|"+(j.pid||"")+(j.d||"")+(j.topic||j.title||j.q||j.id||""))';
+
+test('同一副牌連著玩：下一班很少遇到上一班的題目，而同一個種子永遠是同一場', () => {
+  const run = s => J(loadGame({ seed: s }), KEYS);
+  let same = 0, all = 0; for (const d of ['KQ7ZA', 'M2', 'ABCDEF']) for (let i = 1; i < 6; i++) { const a = new Set(run(`${d}-${i}`)), b = run(`${d}-${i + 1}`); all += b.length; same += b.filter(x => a.has(x)).length; }
+  assert.ok(same / all < .15, `重複 ${Math.round(same / all * 100)}%`);
+  assert.deepEqual(run('KQ7ZA-3'), run('KQ7ZA-3')); assert.deepEqual(run('CLASSA'), run('CLASSA'));
+});
+
+test('發牌：一輪發完之前不重複，一手裡不會有兩張一樣的，牌比要的少也不會卡住', () => {
+  const at = (n, k, N = 10) => J(loadGame({ seed: 'DECK-' + n }), `deal([...Array(${N}).keys()],${k},'t',4)`);
+  const a = [1, 2].flatMap(n => at(n, 4)); assert.equal(new Set(a).size, 8);
+  for (let n = 1; n < 30; n++) { const h = at(n, 4); assert.equal(new Set(h).size, 4); }
+  assert.equal(at(5, 4, 2).length, 2); assert.deepEqual(at(5, 4, 0), []);
+});
+
+test('開始值班才算用掉一手；別人的種子不會動到自己的牌組', () => {
+  const g = loadGame({ seed: 'MYDECK-1', storage: { 'stillopen.deck': '{"id":"MYDECK","n":0}' } });
+  assert.equal(g.run('newSeed()'), 'MYDECK-1'); g.run('useDeck()'); assert.equal(g.run('newSeed()'), 'MYDECK-2');
+  const h = loadGame({ seed: 'OTHER-7', storage: Object.fromEntries(g.store) }); h.run('useDeck()'); assert.equal(h.run('newSeed()'), 'MYDECK-2');
+  const bad = loadGame({ seed: 'X', storage: { 'stillopen.deck': '{"id":"<b>","n":-3}' } }); assert.match(bad.run('newSeed()'), /^[A-Z0-9]{1,8}-1$/);
+});
+
+test('同一個人的同一種藥，一場不會開兩張乾淨的處方', () => {
+  for (let i = 1; i < 9; i++) for (const place of ['town', 'front']) { const g = loadGame({ seed: 'DUP-' + i });
+    g.run(`setWho({from:'hosp',also:'no',place:'${place}'}); applyWho()`);
+    const L = J(g, 'JOBS.filter(j=>j.kind==="rx"&&!j.flag).map(j=>j.pid+j.d)'); assert.deepEqual(L.filter((x, k) => L.indexOf(x) !== k), [], `${place} ${i}`); }
+});
+
+test('空檔工作：沒有人在等就自己接著做；有人在等、正在看結果、自己放下、設定關掉都不會動', () => {
+  const g = open(); g.run('autoBg()'); assert.equal(g.run('S.bg.id'), 'count');
+  g.run("var a=pushJob({...EXTRA_CONSULTS[0],kind:'con'})"); assert.equal(g.run('S.bg.hold'), true, '有人來就停');
+  g.run('stopBg(); autoBg()'); assert.equal(g.run('S.bg'), null, '有人在等');
+  g.run("a.status='done'; a.doneAt=S.t; a.picked=0; S.sel=a.n; autoBg()"); assert.equal(g.run('S.bg'), null, '結果還攤在面前');
+  g.run('S.sel=null; autoBg()'); assert.equal(g.run('S.bg.id'), 'count', '接回做到一半的那一件');
+  g.run('stopBg(); S.bgOff=true; autoBg()'); assert.equal(g.run('S.bg'), null, '自己放下的');
+  g.run("S.bgOff=false; SET.auto='off'; autoBg()"); assert.equal(g.run('S.bg'), null, '設定關掉');
+});
+
+test('空檔工作都做完了就不再佔時間；隔三小時才再盤一次', () => {
+  const g = open(); g.run('S.counted=S.iceReady=S.packReady=S.tidy=true; S.counts=[{t:60,off:0}]; autoBg()'); assert.equal(g.run('!S.bg'), true);
+  g.run('S.t=60+RECOUNT_EVERY; autoBg()'); assert.equal(g.run('S.bg.id'), 'count');
+});
+
+test('曝光：全開會上升，省電大約停住，停機會退；等的人多就升得更快', () => {
+  const g = open(); const v = p => g.run(`S.genOn=true; S.dim=false; S.genPause=0; ${p}; heatNet()`);
+  const full = v(''), dim = v("setPower('dim')"), off = v('setPower(20)');
+  assert.ok(full > .1 && Math.abs(dim) < .03 && off < -.3, `${full} ${dim} ${off}`);
+  g.run('for (let i=0;i<8;i++) pushJob({...EXTRA_CONSULTS[i],kind:"con"})'); assert.ok(v('') > full + .1);
+});
+
+test('第三級：車和志工停在外面，退下去才進來；天黑還沒退就不來了', () => {
+  const g = open(); g.run("var c={kind:'logi',c:CONVOYS[0],mode:'give',t:60}; JOBS.push(c); S.nextJob=0; S.expo=70; S.stage=3; step(.01)");
+  assert.equal(g.run("S.jobs.some(j=>j.kind==='logi')"), false); assert.equal(g.run('JOBS.length-S.nextJob'), 1, '還排在後面');
+  g.run('S.expo=20; S.stage=1; S.t=80; step(.01)'); assert.equal(g.run("S.jobs.some(j=>j.kind==='logi')"), true);
+  g.run('S.jobs.length=0; S.stage=3; S.expo=70; S.t=670'); assert.equal(g.run('heldOutside({...c})'), true); assert.equal(g.run('S.turned'), 1);
+});
+
+test('用電：面板打得開、選了就生效；配電室壞了或沒油就不能再開', () => {
+  const g = open(); g.run('openPower()'); assert.match(g.run("$('sheet').innerHTML"), /窗口前的人/);
+  g.run("closeModal(); setPower('dim')"); assert.equal(g.run('powerNow()'), 'dim');
+  g.run("setPower(20)"); assert.equal(g.run('powerNow()'), 'off'); g.run("setPower('full')"); assert.equal(g.run('powerNow()'), 'full');
+  g.run('S.genOn=false; S.genHit=true; setPower("full")'); assert.equal(g.run('powerNow()'), 'off');
+  assert.doesNotThrow(() => g.run('expoAar(); openPower()'));
+});

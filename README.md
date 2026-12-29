@@ -90,6 +90,8 @@ js/
     field.js          物流到訪、語言不通的傷患、領藥窗口、EMT 協助
     scavenge.js       志工搜刮回來的外來 OTC 藥品清點題庫
     rx-bank.js        處方題庫
+    rx-more.js        處方題庫（二）：第 19 位以後的病人、STAT、藥袋
+    cases-more.js     情境題庫（二）：衛教、求援、現場、語言、化災、謠言、交班前
     offlist.js        非標準品項與臨場調製的題目
     demos.js                特殊劑型的用法示範：每一種四個步驟
     forms-*.js              搜刮回來的錠劑以外品項。題目在同名的 forms-*-cases.js：
@@ -122,7 +124,8 @@ js/
     origin.js         開局三題：身分與地點帶來的差別
     offlist.js        非標準品項與臨場調製
     flow.js           出入庫：點收、備出庫、覆核藥袋、排效期、找批號
-    events.js         突發事件、冷鏈、空襲威脅
+    events.js         突發事件、冷鏈、打擊
+    expo.js           曝光度：來源、各級的影響、用電三段
     loop.js           主迴圈與畫質自動調整
     ending.js         20:00 交班、夜間、AAR
     carry.js          接續下一天

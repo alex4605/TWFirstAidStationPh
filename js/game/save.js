@@ -13,7 +13,7 @@ const saveRoots=()=>({S,JOBS,DRUGS,PATIENTS,RX_STAT,S_MCI,CARRY,pos:player.pos,y
 const LIVE={DRUGS:['have','book','counted','unverified','mixed','spoiled'], PATIENTS:['given','harm','educated','asked','events']};
 /** 題目的指紋。已經派出去的工作單沒辦法半路換題，指紋不同時要告訴玩家 */
 const BANK=(()=>{ let h=0; for (const c of JSON.stringify([DRUGS,PATIENTS,RAW_JOBS,RX_CLEAN,RX_FLAGGED,RX_BAGS,EXTRA_CONSULTS,EXTRA_EDU,WINDOW_Q,
-  OFF_CASES,MIX_JOBS,EMT_ASSIST,ASSISTS,EXTRA_ASSISTS,LANG_CASES,CROWD_CASES,CBRNE].map(x=>x===DRUGS||x===PATIENTS ? x.map(o=>staticOf(o,x===DRUGS?'DRUGS':'PATIENTS')) : x))) h=Math.imul(h,31)+c.charCodeAt(0)|0; return h; })();
+  OFF_CASES,MIX_JOBS,EMT_ASSIST,ASSISTS,EXTRA_ASSISTS,LANG_CASES,CROWD_CASES,[CBRNE,...CBRNE_MORE,...RUMOURS,...EVENING_CARTS]].map(x=>x===DRUGS||x===PATIENTS ? x.map(o=>staticOf(o,x===DRUGS?'DRUGS':'PATIENTS')) : x))) h=Math.imul(h,31)+c.charCodeAt(0)|0; return h; })();
 function staticOf(o,k){ return Object.fromEntries(Object.entries(o).filter(([f])=>!LIVE[k].includes(f))); }
 
 /* 狀態之間互相指來指去（工作單指向病人、幫手指向他正在配的那張），直接轉 JSON 會變成好幾份不同的東西。
