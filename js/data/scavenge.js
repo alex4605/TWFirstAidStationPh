@@ -92,7 +92,7 @@ const SCAV_FROM = [
   {who:'診所助理', where:'被震壞的眼科診所', say:'玻璃都碎了，冰箱還是冰的。眼藥水長得都一樣，我照原來的格子裝回來。', has:'trop fstr ppc atre levx fluo cmc brim doti todx lata', odd:'eye'},
   {who:'照服員', where:'撤空的長照機構', say:'住民都轉走了，藥車還在。每個人的藥都有名字，沒拆的我才拿。', has:'thic entl dent gstr lanc done rivp quet biss mgo lact glye ldop bacl gaba urea zino smec domp', gets:'lanso asa'},
   {who:'校護', where:'國小的保健室', say:'學校改收容所，保健室的東西我都帶來了，大部分是擦的。', has:'ther cell hotp hydc cala alco hcol salb epia flub hper cets', gets:'acet ors'},
-  {who:'洗腎室護理師', where:'停擺的洗腎中心', say:'水壓不夠，機器都停了。這些放著也是放著，冷藏的我一路抱著冰寶。', has:'gstr lanc cacb epoe hepa prot gaba calt kcls phos alco iron hdsl kali sevl', odd:'hd'},
+  {who:'洗腎室護理師', where:'停擺的洗腎中心', say:'水壓不夠，機器都停了。這些放著也是放著，冷藏的我一路抱著冰寶。', has:'gstr lanc cacb epoe hepa prot gaba calt kcls phos alco iron kali sevl', odd:'hd'},
   {who:'助產師', where:'街尾的婦產科診所', say:'診所的產檯還在用，藥櫃我分一半給你們。有孕婦來，你們也用得到。', has:'hcgt mvir frml lng rhig prog mpa clov estg iron ecp onda drsp lbta merg'},
   {who:'一位媽媽', where:'小兒科診所', say:'醫師說這些糖漿放著會過期，叫我們帶來給有小孩的站。', has:'frml ther cets azis ibus zinc vita acsu vitd salb5n budn mont dexm', gets:'ors acet', odd:'kid'},
   {who:'消防隊員', where:'燒掉一半的消防分隊', say:'救護車的藥箱搶出來了。有的烤過，罐子有點鼓，你看能不能用。', has:'cyan hemo pral epia nalx gluc ntgs char salb5n aden gluj bica', gets:'asa', odd:'fire'},
