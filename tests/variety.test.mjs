@@ -295,3 +295,11 @@ test('第四天照原本的樣子；接續到第五、六天，開始混進跟�
   const h = loadGame({ seed: 'MID-1' }); h.run('S.who=null; DAY_SHIFT=1; var n=JOBS.length; phaseJobs()'); assert.ok(h.run(own) >= 2, String(h.run(own))); assert.equal(h.run('JOBS.length'), h.run('n'));
   assert.equal(h.run("JOBS.filter(j=>j.stage).every(j=>j.stage==='move')"), true);
 });
+
+test('值班日誌：一天一行接續下去，舊存檔與壞掉的資料不會出錯，寫進畫面前跳脫', () => {
+  const g = loadGame({ seed: 'DIARY-1' }); playShift(g, { seed: 1, skill: .9 }); assert.equal(g.run('diaryAll().length'), 1); assert.equal(g.run('diaryHtml()'), ''); g.run('goNextDay()');
+  const h = loadGame({ seed: 'DIARY-1', day: 5, storage: Object.fromEntries(g.store) }); playShift(h, { seed: 2, skill: .9 });
+  assert.equal(h.run('diaryAll().length'), 2); assert.equal(h.run('diaryAll()[0].rx'), g.run('S.dispensed')); assert.match(h.run("$('sheet').innerHTML"), /值班日誌（2 天）/);
+  h.run("CARRY.diary=[{d:3,note:'<img src=x>',rx:'x'},{d:99,note:'a'},null,{note:1}]"); assert.equal(h.run('diaryAll().length'), 2); assert.doesNotMatch(h.run('diaryHtml()'), /<img|NaN|undefined/);
+  h.run('delete CARRY.diary'); assert.equal(h.run('diaryAll().length'), 1);
+});

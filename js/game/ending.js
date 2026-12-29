@@ -397,10 +397,10 @@ function endGame(){
 
   openModal(`<h1>行動後檢討 AAR</h1>
     <p class="kicker">${meLine()} · ${placeOf().n}（${placeOf().lv}）${bgLine()?` · ${bgLine()}`:''} · ${dayName(DAY)}白班 08:00–20:00 · 第一類急救站</p>
-    ${S.peace?peaceHtml():''}
+    ${S.peace?peaceHtml()+diaryHtml(true):''}
     ${AAR.first(missed,tally)}
     ${statTiles([['處方',rxs.length],['調劑',S.dispensed],['退回',S.returned],['正確攔截',S.blocked],['過度阻擋',S.wrongBlock],['給藥事件',S.errors],['攔截率',`<b>${rate}</b>`]])}
-    ${S.peace?'':warShort()}
+    ${S.peace?'':warShort()+diaryHtml()}
     ${moreStats([['向開立者確認',rxs.filter(j=>j.asked).length],['促成更正',rxs.filter(j=>j.viaAsk).length],['替代品項',rxs.filter(j=>j.subTo).length], ['先給第一劑',rxs.filter(j=>j.partial).length],['諮詢正確',S.conGood],['諮詢錯誤',S.conBad],['衛教完整',S.eduGood],
       ['支援作業',`${S.assGood}／${S.assGood+S.assBad}`],['EMT 正確步驟',S.emtGood],['越權處置',S.scope],['打擊',S.strikes],['沒有等到你',S.jobs.filter(j=>j.status==='gone').length], ['CBRNE 正確步驟',S.cbrGood],['急救站污染',S.contaminated?'<b style="color:var(--bad-tx)">是</b>':'否'],
       ['前來協助',S.jobs.filter(j=>j.kind==='help').length],['你授權',S.helpers.length],['完成作業簡介',S.briefed],['超出範圍的授權',S.overAuth]])}

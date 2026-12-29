@@ -130,3 +130,6 @@ html.narrow .mpin.st small{display:block;margin:0;text-align:center} html.narrow
 .warbar b{position:absolute;top:13px;left:50%;transform:translateX(-50%);font:500 11px var(--mono);color:var(--ink-dim)} .warbar i.now b{top:16px;color:var(--amber)}
 .peace{border-left:2px solid var(--amber);padding:4px 0 4px 18px;margin:14px 0 22px} .peace p{font-family:var(--serif,serif);font-size:16px;line-height:1.95;max-width:34em;margin:0 0 10px}
 .warkey{display:block;margin-top:4px;color:var(--ink-faint);font-size:12px}
+/* 值班日誌：每天一行 */
+.diary ol{list-style:none;margin:8px 0 4px;padding:0} .diary li{display:grid;grid-template-columns:5em 1fr;gap:2px 12px;padding:9px 0;border-top:1px solid var(--line);line-height:1.6}
+.diary li b{color:var(--amber);font-weight:600} .diary li small{grid-column:2;color:var(--ink-faint)} .diary li i{font-style:normal;color:var(--warn)}
