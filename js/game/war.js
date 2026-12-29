@@ -78,6 +78,7 @@ const SKY_LINE = {
   drone: ['嗡嗡聲從車道口過去，停了一下，又走了。','頭上有好幾台，聲音高低不一樣。沒有人再去數。','嗡嗡聲繞了一圈回來。窗口前的人自己往裡面站了一步。','遠處劈啪一聲，嗡嗡聲少了一個。剩下的還在。','有一台停在上面不動。周護理師把手電筒關掉。',
     '聲音從左邊到右邊，花了很久。','嗡嗡聲忽然變大，又忽然沒有。沒有人知道是飛走了還是掉下來。','外面有人跑進來，喘了一下才說：「它跟著我走。」','兩台飛得很低，影子從坡道上面滑過去。','遠處有東西掉下來，聲音很小。過了十分鐘才有人敢去看。','聲音還在。大家已經可以一邊聽一邊吃飯了。'],
 };
+const ATR_USE=18;                                               // 神經性毒劑那一題一次用掉幾支
 /** 今天天上的安排：開局選過身分才有。密度和種類看戰局 */
 function planSky(){
   const d=warDay(), st=warStage(), [n,drone]=WAR_STAGE[st].sky, more=LANDINGS()-1, N=n+more+(keyedRand('sky')<.5?1:0);
@@ -87,7 +88,8 @@ function planSky(){
   const c=JOBS.find(j=>j.kind==='cbr'), all=[CBRNE,...CBRNE_MORE], turn=Math.floor(warRand('cbr')*6), h=d-HOLD_FROM()+turn%2;
   if (st==='move' ? (HOLD_FROM()-d)%3!==2 : h%2!==1){ if (c) JOBS.splice(JOBS.indexOf(c),1); }
   else { const x=st==='move'?all.find(o=>o.id==='cbr2'):all[((h-1)/2+turn)%all.length]; if (c) JOBS.splice(JOBS.indexOf(c),1);
-    JOBS.push({...x, kind:'cbr', t:c?c.t:freeTime('cbr',300,600)}); }
+    // 解毒劑那一題寫的是架上還有得算；連一次用量都沒有的時候，這一天就不排
+    if (x.id!=='cbr1' || drugById.atr.have>=ATR_USE) JOBS.push({...x, kind:'cbr', t:c?c.t:freeTime('cbr',300,600)}); }
   // 運動戰的時候，警報比較常響
   if (st==='move' && d>1 && keyedRand('raid')<.5 && !JOBS.some(j=>j.kind==='evt'&&j.id==='raid')) JOBS.push({kind:'evt', id:'raid', t:freeTime('raid',200,560)});
 }

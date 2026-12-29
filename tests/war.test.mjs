@@ -184,7 +184,7 @@ test('檢討報告不寫「天亮：未能安全處理」；早上說的件數�
 
 test('化災不會連兩天都來；僵持以後同一種至少隔五天才再遇到', () => {
   for (let i = 1; i <= 6; i++) {
-    const at = []; for (let day = 4; day <= 20; day++) { const g = loadGame({ seed: `CB${i}QZR-1`, day }); g.run("setWho({from:'ward',also:'no',place:'town',since:'d4'}); applyWho()");
+    const at = []; for (let day = 4; day <= 20; day++) { const g = loadGame({ seed: `CB${i}QZR-1`, day }); g.run("setWho({from:'ward',also:'no',place:'town',since:'d4'}); applyWho(); drugById.atr.have=30; planSky()");
       const id = g.run("JOBS.filter(j=>j.kind==='cbr').map(j=>j.id).join()"); if (id) at.push([day, id, g.run('warStage()')]); }
     assert.ok(at.length >= 6, JSON.stringify(at));
     at.forEach((x, k) => { if (k) assert.ok(x[0] - at[k - 1][0] >= 2, JSON.stringify(at)); const b = at.slice(0, k).filter(y => y[1] === x[1] && y[2] === 'hold').pop(); if (b) assert.ok(x[0] - b[0] >= 5, JSON.stringify(at)); });
@@ -209,4 +209,14 @@ test('分段睡：夜裡好幾件沒處理好，早上不會說「最接近正�
   const g = loadGame({ seed: 'SPL' }); g.run("S.started=true; runNight('split',[],null)");
   const ev = J(g, 'S.night.ev'), n = ev.filter(e => e.ok === 'bad').length, t = ev.find(e => e.title === '天亮').txt;
   assert.ok(n > 1); assert.match(t, new RegExp(`夜裡有${'零一兩三四五六'[n]}件事沒有處理好`)); assert.doesNotMatch(t, /最接近正常/);
+});
+
+test('架上的 Atropine 不夠一次用的時候，不排神經性毒劑那一題', () => {
+  let met = 0;
+  for (let i = 0; i < 12; i++) for (const n of [0, 25]) {
+    const g = loadGame({ seed: 'AT' + i, day: 13 }); g.run("setWho({from:'ward',also:'no',place:'town',since:'d4'}); applyWho()");
+    g.run(`drugById.atr.have=${n}; planSky()`); const id = g.run("JOBS.filter(j=>j.kind==='cbr').map(j=>j.id).join()");
+    if (n) met += id === 'cbr1'; else assert.notEqual(id, 'cbr1');
+  }
+  assert.ok(met > 0);
 });
