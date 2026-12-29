@@ -197,3 +197,10 @@ test('接續以後，走動時遇到的事三天內不重複，第一天跟原�
   const L = [5, 6, 7].map(at), all = L.flat(); assert.equal(new Set(all).size, all.length); L.forEach(x => assert.ok(x.length >= 10));
   assert.equal(loadGame({ seed: 'EN' }).run("DAY_ENC.every(e=>e.z in ZONE_LOOK && (!e.who || e.who==='家屬' || e.who in GREETS))"), true);
 });
+
+test('沒查證但最後婉拒的人，不會被記「未查驗即接受」；真的授權才記', () => {
+  for (const [end, want] of [['helperDecline(j)', false], ["j.scope=['runner'];helperAuthorize(j)", true]]) {
+    const g = loadGame({ seed: 'HV' }); g.run("S.started=true; var j={n:9,kind:'help',status:'new',stage:'verify',scope:[],h:{name:'王先生',skill:'志工',verify:'good',risky:[],ok:['runner'],stayMin:60}}; S.jobs.push(j); startWork=(t,m,f)=>f(); helperVerify(j,'fast')");
+    g.run(end); assert.equal(/未查驗即接受/.test(g.run('JSON.stringify(S.comp.P10)')), want, end);
+  }
+});

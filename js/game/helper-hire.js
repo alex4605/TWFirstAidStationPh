@@ -42,8 +42,7 @@ function helperVerify(j, mode){
       mark('P10', true, `${j.h.name}：查驗證件與經歷後再決定授權`);
       log(`查核 ${j.h.name}：${VERDICT_TXT[j.h.verify]}`, j.h.verify==='good'?'l-ok':'l-warn');
     } else {
-      mark('P10', false, `${j.h.name}：未查驗即接受其自述資格`);
-      log(`未查核即接受 ${j.h.name} 的自述。`,'l-warn');
+      log(`沒有查核 ${j.h.name}，只聽了自述。`,'l-warn');      // 真的授權了才算（helperAuthorize）
     }
     j.stage='scope'; dirty.detail=true;
   }, j);
@@ -56,6 +55,7 @@ function helperAuthorize(j){
       joinedAt:S.t, leaveAt: h.stayMin>=999 ? 1e9 : S.t + h.stayMin,
       spot:null, away:0, chats:0};
     S.helpers.push(rec); j.rec=rec;
+    if (j.verified!=='doc') mark('P10', false, `${h.name}：未查驗即接受其自述資格`);
     if (risky.length){
       S.overAuth += risky.length;
       mark('P10', false, `${h.name}（${h.skill}）被授權 ${risky.map(s=>SCOPES[s].n).join('、')}——超出其資格或能力範圍`);
