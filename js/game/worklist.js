@@ -150,7 +150,7 @@ const bgSplit=()=>{ if (TURN()) return false; const j=selJob(); return !!j && j.
 function tickBg(dt){
   if (!S.bg) return;
   if (S.task) return;                       // 手上有正事就先放著
-  S.bg.remain -= dt*(bgSplit()?BG_SPLIT:1);
+  S.bg.remain -= dt*(bgSplit()?BG_SPLIT:1)*(S.genOn&&!S.dim?1:DIM_BG);
   if (S.bg.remain<=0){ const b=BGJOBS[S.bg.id]; const hw=S.bg.helper; if (S.bgLeft) delete S.bgLeft[S.bg.id]; S.bg=null; b.done(hw); dirty.detail=true; }
   dirty.bg=true;
 }

@@ -130,7 +130,7 @@ const T = {
   ice:8,                                   // 冷鏈出事時才臨時製冰
   nagStat:20, goneStat:45, nagRx:60, goneRx:100, nagWin:50, goneWin:85, nagEmt:8, goneEmt:23, nagHelp:12, goneHelp:30, nagCrowd:25, goneCrowd:55, goneGrace:10, nagMin:15, askWait:1, moreWait:30,   // 放著不做：幾分鐘來催、幾分鐘不等了；做完手上的再寬限幾分鐘
   dark:1.25,                               // 發電機停著，調劑檯只剩手電筒：配藥慢這麼多倍
-  dim:1.15,                                // 省電：發電機只供冰箱和一盞燈
+  dim:1.2,                                // 省電：發電機只供冰箱和一盞燈
   genLong:60, genShort:20,                 // 躲空襲：把發電機停下來多久
   count:16, recount:8, iceBg:10, pack:20, tidy:8,   // 空檔工作：第一次盤點、之後再盤、預製冰塊、分裝備藥包、紀錄歸檔
   aid:1, fam:2,                            // 基礎照護（翻身、量生命徵象）要乘上的倍數、跟家人說幾句話

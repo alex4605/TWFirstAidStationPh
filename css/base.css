@@ -125,7 +125,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .blister.s-cap i{width:6px;height:13px;border-radius:3px;margin:auto} .blister.s-cap i:not(.x):not(.nil){background:linear-gradient(var(--pc) 50%,var(--pc2) 50%)}
 .blister.airy{gap:5px 6px;padding:5px 6px} .blister.roomy{gap:8px 9px;padding:8px 9px} .blister.s-mini i{width:4px;height:9px;border-radius:2px;margin:auto}
 .blister.dense{gap:1px;padding:2px 3px} .blister.dense i{box-shadow:inset -1px 0 0 rgba(60,66,68,.35)}
-.blister.b7{grid-template-columns:repeat(var(--n),4px);column-gap:1px} .blister.b7 i{justify-self:center}
+.blister.b7{grid-template-columns:repeat(var(--n),4px);column-gap:1px} .blister.b7 i{justify-self:center} .blister.b7.airy{column-gap:3px;row-gap:5px}
 .blister i.x{background:transparent;box-shadow:inset 0 0 0 1px #5a6264}
 .kind.crowd{color:var(--k-crowd);border-color:var(--k-crowd)}
 .kind.logi{color:var(--k-logi);border-color:var(--k-logi)}

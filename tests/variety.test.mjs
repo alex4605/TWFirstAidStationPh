@@ -49,11 +49,18 @@ test('空檔工作都做完了就不再佔時間；隔三小時才再盤一次',
   g.run('S.t=60+RECOUNT_EVERY; autoBg()'); assert.equal(g.run('S.bg.id'), 'count');
 });
 
-test('曝光：全開會上升，省電大約停住，停機會退；等的人多就升得更快', () => {
+test('曝光：全開會上升，省電慢慢退但累得快、雜事慢，停機退得最快；等的人多就升得更快', () => {
   const g = open(); const v = p => g.run(`S.genOn=true; S.dim=false; S.genPause=0; ${p}; heatNet()`);
   const full = v(''), dim = v("setPower('dim')"), off = v('setPower(20)');
-  assert.ok(full > .1 && Math.abs(dim) < .03 && off < -.3, `${full} ${dim} ${off}`);
+  assert.ok(full > .1 && dim < -.05 && dim > -.15 && off < -.3, `${full} ${dim} ${off}`);
+  assert.ok(g.run("setPower('full'); tiredBy()") < g.run("setPower('dim'); tiredBy()"));
+  const bg = p => g.run(`S.bg=null; startBg('count'); setPower('${p}'); var r0=S.bg.remain; tickBg(1); r0-S.bg.remain`); assert.ok(bg('dim') < bg('full')); g.run('S.bg=null');
   g.run('for (let i=0;i<8;i++) pushJob({...EXTRA_CONSULTS[i],kind:"con"})'); assert.ok(v('') > full + .1);
+});
+
+test('升到第二級有人會開口提醒；省電退回第一級，也會提醒可以把燈開回來', () => {
+  const g = open(); g.run("var said=[]; say=(a,b)=>said.push(b); S.expo=31.99; S.stage=1; tickThreat(1)"); assert.match(g.run("said.join()"), /關幾盞燈/);
+  g.run("said=[]; setPower('dim'); S.expo=32.01; S.stage=2; for(let i=0;i<6;i++) tickThreat(1)"); assert.match(g.run("said.join()"), /開回來/);
 });
 
 test('第三級：車和志工停在外面，退下去才進來；天黑還沒退就不來了', () => {

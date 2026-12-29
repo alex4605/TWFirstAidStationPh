@@ -1,19 +1,21 @@
 "use strict";
 /* 還開著 STILL OPEN — 曝光度
    天上的東西看的是熱、光和人。曝光度會上升，有三個來源：發電機、窗口前的人龍、開到門口的車。
-   你能決定的是用電：全開會一直上升，省電大約停住，停機才會退。每往上一級，站裡就多一件事變難，第四級就是打擊。 */
+   你能決定的是用電：全開做事最快，但會一直上升；省電會慢慢退，但燈暗、人累得快；停機退得最快，但冰箱會回溫。每往上一級，站裡就多一件事變難，第四級就是打擊。 */
 const EXPO_AT=[0,32,58,82];                                   // 第 1～4 級從多少開始
 const EXPO_TIRED=[1,1,1.15,1.3,1.3];                          // 各級累得多快（第 0 格不用）
 const EXPO_N=['','安靜','聽得到','頭頂上','打擊'];
 const EXPO_FX=['','沒有影響。','遠處有嗡鳴。大家繃著，你會累得比較快。','補給車和搜刮的志工不敢進來，要等它退下去；你也累得更快。','配電室和藥架受損，發電機今天不會再開。'];
 /* 照常開，大約下午三點到六點半之間會挨一次。每一天快慢不同 */
+const DIM_TIRED=1.3, DIM_BG=.6;                               // 省電時燈太暗：眼睛累得快、雜事做得慢
+const tiredBy = () => EXPO_TIRED[S.stage]*(S.genOn&&S.fuel>0&&!S.dim ? 1 : DIM_TIRED);
 const heatRate = () => (.17+.07*keyedRand('heat'+SEED+DAY))*placeOf().heat;
 /** 站在外面等的人：窗口前的、來問的、來領的。兩個以內看不出來 */
 const outside = () => pending().filter(j=>['con','edu','lang','crowd','odd','wq','logi','scav'].includes(j.kind)).length;
 /** 現在每分鐘加多少、退多少 */
 function heatParts(){
   const on=S.genOn&&S.fuel>0;
-  return {gen: on ? heatRate()*(S.dim?.22:1) : 0, crowd: Math.max(0,outside()-2)*.04, cool: on ? .05 : .35};
+  return {gen: on ? heatRate()*(S.dim?.22:1) : 0, crowd: Math.max(0,outside()-2)*.04, cool: !on ? .35 : S.dim ? .13 : .05};
 }
 const heatNet = () => { const h=heatParts(); return h.gen+h.crowd-h.cool; };
 const addHeat = (k,n) => { (S.heat=S.heat||{gen:0,crowd:0,car:0})[k]+=n; };
@@ -35,7 +37,8 @@ function tickThreat(dt){
   S.stageMax=Math.max(S.stageMax||1,st); if (st>=3) S.stageHigh=(S.stageHigh||0)+dt;
   if (st!==S.stage){ S.stage=st; dirty.top=dirty.detail=true;
     if (st===2) log(up?'遠處低頻嗡鳴，同一方位重複出現。要壓下來，點上面的「曝光」改用電。':'嗡鳴聲慢慢遠了。車子又敢進來了。', up?'l-warn':'l-ok');
-    if (st===1) log('天上安靜下來了。','l-ok');
+    if (st===2 && up && powerNow()==='full'){ say('周護理師', S.heardUp?'外面又有聲音了。燈要不要先關幾盞？':'外面有嗡嗡聲，你聽到了嗎？要不要先關幾盞燈？點上面的「曝光」。', 6000); S.heardUp=true; }
+    if (st===1){ log('天上安靜下來了。','l-ok'); if (S.dim) say('周護理師','外面安靜了。燈可以開回來了，你也比較不會累。',5000); }
     if (st===3 && up){ log(`低空盤旋、長時間滯空。${S.genOn?'發電機是你最大的熱訊號，也是冰箱的電。':'窗口前的人太多了。'}車子這時候不敢進來。`,'l-warn'); openHide(); }
     if (st===4) strike();
   }
@@ -69,14 +72,14 @@ const drift = v => { const n=Math.round(v*60); return Math.abs(n)<2?'大約停�
 function openPower(){
   if (S.over || !S.started) return;
   const h=heatParts(), net=heatNet(), eta=expoEta(), now=powerNow(), ok=canPower(), base=heatRate();
-  const net1=g=>drift(g+h.crowd-.05), row=(n,v,s)=>`<tr><td>${n}</td><td class="num">${v}</td><td>${s}</td></tr>`;
+  const net1=(g,cool)=>drift(g+h.crowd-cool), row=(n,v,s)=>`<tr><td>${n}</td><td class="num">${v}</td><td>${s}</td></tr>`;
   const opt=(p,t,s,on)=>on ? `<div class="note ok"><b>現在：${t}</b><br>${s}</div>` : `<button class="opt" data-power="${p}" ${ok?'':'disabled'}><b>${t}</b><span>${s}</span></button>`;
   openModal(`<h1>曝光度 ${Math.round(S.expo)}</h1><p class="kicker">第 ${S.stage} 級・${EXPO_N[S.stage]}</p>
     <div class="expobar"><i style="width:${Math.round(S.expo)}%"></i>${EXPO_AT.slice(1).map((x,i)=>`<em style="left:${x}%">${i+2} 級</em>`).join('')}</div>
     <p><b>${EXPO_FX[S.stage]}</b><br>${eta?`照現在這樣，大約 <b>${Math.max(1,Math.round(eta.min))} 分鐘後（${clock(Math.min(720,S.t+eta.min))}）</b>${eta.up?`升到第 ${S.stage+1} 級「${EXPO_N[S.stage+1]}」：${EXPO_FX[S.stage+1]}`:`退到第 ${S.stage-1} 級。`}`:'照現在這樣，大約會停在這裡。'}</p>
     <h2>用電</h2>${ok?'':`<div class="note warn">${S.genHit?'配電室受損，發電機今天不會再開。':'沒有油了。補到油才能開。'}</div>`}
-    ${opt('full','全開',`${net1(base)}。配藥照平常的速度。`,now==='full')}
-    ${opt('dim','省電：只留冰箱和一盞燈',`${net1(base*.22)}。冰箱照常，油省四成；配藥慢 ${Math.round((T.dim-1)*100)}%。`,now==='dim')}
+    ${opt('full','全開',`${net1(base,.05)}。配藥和雜事照平常的速度。`,now==='full')}
+    ${opt('dim','省電：只留冰箱和一盞燈',`${net1(base*.22,.13)}。冰箱照常，油省四成。燈暗：配藥慢 ${Math.round((T.dim-1)*100)}%、雜事慢 ${Math.round((1-DIM_BG)*100)}%，你累得快 ${Math.round((DIM_TIRED-1)*100)}%。`,now==='dim')}
     ${opt(T.genShort,`停機 ${T.genShort} 分鐘`,`${drift(h.crowd-.35)}。冰箱會回溫，現在 ${S.fridge.toFixed(1)}℃；配藥慢 ${Math.round((T.dark-1)*100)}%。`,now==='off')}
     <h2>從哪裡來</h2>
     <table class="aar"><tr><th>來源</th><th>每小時</th><th></th></tr>

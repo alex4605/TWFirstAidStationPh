@@ -176,7 +176,7 @@ function step(dt){
     dirty.detail=true; }
   if (S.genOn && S.fuel>0){ S.fuel=Math.max(0,S.fuel-dt*(S.dim?.03:.052));
     if (S.fuel<=0){ S.genOn=false; log('※ 發電機油用罄。','l-bad'); } }
-  S.fatigue = Math.min(100,S.fatigue+dt*0.065*stamina()*EXPO_TIRED[S.stage]);    // 一整個白班不休息，下午就會累到要自己核對
+  S.fatigue = Math.min(100,S.fatigue+dt*0.065*stamina()*tiredBy());    // 一整個白班不休息，下午就會累到要自己核對
   tickBg(dt); tickHelperWork(dt); tickChatter(dt); tickPatrol(dt);
   tickCold(dt); tickThreat(dt); tickRounds(); tickWaiting();
   for (const j of pending()){
