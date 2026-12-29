@@ -28,7 +28,9 @@ function packState(roots){
   const ref=o=>{
     if (ids.has(o)) return ids.get(o);
     const i=nodes.length; ids.set(o,i); nodes.push(null);
-    nodes[i]=Array.isArray(o) ? o.map(val) : {o:Object.fromEntries(Object.entries(o).map(([k,v])=>[k,val(v)]))};
+    let n;                                                   // 一場有上萬個物件，每兩分鐘存一次：用迴圈，不另外生中間的陣列
+    if (Array.isArray(o)){ n=[]; for (let k=0;k<o.length;k++) n.push(val(o[k])); nodes[i]=n; }
+    else { n={}; for (const k of Object.keys(o)) n[k]=val(o[k]); nodes[i]={o:n}; }
     return i; };
   ref(roots);
   return nodes;

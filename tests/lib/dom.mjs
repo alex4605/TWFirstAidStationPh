@@ -7,21 +7,22 @@ const TAG = /<(\/?)([a-zA-Z][\w-]*)((?:\s+[\w:-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^
 const ATTR = /([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 const camel = s => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
+/** 選擇器只解析一次：同一批選擇器整班要比對幾十萬次。後代選擇器只看最後一段 */
+const parsed = new Map();
+function parseSel(sel) {
+  let P = parsed.get(sel);
+  if (!P) parsed.set(sel, P = sel.split(',').map(one => (one.trim().split(/\s+/).pop().match(/\.[\w-]+|#[\w-]+|\[[^\]]+\]|^[a-z]+\d?/gi) || []).map(p => {
+    if (p[0] === '.' || p[0] === '#') return { k: p[0], v: p.slice(1) };
+    if (p[0] === '[') { const [, a, v] = /^\[([\w-]+)(?:="?([^"\]]*)"?)?\]$/.exec(p); return { k: '[', a, v }; }
+    return { k: 't', v: p.toLowerCase() };
+  })));
+  return P;
+}
+const hit = (el, p) => p.k === '.' ? el.classList.contains(p.v) : p.k === '#' ? el.id === p.v
+  : p.k === '[' ? p.a in el.attrs && (p.v === undefined || el.attrs[p.a] === p.v) : el.tagName.toLowerCase() === p.v;
 function matches(el, sel) {
-  return sel.split(',').some(one => {
-    const simple = one.trim().split(/\s+/).pop();            // 後代選擇器只看最後一段
-    const parts = simple.match(/\.[\w-]+|#[\w-]+|\[[^\]]+\]|^[a-z]+\d?/gi) || [];
-    return parts.length > 0 && parts.every(p => {
-      if (p[0] === '.') return el.classList.contains(p.slice(1));
-      if (p[0] === '#') return el.id === p.slice(1);
-      if (p[0] === '[') {
-        const [, k, v] = /^\[([\w-]+)(?:="?([^"\]]*)"?)?\]$/.exec(p);
-        if (!(k in el.attrs)) return false;
-        return v === undefined || el.attrs[k] === v;
-      }
-      return el.tagName.toLowerCase() === p.toLowerCase();
-    });
-  });
+  for (const parts of parseSel(sel)) if (parts.length && parts.every(p => hit(el, p))) return true;
+  return false;
 }
 
 export function makeDom(onHtml) {
