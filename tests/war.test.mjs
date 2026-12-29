@@ -114,3 +114,11 @@ test('接續的夜晚換情況：連續四晚不重複，判定跟第一晚一�
   const g = loadGame({ seed: 'NC', day: 5 }); g.run("S.started=true; clockOut(); S.handover={pack:false,orders:false,ctrl:true,note:''}; var h={name:'小林',ta:'她',risky:[]}; runNight('delegate',[],{h,briefed:true})");
   assert.doesNotMatch(g.run('S.night.ev.map(e=>e.txt).join()'), /[@%]/); assert.ok(g.run('S.night.ev.some(e=>e.txt.includes(h.name))'));
 });
+
+test('來問事情的是站裡的人，催的時候不會說排隊民眾的話', () => {
+  const g = loadGame({ seed: 'NAGS' }); g.run("S.started=true; $('modal').hidden=true; S.t=60"); g.run(`globalThis.OUTS=[]; say=(n,t)=>OUTS.push([n,t]);
+    [...RAW_JOBS.filter(j=>j.kind==='con'),...EXTRA_CONSULTS,...PHASE_CON].slice(0,60).forEach(q=>{ const j=pushJob({...q,kind:'con'}); if (j) nag(j); });`);
+  const out = J(g, 'OUTS'), staff = out.filter(([n]) => /師$|站長|^吳志工$|急救站/.test(n)), civ = out.filter(([n]) => /^一位/.test(n));
+  assert.ok(staff.length > 20 && civ.length > 2, `${staff.length} ${civ.length}`);
+  assert.deepEqual(staff.filter(([, t]) => /排錯地方|我媽|過號/.test(t)), []);
+});

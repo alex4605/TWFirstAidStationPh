@@ -301,7 +301,7 @@ CROWD_CASES.push(
    {t:'把先生的藥名和剩幾顆記下來，快吃完前去找他',ok:true},
    {t:'先收下來，下班後再交給站長',ok:false},
    {t:'跟她說會幫她留，請她不要講出去',ok:false}]},
- {id:'drunk', who:'志工', title:'他喝了酒來要安眠藥', deleg:true, zone:'pub',
+ {id:'drunk', who:'一位先生', title:'他喝了酒來要安眠藥', deleg:true, zone:'pub',
   intro:'他靠在窗口上，酒味很重：「三天沒睡了，給我兩顆就好，我自己會負責。」說完差點站不穩。',
   need:3, pts:[
    {t:'明白告訴他：喝了酒再吃安眠藥，可能會停止呼吸',ok:true},
