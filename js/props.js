@@ -138,7 +138,7 @@ function stepClock(){
 /** 行政區的白板：床位表與待辦，都是手寫 */
 const dutyBoard=()=>canvasTex(512,256,c=>{
   c.fillStyle='#aeb8b2'; c.fillRect(0,0,512,256); c.fillStyle='rgba(255,255,255,.10)'; for (let i=0;i<7;i++) c.fillRect(i*80-20,0,34,256);
-  c.fillStyle='#24343a'; c.font='700 26px "Noto Sans TC",sans-serif'; c.fillText(`第 ${DAY} 天　白班`,20,38);
+  c.fillStyle='#24343a'; c.font='700 26px "Noto Sans TC",sans-serif'; c.fillText('白班　08–20 時',20,38);
   c.font='500 17px "Noto Sans TC",sans-serif'; c.strokeStyle='rgba(36,52,58,.75)'; c.lineWidth=2;
   for (let i=0;i<10;i++){ const x=20+(i%5)*56, y=58+Math.floor(i/5)*58; c.strokeRect(x,y,50,50); c.fillText('留'+(i+1),x+6,y+20);
     if (i<7){ c.fillStyle=['#a83a30','#a07a1c','#2f7a4c'][i%3]; c.fillRect(x+8,y+28,34,13); c.fillStyle='#24343a'; } }

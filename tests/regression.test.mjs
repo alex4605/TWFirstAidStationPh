@@ -995,3 +995,9 @@ test('佇列同一級裡，最快就不等的人排前面，不是只看誰先�
   const g = open(); assert.deepEqual([...g.run(`S.t=100; [{id:'rx',kind:'rx',issued:38,status:'pending',nagged:true},{id:'crowd',kind:'crowd',issued:60,status:'pending',nagged:true},{id:'new',kind:'con',issued:95,status:'pending'}]
     .sort(byUrgency).map(x=>x.id)`)], ['crowd', 'rx', 'new']);
 });
+
+test('臨床內容鎖跑得起來：題庫改名時工具要跟著改，不可以當掉還被當成「有待審的題目」', async () => {
+  const { spawnSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url');
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL('../tools/clinical-lock.mjs', import.meta.url))], { encoding: 'utf8' });
+  assert.match(r.stdout + r.stderr, /✔ 臨床內容|則變動還沒有經過審閱/, (r.stderr || '').slice(0, 300));
+});

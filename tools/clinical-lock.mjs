@@ -27,7 +27,7 @@ const BANKS = {
   固定處方: [`JOBS.filter(j=>j.kind==='rx').map${RX}`, r => `傷患${r.pid} ${r.d} ${r.dose}`],
   固定工作: [`JOBS.filter(j=>j.kind!=='rx')`, j => j.topic || j.title || j.q || j.id],
   處方題庫: [`[...RX_CLEAN,...RX_FLAGGED].map${RX}`, r => `傷患${r.pid} ${r.d} ${r.dose}`],
-  諮詢: ['[...EXTRA_CONSULTS,...RUMOURS]', q => q.q], 衛教: ['EXTRA_EDU', q => q.topic], 支援作業: ['[...ASSISTS,...EXTRA_ASSISTS,...EVENING_CARTS]', q => q.title],
+  諮詢: ['[...EXTRA_CONSULTS,...RUMOURS]', q => q.q], 衛教: ['EXTRA_EDU', q => q.topic], 支援作業: ['[...ASSISTS,...EXTRA_ASSISTS]', q => q.title],
   化學事件: ['[CBRNE,...CBRNE_MORE]', q => q.title], 錯誤後續: ['Object.entries(FOLLOWUP).map(([id,x])=>({id,...x}))', q => q.id],
   語言不通: ['LANG_CASES', q => q.title || q.id], 現場秩序: ['CROWD_CASES', q => q.title], EMT協助: ['EMT_ASSIST', q => q.title],
   窗口一問: ['Object.entries(WINDOW_Q).flatMap(([id,L])=>[].concat(L).map(x=>({id,...x})))', q => `${q.id} ${q.q}`],
@@ -40,7 +40,7 @@ const BANKS = {
   幫手原型: ['ARCHETYPES', q => q.skill || q.id], 授權範圍: ['Object.entries(SCOPES).map(([id,x])=>({id,x}))', q => q.id],
   用藥頻率: ['[FREQ]', () => '每日次數'],
   慢性病藥袋: [`RX_BAGS.flatMap(({items,...b})=>items.map(it=>({...b,...it}))).map${RX}`, r => `傷患${r.pid} ${r.d} ${r.dose}`, late],
-  夜班交接: ['[EVENING_CART]', q => q.title, late],
+  夜班交接: ['EVENING_CARTS', q => q.title, late],
   碘片諮詢: ['JOBS.filter(j=>j.kind==="con"&&/碘/.test(j.q)).map(({who,role,q,ctx,opts})=>({who,role,q,ctx,opts}))', q => q.q, late],
   突發事件: ['SCENES.events', q => q.title, late], 用藥出事之後: ['SCENES.after', q => q.id, late],
 };

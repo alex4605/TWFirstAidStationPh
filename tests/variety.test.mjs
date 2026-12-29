@@ -133,3 +133,71 @@ test('身分拆細：社區、醫院分組列出；以前的兩個選項不再�
   for (const n of ['負責藥師', '第二藥師', '住院調劑藥師', '門診調劑藥師', '諮詢審單藥師', '急診藥師', '中藥藥局藥師', '化療藥局藥師', '臨床藥師']) assert.ok(h.includes(n), n);
   assert.ok(!/data-v="(shop|hosp)"/.test(h)); g.run("setWho({from:'shop',also:'no',place:'town'})"); assert.equal(g.run('me().from'), 'shop'); assert.equal(g.run('T.crowd'), 3);
 });
+
+test('第幾天進站：越晚本站的藥越少、搜刮來的越多；管制藥品的帳永遠對得上；標準那一天什麼都不變', () => {
+  const at = since => { const g = loadGame({ seed: 'SINCE-1' }), r = g.run('rng.at()'), was = J(g, 'DRUGS.map(d=>[d.have,d.book])'); g.run(`setWho({from:'second',also:'no',place:'town',since:'${since}'}); applyWho()`); assert.equal(g.run('rng.at()'), r);
+    return { g, was, now: J(g, 'DRUGS.map(d=>[d.have,d.book])'), sum: g.run('DRUGS.reduce((a,d)=>a+d.have/d.q,0)/DRUGS.length'), odd: g.run('(S.odd||[]).length'), asks: g.run('S.pending.filter(c=>c.odd).length'), fuel: g.run('S.fuel'), name: g.run('dayName(DAY)'), ctrl: g.run("DRUGS.filter(d=>d.st==='ctrl').every(d=>d.have===d.book&&d.counted)") }; };
+  const [a, b, c, d] = ['d2', 'd4', 'd7', 'd12'].map(at); assert.deepEqual(b.was, b.now);
+  assert.ok(a.sum > .7 && a.sum > b.sum && b.sum > c.sum && c.sum > d.sum && d.sum > .03, [a, b, c, d].map(x => x.sum).join()); assert.ok(a.odd <= 1 && b.odd < c.odd && c.odd < d.odd && d.odd >= 24);
+  assert.ok(d.asks <= b.asks + 3, `${d.asks} ${b.asks}`); assert.ok(a.fuel > b.fuel && b.fuel > d.fuel); assert.deepEqual([a, b, c, d].map(x => x.name), ['第二天', '第四天', '第七天', '第十二天']); assert.ok([a, b, c, d].every(x => x.ctrl));
+  assert.ok(d.g.run("DRUGS.every(d=>d.have>=0&&d.book>=0&&Number.isInteger(d.have)&&Number.isInteger(d.book))"));
+  for (const x of [a, c, d]) assert.ok(!x.g.run("JOBS.some(j=>['con','ass'].includes(j.kind)&&JSON.stringify(j).includes('第四天'))"));
+});
+
+test('第幾天進站：存檔、隔天都接得上，日子接著往下數，庫存不會再套一次', () => {
+  const g = loadGame({ seed: 'SINCE-1' }); g.run("setWho({from:'second',also:'no',place:'town',since:'d12'}); applyWho(); S.started=true; closeModal(false); $('modal').hidden=true"); assert.equal(g.run('saveGame()'), true);
+  const h = loadGame({ seed: 'SINCE-1', storage: Object.fromEntries(g.store) }); h.run('openMenu()'); assert.match(h.run("$('sheet').innerHTML"), /第十二天 08:00/);
+  h.run('restoreSave(readSave())'); assert.equal(h.run('dayName(DAY)'), '第十二天'); assert.deepEqual(J(h, 'DRUGS.map(d=>d.have)'), J(g, 'DRUGS.map(d=>d.have)'));
+  g.run('goNextDay()'); const n = loadGame({ seed: 'SINCE-1', day: 5, storage: Object.fromEntries(g.store) }); assert.equal(n.run('dayName(DAY)'), '第十三天');
+  const have = J(n, 'DRUGS.map(d=>d.have)'); n.run('applyWho()'); assert.deepEqual(J(n, 'DRUGS.map(d=>d.have)'), have); assert.ok(n.run('S.odd.filter(x=>x.old).length') >= 20); assert.ok(n.run('S.pending.filter(c=>c.odd).length') <= 8);
+});
+
+test('開局畫面：除了拆細前的兩個，每一個選項都看得到、點得到', () => {
+  const g = loadGame({ seed: 'SHOWN' }); g.run('openOrigin()'); const h = g.run("$('sheet').innerHTML");
+  for (const k of J(g, 'Object.keys(ME0)')) for (const v of J(g, `Object.keys(WHO_OF.${k})`)) assert.equal(h.includes(`data-who="${k}" data-v="${v}"`), !['shop', 'hosp', 'res'].includes(v), k + v);
+});
+
+test('背景故事：每一種選擇都接得成一段話，抽一個人不會動到日子和地點，也不動主亂數', () => {
+  const g = loadGame({ seed: 'STORY' }), K = J(g, 'Object.keys(ME0)'), base = J(g, "({...ME0,from:'er'})"), full = w => J(g, `storyOf(${JSON.stringify(w)})`), was = full(base).join('');
+  for (const k of K) for (const v of J(g, `Object.keys(WHO_OF.${k})`)) { const L = full({ ...base, [k]: v }), t = L.join(''); assert.equal(L.length, 3); assert.ok(!/undefined|NaN|。。|function|=>/.test(t), k + v + t);
+    if (v !== base[k] && !(k === 'also' && v === 'no') && !(k === 'bag' && v === 'no') && !(k === 'duty' && v === 'no') && !['half', 'been', 'ok', 'now'].includes(v)) assert.notEqual(t, was, k + v); }
+  const at = g.run('rng.at()'); for (let i = 0; i < 40; i++) { const w = J(g, "randomWho({...ME0,since:'d7',place:'front'})"); assert.ok(g.run(`usableWho(${JSON.stringify(w)})`)); assert.equal(w.since + w.place, 'd7front'); assert.ok(!['shop', 'hosp'].includes(w.from)); full(w); }
+  assert.equal(g.run('rng.at()'), at);
+  g.run("setWho({from:'er',also:'no',place:'town',why:'ruin'}); applyWho()"); assert.equal(g.run("S.odd.filter(x=>x.src==='你自己帶來的').length"), 3); assert.equal(g.run('S.fatigue'), 14);
+});
+
+test('藥品架：清單以外的東西少就攤開；一多就排到最上面、先收起來，點一下就開', () => {
+  const look = since => { const g = loadGame({ seed: 'SHELF' }); g.run(`setWho({from:'second',also:'no',place:'town',since:'${since}'}); applyWho(); renderShelf()`); return g; }, h = g => g.run("$('shelf').innerHTML");
+  const a = look('d4'), b = look('d12'); assert.match(h(a), /oddrow/); assert.ok(h(a).indexOf('data-grp="odd"') > 500); assert.ok(h(b).trim().startsWith('<button class="dgrp" data-grp="odd"')); assert.ok(!/oddrow/.test(h(b)));
+  b.run('shelfUI.open.odd=!oddOpen(); renderShelf()'); assert.match(h(b), /oddrow/);
+});
+
+test('第二專業：可以複選，專長的題目時間減半、別的題目不變，每一項多一個人來問；存檔與隔天都還在', () => {
+  const at = skills => { const g = loadGame({ seed: 'SKILL-1' }); g.run(`setWho({from:'second',also:'no',place:'town',skills:${JSON.stringify(skills)}}); S.at0=rng.at(); applyWho()`); assert.equal(g.run('rng.at()===S.at0'), true); return g; };
+  const n = g => g.run("JOBS.filter(j=>['con','edu'].includes(j.kind)).length+S.pending.filter(p=>p.odd).length"), a = at([]), K = J(a, 'Object.keys(SKILL)');
+  assert.equal(a.run('skillsOf(me()).length'), 0); assert.equal(a.run("'skills' in S.who"), false); assert.equal(K.length, 10);
+  for (const k of K) assert.equal(n(at([k])), n(a) + 1, k); assert.equal(n(at(K)), n(a) + 10);
+  const g = at(['air', 'dm', 'dm', '亂寫']); assert.deepEqual(J(g, 'S.who.skills'), ['air', 'dm']);
+  const c = "{kind:'edu',topic:'吸入器：先示範一次給我看',ask:''}", x = "{kind:'edu',topic:'燙傷的傷口怎麼顧',ask:''}";
+  assert.equal(g.run(`skilled(${c},6)`), 3); assert.equal(g.run(`skilled(${x},6)`), 6); assert.equal(a.run(`skilled(${c},6)`), 6); assert.equal(g.run(`skilled(${c},1)`), 1); assert.match(g.run(`skillNote(${c})`), /氣喘衛教師/);
+  g.run("S.started=true; closeModal(false); $('modal').hidden=true; goNextDay()"); const h = loadGame({ seed: 'SKILL-1', day: 5, storage: Object.fromEntries(g.store) }); assert.deepEqual(J(h, 'S.who.skills'), ['air', 'dm']);
+});
+
+test('選項底下寫的差別：不會列出改了等於沒改的（1→1 分）', () => {
+  const g = loadGame({ seed: 'FX' }), L = J(g, 'Object.values(WHO_OF).flatMap(o=>Object.values(o)).flatMap(o=>effects(o).map(e=>e[1]))'); assert.ok(L.length > 60);
+  for (const t of L) { const m = t.match(/(\d+)→(\d+) 分/); assert.ok(!/undefined|NaN/.test(t) && (!m || m[1] !== m[2]), t); }
+});
+
+test('役別與性別：獨立一題、只能選一種；女性與免役不加不減；以前的「EMT-1＋替代役備役」效果照舊', () => {
+  const g = loadGame({ seed: 'DUTY' }), w = d => `{from:'second',also:'no',place:'town',duty:'${d}'}`; assert.equal(J(g, "Object.keys(DUTY).filter(k=>!DUTY[k].old)").length, 9);
+  g.run(`setWho(${w('no')})`); const T0 = J(g, 'T'), s0 = g.run('stamina()'); for (const d of ['f', 'exempt']) { g.run(`setWho(${w(d)})`); assert.deepEqual(J(g, 'T'), T0); assert.equal(g.run('stamina()'), s0); }
+  g.run(`setWho(${w('army')})`); assert.ok(g.run('stamina()') < s0);
+  g.run("setWho({from:'second',also:'emt1',place:'town'})"); assert.equal(g.run('stamina()'), .85 * s0); assert.equal(g.run('me().duty'), 'res'); g.run("setWho({from:'second',also:'emt1',place:'town',duty:'no'})"); assert.equal(g.run('stamina()'), s0);
+  for (let i = 0; i < 60; i++) { const r = J(g, 'randomWho({...ME0})'); assert.ok(r.body !== 'preg' || r.duty === 'f'); assert.notEqual(r.duty, 'res'); }
+});
+
+test('懷孕只有女性選得到：換成別的就取消；以前選過懷孕的存檔照樣算數', () => {
+  const g = loadGame({ seed: 'PREG' }), f = o => J(g, `fullWho({from:'second',also:'no',place:'town',body:'preg',...${JSON.stringify(o)}})`);
+  assert.deepEqual([f({ duty: 'army' }).body, f({ duty: 'no' }).body, f({ duty: 'f' }).body], ['ok', 'ok', 'preg']); assert.deepEqual([f({}).duty, f({}).body], ['f', 'preg']);
+  g.run(`setWho({from:'second',also:'no',place:'town',duty:'f',body:'preg'})`); assert.equal(g.run('lookKey()'), 'fp'); g.run(`setWho({from:'second',also:'no',place:'town',duty:'army'})`); assert.equal(g.run('lookKey()'), 'm');
+});

@@ -13,7 +13,7 @@ function buildCarry(){
   return {
     day: DAY+1, from: DAY, who: S.who||null,
     drugs: Object.fromEntries(DRUGS.map(d=>[d.id,[d.have,d.counted?d.have:d.book,d.counted?1:0,d.unverified||0]])),
-    odd: (S.odd||[]).filter(x=>x.id in OFFLIST).map(x=>[x.id,x.q]), oddSeen: S.oddSeen||[],      // 自己調的不留到隔天
+    odd: (S.odd||[]).filter(x=>x.id in OFFLIST).map(x=>x.old?[x.id,x.q,1]:[x.id,x.q]), oddSeen: S.oddSeen||[],      // 自己調的不留到隔天
     sup: S.sup, fuel: S.fuel, genOn: S.genOn,
     fatigue: S.night ? S.night.fatigue : Math.min(100,S.fatigue+30),
     night: S.night ? {mode:S.night.mode, ev} : null,
@@ -50,7 +50,7 @@ function applyCarry(){
   S.sup = {...S.sup, ...CARRY.sup};
   // 清單以外的東西（較早的存檔沒有這一塊）
   S.oddSeen = Array.isArray(CARRY.oddSeen) ? CARRY.oddSeen.map(id=>ODD_WAS[id]||id) : [];
-  (Array.isArray(CARRY.odd)?CARRY.odd:[]).forEach(x=>{ if (Array.isArray(x)) addOdd(x[0], x[1]); });
+  (Array.isArray(CARRY.odd)?CARRY.odd:[]).forEach(x=>{ if (!Array.isArray(x)) return; addOdd(x[0], x[1]); const o=x[2] && oddOf(ODD_WAS[x[0]]||x[0]); if (o){ o.old=1; o.src='前幾天搜刮回來的'; } });
   // 柴油：開了一整夜；偶爾夜裡有人送來一點
   S.fuel = Math.max(0, CARRY.fuel - (CARRY.genOn?rint(30,40):0) + (chance(.4)?rint(30,60):0));
   S.genOn = S.fuel>0;

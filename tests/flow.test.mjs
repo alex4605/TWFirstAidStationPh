@@ -12,7 +12,7 @@ test('五種出入庫都有解：照對的做，每一列都是對的', () => {
   const g = loadGame({ seed: 'FLOW1' });
   for (const mode of ['recv', 'pack', 'bags', 'fefo', 'recall']) for (let k = 0; k < 30; k++) {
     open(g, mode, k); g.run(RIGHT);
-    assert.ok(g.run('j.rows.length>=2 && flowReady(j) && flowPassed(j)'), `${mode} ${k}`);
+    assert.ok(g.run('j.rows.length>=2 && flowReady(j) && j.rows.every((r,i)=>flowMark(j,i)==="good")'), `${mode} ${k}`);
   }
 });
 test('點收：每一列標的錯，跟單子和箱子的差別是同一件事', () => {

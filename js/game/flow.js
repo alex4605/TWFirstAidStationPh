@@ -102,7 +102,6 @@ function flowMark(j,i){
   if (j.mode==='fefo'){ if (expired(r.e)) return j.out.includes(i)?'good':'bad'; return j.out.includes(i)?'mid':fefoWant(j).indexOf(i)===j.seq.filter(x=>!expired(j.rows[x].e)).indexOf(i)?'good':'bad'; }
   return !!r.hit===j.out.includes(i)?'good':r.hit?'bad':'mid';
 }
-const flowPassed=j=>j.rows.every((r,i)=>flowMark(j,i)==='good');
 /** 動手做：排下一個、拿出來、加減一排 */
 function flowTap(j,what,i,v){
   if (j.mode==='recv'||j.mode==='bags') j.ans[i]=v;

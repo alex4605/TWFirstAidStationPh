@@ -1,5 +1,5 @@
 "use strict";
-/* 還開著 STILL OPEN — 開局三題：原先的身分、附加的身分、第三天人在哪裡（另外六題收起來，可以不選）
+/* 還開著 STILL OPEN — 開局的選擇：原先的身分、附加的身分、役別與性別、第二專業、第幾天進站、去哪一個急救站（其他的收起來，可以不選）
    只改「花多少時間、來多少事、撐多久」。劑量、正解、解說跟誰來值班無關，一個字都不動。
    沒有選過（舊存檔、測試）就是 ME0：跟這個功能出現之前完全一樣。 */
 
@@ -18,18 +18,36 @@ const FROM = {
   tcm:   {g:'醫院', n:'中藥藥局藥師', d:'秤、分包、煎煮，還要問清楚他同時在吃什麼西藥。針劑和急救藥離你很遠。', t:{mix:-2,odd:-1,edu:-1, ask:1,con:1,ass:2,assLong:2}, x:{vial:2}},
   chemo: {g:'醫院', n:'化療藥局藥師', d:'在操作檯前穿著隔離衣，一支一支算、一袋一袋配。很安靜，沒有人會對著你吼。', t:{mix:-2,doff:-2,ass:-1, crowd:2,wq:1,lang:1}, x:{...timesBy(ORAL,1.25),vial:.55}},
   clin:  {g:'醫院', n:'醫院臨床藥師', s:'臨床藥師', d:'跟著查房，開口就能跟醫師談。調劑檯反而很久沒站了。', t:{ask:-1,con:-1,sub:-1,look:-1, count:4,recount:2}, x:timesBy({...ORAL,vial:1},1.5)},
-  plant: {g:'其他', n:'藥廠藥師',     d:'批號、效期、包裝，一眼就看得出哪裡不對。你很少直接面對病人。', t:{idnIntl:-2,idnDom:-1,count:-6,recount:-3,tidy:-3, edu:1,crowd:2,ask:1}, x:{scavRow:.6}},
-  rep:   {g:'其他', n:'藥商藥師',     d:'各家品項、替代品和物流窗口你都熟，還有人願意為你多跑一趟。調劑手生。', t:{logi:-2,reqList:-2,sub:-1,idnIntl:-1, ret:1}, x:timesBy({...ORAL,vial:1},1.5), convoy:1},
-  none:  {g:'其他', n:'原未執業',     d:'有執照，沒有站過調劑檯。每一步都要多想一下，但你還沒有被這三天磨掉。', t:{ask:1,sub:1,count:4,recount:2}, x:timesBy({...ORAL,vial:1},1.6), fresh:1},
+  plant: {g:'藥商', n:'藥廠監製藥師', s:'監製', d:'一批藥能不能放行，要你簽名。批號、效期、包裝，一眼就看得出哪裡不對。你很少直接面對病人。', t:{idnIntl:-2,idnDom:-1,count:-6,recount:-3,tidy:-3, edu:1,crowd:2,ask:1}, x:{scavRow:.6}},
+  qa:    {g:'藥商', n:'藥廠品保藥師', s:'品保', d:'偏差、留樣、安定性，什麼都要有紀錄。別人覺得沒差的地方，你會停下來。', t:{idnIntl:-1,idnDom:-1,tidy:-4,look:-1, partial:1,crowd:2,edu:1}, x:{...timesBy(ORAL,1.2),scavRow:.5}},
+  gdp:   {g:'藥商', n:'藥商管理藥師', s:'倉儲與運銷', d:'倉庫的溫度紀錄、冷藏車、出貨單。哪一箱該先走，你心裡有數。', t:{logi:-2,reqList:-1,count:-5,recount:-3,ice:-2, edu:1,con:1}, x:{...timesBy({...ORAL,vial:1},1.3),scavRow:.7}},
+  ra:    {g:'藥商', n:'藥商法規藥師', s:'法規與查驗登記', d:'仿單每個字你都讀過，送件缺一張紙就要重來。實際的藥反而很少摸到。', t:{look:-1,sub:-1,reqList:-2,idnIntl:-2, crowd:2,count:3}, x:timesBy({...ORAL,vial:1},1.5)},
+  pv:    {g:'藥商', n:'藥物安全監視藥師', s:'藥物安全監視', d:'整天在讀不良反應通報。病人說「吃了怪怪的」，你會一路問到底。', t:{ask:-1,odd:-1,wq:-1, count:3,logi:1}, x:timesBy({...ORAL,vial:1},1.4)},
+  msl:   {g:'藥商', n:'醫藥學術藥師', s:'醫藥學術', d:'你的工作是跟醫師談文獻。講得清楚，手上沒有配藥的功夫。', t:{con:-1,sub:-1,ask:-1, count:4,recount:2}, x:timesBy({...ORAL,vial:1},1.55)},
+  rep:   {g:'藥商', n:'藥商業務藥師', s:'業務', d:'各家品項、替代品和物流窗口你都熟，還有人願意為你多跑一趟。調劑手生。', t:{logi:-2,reqList:-2,sub:-1,idnIntl:-1, ret:1}, x:timesBy({...ORAL,vial:1},1.5), convoy:1},
+  none:  {g:'其他', n:'原未執業',     d:'有執照，沒有站過調劑檯。每一步都要多想一下，但你還沒有被這幾天磨掉。', t:{ask:1,sub:1,count:4,recount:2}, x:timesBy({...ORAL,vial:1},1.6), fresh:1},
   shop:  {old:1, n:'社區藥局藥師', d:'每天站在櫃檯前，一個一個跟人說怎麼吃。針劑好幾年沒碰了。', t:{conPub:-1,edu:-1,lang:-1,crowd:-2, ass:2,assLong:2}, x:{vial:2}},
   hosp:  {old:1, n:'醫院藥師',     d:'一天幾百張，口服、針劑、單一劑量都快。但你多半站在調劑檯後面，很少第一線回答民眾的問題。', t:{count:-6,recount:-3,pack:-6,ass:-1,assLong:-2, wq:2,conPub:2,edu:2,lang:1,crowd:2}, x:{...timesBy(ORAL,.7),vial:.5}},
 };
 const ALSO = {
   no:  {n:'無', d:'翻身、量生命徵象這些基礎照護，站裡每個人都要會，一樣會找你。有人倒下時由護理師主責。', t:{}, x:{}},
   emt2:{n:'EMT-2', d:'醫護都在別處的時候，第一個到的人是你。', t:{}, x:{aid:.6}, cert:'EMT-2'},
-  emt1:{n:'EMT-1＋替代役備役', d:'基礎處置受過訓，做起來俐落。重大現場由護理師主責，你在旁邊幫得上手。服過役，體力撐得比較久。', t:{emtCover:-7}, x:{aid:.6}, cert:'EMT-1', stamina:.85},
+  emt1:{n:'EMT-1', d:'基礎處置受過訓，做起來俐落。重大現場由護理師主責，你在旁邊幫得上手。', t:{emtCover:-7}, x:{aid:.6}, cert:'EMT-1'},
   prep:{n:'防災士', d:'停電、停水、冷鏈斷了怎麼辦，你演練過。基礎照護一樣會找你。', t:{iceBg:-5,ice:-4,doff:-2}, x:{}},
   talk:{n:'通譯志工', d:'印尼文、越南文、英文都能應付幾句。基礎照護一樣會找你。', t:{lang:-2,crowd:-1}, x:{}},
+};
+/* 役別與性別：只能選一種。女性與免役不加不減 */
+const DUTY = {
+  no:    {n:'不特別說', d:'沒有人問，你也沒有提。', t:{}, x:{}},
+  fire:  {n:'消防替代役', d:'跟著消防隊出過勤，擔架和氧氣瓶你都搬過。', t:{emtCover:-3}, x:{aid:.85}},
+  social:{n:'社會替代役', d:'在照顧機構待過，翻身、餵飯、陪人說話，你做過幾百次。', t:{crowd:-1}, x:{aid:.9}},
+  police:{n:'警察替代役', d:'站過路口、守過夜哨。人群擠過來的時候，你知道要站在哪裡。', t:{crowd:-1}, x:{pace:1.1}},
+  lead:  {n:'替代役幹部', d:'點名、排班、交接、寫紀錄，每天晚上都是你最後一個睡。', t:{tidy:-2,count:-2}, x:{}},
+  army:  {n:'常備役', d:'背著裝備走過很長的路，知道累的時候怎麼撐。', t:{}, x:{}, stamina:.85},
+  sup:   {n:'補充兵', d:'訓練很短，但至少學會了怎麼在很吵的地方睡著。', t:{}, x:{}, stamina:.95},
+  exempt:{n:'免役', d:'體檢那天就知道結果了。', t:{}, x:{}},
+  f:     {n:'女性', d:'兵單沒有寄來過。站裡有些人想找女藥師問事情，會先看你在不在。', t:{}, x:{}},
+  res:   {old:1, n:'替代役備役', d:'服過役，體力撐得比較久。', t:{}, x:{}, stamina:.85},
 };
 const LONG={nagRx:1,goneRx:1,nagWin:1,goneWin:1,nagCrowd:1,goneCrowd:1};
 const PLACE = {
@@ -63,7 +81,7 @@ const BAG = {
 };
 const SITE = {
   first:{n:'第一天到這裡', d:'東西放在哪裡、誰負責什麼，你要邊做邊問。', t:{count:4,recount:2,tidy:2}, x:{pace:.75}},
-  been: {n:'開戰就在', d:'三天下來，哪一格放什麼大概都有數。', t:{}, x:{}},
+  been: {n:'來過幾次', d:'哪一格放什麼，大概都有數。', t:{}, x:{}},
   old:  {n:'設站時就來幫忙過', d:'架子是你排的，走廊哪裡會撞到頭你都知道。', t:{count:-4,recount:-2,tidy:-2}, x:{pace:1.35}},
 };
 /* 只影響體力、時間和派不派搬抬的工作，不影響任何處方 */
@@ -72,21 +90,23 @@ const BODY = {
   chronic:{n:'自己也有慢性病', d:'你也要按時吃藥。忙起來的時候，最容易忘的就是自己的那一份。', t:{}, x:{}, own:1},
   preg:   {n:'懷孕中', d:'站久了腳會腫。要搬、要抬的事，同事會自己接過去。', t:{}, x:{}, stamina:1.2, nolift:1},
 };
-const WHO_OF={from:FROM, also:ALSO, place:PLACE, years:YEARS, sleep:SLEEP, family:FAMILY, bag:BAG, site:SITE, body:BODY};
-const ME0={from:null, also:'emt2', place:'town', years:'y1', sleep:'half', family:'far', bag:'no', site:'been', body:'ok'};
+const WHO_OF={from:FROM, also:ALSO, duty:DUTY, get since(){ return SINCE; }, place:PLACE, years:YEARS, sleep:SLEEP, family:FAMILY, get why(){ return WHY; }, get mind(){ return MIND; }, bag:BAG, site:SITE, body:BODY};
+const ME0={from:null, also:'emt2', duty:'no', since:'d4', place:'town', years:'y1', sleep:'half', family:'far', bag:'no', site:'been', body:'ok', why:'sent', mind:'now'};
 const me = () => S.who || ME0;
 const usableWho = w => !!w && (w.from===null || w.from in FROM) && w.also in ALSO && w.place in PLACE;
 /** 補上沒有的那幾項（較早的存檔只有三題），認不得的當作沒選 */
-const fullWho = w => Object.fromEntries(Object.keys(ME0).map(k=>[k, w[k]!=null && w[k] in WHO_OF[k] ? w[k] : ME0[k]]));
-const meParts = w => Object.keys(ME0).map(k=>WHO_OF[k][w[k]]||{t:{},x:{}});
+const fullWho = w => { const out=Object.fromEntries(Object.keys(ME0).map(k=>[k, w[k]!=null && w[k] in WHO_OF[k] ? w[k] : ME0[k]])), L=skillsOf(w); if (L.length) out.skills=L; if (w.also==='emt1' && w.duty==null) out.duty='res';      // 以前「EMT-1＋替代役備役」是同一項
+  if (out.body==='preg' && out.duty!=='f'){ if (w.duty==null) out.duty='f'; else out.body='ok'; }                                     // 懷孕只有女性選得到；以前沒有這一題
+  return out; };
+const meParts = w => Object.keys(ME0).map(k=>WHO_OF[k][w[k]]||{t:{},x:{}}).concat(skillsOf(w).map(k=>({t:SKILL[k].t||{}, x:{}})));
 /** 更多背景裡，跟預設不一樣的那幾項 */
-const MORE=['years','sleep','family','bag','site','body'], MORE_N={years:'執照',sleep:'這三天',family:'家人',bag:'帶了',site:'',body:''};
-const bgLine = () => MORE.filter(k=>me()[k]!==ME0[k]).map(k=>MORE_N[k]+WHO_OF[k][me()[k]].n).join('、');
+const MORE=['duty','why','mind','years','sleep','family','bag','site','body'], MORE_N={duty:'',why:'',mind:'',years:'執照',sleep:'這幾天',family:'家人',bag:'帶了',site:'',body:''};
+const bgLine = () => MORE.filter(k=>me()[k]!==ME0[k]).map(k=>MORE_N[k]+WHO_OF[k][me()[k]].n).concat(skillsOf(me()).map(k=>SKILL[k].n)).join('、');
 /** 民眾來問的，跟同事來問的，花的時間分開算 */
-const askMins = j => ['民眾','外部'].includes(j.role) && !/無線電|國軍/.test(j.who) ? T.conPub : j.kind==='odd' ? T.odd : T.con;
+const askMins = j => skilled(j, ['民眾','外部'].includes(j.role) && !/無線電|國軍/.test(j.who) ? T.conPub : j.kind==='odd' ? T.odd : T.con);
 const stamina = () => meParts(me()).reduce((a,p)=>a*(p.stamina||1),1);
 /** 坐下來休息一次，疲勞退多少 */
-const restGain = () => 30+(FAMILY[me().family].rest||0);
+const restGain = () => 30+meParts(me()).reduce((a,p)=>a+(p.rest||0),0);
 const placeOf = () => PLACE[me().place];
 /** 你有哪一張救護證照（沒有就是空字串） */
 const cert = () => ALSO[me().also].cert||'';
@@ -107,7 +127,8 @@ function setWho(w){
   S.who=usableWho(w)?fullWho(w):undefined;
   Object.assign(T, S.who?timesFor(S.who):T_BASE);      // 沒選過：原本那一套，一項都不動
   COMP.P9[0]=cert()?`${cert()} 執業範圍`:'基礎照護與執業範圍';
-  dressOutside();
+  DAY_SHIFT=sinceOf().shift; $('dayname').textContent=dayName(DAY);
+  dressOutside(); dressPlayer();
   document.querySelectorAll('.brand i').forEach(e=>{ e.textContent=meLine(); });
 }
 
@@ -161,6 +182,7 @@ function applyWho(){
   if (p.crowd<0 && crowd.length>1) drop(keyedPick(crowd,'crowd'));
   if (p.crowd>0) laterCards(CROWD_CASES,'crowd',5).filter(c=>!crowd.some(j=>j.id===c.id)).slice(0,p.crowd)
     .forEach((c,i)=>JOBS.push({...c, kind:'crowd', t:freeTime('crowd'+i,60,650)}));
+  if (DAY<=4 || !CARRY) applySince();
   planScouts();
   // 車
   const cars=JOBS.filter(j=>j.kind==='logi');
@@ -171,11 +193,13 @@ function applyWho(){
   // 現場求援：換成你做得來的，換不到就由別人去
   const spare=dealKeyed(EMT_ASSIST.filter(a=>canTake({...a,kind:'emt2'})),99,'emt1',4).filter(a=>!JOBS.some(j=>j.kind==='emt2'&&j.title===a.title));
   JOBS.filter(j=>j.kind==='emt2' && !canTake(j)).forEach(j=>{ const a=spare.shift(), t=j.t; drop(j); if (a) JOBS.push({...a,t}); });
+  startSkills();
   if (S.who) startFlow();              // 點收、備出庫、排效期、找批號
   if (S.who) startOdd();                // 清單以外的東西、要你現場調的
   JOBS.sort((a,b)=>a.t-b.t);
   if (DAY<=4 || !CARRY){ if (p.fuel) S.fuel+=p.fuel; if (BAG[w.bag].ice) S.iceReady=true;
-    S.fatigue=Math.max(0,(f.fresh?0:S.fatigue)+(SLEEP[w.sleep].tired||0)); }      // 接續的班：油和疲勞從昨天帶過來
+    S.fatigue=Math.max(0,(f.fresh?0:S.fatigue)+meParts(w).reduce((a,p)=>a+(p.tired||0),0));
+    if (WHY[w.why].brings) oldStock(WHY[w.why].brings).forEach(id=>addOdd(id, OFFLIST[id].q, '你自己帶來的')); }      // 接續的班：油和疲勞從昨天帶過來
   const fam=FAMILY[w.family];
   if (fam.visit) [[90,250],[430,600]].forEach(([a,b],i)=>S.pending.push({at:freeTime('fam'+i,a,b), fam:'visit', i}));
   if (fam.wait && keyedRand('news')<.6) S.pending.push({at:freeTime('news',480,640), fam:'news'});
@@ -209,7 +233,7 @@ const T_NAME={ask:'問開立者',sub:'改用替代品項',partial:'先給第一�
 /** 一個選項帶來的差別：[是不是變輕鬆, 文字] */
 function effects(o){
   const out=[], min=k=>T_BASE[k];
-  for (const k in o.t) if (T_NAME[k]) out.push([o.t[k]<0, `${T_NAME[k]} ${min(k)}→${Math.max(1,min(k)+o.t[k])} 分`]);
+  for (const k in o.t) if (T_NAME[k] && Math.max(1,min(k)+o.t[k])!==min(k)) out.push([o.t[k]<0, `${T_NAME[k]} ${min(k)}→${Math.max(1,min(k)+o.t[k])} 分`]);
   const x=o.x, pct=v=>v<1?`少花 ${Math.round((1-v)*100)}%`:`多花 ${Math.round((v-1)*100)}%`;
   if (x.five) out.push([x.five<1, `數藥、剪藥排${x.vial===x.five?'、拿針劑':''}的時間${pct(x.five)}`]);
   if (x.vial && x.vial!==x.five) out.push([x.vial<1, `拿針劑的時間${pct(x.vial)}`]);
@@ -223,7 +247,10 @@ function effects(o){
   if (o.fresh) out.push([true,'開站時沒有疲勞']);
   if (o.stamina) out.push([o.stamina<1, `疲勞累積${o.stamina<1?'慢':'快'} ${Math.round(Math.abs(1-o.stamina)*100)}%`]);
   if (o.tired) out.push([o.tired<0, `開站時疲勞${o.tired<0?'少':'多'} ${Math.abs(o.tired)}`]);
-  if (o.rest) out.push([o.rest>0, `每次休息，疲勞退 ${30+o.rest}（原本 30）`]);
+  if (o.rest) out.push([o.rest>0, `每次休息，疲勞${o.rest>0?'多':'少'}退 ${Math.abs(o.rest)}（原本 30）`]);
+  if (o.keep) out.push([false, `本站的藥只剩第四天的 ${Math.round(o.keep[0]*100)}～${Math.round((o.keep[0]+o.keep[1])*100)}%`], [false,'帳面跟架上差得更多'], [true, `架上已經有 ${o.had} 樣搜刮回來的`]);
+  if (o.shift<0) out.push([true,'架上還有七成到九成'], [true,'帳面大致是準的'], [true,'空針、標籤這些耗材都還夠'], [false,'架上沒有搜刮來的東西']);
+  if (o.shift===0) out.push([true,'沒有調整']);
   if (o.visit) out.push([false, `白天會來找你兩次，每次 ${T_BASE.fam} 分鐘`]);
   if (o.wait) out.push([true,'傍晚前後，可能會有消息']);
   if (o.ice) out.push([true,'開站就有一組冰寶與保冷袋，不用先製冰']);
@@ -236,7 +263,9 @@ function effects(o){
   if (o.odd>3 || o.mix>2) out.push([false,'清單以外的東西和臨場調製都比較多']);
   if (o.take) out.push([false,'多一次來徵調藥品的車']);
   if (o.convoy<0) out.push([false,'補給或徵調的車少來一趟']);
-  if (o.fuel) out.push([false, `發電機油少 ${-o.fuel} L`]);
+  if (o.fuel) out.push([o.fuel>0, `發電機油${o.fuel>0?'多':'少'} ${Math.abs(o.fuel)} L`]);
+  if (o.skills) out.push([true,'遇到專長的題目，回答時間減半'], [false, `多 ${o.skills.length} 個人專程來找你`]);
+  if (o.brings) out.push([true, `架上多 ${o.brings} 樣你帶來的東西`]);
   if ('lv' in o && !out.length) out.push([true,'處方、補給和威脅都照標準']);
   if (o===ALSO.emt2) out.push([true,'可以做完整的現場處置'],[false,'重大現場會把你叫走，佇列在背後長高']);
   else if (o===ALSO.emt1) out.push([false,'重大現場時，找不到第二個人核對']);

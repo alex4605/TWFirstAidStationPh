@@ -384,7 +384,7 @@ function answerConsult(j, i){
 function answerEdu(j){
   const good = j.picked.filter(i=>j.pts[i].ok).length;
   const bad  = j.picked.filter(i=>!j.pts[i].ok).length;
-  startWork(`用藥諮詢與指導：${j.topic}`, T.edu, ()=>{
+  startWork(`用藥諮詢與指導：${j.topic}`, skilled(j,T.edu), ()=>{
     j.status='done'; j.doneAt=S.t; j.score=[good,bad];
     j.pat.educated.push(j.topic);
     if (passed(j)){ S.eduGood++;

@@ -38,7 +38,10 @@ const RUNKEY = SEED + (DAY>4 ? '/D'+DAY : '');
 const DECK = (()=>{ const m=/^(.+)-(\d{1,3})$/.exec(SEED); return m ? {id:m[1], pos:Math.max(0,+m[2]-1)+DAY-4} : null; })();
 /** 開始值班：這一手算發掉了，下一場從後面接著發 */
 const useDeck = () => { const d=myDeck(); if (DECK && DECK.id===d.id && DECK.pos+1>d.n) keepDeck({id:d.id, n:DECK.pos+1}); };
-const dayName = n => (['','','','','第四天','第五天','第六天','第七天','第八天','第九天','第十天'][n]) || `第 ${n} 天`;
+/* 程式裡的 DAY 一律從 4 起算；玩家可以選別的日子進站，畫面上寫的就跟著往前或往後挪 */
+let DAY_SHIFT = 0;
+const cnNum = n => { const c='零一二三四五六七八九'; return n<10?c[n]:n<20?'十'+(n%10?c[n%10]:''):n<100?c[Math.floor(n/10)]+'十'+(n%10?c[n%10]:''):String(n); };
+const dayName = (n,shift=DAY_SHIFT) => `第${cnNum(Math.max(1,n+shift))}天`;
 // 改了網址上的種子或天數就重開一場（要整個比對：「AB」不等於「ABC」）
 addEventListener('hashchange',()=>{ if (hashSeed()!==SEED || hashDay()!==DAY) location.reload(); });
 const rng = (()=>{                       // mulberry32

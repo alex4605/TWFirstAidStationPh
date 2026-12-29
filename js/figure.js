@@ -115,7 +115,8 @@ function sculptPerson(col, kit, det){
   /* 白袍下襬：跟著大腿擺，走路時腿才不會從布裡穿出來 */
   if (kit.coat){
     const sway=(y,x)=>{ if (y>1) return waist(y); const w=Math.max(0,Math.min(.80,(1.0-y)*1.9))*Math.min(1,Math.abs(x)/.07); return [BONE.hip,x<0?BONE.l1:BONE.l2,w]; };
-    const HEM=[[.56,.196,.158],[.60,.197,.158],[.74,.188,.148],[.88,.178,.132],[1.0,.172,.126],[1.08,.156,.112],[1.13,.147,.104]];   // 腰以上收進上身，才不會像另外圍一條裙子
+    const HEM=[[.56,.196,.158],[.60,.197,.158],[.74,.188,.148],[.88,.178,.132],[1.0,.172,.126],[1.08,.156,.112],[1.13,.147,.104]].concat(kit.belly?[[.94,.175,.129],[1.04,.164,.119],[1.16,.143,.102],[1.21,.136,.098]]:[]).sort((a,b)=>a[0]-b[0])
+      .map(([y,x,z])=>{ const b=kit.belly?.088*Math.exp(-(((y-1.02)/.115)**2)):0; return b?[y,x+b*.12,z+b*.5,0,b*.5]:[y,x,z]; });   // 懷孕：腰腹前面整片撐出去。 腰以上收進上身，才不會像另外圍一條裙子
     B.loft(HEM, N(8,12,18),
       (t,y)=>Math.abs(t)<.10?shadeHex(col,.62):y<.58?shadeHex(col,.90):col, {bone:sway,part:own,e:2.3});
     if (!lo){
@@ -313,6 +314,7 @@ function person(col, lying, kit){
     g.userData.limbs={ph:fxRnd(0,6),amt:0,look:0,t:fxRnd(0,20),bl:fxRnd(1,5)}; Object.keys(BONE).forEach(k=>{ g.userData.limbs[k]=bones[BONE[k]]; });
   }
   if (kit.child) inner.scale.setScalar(kit.child);              // 小孩：整個人等比例縮小
+  else if (kit.build) inner.scale.set(kit.build[0],kit.build[1],kit.build[0]);      // 指定的身形：寬、高
   else if (!kit.exact){ const w=fxRnd(.94,1.09); inner.scale.set(w,fxRnd(.94,1.03),w); }      // 體型略有不同
   const sc=inner.scale.y;
   if (lying){ inner.rotation.x=-Math.PI/2; inner.position.set(0,.13*sc,.9*sc); }              // 仰躺：頭朝 -z，臉朝上

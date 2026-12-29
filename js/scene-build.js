@@ -379,13 +379,28 @@ function buildAir(small){
   scene.add(debrisPts);
   M.debrisY=Float32Array.from({length:B},(_,i)=>ba[i*3+1]);       // 每次打擊都從原本的高度落下
 }
+/* 玩家的外觀照開局選的人走：短髮，或綁起來的長髮、身形小一點；懷孕的話，白袍前面會撐起來 */
+let LOOK_NOW='';
+const lookKey=()=>me().duty==='f'?(me().body==='preg'?'fp':'f'):'m';
+const playerFigure=()=>person(0xe6e1d4,false,{coat:true,exact:true,hair:0x1c1714,lanyard:0xb87a2e,trouser:0x2f3a40,
+  ...(lookKey()==='m'?{style:'short'}:{style:'tail',build:[.92,.955],belly:lookKey()==='fp'})});
+/** 換了人就換掉身體。外面那一層群組留著：走路、鏡頭、手電筒、腳下的圈都認得它 */
+function dressPlayer(){
+  if (!M.player || LOOK_NOW===lookKey()) return;
+  LOOK_NOW=lookKey();
+  const g=M.player, u=g.userData, n=playerFigure(), keep=new Set([u.torch,u.ring]);
+  g.children.filter(c=>!keep.has(c)).forEach(c=>{ g.remove(c); c.traverse(o=>{ if (o.isSkinnedMesh) o.geometry.dispose(); }); });
+  n.children.slice().forEach(c=>g.add(c));
+  delete u.meds; delete u.body; Object.assign(u,n.userData);
+  if (renderer) renderer.shadowMap.needsUpdate=true;
+}
 /** 玩家（藥師，白袍）與腳下的圈 */
 function buildPlayer(){
   // 玩家（藥師，白袍）
-  M.player=person(0xe6e1d4,false,{coat:true,exact:true,hair:0x1c1714,style:'short',lanyard:0xb87a2e,trouser:0x2f3a40});
+  M.player=playerFigure(); LOOK_NOW=lookKey();
   const ring=new THREE.Mesh(new THREE.RingGeometry(.5,.6,26),
     new THREE.MeshBasicMaterial({color:0xd99a3c,transparent:true,opacity:.6}));
-  ring.rotation.x=-Math.PI/2; ring.position.y=.05; M.player.add(ring);
+  ring.rotation.x=-Math.PI/2; ring.position.y=.05; M.player.add(ring); M.player.userData.ring=ring;
   scene.add(M.player);
   addTorch(M.player);                                    // 離開檯燈範圍才拿出來
 }

@@ -24,9 +24,10 @@ const queueOdd = (id, at, gone) => { if (!(S.oddSeen||[]).includes(id)) S.pendin
 function startOdd(){
   const fresh=DAY<=4 || !CARRY, pool=Object.keys(OFFLIST).filter(id=>OFFLIST[id].at.includes(me().place) && !oddOf(id) && !(S.oddSeen||[]).includes(id));
   const mix=DECK?dealKeyed(Object.keys(OFFLIST).filter(id=>OFFLIST[id].at.includes(me().place)),1e4,'odd',4).filter(id=>pool.includes(id)):keyedShuffle(pool,'odd'), show=fresh||DAY%2 ? mix.find(canShow) : null;      // 開站那天和單數天，保證有一樣要示範用法的
-  const add=(show?[show,...mix.filter(id=>id!==show)]:mix).slice(0, fresh?placeOf().odd:1);
+  const add=(show?[show,...mix.filter(id=>id!==show)]:mix).slice(0, !fresh?1:sinceOf().shift<0?1:placeOf().odd);
   add.forEach(id=>addOdd(id, OFFLIST[id].q));
-  (S.odd||[]).filter(x=>OFF_CASES[x.id]).forEach(x=>queueOdd(x.id, freeTime('odd'+x.id,35,600)));
+  const old=keyedShuffle((S.odd||[]).filter(x=>x.old && OFF_CASES[x.id]),'oldask').slice(0,sinceOf().ask||1);      // 早就在架上的很多，一天只有一兩樣會有人來要
+  (S.odd||[]).filter(x=>OFF_CASES[x.id] && (!x.old || old.includes(x))).forEach(x=>queueOdd(x.id, freeTime('odd'+x.id,35,600)));
   dealKeyed(MIX_JOBS, placeOf().mix, 'mix').forEach((m,i,L)=>JOBS.push({...m, kind:'mix', t:freeTime('mix'+m.id, 50+i*560/L.length, 50+(i+1)*560/L.length)}));
 }
 /** 搜刮箱裡的一項處理完了：留下來的以後派得上用場，丟掉的就沒有了 */
@@ -105,7 +106,7 @@ function renderOdd(j){
     rows:`<div class="prow"><span>${j.who}</span><b class="big" style="font-size:13.5px;line-height:1.5">「${j.q}」</b></div>
       <div class="prow"><span>架上的東西</span><b><span class="oddart">${oddArt(j.id)}</span>${o.n}<br><small style="font-weight:400;color:var(--ink-dim)">${o.src}。${o.tell}。</small></b></div>
       <div class="prow"><span>你手上的資訊</span><b style="color:var(--ink-dim)">${j.ctx}</b></div>`,
-    doneLabel:'你的處理', foot:`處理需要 ${askMins(j)} 分鐘。這一項不在儲備清單上，能不能用要你來判斷。`, submit:answerOdd, tail:tagHtml(j)+demoHtml(j)});
+    doneLabel:'你的處理', foot:`處理需要 ${askMins(j)} 分鐘。${skillNote(j)}這一項不在儲備清單上，能不能用要你來判斷。`, submit:answerOdd, tail:tagHtml(j)+demoHtml(j)});
   $('detail').querySelectorAll('[data-way]').forEach(b=>b.onclick=()=>stickTag(j,b.dataset.way));
   $('detail').querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>showStep(j,+b.dataset.step));
 }
@@ -190,8 +191,10 @@ function pickMixed(j){
 }
 
 /* ---------- 藥品架上的那一格 ---------- */
+/** 架上清單以外的東西一多（後期進站），就排到最上面、先收起來 */
+const oddMany=()=>(S.odd||[]).length>8, oddOpen=()=>shelfUI.open.odd==null ? !oddMany() : shelfUI.open.odd;
 function oddShelf(q){
   const L=(S.odd||[]).filter(x=>!q || (x.n+' '+x.src+' 非標準品項').toLowerCase().includes(q)); if (!L.length) return '';
-  return `<button class="dgrp" data-grp="odd" aria-expanded="${q?true:shelfUI.open.odd!==false}"><i style="background:var(--k-odd)"></i><span class="gn">非標準品項</span><span class="gc">${L.length}</span><span class="gx">${q||shelfUI.open.odd!==false?'▾':'▸'}</span></button>`
-    + (q||shelfUI.open.odd!==false ? L.map(x=>`<div class="drow oddrow" title="${x.n}｜${x.src}｜${x.tell}"><i style="background:var(--k-odd)"></i><span class="dp">${oddIcon(x.id)}</span><span class="dn">${x.n}<small>${x.src}・${x.tell}</small></span><span class="dq"><b>${x.q}</b> ${x.u}</span></div>`).join('') : '');
+  return `<button class="dgrp" data-grp="odd" aria-expanded="${q?true:oddOpen()}"><i style="background:var(--k-odd)"></i><span class="gn">${oddMany()?'清單以外（多半是搜刮來的）':'非標準品項'}</span><span class="gc">${L.length}</span><span class="gx">${q||oddOpen()?'▾':'▸'}</span></button>`
+    + (q||oddOpen() ? L.map(x=>`<div class="drow oddrow" title="${x.n}｜${x.src}｜${x.tell}"><i style="background:var(--k-odd)"></i><span class="dp">${oddIcon(x.id)}</span><span class="dn">${x.n}<small>${x.src}・${x.tell}</small></span><span class="dq"><b>${x.q}</b> ${x.u}</span></div>`).join('') : '');
 }

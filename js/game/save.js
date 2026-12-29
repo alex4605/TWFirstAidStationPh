@@ -47,7 +47,7 @@ const canSave=()=>storeOK && S.started && !S.over && !S.task && !S.parked && !(S
 function saveGame(){
   if (!canSave()) return false;
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_V, kind:'shift', seed:SEED, day:DAY, t:S.t, at:Date.now(),
+    localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_V, kind:'shift', seed:SEED, day:DAY, shift:DAY_SHIFT, t:S.t, at:Date.now(),
       bank:BANK, left:pending().length, rng:rng.at(), nodes:packState(saveRoots())}));
   } catch(e){ return false; }                        // 存不下（空間滿了）：不影響這一場
   lastSave=S.t; return true;
@@ -57,7 +57,7 @@ function autoSave(){ if (S.t-lastSave>=SAVE_EVERY) saveGame(); }
 function saveNextDay(){
   if (!storeOK) return;
   try { localStorage.setItem(CARRY_KEY(DAY+1), JSON.stringify(buildCarry()));
-    localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_V, kind:'next', seed:SEED, day:DAY+1, t:0, at:Date.now()})); } catch(e){ /* 存不了就只能重來 */ }
+    localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_V, kind:'next', seed:SEED, day:DAY+1, shift:DAY_SHIFT, t:0, at:Date.now()})); } catch(e){ /* 存不了就只能重來 */ }
 }
 function readSave(){
   let s=null; try { s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); } catch(e){ return null; }

@@ -2,7 +2,7 @@
 /* 還開著 STILL OPEN — 藥品架與值班紀錄 */
 
 const shelfUI = {open:{}, q:'', lowOnly:false, collapsed:false};
-Object.keys(CATS).forEach(k=>shelfUI.open[k]=true);
+Object.keys(CATS).forEach(k=>shelfUI.open[k]=true); shelfUI.open.odd=null;      // null：還沒動過，少就攤開、多就收起來
 function renderShelf(){
   const low = DRUGS.filter(d=>seenQty(d)>0 && seenQty(d)/d.q<.3).length;
   const out = DRUGS.filter(d=>seenQty(d)<=0).length;
@@ -44,7 +44,7 @@ function renderShelf(){
         <span class="dq"><b>${v}</b>/${d.q}</span></div>`;
     }).join('');
   }
-  if (!shelfUI.lowOnly){ const h=oddShelf(q); html+=h; if (h) shown++; }
+  if (!shelfUI.lowOnly){ const h=oddShelf(q); html=oddMany()?h+html:html+h; if (h) shown++; }
   if (!shown) html = `<div class="dempty">沒有符合「${esc(shelfUI.q)}」的品項。</div>`;
   put('shelf', html);
   // 換到另一張處方時，把該品項捲到看得見的地方（只做一次，不打斷你自己的捲動）

@@ -125,12 +125,12 @@ function bindTopbar(){
 function bindShelf(){
   $('stock-rail').onclick=()=>{ setShelf(!shelfUI.collapsed); onResize(); };
   $('stock-find').oninput=e=>{ shelfUI.q=e.target.value; dirty.stock=true; };
-  $('stock-all').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=true); dirty.stock=true; };
-  $('stock-none').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=false); dirty.stock=true; };
+  $('stock-all').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=true); shelfUI.open.odd=true; dirty.stock=true; };
+  $('stock-none').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=false); shelfUI.open.odd=false; dirty.stock=true; };
   $('stock-lowonly').onchange=e=>{ shelfUI.lowOnly=e.target.checked; dirty.stock=true; };
   $('shelf').addEventListener('click',e=>{
     const g=e.target.closest('[data-grp]'); if(!g) return;
-    shelfUI.open[g.dataset.grp]=!shelfUI.open[g.dataset.grp]; dirty.stock=true; uiClock=0; flushUI(); });
+    const k=g.dataset.grp; shelfUI.open[k]=!(k==='odd'?oddOpen():shelfUI.open[k]); dirty.stock=true; uiClock=0; flushUI(); });
 }
 /** 右欄的處置面板與對話框 */
 function bindDetail(){

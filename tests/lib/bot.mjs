@@ -25,7 +25,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     }
     if (opts.length) { click(pick(opts)); if (sh.querySelector('#coldgo')) click(D.get('coldgo')); return; }      // 冷藏庫：先選做法，再確認
     if (sh.querySelector('#o-go')) {                         // 開局三題：who 指定要選哪幾個，沒指定就用畫面上預選的
-      for (const [k, v] of Object.entries(who || {})) click(sh.querySelector(`[data-who="${k}"][data-v="${v}"]`));
+      for (const [k, v] of Object.entries(who || {})) for (const x of [].concat(v)) click(sh.querySelector(k === 'skills' ? `[data-skill="${x}"]` : `[data-who="${k}"][data-v="${x}"]`));
       click(D.get('o-go')); return;
     }
     if (sh.querySelector('#start')) {                        // 開站前的地圖：有時候換掉一兩個志工要去的地方

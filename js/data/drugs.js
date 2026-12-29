@@ -108,7 +108,7 @@ function doStocktake(byWho){
   if (worst) log(`落差最大的是 ${drugShort(worst.d)}：帳面比實際${worst.diff>0?'多':'少'} ${Math.abs(worst.diff)} ${worst.d.u}。`,'l-warn');
   if (out.length) log(`已經歸零的品項：${out.join('、')}。`,'l-bad');
   if (low.length) log(`低於兩成五：${low.join('、')}。`,'l-warn');
-  if (!again) narrate('你把數字抄進物資管理紀錄表。第四天了，這是第一份可以拿去報的清單。');
+  if (!again) narrate(`你把數字抄進物資管理紀錄表。${dayName(DAY)}了，這是第一份可以拿去報的清單。`);
   if (!again || off) mark('P4', true, `${again?'再次':'完成'}盤點，校正 ${off} 項帳面落差`);      // 沒有落差的重盤不加分：多盤幾次不是刷分數
   // 落差是前三天留下來的，不是你造成的——盤點把它找出來，這件事本身是對的
   if (!again && off>6) log(`前幾日的出入庫登記不完整：${off} 項對不上。從現在起的帳，是你的帳。`,'l-key');
