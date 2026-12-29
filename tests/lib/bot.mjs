@@ -63,6 +63,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     if (inDetail('.air').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.purged=${r() < skill}; dirty.detail=true; }`); refresh(); }      // 敲氣泡
     if (inDetail('.susp').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.bot={w:${r() < skill}?j.line:j.line+20,loose:true,clump:0,still:false}; dirty.detail=true; }`); refresh(); }
     if (inDetail('.dripbox').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.roller=1; while (!dripRight(j)&&j.roller<DRIP.max) j.roller++; if (!${r() < skill}) j.roller=5; dirty.detail=true; }`); refresh(); }
+    if (inDetail('.scalebox').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.scale={jar:true,tare:${r() < skill}?jarG(j):0,w:0,n:0}; j.scale.w=g1(j.ans+j.scale.tare-jarG(j)); j.num=String(j.scale.w); dirty.detail=true; }`); refresh(); }      // 電子秤：有沒有歸零
     if (inDetail('.msvg').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.num=String(j.ans+(${r() < skill}?0:2)); j.grind=100; dirty.detail=true; }`); refresh(); }
     if (inDetail('.bags').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.fill=j.bags.items.map(x=>x.at.slice()); if (!${r() < skill}) j.fill[0]=[0,2]; j.num=String(j.fill.flat().reduce((a,x)=>a+x,0)*j.bags.days); dirty.detail=true; }`); refresh(); }
     if (inDetail('[data-th]').length) { g.run(`{ const j=S.jobs.find(x=>x.n===S.sel); j.wrote=${r() < skill}?Math.round(S.fridge*2)/2:12; dirty.detail=true; }`); refresh(); }
