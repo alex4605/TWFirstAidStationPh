@@ -8,6 +8,15 @@
 const CARRY_KEY = d => `stillopen.carry.${SEED}.${d}`;
 const storeOK = (()=>{ try { const k='stillopen.t'; localStorage.setItem(k,'1'); localStorage.removeItem(k); return true; } catch(e){ return false; } })();
 
+/** 誰的哪一種藥，已經給到第幾天：「病人|藥」→ 日數 */
+function gaveNow(){
+  const out=gaveSoFar();
+  S.jobs.forEach(j=>{ if (j.kind!=='rx' || j.status!=='done' || j.flag) return;
+    const n=/×(\d+) 天份/.exec(j.dose), once=/×1$|over 10 min|IV (slow|push)/.test(j.dose);      // 一劑就好的（疫苗、TXA、推注），接下來幾天不會再開給同一個人
+    if (n || once) out[j.pid+'|'+j.d]=DAY+(n?+n[1]:j.d==='tt'?60:7); });
+  return out;
+}
+const gaveSoFar=()=>Object.fromEntries(Object.entries(CARRY&&CARRY.gave&&typeof CARRY.gave==='object'?CARRY.gave:{}).filter(([,d])=>d>DAY));
 function buildCarry(){
   const ev = S.night ? S.night.ev : [];
   return {
@@ -20,7 +29,8 @@ function buildCarry(){
     night: S.night ? {mode:S.night.mode, ev} : null,
     helpers: S.helpers.filter(r=>r.active).map(r=>({h:r.h, scope:r.scope, briefed:r.briefed})),
     patients: Object.fromEntries(PATIENTS.map(p=>[p.id,{asked:p.asked, harm:p.harm, events:p.events||[]}])),
-    unresolved: unresolvedFollowUps().map(f=>({pid:f.src.pat.id, drug:rxShort(f.src)})),
+    unresolved: unresolvedFollowUps().filter(f=>!f.src.prevDay).map(f=>({pid:f.src.pat.id, drug:rxShort(f.src)})),
+    gave: gaveNow(),
     verdicts: Object.fromEntries(Object.keys(COMP).map(k=>[k,verdict(k)])),
   };
 }

@@ -122,3 +122,25 @@ test('來問事情的是站裡的人，催的時候不會說排隊民眾的話',
   assert.ok(staff.length > 20 && civ.length > 2, `${staff.length} ${civ.length}`);
   assert.deepEqual(staff.filter(([, t]) => /排錯地方|我媽|過號/.test(t)), []);
 });
+
+test('昨天沒處理好的事，隔天來問一次就好：再隔一天不會還說「昨天那張」', () => {
+  const g = loadGame({ seed: 'K7QF2A-2', day: 5 }); g.run(`S.started=true; $('modal').hidden=true; S.t=30;
+    CARRY={night:null,helpers:[],unresolved:[{pid:7,drug:'X'}]}; morningAfter(); S.pending.filter(x=>x.fu&&x.fu.j.prevDay).forEach(x=>spawnFollowUp(x.fu))`);
+  assert.equal(g.run("S.jobs.filter(j=>j.kind==='fu').length"), 1);
+  assert.equal(g.run('buildCarry().unresolved.length'), 0);
+});
+
+test('昨天領了七天份，今天不會又來領同一張；件數、開立者的帳都不變', () => {
+  const start = store => { const g = loadGame({ seed: 'K7QF2A-2', day: 5, storage: store }); return g; };
+  const first = loadGame({ seed: 'K7QF2A-2' }); first.run("setWho({from:'second',also:'no',place:'city',since:'d7'}); applyWho(); S.started=true");
+  const probe = start({ ...Object.fromEntries(first.store) }); probe.run("setWho({from:'second',also:'no',place:'city',since:'d7'}); applyWho()");
+  const due = J(probe, "JOBS.filter(j=>j.kind==='rx'&&!j.flag&&!j.stat&&!j.bag&&/×7 天份/.test(j.dose)).map(j=>[j.pid,j.d])"); assert.ok(due.length > 3, String(due.length));
+  // 假裝昨天把這幾張都配掉了
+  first.run(`${JSON.stringify(due)}.forEach(([p,d])=>{ const q=RAW_JOBS.filter(j=>j.kind==='rx').concat(RX_CLEAN,PHASE_RX).find(j=>j.pid===p&&j.d===d&&!j.flag); const j=pushJob({...q,by:'張醫師'}); j.status='done'; }); goNextDay()`);
+  const g = start(Object.fromEntries(first.store)); g.run('applyWho()');
+  const now = J(g, "JOBS.filter(j=>j.kind==='rx'&&!j.flag&&!j.stat&&!j.bag).map(j=>j.pid+'|'+j.d)"), key = new Set(due.map(([p, d]) => p + '|' + d));
+  assert.deepEqual(now.filter(k => key.has(k)), []);
+  first.run("{ const j=pushJob({...RX_CLEAN.concat(RAW_JOBS).find(j=>j.pid===35&&j.d==='tt'),by:'張醫師'}); j.status='done'; }"); assert.ok(first.run("gaveNow()['35|tt']>30"));
+  assert.equal(g.run("JOBS.filter(j=>j.kind==='rx').length"), probe.run("JOBS.filter(j=>j.kind==='rx').length"));
+  assert.equal(g.run('Object.values(RX_STAT.by).reduce((a,b)=>a+b.ok+b.bad,0)===RX_STAT.total'), true);
+});
