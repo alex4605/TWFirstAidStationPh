@@ -174,10 +174,16 @@ const GREET_IF=[
   [/退我的那張|那張攔下來/, ()=>S.jobs.some(j=>j.status==='returned' && j.by==='陳醫師')],
   [/那支冷藏的/, ()=>S.jobs.some(j=>j.cold && j.status==='done')],
   [/處理的那位太太/, ()=>S.jobs.some(j=>j.kind==='crowd' && j.status==='done')]];
+const turnBy=(L,n)=>L.map((_,i)=>L[(i+n)%L.length]);      // 從第 n 句開始輪：接續的日子不會每天都從第一句講起
 /** 走近時他會說的下一句。said：已經說過的；都說完就沒有了 */
-const greetLine=(name,said)=>(GREETS[name]||[]).find(t=>!said.includes(t) && !GREET_IF.some(([re,ok])=>re.test(t) && !ok()));
+const greetLine=(name,said)=>warLine1(name,said)||turnBy(GREETS[name]||[],DAY-4).find(t=>!said.includes(t) && !GREET_IF.some(([re,ok])=>re.test(t) && !ok()));
 function zoneOfPat(p){ return p.tag===1?'tx1' : p.tag===2?'obs' : 'pub'; }
 
+/** 口服藥拿走時說的話，照早上、中午前、下午、傍晚 */
+const CARRY_SAY=[['我現在就拿過去。','剛好要過去，我順手帶。','他剛吃過早餐，我現在給他。'],
+  ['我跟午餐一起送過去。','我先拿過去放他床邊的盒子，等一下看著他吃。','我現在就拿過去。'],
+  ['我等一下巡房帶過去。','他在睡，醒了我就給。','我拿過去，順便再量一次血壓。','收到，我現在過去。'],
+  ['我跟晚餐一起送過去。','我交班前送過去。','我現在拿過去，寫在交班本上。','他剛剛還在問，我這就拿給他。']];
 function pickupLine(j,who){
   const d=j.drug, p=j.pat, z=zoneById[zoneOfPat(p)].name;
   const dose=j.dose;
@@ -189,7 +195,7 @@ function pickupLine(j,who){
     case '霧化': return `霧化的，我直接接上去。${p.nm}，${dose}。`;
     case '輸液': return `${drugShort(d)}，我先掛上，跑完再過來拿。`;
     case '外用': return `外用的，${p.nm} 那邊我來換藥。`;
-    default:    return `${p.nm} 的 ${drugShort(d)}，${dose}。我跟晚餐一起送過去。`;
+    default:    return `${p.nm} 的 ${drugShort(d)}，${dose}。${keyedPick(CARRY_SAY[S.t<170?0:S.t<300?1:S.t<480?2:3],'carry'+j.n)}`;
   }
 }
 function startPickup(j){
@@ -198,12 +204,17 @@ function startPickup(j){
   S.pickups.push({who, job:j, kind:'take', phase:'walk',
     pos:[from[0],from[1]], home:[from[0],from[1]], t:0, said:false});
 }
+/** 退錯了一張沒問題的處方，醫師拿回來時說的話 */
+const BACK_SAY=['這張沒有問題，@ 還在等。請儘速配發。','我又看了一次，劑量、天數、過敏都對。@ 的藥麻煩你了。','你是看到哪裡覺得不對？我這邊看是沒有問題。先給 @，等一下再跟我說。',
+  '沒有錯。我寧可你多問一次，但是這張可以給 @。','@ 這張我照原本的開。你擔心的那一點，我剛剛問過他了。',
+  '我去翻了 @ 的紀錄，沒有找到你說的那個問題。先照這張給。','@ 的這張沒有錯。你要是還不放心，配好我們再一起看一次。','我知道你是好意。但是 @ 這張沒有問題，已經等一陣子了。'];
 function startReturnVisit(j){
   const from = zc(zoneById[/護理師$/.test(j.by)?'obs':'tx1']);
-  const line = j.flag && j.flag===j.reason
+  const line = j.shortOK ? `我不知道架上已經不夠了。${j.pat.nm} 那邊我去說。`
+    : j.flag && j.flag===j.reason
     ? `你講得對。${j.pat.nm} 那張我重開一張，改成你建議的。`
     : j.flag ? `我不同意這個理由。${j.pat.nm} 的處方我原樣送回，請照開立配發。`
-             : `這張沒有問題，${j.pat.nm} 還在等。請儘速配發。`;
+             : pick2(BACK_SAY,j).replace('@',j.pat.nm);
   S.pickups.push({who:j.by, job:j, kind:'argue', phase:'walk', line,
     pos:[from[0],from[1]], home:[from[0],from[1]], t:0, said:false});
 }
@@ -219,7 +230,7 @@ function tickPickups(dt){
       if (!k.said){ k.said=true;
         if (k.kind==='take'){
           say(k.who, pickupLine(k.job,k.who));
-          if (k.job.annotated) say('你','我在單子上註記了疑慮，請一併看一下。',3800);
+          if (k.job.annotated) say('你',pick2(['我在單子上註記了疑慮，請一併看一下。','有一個地方我不放心，寫在單子背面了。','給之前先看一下我寫的那一行。'],k.job),3800);
           else if (k.job.flag) say(k.who,'……好，我拿走了。',2600);
         } else say(k.who, k.line, 6200);
       }

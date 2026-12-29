@@ -117,7 +117,7 @@ function audioTick(dt, now){
     const base=.022+.06*near(1.5,3.5,14), stir=(mode==='cut'?2.2:1);
     ramp(L.crowdAM.gain,(.35+Math.random()*.65)*stir,.15); ramp(L.crowd.gain,base,.6); }
   // 空襲嗡鳴：依威脅段數
-  const st=S.stage||1, dv = st===2?.018 : st===3?.06 : 0;
+  const st=S.stage||1, dv = st===2?.018 : st===3?.06 : S.buzz>S.t?.026 : 0;       // 只是經過的那幾台，也聽得到
   ramp(L.drone.gain,dv,1.5);
   if (L.dronePan) L.dronePan.pan.setTargetAtTime(Math.sin(now/7000)*(st===3?.8:.4),sndT(),.5);
   L.droneOsc[1].frequency.setTargetAtTime(91.5+Math.sin(now/3100)*1.8,sndT(),.4);
@@ -159,6 +159,7 @@ const SFX={
   stat: ()=>[0,.16].map(delay=>({noise:false,type:'square',f0:980,f1:975,dur:.09,vol:.11,delay,fFrom:3000,fTo:1800})),
   bad:  ()=>[{noise:false,type:'triangle',f0:196,f1:165,dur:.30,vol:.11,fFrom:1400,fTo:500}],           // 出了事：低低的一聲
   far:  ()=>[0,.5,.9].map((delay,i)=>({fFrom:260,fTo:40,dur:1.5,vol:.34-i*.08,delay})),      // 遠處的砲擊：悶的
+  jet:  ()=>[{fType:'bandpass',fFrom:900,fTo:160,dur:3.2,vol:.16},{fFrom:240,fTo:40,dur:1.6,vol:.30,delay:2.4},{fFrom:220,fTo:36,dur:1.5,vol:.22,delay:2.9}],      // 低空的飛機，然後是悶響
   ui:   ()=>[{noise:false,type:'triangle',f0:420,f1:380,dur:.04,vol:.07,fFrom:2500,fTo:1200}],
 };
 const sfxAt={};                                   // 同一種聲音擠在一起（同一刻好幾件事）只響一次

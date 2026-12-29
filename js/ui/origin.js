@@ -1,29 +1,40 @@
 "use strict";
-/* 還開著 STILL OPEN — 開局三題的畫面
-   一頁三題，另外六題收起來、不選也可以。點一下就換，底下馬上寫出會有什麼差別。上次怎麼選，這次先幫你選好。 */
+/* 還開著 STILL OPEN — 「你是誰」的畫面
+   主要的幾題攤開，其他收起來、不選也可以。點一下就換，底下馬上寫出會有什麼差別。上次怎麼選，這次先幫你選好。 */
 const WHO_KEY='stillopen.who';
 function lastWho(){
   let w=null; try { w=JSON.parse(localStorage.getItem(WHO_KEY)||'null'); } catch(e){ /* 讀不到就用預設 */ }
-  return usableWho(w) && w.from ? w : {from:'shop', also:'emt2', place:'town'};
+  const was={shop:'second',hosp:'ward'}; if (w && was[w.from]) w.from=was[w.from];      // 以前的兩個選項拆細了：先幫忙選最接近的
+  return usableWho(w) && w.from ? w : {from:'second', also:'emt2', place:'town'};
 }
 function openOrigin(){
   const w=fullWho(S.who||lastWho());
-  const Q=[['from','你原先是什麼身分'],['also','你還具備什麼身分'],['place','開戰第三天，你人大概會在哪裡'],
-    ['years','拿到藥師執照多久了'],['sleep','這三天睡了多少'],['family','家人在哪裡'],['bag','身上帶了什麼'],
+  const Q=[['from','你原先是什麼身分'],['also','你還具備什麼身分'],['duty','役別與性別（擇一）'],['since','第幾天進到這一站'],['place','要去哪一個急救站'],
+    ['why','為什麼來這一站'],['mind','心裡掛著的事'],['years','拿到藥師執照多久了'],['sleep','這幾天睡了多少'],['family','家人在哪裡'],['bag','身上帶了什麼'],
     ['site','對這個急救站熟不熟'],['body','你自己的身體狀況']];
+  const groups=L=>{ const G={}; Object.keys(L).filter(id=>!L[id].old).forEach(id=>(G[L[id].g||'']=G[L[id].g||'']||[]).push(id)); return Object.entries(G); };
   const card=([k,q])=>{ const L=WHO_OF[k]; return `<section class="whoq"><h2 id="wq-${k}">${q}</h2>
-      <div class="whoset" role="group" aria-labelledby="wq-${k}">${Object.entries(L).map(([id,o])=>`<button data-who="${k}" data-v="${id}" aria-pressed="${w[k]===id}">${o.n}${o.lv?`<small>${o.lv}</small>`:''}</button>`).join('')}</div>
+      ${k==='place'?placeMap(w.place):groups(L).map(([g,ids])=>`<div class="whoset${g?' grp':''}" role="group" aria-label="${g||q}">${g?`<em>${g}</em>`:''}${ids.map(id=>`<button data-who="${k}" data-v="${id}" aria-pressed="${w[k]===id}">${L[id].s||L[id].n}${L[id].lv?`<small>${L[id].lv}</small>`:''}</button>`).join('')}</div>`).join('')}
       <div class="whofx" id="wf-${k}" aria-live="polite">${about(L[w[k]])}</div></section>`; };
-  const about=o=>`<p>${o.d}</p><ul>${effects(o).map(([good,t])=>`<li class="${good?'up':'down'}">${t}</li>`).join('')}</ul>`;
+  const about=o=>`<p>${o.d}</p>${o.bg?`<p class="placebg">${o.bg}</p>`:''}<ul>${effects(o).map(([good,t])=>`<li class="${good?'up':'down'}">${t}</li>`).join('')}</ul>`;
+  const draw=()=>{ if (w.duty!=='f' && w.body==='preg') w.body='ok';
+    $('sheet').querySelectorAll('[data-v="preg"]').forEach(b=>{ b.hidden=w.duty!=='f'; });      // 只有選了女性才看得到
+    for (const k in WHO_OF){ $('sheet').querySelectorAll(`[data-who="${k}"]`).forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===w[k]))); $('wf-'+k).innerHTML=about(WHO_OF[k][w[k]]); } const mine=skillsOf(w); $('sheet').querySelectorAll('[data-skill]').forEach(b=>b.setAttribute('aria-pressed',String(mine.includes(b.dataset.skill))));
+    $('wf-skills').innerHTML=mine.length ? about({d:mine.map(k=>SKILL[k].d).join(''), skills:mine, t:mine.reduce((a,k)=>{ for (const f in SKILL[k].t||{}) a[f]=(a[f]||0)+SKILL[k].t[f]; return a; },{}), x:{}}) : '<p>沒有選。</p>';
+    $('o-story').innerHTML=storyHtml(w); };
   openModal(`<h1>你是誰</h1>
-    <p class="mlede">這三題會改變今天的班：做什麼比較快、誰會來找你、外面有多危險。處方怎麼看、藥怎麼給，對每個人都一樣。</p>
-    ${Q.slice(0,3).map(card).join('')}
-    <details class="ver whomore" ${Q.slice(3).some(([k])=>w[k]!==ME0[k])?'open':''}><summary>更多背景（可以不選）</summary>${Q.slice(3).map(card).join('')}</details>
-    <div class="btnrow"><button class="pbtn" id="o-go">就是這樣</button><button class="gbtn" id="o-back" data-esc>回主選單</button></div>`,
+    <p class="mlede">選了什麼，今天的班就不一樣：做什麼比較快、誰會來找你、架上還剩什麼、外面有多危險。藥該怎麼給，對每個人都一樣。</p>
+    ${Q.slice(0,5).map(card).join('')}
+    <section class="whoq"><h2 id="wq-skills">第二專業（可以複選）</h2><div class="whoset" role="group" aria-labelledby="wq-skills">${Object.keys(SKILL).map(k=>`<button data-skill="${k}" aria-pressed="false">${SKILL[k].n}</button>`).join('')}</div><div class="whofx" id="wf-skills" aria-live="polite"></div></section>
+    <details class="ver whomore" ${Q.slice(5).some(([k])=>w[k]!==ME0[k])?'open':''}><summary>更多背景（可以不選，選了故事會不一樣）</summary>${Q.slice(5).map(card).join('')}</details>
+    <section class="whoq story"><h2>到這個站之前</h2><div id="o-story" aria-live="polite">${storyHtml(w)}</div></section>
+    <div class="btnrow"><button class="pbtn" id="o-go">就是這樣</button><button class="gbtn" id="o-rand">幫我抽一個人</button><button class="gbtn" id="o-back" data-esc>回主選單</button></div>`,
   ()=>{
     $('sheet').querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{ const k=b.dataset.who; w[k]=b.dataset.v; sfx('ui');
-      $('sheet').querySelectorAll(`[data-who="${k}"]`).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-      $('wf-'+k).innerHTML=about(WHO_OF[k][w[k]]); });
+      draw(); });
+    $('sheet').querySelectorAll('[data-skill]').forEach(b=>b.onclick=()=>{ const k=b.dataset.skill, L=skillsOf(w); w.skills=L.includes(k)?L.filter(x=>x!==k):L.concat(k); sfx('ui'); draw(); });
+    draw();
+    $('o-rand').onclick=()=>{ Object.assign(w,randomWho(w)); sfx('ui'); const m=$('sheet').querySelector('.whomore'); if (m) m.open=true; draw(); const t=$('o-story'); if (t.scrollIntoView) t.scrollIntoView({block:'center'}); };
     $('o-go').onclick=()=>{ setWho(w); try { localStorage.setItem(WHO_KEY,JSON.stringify(w)); } catch(e){ /* 記不住就下次再選 */ } openBrief(); };
     $('o-back').onclick=openMenu;
   },'who');

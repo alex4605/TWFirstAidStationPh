@@ -13,7 +13,7 @@ import { loadGame, ROOT } from '../tests/lib/game.mjs';
 import { SCENES, SCENES_UNTIL } from './clinical-scenes.mjs';
 
 const LOCK = path.join(ROOT, 'docs/clinical-lock.json');
-const g = loadGame({ until: 'js/data/window-q.js' });
+const g = loadGame({ until: 'js/data/cases-more.js' });
 /* 函式也算內容（少數題目的後果寫成函式）；開場隨機抽出來的庫存數字不算 */
 const late = loadGame({ until: SCENES_UNTIL });   // 排班那一支會把 JOBS 搬走重排，所以另外開一份
 late.run(SCENES);
@@ -26,11 +26,11 @@ const BANKS = {
   開立者: ['PRESCRIBERS', p => p.n], 退回理由: ['REASONS', r => r.n],
   固定處方: [`JOBS.filter(j=>j.kind==='rx').map${RX}`, r => `傷患${r.pid} ${r.d} ${r.dose}`],
   固定工作: [`JOBS.filter(j=>j.kind!=='rx')`, j => j.topic || j.title || j.q || j.id],
-  處方題庫: [`[...RX_CLEAN,...RX_FLAGGED].map${RX}`, r => `傷患${r.pid} ${r.d} ${r.dose}`],
-  諮詢: ['EXTRA_CONSULTS', q => q.q], 衛教: ['EXTRA_EDU', q => q.topic], 支援作業: ['[...ASSISTS,...EXTRA_ASSISTS]', q => q.title],
-  化學事件: ['[CBRNE]', q => q.title], 錯誤後續: ['Object.entries(FOLLOWUP).map(([id,x])=>({id,...x}))', q => q.id],
-  語言不通: ['LANG_CASES', q => q.title || q.id], 現場秩序: ['CROWD_CASES', q => q.title], EMT協助: ['EMT_ASSIST', q => q.title],
-  窗口一問: ['Object.entries(WINDOW_Q).map(([id,x])=>({id,...x}))', q => `${q.id} ${q.q}`],
+  處方題庫: [`[...RX_CLEAN,...RX_FLAGGED,...PHASE_RX].map${RX}`, r => `傷患${r.pid} ${r.d} ${r.dose}`],
+  諮詢: ['[...EXTRA_CONSULTS,...RUMOURS,...PHASE_CON]', q => q.q], 衛教: ['[...EXTRA_EDU,...PHASE_EDU]', q => q.topic], 支援作業: ['[...ASSISTS,...PHASE_ASS,...EXTRA_ASSISTS]', q => q.title],
+  化學事件: ['[CBRNE,...CBRNE_MORE]', q => q.title], 錯誤後續: ['Object.entries(FOLLOWUP).map(([id,x])=>({id,...x}))', q => q.id],
+  語言不通: ['LANG_CASES', q => q.title || q.id], 現場秩序: ['[...CROWD_CASES,...PHASE_CROWD]', q => q.title], EMT協助: ['EMT_ASSIST', q => q.title],
+  窗口一問: ['Object.entries(WINDOW_Q).flatMap(([id,L])=>[].concat(L).map(x=>({id,...x})))', q => `${q.id} ${q.q}`],
   物流: ['CONVOYS', q => q.f || q.title], 補給清單: ['ASK_ITEMS', q => q.n || q.id], 外來標示: ['FOREIGN_TAGS', q => q.b],
   搜刮藥品: ['[...SCAV_IN,...SCAV_SEP,...SCAV_NO]', q => q.name || JSON.stringify(q)],
   藥袋寫法: ['FLOW_BAGS', q => q[0]], 備出庫用量: ['FLOW_PACK', q => q.id],
@@ -40,7 +40,8 @@ const BANKS = {
   幫手原型: ['ARCHETYPES', q => q.skill || q.id], 授權範圍: ['Object.entries(SCOPES).map(([id,x])=>({id,x}))', q => q.id],
   用藥頻率: ['[FREQ]', () => '每日次數'],
   慢性病藥袋: [`RX_BAGS.flatMap(({items,...b})=>items.map(it=>({...b,...it}))).map${RX}`, r => `傷患${r.pid} ${r.d} ${r.dose}`, late],
-  夜班交接: ['[EVENING_CART]', q => q.title, late],
+  接續的夜晚: ['Object.values(NIGHT_CASES).flat()', q => q.title],
+  夜班交接: ['EVENING_CARTS', q => q.title, late],
   碘片諮詢: ['JOBS.filter(j=>j.kind==="con"&&/碘/.test(j.q)).map(({who,role,q,ctx,opts})=>({who,role,q,ctx,opts}))', q => q.q, late],
   突發事件: ['SCENES.events', q => q.title, late], 用藥出事之後: ['SCENES.after', q => q.id, late],
 };

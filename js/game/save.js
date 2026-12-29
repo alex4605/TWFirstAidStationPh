@@ -12,8 +12,10 @@ const saveRoots=()=>({S,JOBS,DRUGS,PATIENTS,RX_STAT,S_MCI,CARRY,pos:player.pos,y
    題庫更正過以後，舊存檔不可以把更正前的寫法帶回來。存檔裡只有這些欄位算數 */
 const LIVE={DRUGS:['have','book','counted','unverified','mixed','spoiled'], PATIENTS:['given','harm','educated','asked','events']};
 /** 題目的指紋。已經派出去的工作單沒辦法半路換題，指紋不同時要告訴玩家 */
-const BANK=(()=>{ let h=0; for (const c of JSON.stringify([DRUGS,PATIENTS,RAW_JOBS,RX_CLEAN,RX_FLAGGED,RX_BAGS,EXTRA_CONSULTS,EXTRA_EDU,WINDOW_Q,
-  OFF_CASES,MIX_JOBS,EMT_ASSIST,ASSISTS,EXTRA_ASSISTS,LANG_CASES,CROWD_CASES,CBRNE].map(x=>x===DRUGS||x===PATIENTS ? x.map(o=>staticOf(o,x===DRUGS?'DRUGS':'PATIENTS')) : x))) h=Math.imul(h,31)+c.charCodeAt(0)|0; return h; })();
+const BANK=(()=>{ let h=0; const mul=Math.imul, s=JSON.stringify([DRUGS,PATIENTS,RAW_JOBS,RX_CLEAN,RX_FLAGGED,RX_BAGS,EXTRA_CONSULTS,EXTRA_EDU,WINDOW_Q,
+  OFF_CASES,MIX_JOBS,EMT_ASSIST,ASSISTS,EXTRA_ASSISTS,LANG_CASES,CROWD_CASES,[CBRNE,...CBRNE_MORE,...RUMOURS,...EVENING_CARTS],PHASE_RX,PHASE_CON,PHASE_EDU,PHASE_CROWD,PHASE_ASS].map(x=>x===DRUGS||x===PATIENTS ? x.map(o=>staticOf(o,x===DRUGS?'DRUGS':'PATIENTS')) : x));
+  for (let i=0;i<s.length;i++){ const c=s.charCodeAt(i); if (c<0xDC00 || c>0xDFFF) h=mul(h,31)+c|0; }      // 題庫有幾十萬字，開網頁就要算一次：用最省的迴圈
+  return h; })();
 function staticOf(o,k){ return Object.fromEntries(Object.entries(o).filter(([f])=>!LIVE[k].includes(f))); }
 
 /* 狀態之間互相指來指去（工作單指向病人、幫手指向他正在配的那張），直接轉 JSON 會變成好幾份不同的東西。
@@ -28,7 +30,9 @@ function packState(roots){
   const ref=o=>{
     if (ids.has(o)) return ids.get(o);
     const i=nodes.length; ids.set(o,i); nodes.push(null);
-    nodes[i]=Array.isArray(o) ? o.map(val) : {o:Object.fromEntries(Object.entries(o).map(([k,v])=>[k,val(v)]))};
+    let n;                                                   // 一場有上萬個物件，每兩分鐘存一次：用迴圈，不另外生中間的陣列
+    if (Array.isArray(o)){ n=[]; for (let k=0;k<o.length;k++) n.push(val(o[k])); nodes[i]=n; }
+    else { n={}; for (const k of Object.keys(o)) n[k]=val(o[k]); nodes[i]={o:n}; }
     return i; };
   ref(roots);
   return nodes;
@@ -47,7 +51,7 @@ const canSave=()=>storeOK && S.started && !S.over && !S.task && !S.parked && !(S
 function saveGame(){
   if (!canSave()) return false;
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_V, kind:'shift', seed:SEED, day:DAY, t:S.t, at:Date.now(),
+    localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_V, kind:'shift', seed:SEED, day:DAY, shift:DAY_SHIFT, t:S.t, at:Date.now(),
       bank:BANK, left:pending().length, rng:rng.at(), nodes:packState(saveRoots())}));
   } catch(e){ return false; }                        // 存不下（空間滿了）：不影響這一場
   lastSave=S.t; return true;
@@ -56,8 +60,9 @@ function autoSave(){ if (S.t-lastSave>=SAVE_EVERY) saveGame(); }
 /** 白班結束：接下來可以繼續的是「明天早上」 */
 function saveNextDay(){
   if (!storeOK) return;
+  if (S.peace){ try { localStorage.removeItem(SAVE_KEY); } catch(e){ /* 沒有存檔可以刪 */ } return; }      // 停火了：沒有下一班
   try { localStorage.setItem(CARRY_KEY(DAY+1), JSON.stringify(buildCarry()));
-    localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_V, kind:'next', seed:SEED, day:DAY+1, t:0, at:Date.now()})); } catch(e){ /* 存不了就只能重來 */ }
+    localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_V, kind:'next', seed:SEED, day:DAY+1, shift:DAY_SHIFT, t:0, at:Date.now()})); } catch(e){ /* 存不了就只能重來 */ }
 }
 function readSave(){
   let s=null; try { s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); } catch(e){ return null; }

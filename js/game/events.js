@@ -245,24 +245,10 @@ function openColdChoice(){
       mark('P5',!!why, why?'冷鏈處置決策已記錄理由':'冷鏈處置未記錄理由');
       closeModal(); }; });
 }
-/* 發電機開著，熱訊號就一直累積；停下來才會退。每一天快慢不同：照常開，大約下午三點到六點半之間會挨一次。 */
-const heatRate = () => (.17+.07*keyedRand('heat'+SEED+DAY))*placeOf().heat;
-function tickThreat(dt){
-  if (S.genPause>0){ S.genPause = S.genOn ? 0 : Math.max(0,S.genPause-dt);      // 中途補了油重開，就不算停機了
-    if (!S.genPause && !S.genOn && S.fuel>0 && !S.genHit){ S.genOn=true; log('發電機重新啟動，冷藏庫開始降溫。','l-ok'); } }
-  S.expo = Math.max(0,S.expo-dt*(S.genOn?.05:.35));
-  if (S.genOn && S.fuel>0) S.expo = Math.min(100,S.expo+dt*heatRate());
-  const st = S.expo>=82?4 : S.expo>=58?3 : S.expo>=32?2 : 1, up=st>S.stage;
-  if (st!==S.stage){ S.stage=st;
-    if (st===2) log(up?'遠處低頻嗡鳴，同一方位重複出現。':'嗡鳴聲慢慢遠了。', up?'l-warn':'');
-    if (st===3 && up){ log('低空盤旋、長時間滯空。發電機是你最大的熱訊號，也是冰箱的電。','l-warn'); openHide(); }
-    if (st===4) strike();
-    dirty.top=true; }
-}
 /** 頭頂上有東西在盤旋：停機躲一躲，代價是冰箱沒有電 */
 function openHide(){
   if (!S.genOn || S.fuel<=0) return;
-  const stop=min=>{ S.genOn=false; S.genPause=min; dirty.top=true; log(`發電機停機 ${min} 分鐘。站裡只剩手電筒和應急燈。`,'l-cold'); };
+  const stop=min=>setPower(min);
   const note=(choice,txt)=>S.decisions.push({t:clock(S.t),cold:true,choice,txt});
   evtChoice('低空盤旋','聲音停在頭頂上，沒有離開',
     `<div class="note warn">站長看著發電機：「這台是整條街最熱的東西。要不要先停？」<br>
@@ -273,7 +259,9 @@ function openHide(){
         if (S.iceReady){ S.iceMin+=90; S.iceReady=false; } else startWork('臨時製冰與保冷袋', T.ice, ()=>{ S.iceMin+=90; log('保冷袋投入，冷鏈暫時穩住。','l-cold'); }); }},
      {t:`停機 ${T.genShort} 分鐘就好`, s:'不必動保冷袋，冷藏庫大概還不會超過 8℃。但只能爭取到不到一個小時。停機時調劑檯只剩手電筒，配藥會慢一點。',
       go:()=>{ stop(T.genShort); note(`停機 ${T.genShort} 分鐘`,'短時間停機'); }},
-     {t:'照常運轉', s:'冷藏庫不受影響，手上的事也不用停。賭它只是路過。',
+     ...S.dim?[]:[{t:'改成省電，只留冰箱和一盞燈', s:`熱訊號會慢慢退，冰箱不會斷電。燈暗，配藥慢 ${Math.round((T.dim-1)*100)}%，你也累得比較快。`,
+      go:()=>{ setPower('dim'); note('改成省電運轉','只留冰箱和一盞燈'); }}],
+     {t:S.dim?'維持省電':'照常運轉', s:'冷藏庫不受影響，手上的事也不用停。賭它只是路過。',
       go:()=>{ note('發電機照常運轉','沒有停機'); log('發電機沒有停。嗡鳴還在頭頂上。','l-warn'); }}]);
 }
 function strike(){

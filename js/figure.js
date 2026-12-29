@@ -115,7 +115,8 @@ function sculptPerson(col, kit, det){
   /* 白袍下襬：跟著大腿擺，走路時腿才不會從布裡穿出來 */
   if (kit.coat){
     const sway=(y,x)=>{ if (y>1) return waist(y); const w=Math.max(0,Math.min(.80,(1.0-y)*1.9))*Math.min(1,Math.abs(x)/.07); return [BONE.hip,x<0?BONE.l1:BONE.l2,w]; };
-    const HEM=[[.56,.196,.158],[.60,.197,.158],[.74,.188,.148],[.88,.178,.132],[1.0,.172,.126],[1.08,.156,.112],[1.13,.147,.104]];   // 腰以上收進上身，才不會像另外圍一條裙子
+    const HEM=[[.56,.196,.158],[.60,.197,.158],[.74,.188,.148],[.88,.178,.132],[1.0,.172,.126],[1.08,.156,.112],[1.13,.147,.104]].concat(kit.belly?[[.94,.175,.129],[1.04,.164,.119],[1.16,.143,.102],[1.21,.136,.098]]:[]).sort((a,b)=>a[0]-b[0])
+      .map(([y,x,z])=>{ const b=kit.belly?.088*Math.exp(-(((y-1.02)/.115)**2)):0; return b?[y,x+b*.12,z+b*.5,0,b*.5]:[y,x,z]; });   // 懷孕：腰腹前面整片撐出去。 腰以上收進上身，才不會像另外圍一條裙子
     B.loft(HEM, N(8,12,18),
       (t,y)=>Math.abs(t)<.10?shadeHex(col,.62):y<.58?shadeHex(col,.90):col, {bone:sway,part:own,e:2.3});
     if (!lo){
@@ -166,7 +167,7 @@ function sculptPerson(col, kit, det){
   /* 頭 */
   const H=HEADY, hd={bone:BONE.head};
   // 頭髮或帽子蓋住的頭頂往裡縮：兩層都是多邊形，面數少的時候外層的平面會切進頭皮，頭頂就露出一塊膚色
-  const under=kit.style==='thin'&&kit.cap==null?1:.90, skull=SKULL.map(([y,x,z,c])=>y>.08?[H+.08+(y-.08)*under,x*under,z*under,0,c]:[H+y,x,z,0,c]);
+  const under=kit.style==='thin'&&kit.cap==null?.94:.90, skull=SKULL.map(([y,x,z,c])=>y>.08?[H+.08+(y-.08)*under,x*under,z*under,0,c]:[H+y,x,z,0,c]);
   B.loft(skull, N(9,12,16), skin, {bone:BONE.head,dome:.35});
   const faceZ=(x,y)=>{ const h=skullAt(y); return h[2]+h[1]*Math.sqrt(Math.max(0,1-(x/h[0])**2)); };
   B.loft([[H-.040,.018,.012,0,faceZ(0,-.04)+.004],[H-.028,.019,.016,0,faceZ(0,-.03)+.008],[H-.005,.011,.010,0,faceZ(0,0)+.004],[H+.026,.007,.004,0,faceZ(0,.026)]], N(4,5,6), shadeHex(skin,.94), hd);
@@ -193,7 +194,7 @@ function sculptPerson(col, kit, det){
   if (!kit.ppe && kit.helmet==null && kit.bonnet==null){
     const flat=kit.cap!=null, rows=N(4,5,7), seg=N(13,14,20), hc=(t,y)=>shadeHex(hair,1+.10*Math.sin(t*9+y*30));           // flat：被帽子壓平；hc：髮絲的深淺
     if (hs==='bob') B.shell(.152,line(.070,-.104,-.118),rows,seg,hc,{k:flat?.012:.018,puff:flat?0:.35});
-    else B.shell(.152,hs==='thin'?line(.118,.010,-.070):line(.074,-.020,-.095),rows,seg,hc,{k:flat?.0088:hs==='thin'?(lo?.011:.006):.013,puff:flat||hs==='thin'?0:.25});
+    else B.shell(.152,hs==='thin'?line(.100,.004,-.074):line(.074,-.020,-.095),rows,seg,hc,{k:flat?.0088:hs==='thin'?.010:.013,puff:flat||hs==='thin'?0:.25});
     if (hs==='bun') B.loft([[H+.052,.020,.020,0,-.150],[H+.070,.044,.036,0,-.158],[H+.100,.050,.042,0,-.160],[H+.130,.036,.032,0,-.150],[H+.142,.014,.014,0,-.146]], N(6,8,10), hc, hd);
     if (hs==='tail') B.loft([[H-.205,.012,.010,0,-.150],[H-.190,.026,.019,0,-.154],[H-.150,.037,.027,0,-.160],[H-.080,.043,.031,0,-.163],[H-.010,.038,.030,0,-.156],[H+.045,.022,.022,0,-.134]], N(6,8,10), hc, hd);      // 紮在肩膀以上：跟著頭轉，不會被肩膀扯住
   }
@@ -284,8 +285,8 @@ const personSkinMat=()=>PMATS||(PMATS=new THREE.MeshStandardMaterial({vertexColo
 function person(col, lying, kit){
   kit={...kit};
   const lo=!!kit.lo, r=n=>Math.floor(fxRnd(0,n));
-  if (kit.hair==null) kit.hair=HAIR[r(HAIR.length)];
-  if (kit.style==null) kit.style=kit.long===true?'tail':kit.long===false?'short':['short','short','short','bob','bun','tail','thin'][r(7)];
+  if (kit.hair==null) kit.hair=HAIR[r(HAIR.length-(kit.child?1:0))];      // 最後一個是花白，小孩不會有
+  if (kit.style==null) kit.style=kit.long===true?'tail':kit.long===false?'short':['short','short','short','bob','bun','tail','thin'][r(kit.child?6:7)];
   if (lying) kit.barefoot=kit.asleep=true;
   const g=new THREE.Group(), inner=new THREE.Group(); g.add(inner);
   const B=sculptPerson(kit.own?0xffffff:col, kit, lo?0:MOBILE()?1:2), bones=makeRig();
@@ -313,6 +314,7 @@ function person(col, lying, kit){
     g.userData.limbs={ph:fxRnd(0,6),amt:0,look:0,t:fxRnd(0,20),bl:fxRnd(1,5)}; Object.keys(BONE).forEach(k=>{ g.userData.limbs[k]=bones[BONE[k]]; });
   }
   if (kit.child) inner.scale.setScalar(kit.child);              // 小孩：整個人等比例縮小
+  else if (kit.build) inner.scale.set(kit.build[0],kit.build[1],kit.build[0]);      // 指定的身形：寬、高
   else if (!kit.exact){ const w=fxRnd(.94,1.09); inner.scale.set(w,fxRnd(.94,1.03),w); }      // 體型略有不同
   const sc=inner.scale.y;
   if (lying){ inner.rotation.x=-Math.PI/2; inner.position.set(0,.13*sc,.9*sc); }              // 仰躺：頭朝 -z，臉朝上

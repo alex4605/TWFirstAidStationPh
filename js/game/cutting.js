@@ -58,7 +58,7 @@ function bestCut(d, n){
   [...leftOf(d),full].forEach((av,s,all)=>{ const at=[...av].map((x,k)=>x==='1'?k:-1).filter(k=>k>=0); if (at.length<n) return;
     for (let m=0;m<1<<at.length;m++){ let c=0; for (let x=m;x;x&=x-1) c++; if (c!==n) continue;
       const a=av.split('').fill('0'); at.forEach((k,i)=>{ if (m>>i&1) a[k]='1'; }); const sel=a.join(''), p=cutPath(av,sel);
-      const t=p.cuts?p.cuts*T.cut+p.turns*T.cutTurn:s<all.length-1?T.cutLeft:T.strip; if (!best||t<best.t-1e-9) best={t,av,sel}; } });
+      const t=p.cuts?p.cuts*T.cut+p.turns*T.cutTurn:s<all.length-1?T.cutLeft:T.strip; if (!best||t<best.t-1e-9) best={t,av,sel,s}; } });
   return best;
 }
 /** 下剪刀的三種方式。i：點的那一格；回傳新的選法 */
@@ -85,7 +85,7 @@ function useStrips(d, c){
   const rest=P.map((sel,i)=>[...(L[i]||(ones(sel)?full:''))].map((x,k)=>x==='1'&&sel[k]!=='1'?'1':'0').join('')).filter(m=>ones(m));
   (S.cutLeft=S.cutLeft||{})[d.id]=rest.sort((x,y)=>ones(y)-ones(x)).slice(0,2);
 }
-const dispTime = j => dispBase(j)*(S.genOn?1:T.dark);
+const dispTime = j => dispBase(j)*(S.genOn?(S.dim?T.dim:1):T.dark);
 function dispBase(j){
   // 數過的：數藥已經花了你真正的時間，這裡只算剪、裝、貼。沒有空針時還要跑到別的區去找。
   if (needsCount(j)) return ((j.drug.f==='針劑' && !S.sup.sharp && !activeWith('runner')) ? 2 : 0) + (j.cnt?packTime(j,j.cnt):0);

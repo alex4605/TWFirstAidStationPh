@@ -46,7 +46,7 @@ function answerCbrne(j,i){
     const g=j.res.filter(r=>r.v==='good').length;
     log(`${j.title} 處置結束（${g}／${j.steps.length} 步驟正確）。`, g===j.steps.length?'l-ok':'l-warn');
     S.fatigue=Math.min(100,S.fatigue+18);
-    if (!S.contaminated) takeStock(drugById.atr, 18);
+    if (!S.contaminated && j.atr!==0) takeStock(drugById.atr, ATR_USE);        // 解毒劑只有神經性毒劑那一題會用到
     dirty.stock=true;
     startWork('脫除防護裝備與清潔消毒', T.doff, ()=>{
       toBench(); log('已完成脫除與清潔消毒，回到藥局。','l-ok'); });
@@ -88,7 +88,7 @@ function answerCrowd(j){
     if (passed(j)){
       mark('P15', true, `${j.title}：先處理人再處理事，${good} 項做法皆適當`);
       mark('P6', true, `${j.title}：把該講清楚的資訊講清楚了`);
-      log(`${j.title} — 處理完了。窗口前安靜下來。`,'l-ok');
+      log(`${j.title} — 處理完了。${j.where?'大家散開了。':'窗口前安靜下來。'}`,'l-ok');
     } else {
       mark('P15', false, `${j.title}：適當 ${good} 項／不適當 ${bad} 項`);
       log(`${j.title} — 沒有處理好。`,'l-warn');
@@ -105,7 +105,7 @@ function answerCrowd(j){
 function renderCrowd(j){
   renderChecklistJob(j, {
     title:j.title,
-    sub:`${j.who}　·　領藥窗口　·　${clock(j.issued)}`, paper:'現場',
+    sub:`${j.who}　·　${j.where||'領藥窗口'}　·　${clock(j.issued)}`, paper:'現場',
     rows:`<div class="prow"><span>狀況</span><b style="color:var(--ink-dim);font-weight:400">${j.intro}</b></div>`,
     pre:(j.helperTook?`<div class="note ok"><b>${j.helperTook}</b> 已經過去把秩序拉住了。
       你還是要決定跟藥有關的那一部分。</div>`:'')

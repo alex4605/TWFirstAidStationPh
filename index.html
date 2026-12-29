@@ -26,7 +26,7 @@
     </div>
     <div class="gauge"><label>冷鏈</label><b id="g-fridge">4.0℃</b></div>
     <div class="gauge"><label>發電機油</label><b id="g-fuel">180L</b></div>
-    <div class="gauge keep"><label>曝光</label><div class="dots" id="expodots"><i></i><i></i><i></i><i></i></div></div>
+    <button class="gauge keep expobtn" id="btn-expo" title="曝光度：從哪裡來、會怎樣、能做什麼"><label>曝光</label><span class="dots" id="expodots"><i></i><i></i><i></i><i></i></span><b id="g-expo"></b></button>
     <div class="gauge"><label>待處理</label><b id="g-queue">0</b></div>
     <div class="topspacer"></div>
     <button class="tbtn q" id="btn-bench">回調劑檯</button>
@@ -119,7 +119,11 @@
 <script src="js/data/chronic-cases-airway.js"></script>
 <script src="js/data/chronic-cases-general.js"></script>
 <script src="js/data/rx-bank.js"></script>
+<script src="js/data/rx-more.js"></script>
 <script src="js/data/window-q.js"></script>
+<script src="js/data/phases.js"></script>
+<script src="js/data/nights.js"></script>
+<script src="js/data/cases-more.js"></script>
 <script src="js/scenario.js"></script>
 <script src="js/game/state.js"></script>
 <script src="js/game/worklist.js"></script>
@@ -138,8 +142,18 @@
 <script src="js/game/flow.js"></script>
 <script src="js/game/origin.js"></script>
 <script src="js/game/events.js"></script>
+<script src="js/game/expo.js"></script>
+<script src="js/game/scout.js"></script>
+<script src="js/game/skills.js"></script>
+<script src="js/game/since.js"></script>
+<script src="js/game/phase.js"></script>
+<script src="js/game/war.js"></script>
+<script src="js/game/war-voices.js"></script>
+<script src="js/game/diary.js"></script>
+<script src="js/game/story.js"></script>
 <script src="js/game/loop.js"></script>
 <script src="js/game/ending.js"></script>
+<script src="js/game/aar.js"></script>
 <script src="js/game/carry.js"></script>
 <script src="js/game/save.js"></script>
 <script src="js/ui/history.js"></script>
@@ -150,6 +164,7 @@
 <script src="js/nav.js"></script>
 <script src="js/scene-kit.js"></script>
 <script src="js/props.js"></script>
+<script src="js/scene-days.js"></script>
 <script src="js/crew.js"></script>
 <script src="js/scene-dress.js"></script>
 <script src="js/scene-build.js"></script>
@@ -170,6 +185,7 @@
 <script src="js/ui/shelf.js"></script>
 <script src="js/ui/render.js"></script>
 <script src="js/ui/review.js"></script>
+<script src="js/ui/map.js"></script>
 <script src="js/ui/origin.js"></script>
 <script src="js/ui/menu.js"></script>
 <script src="js/main.js"></script>

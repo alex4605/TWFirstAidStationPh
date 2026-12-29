@@ -114,6 +114,7 @@ function bindTopbar(){
   };
   $('btn-menu').onclick=openPause;
   $('btn-aar').onclick=()=>{ if(S.over) endGame(); else askEndEarly(); };
+  $('btn-expo').onclick=()=>{ if ($('modal').hidden) openPower(); };
   $('btn-bench').onclick=()=>{ player.wide=false;
     if (!S.task && !atPlace('pharm')){ goTo('pharm'); return; }   // 走回去要時間
     if (S.task && !atPlace('pharm')) return;
@@ -124,12 +125,12 @@ function bindTopbar(){
 function bindShelf(){
   $('stock-rail').onclick=()=>{ setShelf(!shelfUI.collapsed); onResize(); };
   $('stock-find').oninput=e=>{ shelfUI.q=e.target.value; dirty.stock=true; };
-  $('stock-all').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=true); dirty.stock=true; };
-  $('stock-none').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=false); dirty.stock=true; };
+  $('stock-all').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=true); shelfUI.open.odd=true; dirty.stock=true; };
+  $('stock-none').onclick=()=>{ Object.keys(CATS).forEach(k=>shelfUI.open[k]=false); shelfUI.open.odd=false; dirty.stock=true; };
   $('stock-lowonly').onchange=e=>{ shelfUI.lowOnly=e.target.checked; dirty.stock=true; };
   $('shelf').addEventListener('click',e=>{
     const g=e.target.closest('[data-grp]'); if(!g) return;
-    shelfUI.open[g.dataset.grp]=!shelfUI.open[g.dataset.grp]; dirty.stock=true; uiClock=0; flushUI(); });
+    const k=g.dataset.grp; shelfUI.open[k]=!(k==='odd'?oddOpen():shelfUI.open[k]); dirty.stock=true; uiClock=0; flushUI(); });
 }
 /** 右欄的處置面板與對話框 */
 function bindDetail(){
@@ -224,9 +225,12 @@ function bindQueue(){
     if (cmd==='park') parkTask();
     if (cmd==='look') lookUp(selJob());
     if (cmd==='unpark'){ resumeParked(); if (!S.running) setSpeed(S.speed||1); }
+    if (cmd==='power') openPower();
+    if (cmd==='map') openMap();
+    if (cmd==='next'){ S.sel=null; S.bgOff=false; dirty.q=dirty.detail=dirty.stock=true; if (!S.bg && !bgNext()) skipAhead(); }      // 看完結果：空檔工作自己接著做；沒有可以做的就等下一個人
     if (cmd==='desk'){ S.sel=null; dirty.q=dirty.detail=dirty.stock=true; }
     if (cmd==='rest') startWork('短暫休息',T.rest,()=>{ S.fatigue=Math.max(0,S.fatigue-restGain());
-      log('短暫休息結束。','l-ok'); narrate('你坐了十分鐘。腰還是痠，但視野清楚了一點。'); });
+      log('短暫休息結束。','l-ok'); narrate('你坐了一會兒。腰還是痠，但視野清楚了一點。'); });
   });
 }
 /** 空檔工作列與交辦給幫手 */
@@ -255,7 +259,9 @@ function bindChores(){
       return;
     }
     const b=e.target.closest('[data-bg]'); if(!b||b.disabled) return;
-    if (b.dataset.bg==='stop') stopBg(); else startBg(b.dataset.bg);
+    if (b.dataset.bg==='auto') setOption('auto',SET.auto==='on'?'off':'on');
+    else if (b.dataset.bg==='stop'){ stopBg(); S.bgOff=true; }          // 自己放下的：這一段空檔就不再自動拿起來
+    else { S.bgOff=false; startBg(b.dataset.bg); }
     dirty.bg=true; uiClock=0; flushUI();
   });
 }
@@ -282,12 +288,13 @@ function bindKeys(){
     if (k==='escape' && S.started){ openPause(); return; }
     if (k==='n'){ nextJob(); return; }
     // 數藥時直接打數字：游標跳進「幾顆」那一格，這個字就打進去
-    const cj=selJob(), cntIn=cj&&cj.counting&&!S.task&&/^\d$/.test(k)&&$('detail').querySelector('[data-set="total"]');
+    const cj=selJob(), cntIn=cj&&cj.counting&&!S.task&&/^\d$/.test(k)&&($('detail').querySelector('#knack-n')||$('detail').querySelector('[data-set="total"]'));
     if (cntIn){ cntIn.focus(); if (more){ cntIn.value=''; cntIn.value=cj.cnt.total||''; } else cntIn.select(); return; }      // 剛打過一個字、畫面在中間重畫了：接在後面，不要蓋掉
     if (/^[1-9]$/.test(k)){ pickNth(+k,e.timeStamp); return; }
     if (k==='enter' && e.repeat){ e.preventDefault(); return; }      // 按住不放不能一路送出去，下一步要重新按
     if (k==='enter' && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)){ const b=[...$('detail').querySelectorAll('.pbtn:not(:disabled)')].find(x=>!x.closest('[hidden],.rxbar'));      // 收起來的表單、還沒核對的處方都不能用 Enter 送出
-      if (b && !S.task && settled(e.timeStamp)) b.click(); return; }
+      const nx=!$('nextbar').hidden && $('nextbar').querySelector('.pbtn:not(:disabled)'), go=b||nx;      // 這一件看完了：Enter 直接往下
+      if (go && !S.task && settled(e.timeStamp)) go.click(); return; }
     if (k==='v'){ player.wide=!player.wide; e.preventDefault(); }
     if (k===' ' && e.target.tagName!=='BUTTON'){ setSpeed(S.running?0:(S.speed||1)); e.preventDefault(); } };
   window.addEventListener('keydown',e=>kd(e,true));

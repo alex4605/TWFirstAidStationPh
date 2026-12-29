@@ -17,37 +17,6 @@ const S_MCI={t:340};
 /** 大量傷患那一段，醫護都在處置，找不到第二個人來核對 */
 const mciBusy = () => (S.t>S_MCI.t-2 && S.t<S_MCI.t+40) || S.t<(S.staffBusy||0);
 const RX_STAT={total:0,bad:0,by:{}};   // 今天總共幾張處方、其中幾張有問題
-/* 藥袋：一位病人的幾張處方一起到。慢性病斷藥的人，平常拿的不只一種病的藥；
-   每一張仍要各自核對，但也要看同一袋裡的其他品項有沒有互相打架。
-   每場抽 1–2 袋；同一袋由同一位醫師開、相隔一兩分鐘送到。 */
-const RX_BAGS = [
- {pid:14, preferBy:'何醫師', items:[
-  {d:'amlo', dose:'5 mg PO qd ×7 天份', why:'恢復他原本的降血壓藥，劑量與病史一致。'},
-  {d:'metf', dose:'500 mg PO bid ×7 天份', why:'恢復他原本的降血糖藥，劑量合理。'},
-  {d:'asa',  dose:'100 mg PO qd ×7 天份', why:'恢復他原本的心血管預防用藥。'}]},
- {pid:11, preferBy:'張醫師', items:[
-  {d:'asa',  dose:'100 mg PO qd ×3 天份', why:'長期服用的低劑量 Aspirin，維持原劑量。'},
-  {d:'metf', dose:'500 mg PO bid ×3 天份', flag:'renal', fx:'更昏沉了，呼吸又深又快',
-   why:'傷患11 是 82 歲、44 kg 的長者，正在脫水。脫水時 Metformin 有乳酸中毒的風險，這種時候要先暫停。',
-   alt:'暫停 Metformin，先補水並評估腎功能，恢復進食後再請醫師決定。'}]},
- {pid:5, preferBy:'林醫師', items:[
-  {d:'amlo', dose:'5 mg PO qd ×3 天份', why:'透析病人的降血壓藥，維持原劑量。'},
-  {d:'asa',  dose:'100 mg PO qd ×3 天份', why:'維持原本的低劑量 Aspirin。'},
-  {d:'glim', dose:'5 mg PO qd ×3 天份', flag:'renal', fx:'冒冷汗、講話不清楚，血糖機量到 45',
-   why:'傷患05 在透析、已中斷。腎功能這麼差，Glimepiride 的作用會拉長，低血糖風險高。',
-   alt:'先不要配。請醫師重新評估降血糖用藥，並以血糖監測為主。'}]},
-];
-/* 傍晚的工作：夜班沒有藥師，急救車要在交接前補齊並封好 */
-const EVENING_CART = {id:'a7', title:'夜班急救車補藥與交接', who:'周護理師',
-  ask:'快交班了。周護理師推著急救車過來：「夜班沒有藥師，這台車今晚就是全部。你幫我一起補齊、封好？」',
-  need:3, pts:[
-   {t:'依急救車清單逐項清點，缺的從庫房補足並登記',ok:true},
-   {t:'核對效期，近效期的前移並標示',ok:true},
-   {t:'把高警訊藥的位置與濃度寫在交接單上',ok:true},
-   {t:'登記封條編號，夜班開封要記錄時間與原因',ok:true},
-   {t:'放一兩支 Morphine 進車裡，夜班找不到你時先用',ok:false},
-   {t:'今晚先不上封條，夜班拿東西比較快',ok:false},
-   {t:'缺的品項寫在白板上，明天早上再一起補',ok:false}]};
 const RAW_JOBS = JOBS.slice();            // 編排之前的固定題目：審題頁要看得到沒被抽到的那些
 (()=>{
   const raw = JOBS.splice(0, JOBS.length);
@@ -55,14 +24,19 @@ const RAW_JOBS = JOBS.slice();            // 編排之前的固定題目：審�
      今天不是每兩張就有一張錯。是二十幾張裡有四、五張，而且幾乎都落在
      被調來代打的那幾個人身上——這才是你在第四天真正會看到的分布。 */
   const rxRaw   = raw.filter(j=>j.kind==='rx').concat(RX_CLEAN, RX_FLAGGED);
-  const rxStat  = rxRaw.filter(j=>j.stat);
+  // 大量傷患時的 STAT：每場從題庫發四張，其中至少一張管制藥品
+  const statPool = rxRaw.filter(j=>j.stat), statCtrl = deal(statPool.filter(j=>j.ctrl),1,'statc');
+  const rxStat  = [...statCtrl, ...deal(statPool.filter(j=>!j.ctrl),3,'stat')];
   // 乾淨的處方題庫比一場用得到的多，所以每場抽一部分——兩場之間不會長一樣
-  const rxClean = sample(rxRaw.filter(j=>!j.stat && !j.flag), rint(18,21));
-  const rxBad   = shuffle(rxRaw.filter(j=>!j.stat && j.flag)).slice(0, rint(3,4));
-  // 每一場至少有一張「錯在格式上」的處方（管制箋缺欄、口頭醫囑、轉抄、連續處方、英文處方）
-  if (!rxBad.some(j=>j.lockBy)) rxBad[rxBad.length-1] = sample(rxRaw.filter(j=>!j.stat && j.flag && j.lockBy),1)[0];
-  const bagJobs = sample(RX_BAGS, rint(1,2)).flatMap((b,bi)=>b.items.map((it,k)=>
+  const bagJobs = deal(RX_BAGS, rint(1,2), 'bags', 2).flatMap((b,bi)=>b.items.map((it,k)=>
     ({kind:'rx', pid:b.pid, preferBy:b.preferBy, ...it, bag:'B'+(bi+1), bagK:k+1, bagN:b.items.length})));
+  // 同一個人的同一種藥，一天只開一次：多發幾張，把撞到的跳過去
+  const nClean = rint(18,21), had = new Set([...rxStat,...bagJobs].map(j=>j.pid+j.d));
+  const rxClean = deal(rxRaw.filter(j=>!j.stat && !j.flag), nClean+12, 'rx', 21)
+    .filter(j=>!had.has(j.pid+j.d) && had.add(j.pid+j.d)).slice(0,nClean);
+  // 每一場一定有一張「錯在格式上」的處方（管制箋缺欄、口頭醫囑、轉抄、連續處方、英文處方），其他是錯在內容
+  const badPool = rxRaw.filter(j=>!j.stat && j.flag);
+  const rxBad   = [...deal(badPool.filter(j=>j.lockBy),1,'badfmt'), ...deal(badPool.filter(j=>!j.lockBy), rint(2,3), 'bad', 3)];
   const rxAll   = rxStat.concat(rxClean, rxBad, bagJobs);
 
   /* 誰開的。先把有問題的處方分給「會犯這一種錯的人」，
@@ -141,24 +115,24 @@ const RAW_JOBS = JOBS.slice();            // 編排之前的固定題目：審�
     const ts=spread(list.length, from, to, jit);
     list.forEach((j,i)=>out.push({...j, ...(extra||{}), t:ts[i]}));
   }
-  place(sample(conPool, rint(4,6)), 55, endT-30, 40);
-  place(sample(eduPool, rint(2,4)), 40, endT-40, 45);
-  place([...sample(EXTRA_ASSISTS, rint(2,3)), ...sample(ASSISTS,1)], 80, endT-60, 50, {kind:'ass'});     // 一件是站裡固定的備藥，其他是戰場後方常見的
+  place(deal(conPool, rint(4,6), 'con', 6), 55, endT-30, 40);
+  place(deal(eduPool, rint(2,4), 'edu', 4), 40, endT-40, 45);
+  place([...deal(EXTRA_ASSISTS, rint(2,3), 'ass', 3), ...deal(ASSISTS,1,'assb')], 80, endT-60, 50, {kind:'ass'});     // 一件是站裡固定的備藥，其他是戰場後方常見的
   // 「大量傷患前：預先抽藥備妥」：有抽到這一件，就排在街口爆炸前 38 分鐘（跟原本寫好的那一場一樣），不然做了也用不到
   { const pre=out.find(j=>j.kind==='ass' && j.id==='a3'); if (pre) pre.t=mciT-38; }
 
   // EMT-2：大場景這一場只會遇到一個，其餘是護理師隨口的求援
-  const big = sample(emtAll, chance(.75)?1:0);   // 大場景不是每一場都有
+  const big = deal(emtAll, chance(.75)?1:0, 'emt', 1);   // 大場景不是每一場都有
   place(big, 200, endT-120, 70);
-  place(sample(EMT_ASSIST, rint(2,4)), 70, endT-40, 55);
+  place(deal(EMT_ASSIST, rint(2,4), 'emt2', 4), 70, endT-40, 55);
 
   // CBRNE 不是每一場都有；管制藥品短少七成的場次會發生
-  if (chance(.6)) out.push({...CBRNE, kind:'cbr', t:rint(470, Math.max(500,endT-60))});
+  if (chance(.6)) out.push({...deal([CBRNE,...CBRNE_MORE],1,'cbr')[0], kind:'cbr', t:rint(470, Math.max(500,endT-60))});
   if (chance(.7)) out.push({t:rint(430,560), kind:'evt', id:'shortage', title:'管制藥品盤點短少'});
   /* 突發事件：每場抽 3–5 個，不重複，時間各自隨機。 */
   {
-    const pool=EVT_POOL.slice(), take=Math.min(pool.length, rint(3,5)), chosen=[];
-    for (let k=0;k<take && pool.length;k++){
+    const pool=EVT_POOL.slice(), take=Math.min(pool.length, rint(3,5)), chosen=DECK?deal(EVT_POOL,take,'evt',5):[];
+    for (let k=chosen.length;k<take && pool.length;k++){
       const tot=pool.reduce((a,x)=>a+x.w,0); let r=rnd(0,tot), idx=0;
       for (let i=0;i<pool.length;i++){ r-=pool[i].w; if (r<=0){ idx=i; break; } }
       chosen.push(pool.splice(idx,1)[0]);
@@ -173,22 +147,22 @@ const RAW_JOBS = JOBS.slice();            // 編排之前的固定題目：審�
   }
 
   // 物流到訪：2–3 次，來給或來要
-  const convoys = sample(CONVOYS, rint(1,3)).map(c=>({kind:'logi', c,
+  const convoys = deal(CONVOYS, rint(1,3), 'car', 3).map(c=>({kind:'logi', c,
     mode: chance(.55)?'give':'take'}));
   place(convoys, 120, endT-50, 60);
   // 志工從外面搜刮回來的藥：2–3 箱，每一箱從不同的地方來。地點和種子決定裡面有什麼
-  place(sample(SCAV_FROM, rint(2,3)).map(f=>makeScav(f)), 90, endT-70, 70, {kind:'scav'});
+  place(deal(SCAV_FROM, rint(2,3), 'scav', 3).map(f=>makeScav(f)), 90, endT-70, 70, {kind:'scav'});
   // 語言不通的傷患：1–2 位
-  place(sample(LANG_CASES, rint(1,2)), 90, endT-70, 60, {kind:'lang'});
-  // 窗口前的人：一場 2–4 件
-  place(sample(CROWD_CASES, rint(2,4)), 70, endT-40, 55, {kind:'crowd'});
+  place(deal(LANG_CASES, rint(1,2), 'lang', 2), 90, endT-70, 60, {kind:'lang'});
+  // 窗口前的人：一場 2–4 件，再加傍晚一件。傍晚那一件挑人多的時候會發生的
+  const crowd=deal(CROWD_CASES, rint(3,5), 'crowd', 5), late=crowd.find(c=>['surge','shout','hoard','film','argue','dark','drunk','mask'].includes(c.id)) || crowd[0];
+  place(crowd.filter(c=>c!==late), 70, endT-40, 55, {kind:'crowd'});
   // 幫手
   HELPERS.forEach(h=>out.push({t:h.t, kind:'help', h}));
 
   /* 傍晚：領藥人潮跟著藥袋一起來；夜班交接前，急救車要補齊。 */
-  { const c=sample(CROWD_CASES.filter(c=>(c.id==='surge'||c.id==='shout') && !out.some(j=>j.kind==='crowd'&&j.id===c.id)),1)[0];
-    if (c) out.push({...c, kind:'crowd', t:eve+rint(4,12)}); }
-  out.push({...EVENING_CART, kind:'ass', t:rint(645,680)});
+  out.push({...late, kind:'crowd', t:eve+rint(4,12)});
+  out.push({...deal(EVENING_CARTS,1,'eve')[0], kind:'ass', t:rint(645,680)});
   // 黃昏：如果這一場抽到了空襲或通訊中斷，讓其中一個落在天快黑的時候
   { const d=out.find(j=>j.kind==='evt' && (j.id==='raid'||j.id==='comms')); if (d) d.t=rint(585,640); }
 
@@ -206,12 +180,6 @@ const RAW_JOBS = JOBS.slice();            // 編排之前的固定題目：審�
   out.forEach(j=>JOBS.push(j));
 })();
 
-JOBS.push({t:rint(380,600), kind:'con', who:'葉心理師', role:'心理諮商／社工師',
-  q:'避難民眾在傳「要吃碘片才不會被輻射傷到」，已經有人在問我們有沒有。我該怎麼跟他們說？',
-  ctx:'本站庫備醫藥品清單（附件六）沒有碘化鉀（KI）。',
-  opts:[
-   {t:'本站沒有碘化鉀；KI 只防放射性碘、不是萬用防護，請大家以官方通報為準',v:'good',
-    fb:'正確。KI 只針對放射性碘對甲狀腺的攝取，不能預防外部曝露或其他核種。這一題的價值在於你同時做了三件事：講清楚我們沒有、糾正「碘片＝防輻射」的錯誤觀念、並阻止民眾自行服用來路不明的碘。'},
-   {t:'先跟大家說有在申請，安撫情緒，等真的需要再說',v:'bad',fb:'給不存在的保證，等他們來領藥時你會失去所有信任。'},
-   {t:'請大家用優碘擦脖子，可以達到類似碘片的效果',v:'bad',fb:'這是真實流傳過的錯誤訊息，會造成灼傷與碘中毒。'}]});
+/* 謠言：每一場都會有一個從避難區傳過來 */
+JOBS.push({...deal(RUMOURS,1,'rumour')[0], kind:'con', t:rint(380,600)});
 JOBS.sort((a,b)=>a.t-b.t);

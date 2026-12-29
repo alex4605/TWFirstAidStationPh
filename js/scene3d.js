@@ -28,7 +28,7 @@ function init3D(){
   buildCrew();
   dressStation(small);
   dressWalls(small);
-  dressCrowd(small);
+  dressCrowd(small); buildLiving();
   dressMedical(small);
   buildLights(small);
   buildClutter();
@@ -64,15 +64,16 @@ function skipDarkLights(){
 function optimizeStatic(){
   const keep=new Set(), dyn=new Set();
   const K=o=>{ if (o && o.isObject3D) keep.add(o); };
-  [M.player,M.bench,M.lock,M.genLed,M.pool,M.cone,M.work,M.winLight,M.fglow,dust,debrisPts,M.motes]
+  [M.player,M.art,M.bench,M.lock,M.genLed,M.pool,M.cone,M.work,M.winLight,M.fglow,dust,debrisPts,M.motes]
     .forEach(K);
   Object.values(M.outside||{}).forEach(K);                              // 只顯示選到的地點那一組，不能併進大塊
+  Object.values(M.living).forEach(K);
   Object.values(M.glows||{}).forEach(K);
   if (M.emg) [...M.emg.glows,...M.emg.exit].forEach(K);
   [M.baskets,M.labels,M.occ,M.sec,M.lights,...M.occ.map(m=>m.userData.hang)].forEach(a=>(a||[]).forEach(K));
-  [M.sift,M.burst,M.rubble,M.shelfIM,M.clock.g].forEach(K);
+  [M.sift,M.burst,M.rubble,M.shelfIM,M.clock.g,...M.drones].forEach(K);
   M.npcs.forEach(n=>K(n.g));
-  [M.player,M.clock.g,dust,M.motes,...M.sec,...M.npcs.map(n=>n.g)].forEach(o=>dyn.add(o));
+  [M.player,M.clock.g,dust,M.motes,...M.drones,...M.sec,...M.npcs.map(n=>n.g)].forEach(o=>dyn.add(o));
   scene.updateMatrixWorld(true);
   /* 分組：沒有貼圖的實心材質不管顏色、粗糙度、金屬度、自發光，全部烘進頂點，
      整個地下室的箱子、桌腳、管線、椅子就只剩幾個網格（投影的、不投影的、會呼吸的）。
@@ -354,13 +355,13 @@ function stepPlayer(dt){
     player.zone=zid;
     $('hud-place').firstChild.textContent = z? `${z.name}・${z.k}` : '車道口外';
     if (zid && ZONE_LOOK[zid]){
-      const lines=ZONE_LOOK[zid];
+      const lines=zoneLook(zid);
       const i = (player.seen=player.seen||{}), k=i[zid]=(i[zid]||0);
       if (lines[k]) narrate(lines[k]);      // 各說一次；之後再經過就安靜
       i[zid]=k+1;
       // 隨機遭遇：同一個地方每次不一定遇到同一件事
       if (S.t - (S.lastEnc||-99) > 45 && chance(.45)){   // rng-ok：走進新的區域才抽一次，不是每一幀
-        const pool = ENCOUNTERS.filter(e=>e.z===zid && !(S.encSeen||(S.encSeen={}))[e.t]);
+        const pool = encPool(zid).filter(e=>!(S.encSeen||(S.encSeen={}))[e.t]);
         if (pool.length){
           const e = pick(pool);   // rng-ok：同上
           S.encSeen[e.t]=1; S.lastEnc=S.t;
@@ -450,7 +451,7 @@ function stepLights(dt,now){
     if (f.next<=0){ f.burst=fxRnd(.25,.9); f.next=fxRnd(6,22); }
     if (f.burst>0){ f.burst-=dt; M.flick.intensity*= Math.random()<.5 ? .08 : .7; }
   }
-  stepLamps(); stepClock(); stepDaylight();
+  stepLamps(); stepClock(); stepDaylight(); stepDrones(now);
   // 光暈跟著燈的狀態走
   if (M.glows){
     const G=M.glows, on=S.genOn?1:.25;

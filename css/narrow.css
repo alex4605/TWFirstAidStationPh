@@ -69,6 +69,8 @@ html.narrow body[data-tab="log"] #log{height:auto;min-height:0;font-size:11.5px;
 html.narrow #bgbar{padding:5px 8px;gap:7px;flex-wrap:nowrap;overflow-x:auto;
   -webkit-overflow-scrolling:touch}
 html.narrow #bgbar::-webkit-scrollbar{height:0}
+html.narrow #bgbar:not(.run):not(.held){gap:5px} html.narrow #bgbar:not(.run):not(.held) button{padding-left:7px;padding-right:7px;font-size:11.5px}      /* 盤點過多一個勾，還是要一次看得到四件 */
+@media (max-width:374px){ html.narrow #bgbar:not(.run):not(.held) button{padding-left:5px;padding-right:5px} html.narrow #bgbar:not(.run):not(.held){gap:4px} }
 /* 手機：做完的空檔工作不必佔一格 */
 html.narrow #bgbar button:disabled{display:none}
 html.narrow .bgl{display:none}
@@ -84,7 +86,7 @@ html.narrow .sbtn{padding:6px 10px;font-size:11px;white-space:nowrap}
 /* 觸控目標放大 */
 html.narrow .qf,html.narrow .sbtn,html.narrow .only-m,html.narrow #btn-bench,html.narrow #stock-find,html.narrow .dgrp{min-height:36px}
 html.narrow input[type=checkbox],html.narrow input[type=radio]{width:19px;height:19px;margin-top:1px}
-html.narrow .cmrow{grid-template-columns:30px 1fr auto}
+html.narrow .cmrow{grid-template-columns:30px 1fr auto} html.narrow .cmrow>span:nth-child(2){display:contents} html.narrow .cmrow .cid,html.narrow .cmrow b{grid-row:1} html.narrow .cmrow .verd{grid-area:1/3} html.narrow .cmrow .cev{grid-area:2/2/3/-1;margin-top:-6px;font-size:12px}
 html.narrow .slow{min-height:36px}
 html.narrow .stp button{padding:9px 13px;font-size:13px}
 html.narrow .stp input{width:58px;font-size:17px}

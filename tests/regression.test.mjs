@@ -482,7 +482,7 @@ test('窗口現場狀況：只有引號裡的話才算是當事人說的，旁�
 
 test('處方編號到處寫法一樣（#04 不會變成 #4），昨天的處方寫「#昨」', () => {
   const g = open();
-  assert.equal(g.run('num({n:4})'), '04'); assert.equal(g.run('num({n:104})'), '104'); assert.equal(g.run(`num({n:'昨'})`), '昨');
+  assert.equal(g.run('num({n:4})'), '04'); assert.equal(g.run('num({n:104})'), '104'); assert.equal(g.run(`num({n:'昨'})`), '昨'); assert.equal(g.run(`rxNo({n:'昨'})+rxNo({n:4})`), '昨天那張#04');
   for (const f of scriptList().filter(f => !f.startsWith('vendor'))) assert.doesNotMatch(read(f), /#\$\{[a-zA-Z.]+\.n\}/, `${f} 直接印了編號，要用 num()`);
 });
 
@@ -994,4 +994,47 @@ test('有人來催的時候，可以先應一聲請他再等一下：每件只�
 test('佇列同一級裡，最快就不等的人排前面，不是只看誰先來', () => {
   const g = open(); assert.deepEqual([...g.run(`S.t=100; [{id:'rx',kind:'rx',issued:38,status:'pending',nagged:true},{id:'crowd',kind:'crowd',issued:60,status:'pending',nagged:true},{id:'new',kind:'con',issued:95,status:'pending'}]
     .sort(byUrgency).map(x=>x.id)`)], ['crowd', 'rx', 'new']);
+});
+
+test('臨床內容鎖跑得起來：題庫改名時工具要跟著改，不可以當掉還被當成「有待審的題目」', async () => {
+  const { spawnSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url');
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL('../tools/clinical-lock.mjs', import.meta.url))], { encoding: 'utf8' });
+  assert.match(r.stdout + r.stderr, /✔ 臨床內容|則變動還沒有經過審閱/, (r.stderr || '').slice(0, 300));
+});
+
+test('曝光度在門檻上下小幅擺動時，不會同一分鐘說走了、下一分鐘又說來了', () => {
+  const g = open({ seed: 'FLAP' });
+  g.run('S.stage=2; S.expo=EXPO_AT[2]+.1; tickThreat(.001); var a=S.stage; S.expo=EXPO_AT[2]-1; tickThreat(.001); var b=S.stage; S.expo=EXPO_AT[2]-6; tickThreat(.001)');
+  assert.deepEqual([g.run('a'), g.run('b'), g.run('S.stage')], [3, 3, 2]);
+});
+test('同一個成分有錠劑也有藥水時，紀錄上分得出是哪一個', () => {
+  const g = open(); const names = g.run('JSON.stringify(DRUGS.map(drugShort))'); const L = JSON.parse(names);
+  assert.deepEqual(L.filter((n, i) => L.indexOf(n) !== i), []);
+});
+test('同一個下午送藥的人不會每次都說同一句', () => {
+  const g = open(); g.run('S.t=500'); const L = JSON.parse(g.run("JSON.stringify([1,2,3,4,5,6,7,8].map(n=>pickupLine({n,drug:drugById.acet,pat:PATIENTS[5],dose:'500 mg',by:'李護理師'},'李護理師').split('。').slice(1).join('')))"));
+  assert.ok(new Set(L).size >= 3, L.join('|'));
+});
+
+test('冷藏庫回溫超過溫度計上限時，幫手照實記錄，不可以被判成寫錯', () => {
+  const g = open(); g.run("S.fridge=17.9; queueTempRound(); var j=S.jobs.at(-1), b=S.comp.P5.bad; logTemp(j,'王小姐')");
+  assert.equal(g.run('S.comp.P5.bad-b'), 0); assert.doesNotMatch(g.run('S.log.map(l=>l.m).join()'), /17\.9℃）對不上/);
+});
+test('人在車道口的現場狀況，來催的人不會說「窗口那邊」', () => {
+  const g = open(); g.run("var said=[]; say=(a,b)=>said.push(b); var j=pushJob({...PHASE_CROWD.find(c=>c.where==='車道口'),kind:'crowd'}); said.length=0; nag(j)");
+  assert.match(g.run('said.join()'), /車道口那邊/);
+});
+
+test('架上一點都沒有的藥，用「庫存不足」退回是對的；醫師不會又開回同一個沒有的藥', () => {
+  const g = loadGame({ seed: 'EMPTY' }); g.run("S.started=true; startWork=(t,m,f)=>f(); JOBS.length=0; S.pending.length=0; drugById.ns.have=0; var j=pushJob({kind:'rx',pid:1,d:'ns',dose:'500 mL IV ×1',by:'張醫師',flag:null})||S.jobs[S.jobs.length-1]");
+  const wrong = g.run('S.wrongBlock'); g.run("doReturn(j,'stock','換成別的')"); assert.equal(g.run('S.wrongBlock'), wrong); assert.equal(g.run('S.pickups.some(p=>/沒有問題|沒有錯/.test(JSON.stringify([p.line||"",p.text||""])))'), false);
+  const n = g.run('S.jobs.length'); g.run('S.running=true; for(let i=0;i<600;i++) step(.1)');
+  assert.equal(g.run(`S.jobs.slice(${n}).some(x=>x.kind==='rx' && x.d==='ns')`), false);
+});
+
+test('早上就知道沒有的藥，醫師一天最多照開三張', () => {
+  for (const seed of ['MT-1', 'MT-2', 'MT-3']) {
+    const g = loadGame({ seed, day: 13 }); g.run("DRUGS.forEach((d,i)=>{ if(i%2) d.have=0; }); setWho({from:'ward',also:'no',place:'town',since:'d4'}); applyWho()");
+    const n = g.run("JOBS.filter(j=>j.kind==='rx'&&!j.stat&&!j.flag&&!j.bag&&!j.dep&&drugById[j.d].have<=0).length"); assert.ok(n <= 3, `${seed} ${n}`);
+  }
 });

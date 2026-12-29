@@ -33,7 +33,7 @@ function renderCon(j){
       ${j.ctx?`<div class="prow"><span>你手上的資訊</span><b style="color:var(--ink-dim)">${j.ctx}</b></div>`:''}`,
     pre: j.needCount?`<div class="note ${S.counted?'ok':'warn'}">${S.counted
       ?'你今天已完成盤點，可以給出清單。':'你今天還沒盤點——沒有盤點的人只能給印象，不能給清單。'}</div>`:'',
-    doneLabel:'你的回覆', foot:`回覆需要 ${askMins(j)} 分鐘。${fresh('con')?'這段時間佇列不會停。':''}`,
+    doneLabel:'你的回覆', foot:`回覆需要 ${askMins(j)} 分鐘。${skillNote(j)}${fresh('con')?'這段時間佇列不會停。':''}`,
     submit:answerConsult});
 }
 function renderEmt2(j){

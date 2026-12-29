@@ -63,20 +63,22 @@ function labelDecide(j, fix){
 }
 
 /* ---------- 窗口一問 ---------- */
+/** 有的藥不只一題：這一場問哪一題，照牌組輪流 */
+const windowQ=id=>WINDOW_Q[id] && dealKeyed([].concat(WINDOW_Q[id]),1,'wq'+id)[0];
 function maybeWindowQ(j){
-  const q=WINDOW_Q[j.drug.id]; S.wqUsed=S.wqUsed||{};
+  const q=windowQ(j.drug.id); S.wqUsed=S.wqUsed||{};
   if (!q || S.wqUsed[j.drug.id] || j.flag || keyedRand('wq'+j.n) > .45) return;
   S.wqUsed[j.drug.id]=1;
   S.pending.push({at:S.t+3+keyedRand('wqt'+j.n)*6, wq:{j}});
 }
 function spawnWindowQ(c){
-  const j=c.j, p=j.pat, q=WINDOW_Q[j.drug.id];
+  const j=c.j, p=j.pat, q=windowQ(j.drug.id);
   const who = p.child ? `${p.nm} 的家屬` : zoneOfPat(p)==='pub' ? p.nm : `${p.nm} 的家屬`;
   pushJob({kind:'wq', t:S.t, who, role:'領藥窗口', q:q.q, opts:q.opts, src:j});
 }
 function answerWq(j, i){
   const o=j.opts[i];
-  startWork(`回答窗口的問題`, T.wq, ()=>{
+  startWork(`回答窗口的問題`, skilled(j,T.wq), ()=>{
     j.status='done'; j.doneAt=S.t; j.picked=i;
     const dn=drugShort(j.src.drug);
     if (o.v==='good'){ mark('P6', true, `窗口交付 ${dn} 時回答正確`); log(`回答 ${j.who}：${dn} 的問題。`,'l-ok'); }
@@ -92,7 +94,7 @@ function renderWq(j){
     paper:'窗口',
     rows:`<div class="prow"><span>${j.who}</span><b class="big" style="font-size:13.5px;line-height:1.5">「${j.q}」</b></div>
       <div class="prow"><span>剛拿到</span><b style="color:var(--ink-dim)">${j.src.drug.n}　${j.src.dose}</b></div>`,
-    doneLabel:'你的回答', foot:`回答需要 ${T.wq} 分鐘。他會照你說的去做。`, submit:answerWq});
+    doneLabel:'你的回答', foot:`回答需要 ${skilled(j,T.wq)} 分鐘。${skillNote(j)}他會照你說的去做。`, submit:answerWq});
 }
 
 /* ---------- 同一位病人的幾張 ----------

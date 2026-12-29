@@ -101,14 +101,14 @@ function doStocktake(byWho){
     d.book=d.have; d.counted=true;
   });
   const again=S.counted, last=(S.counts||[]).slice(-1)[0];
-  S.counted=true; S.stockOff=off; (S.counts=S.counts||[]).push({t:S.t,off});
+  S.counted=true; (S.counts=S.counts||[]).push({t:S.t,off});
   const low=DRUGS.filter(d=>d.have>0 && d.have/d.q<.25).map(d=>drugShort(d));
   const out=DRUGS.filter(d=>d.have<=0).map(d=>drugShort(d));
   log(`${again?`第 ${S.counts.length} 次盤點完成`:'盤點完成'}${byWho?`（${byWho}）`:''}：${off?`${off} 項帳面與實際不符。`:`帳面與架上一致${last?`，${clock(last.t)} 之後沒有對不上的`:''}。`}`, off?'l-warn':'l-ok');
   if (worst) log(`落差最大的是 ${drugShort(worst.d)}：帳面比實際${worst.diff>0?'多':'少'} ${Math.abs(worst.diff)} ${worst.d.u}。`,'l-warn');
   if (out.length) log(`已經歸零的品項：${out.join('、')}。`,'l-bad');
   if (low.length) log(`低於兩成五：${low.join('、')}。`,'l-warn');
-  if (!again) narrate('你把數字抄進物資管理紀錄表。第四天了，這是第一份可以拿去報的清單。');
+  if (!again) narrate(`你把數字抄進物資管理紀錄表。${dayName(DAY)}了，這是第一份可以拿去報的清單。`);
   if (!again || off) mark('P4', true, `${again?'再次':'完成'}盤點，校正 ${off} 項帳面落差`);      // 沒有落差的重盤不加分：多盤幾次不是刷分數
   // 落差是前三天留下來的，不是你造成的——盤點把它找出來，這件事本身是對的
   if (!again && off>6) log(`前幾日的出入庫登記不完整：${off} 項對不上。從現在起的帳，是你的帳。`,'l-key');
@@ -130,6 +130,7 @@ const T = {
   ice:8,                                   // 冷鏈出事時才臨時製冰
   nagStat:20, goneStat:45, nagRx:60, goneRx:100, nagWin:50, goneWin:85, nagEmt:8, goneEmt:23, nagHelp:12, goneHelp:30, nagCrowd:25, goneCrowd:55, goneGrace:10, nagMin:15, askWait:1, moreWait:30,   // 放著不做：幾分鐘來催、幾分鐘不等了；做完手上的再寬限幾分鐘
   dark:1.25,                               // 發電機停著，調劑檯只剩手電筒：配藥慢這麼多倍
+  dim:1.2,                                // 省電：發電機只供冰箱和一盞燈
   genLong:60, genShort:20,                 // 躲空襲：把發電機停下來多久
   count:16, recount:8, iceBg:10, pack:20, tidy:8,   // 空檔工作：第一次盤點、之後再盤、預製冰塊、分裝備藥包、紀錄歸檔
   aid:1, fam:2,                            // 基礎照護（翻身、量生命徵象）要乘上的倍數、跟家人說幾句話

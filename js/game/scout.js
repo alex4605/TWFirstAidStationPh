@@ -1,0 +1,64 @@
+"use strict";
+/* 還開著 STILL OPEN — 搜刮：請志工去哪裡找藥
+   藥師不離站。開班前決定志工去哪幾個地方，白天可以再請他們跑一趟。
+   去得越遠，回來得越晚、進出越顯眼，但那一箱會多一項本站用得到的。用的是固定亂數，不動主亂數。 */
+
+/* 急救站在地圖上的位置（0–100 的比例）。離前線越近越危險 */
+const STATION_AT={rural:[20,30], town:[42,62], city:[63,38], front:[84,66]};
+/* 只有一個的地方有固定位置；其他（巷口的藥局、附近的診所）每一站旁邊都有 */
+const FAR_AT={'山上的衛生室':[9,13], '藥品物流倉':[50,88], '停擺的洗腎中心':[70,17], '燒掉一半的消防分隊':[76,84], '車站的失物招領':[52,24], '工地的急救箱':[31,82], '移防的部隊醫務所':[86,46], '量販店的保健食品區':[30,50], '飯店的服務中心':[79,33]};
+const SCOUT_MAX=3, SCOUT_OPTS=7, SCOUT_LAST=480;                // 一班最多幾組、地圖上幾個地方、幾點之後不再派人
+const NEAR_SLOT=[[-10,-13],[11,-11],[-14,6],[13,9],[-3,18],[2,-20],[-20,-4],[19,-2],[-22,14],[-12,27],[-25,-18]];
+const planned=()=>JOBS.filter(j=>j.kind==='scav');
+/** 今天地圖上有哪些地方：志工本來就打算去的，加上另外幾個 */
+function scoutSpots(){
+  if (S.spots) return S.spots;
+  const own=planned().map(j=>j.from), more=laterCards(SCAV_FROM,'scav',3).filter(f=>!own.some(o=>o.where===f.where));
+  return [...own,...more].slice(0,Math.max(SCOUT_OPTS,own.length)).map(f=>f.where);
+}
+const scoutFrom=w=>SCAV_FROM.find(f=>f.where===w);
+/** 在地圖上的位置、多遠、來回幾分鐘、回來時會多顯眼 */
+function scoutAt(w){
+  const [sx,sy]=STATION_AT[me().place], W=scoutSpots(), c=v=>Math.max(6,Math.min(94,v)), open=NEAR_SLOT.filter(o=>sx+o[0]<=86),   // 再過去是登陸場
+    fars=W.map(x=>FAR_AT[x]).filter(Boolean);
+  const slots=open.map(o=>[c(sx+o[0]),c(sy+o[1])]).filter(p=>fars.every(f=>Math.hypot(p[0]-f[0],p[1]-f[1])>9)), [x,y]=FAR_AT[w]||slots[W.filter(x=>!FAR_AT[x]).indexOf(w)%slots.length];      // 避開已經有點的地方
+  const km=Math.hypot(x-sx,y-sy), far=!!FAR_AT[w]&&km>22;
+  return {x, y, far, min:Math.round((50+km*4)/5)*5, expo:far?6:3};
+}
+/** 那裡大概有什麼：本站用得到的在前面 */
+function scoutHint(w){
+  const f=scoutFrom(w), gets=(f.gets||'').split(' ').filter(Boolean).map(k=>drugShort(drugById[k])), has=(f.has||'').split(' ').map(k=>(SCAV_CHRONIC.find(x=>x.k===k)||{}).n).filter(Boolean);
+  return has.length ? [...gets,...has.slice(0,4)].join('、')+' 之類' : '什麼都可能有一點';
+}
+/** 用固定亂數做一件會抽主亂數的事，做完把主亂數放回去 */
+function aside(key, fn){ const at=rng.at(); rng.at(Math.floor(keyedRand(key)*4294967295)); try { return fn(); } finally { rng.at(at); } }
+/** 一箱。遠的地方多帶一項可以入庫的 */
+function scoutBox(w){
+  const f=scoutFrom(w), a=scoutAt(w);
+  return aside('scout'+w, ()=>{ const b=makeScav(f);
+    if (a.far){ const x=makeScav(f).rows.find(r=>r.ok==='in' && !b.rows.some(q=>q.target===r.target)); if (x) b.rows.push(x); }
+    return b; });
+}
+const scoutJob=(w,t)=>({...scoutBox(w), kind:'scav', t, out:t-scoutAt(w).min, ex:scoutAt(w).expo});
+/** 選好的幾個地方，各自幾點回來。不會跟大量傷患撞在一起 */
+function scoutTimes(L){
+  const near=L.slice().sort((a,b)=>scoutAt(a).min-scoutAt(b).min);
+  return Object.fromEntries(near.map((w,i)=>{ const t=40+i*110+scoutAt(w).min; return [w, t>S_MCI.t-14 && t<S_MCI.t+26 ? S_MCI.t+30 : t]; }));
+}
+/** 開站時：照地圖上選的派出去。沒有選過（舊存檔、測試）就照原本排好的 */
+function planScouts(){
+  if (!S.go) return;
+  S.spots=scoutSpots(); const when=scoutTimes(S.go);
+  for (let i=JOBS.length-1;i>=S.nextJob;i--) if (JOBS[i].kind==='scav') JOBS.splice(i,1);
+  S.go.forEach(w=>JOBS.push(scoutJob(w,when[w])));
+  S.sent=S.go.slice();
+}
+/** 白天再跑一趟：一班一次，太晚、頭頂上有東西就不派 */
+const scoutWhyNot=()=> S.over?'白班結束了' : S.sentMore?'今天已經加派過一次' : S.t>SCOUT_LAST?`${clock(SCOUT_LAST)} 之後不再派人，天黑前回不來` : S.stage>=3?'頭頂上有東西在盤旋，現在出去太危險' : '';
+function sendScout(w){
+  if (scoutWhyNot() || (S.sent||[]).includes(w)) return;
+  const a=scoutAt(w), j={...scoutJob(w,S.t+a.min), out:S.t};
+  S.spots=scoutSpots(); S.sentMore=true; (S.sent=S.sent||[]).push(w);
+  const k=JOBS.findIndex((x,i)=>i>=S.nextJob && x.t>j.t); JOBS.splice(k<0?JOBS.length:k,0,j);
+  log(`請志工去${w}找藥，大約 ${clock(j.t)} 回來。`,'l-key'); sfx('ui');
+}

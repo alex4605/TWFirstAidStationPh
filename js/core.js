@@ -13,7 +13,16 @@
    同一個種子會生出完全相同的幫手、事件與時序，可橫向比較。 */
 const hashSeed = () => (/seed=([A-Za-z0-9_-]{1,16})/.exec(location.hash||'')||[])[1] || null;
 const hashDay  = () => { const m=/day=(\d{1,2})/.exec(location.hash||''), d=m?+m[1]:4; return d>=4&&d<=30?d:4; };
-const newSeed = () => Math.random().toString(36).slice(2,8).toUpperCase();
+/* 每台瀏覽器有自己的一副牌，種子寫成「牌組-第幾班」（例如 K7QF2A-3）。同一副牌的每一班接著往下發，
+   一輪發完才重洗，所以連著玩幾班不會一直遇到同樣的題目。題目怎麼發只看種子，不看玩過什麼：把種子給別人，一樣是同一場。 */
+const DECK_KEY='stillopen.deck';
+const myDeck = () => {
+  let d=null; try { d=JSON.parse(localStorage.getItem(DECK_KEY)||'null'); } catch(e){ /* 讀不到就換一副新的 */ }
+  if (d && /^[A-Z0-9]{2,8}$/.test(d.id) && Number.isInteger(d.n) && d.n>=0 && d.n<900) return d;
+  return keepDeck({id:Math.random().toString(36).slice(2,8).toUpperCase()||'A1', n:0});
+};
+const keepDeck = d => { try { localStorage.setItem(DECK_KEY,JSON.stringify(d)); } catch(e){ /* 記不住：下一場會是另一副牌 */ } return d; };
+const newSeed = () => { const d=myDeck(); return d.id+'-'+(d.n+1); };
 const SEED = (()=>{
   const given = hashSeed();
   if (given) return given;
@@ -25,7 +34,14 @@ const SEED = (()=>{
    每一天的亂數另外派生，所以第五天的班表、幫手與事件跟第四天不一樣。 */
 const DAY = hashDay();
 const RUNKEY = SEED + (DAY>4 ? '/D'+DAY : '');
-const dayName = n => (['','','','','第四天','第五天','第六天','第七天','第八天','第九天','第十天'][n]) || `第 ${n} 天`;
+/** 這一場是哪一副牌的第幾手（從 0 起算；接續的每一天再往下一手）。自己取的種子沒有編號，就是 null */
+const DECK = (()=>{ const m=/^(.+)-(\d{1,3})$/.exec(SEED); return m ? {id:m[1], pos:Math.max(0,+m[2]-1)+DAY-4} : null; })();
+/** 開始值班：這一手算發掉了，下一場從後面接著發 */
+const useDeck = () => { const d=myDeck(); if (DECK && DECK.id===d.id && DECK.pos+1>d.n) keepDeck({id:d.id, n:DECK.pos+1}); };
+/* 程式裡的 DAY 一律從 4 起算；玩家可以選別的日子進站，畫面上寫的就跟著往前或往後挪 */
+let DAY_SHIFT = 0;
+const cnNum = n => { const c='零一二三四五六七八九'; return n<10?c[n]:n<20?'十'+(n%10?c[n%10]:''):n<100?c[Math.floor(n/10)]+'十'+(n%10?c[n%10]:''):String(n); };
+const dayName = (n,shift=DAY_SHIFT) => `第${cnNum(Math.max(1,n+shift))}天`;
 // 改了網址上的種子或天數就重開一場（要整個比對：「AB」不等於「ABC」）
 addEventListener('hashchange',()=>{ if (hashSeed()!==SEED || hashDay()!==DAY) location.reload(); });
 const rng = (()=>{                       // mulberry32
@@ -47,9 +63,14 @@ const esc = s => String(s==null?'':s).replace(/[&<>"']/g,
   c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /** 工作單編號的兩位數寫法（#07） */
 const num = j => /^\d+$/.test(j.n) ? String(j.n).padStart(2,'0') : String(j.n);      // 昨天的處方編號是「昨」
+const rxNo = j => j.n==='昨' ? '昨天那張' : '#'+num(j);
 /** 藥名縮寫：「Morphine 10mg/1ml/A」→「Morphine」。只看第一個字認不出是什麼的，多帶一個字：「0.9% 生理食鹽水」「Vit B1/B6/B12」 */
 const nameShort = n => { const w=n.split(' '); return w[1] && /[.%]$|^(Vit|Silver|Magnesium|Tranexamic)$/.test(w[0]) ? w[0]+' '+w[1] : w[0]; };
-const drugShort = d => nameShort(d.n);
+/** 同一個成分有口服也有針劑或藥水時，後面兩種連規格一起寫：不然盤點會同時說它歸零、又說它低於兩成五 */
+const _short=new Map();                                          // 每次重畫都會用到，算過就記著
+const drugShort = d => { if (_short.has(d.n)) return _short.get(d.n);
+  const n=nameShort(d.n), twin=d.f!=='口服' && DRUGS.some(x=>x.f==='口服' && x.id!==d.id && nameShort(x.n)===n), r=twin ? `${n} ${d.n.slice(n.length+1).split(' ')[0]}` : n;
+  _short.set(d.n,r); return r; };
 /** 處方上寫的那個名字（可能是英文處方）的縮寫 */
 const rxShort = j => nameShort(j.enName||j.drug.n);
 /** 玩家看得到的存量：這一批盤點過才知道實際數字，否則只有帳面 */
@@ -69,15 +90,32 @@ const sample = (arr,n)=>shuffle(arr).slice(0,n);
 /* 選項的顯示順序。題庫裡正解大多寫在第一個、複選題的對的全排在前面——
    不打亂的話，玩家不用懂藥也猜得到。這裡用「種子＋題目」決定順序，
    不動主亂數（主亂數的抽取順序會隨玩家操作而變），所以同一個種子、同一題，順序永遠一樣。 */
-function keyedShuffle(arr, key){
+function keyedShuffle(arr, key, run=RUNKEY){
   let h=2166136261;
-  const s=RUNKEY+'|'+key;
+  const s=run+'|'+key;
   for (let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); }
   const r=()=>{ h=Math.imul(h^h>>>15,2246822507); h=Math.imul(h^h>>>13,3266489909); h^=h>>>16; return (h>>>0)/4294967296; };
   const a=arr.slice();
   for (let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
   return a;
 }
+/* 發牌：這一手從第 pos×K 張開始拿 k 張（K：一手最多拿幾張）。重洗的時候，上一輪前半的先出來，
+   同一張牌至少隔半副才會再遇到。沒有牌組（自己取的種子）就照原本的方式抽。 */
+function deckRound(arr, key, r){
+  let L=null;
+  for (let i=0;i<=r;i++){ const half=L&&new Set(L.slice(0,Math.ceil(L.length/2))), next=keyedShuffle(arr, key+'|'+i, DECK?DECK.id:SEED);
+    L=half ? [...next.filter(x=>half.has(x)), ...next.filter(x=>!half.has(x))] : next; }
+  return L;
+}
+function dealFrom(arr, k, key, start){
+  const N=arr.length, out=[]; k=Math.min(k,N); if (!k) return out;
+  let r=Math.floor(start/N), at=start%N, L=deckRound(arr,key,r);
+  while (out.length<k){ if (at>=N){ at=0; L=deckRound(arr,key,++r); } const x=L[at++]; if (!out.includes(x)) out.push(x); }
+  return out;
+}
+const deal = (arr,k,key,K=k) => DECK ? dealFrom(arr,k,key,DECK.pos*K) : sample(arr,k);
+/** 同樣是發牌，但不動主亂數（開站之後才決定的那些用這個） */
+const dealKeyed = (arr,k,key,K=k) => DECK ? dealFrom(arr,k,key,DECK.pos*K) : keyedShuffle(arr,key).slice(0,k);
 /** 把一組事件平均鋪在 [from,to] 之間，加上抖動，回傳排序後的時間 */
 function spread(n, from, to, jitter){
   const step=(to-from)/n, out=[];

@@ -8,18 +8,29 @@
 const CARRY_KEY = d => `stillopen.carry.${SEED}.${d}`;
 const storeOK = (()=>{ try { const k='stillopen.t'; localStorage.setItem(k,'1'); localStorage.removeItem(k); return true; } catch(e){ return false; } })();
 
+/** 誰的哪一種藥，已經給到第幾天：「病人|藥」→ 日數 */
+function gaveNow(){
+  const out=gaveSoFar();
+  S.jobs.forEach(j=>{ if (j.kind!=='rx' || j.status!=='done' || j.flag) return;
+    const n=/×(\d+) 天份/.exec(j.dose), once=/×1$|over 10 min|IV (slow|push)/.test(j.dose);      // 一劑就好的（疫苗、TXA、推注），接下來幾天不會再開給同一個人
+    if (n || once) out[j.pid+'|'+j.d]=DAY+(n?+n[1]:j.d==='tt'?60:7); });
+  return out;
+}
+const gaveSoFar=()=>Object.fromEntries(Object.entries(CARRY&&CARRY.gave&&typeof CARRY.gave==='object'?CARRY.gave:{}).filter(([,d])=>d>DAY));
 function buildCarry(){
   const ev = S.night ? S.night.ev : [];
   return {
     day: DAY+1, from: DAY, who: S.who||null,
     drugs: Object.fromEntries(DRUGS.map(d=>[d.id,[d.have,d.counted?d.have:d.book,d.counted?1:0,d.unverified||0]])),
-    odd: (S.odd||[]).filter(x=>x.id in OFFLIST).map(x=>[x.id,x.q]), oddSeen: S.oddSeen||[],      // 自己調的不留到隔天
+    odd: (S.odd||[]).filter(x=>x.id in OFFLIST).map(x=>x.old?[x.id,x.q,1]:[x.id,x.q]), oddSeen: S.oddSeen||[],      // 自己調的不留到隔天
+    sum: soFar(), diary: diaryAll(),
     sup: S.sup, fuel: S.fuel, genOn: S.genOn,
     fatigue: S.night ? S.night.fatigue : Math.min(100,S.fatigue+30),
     night: S.night ? {mode:S.night.mode, ev} : null,
     helpers: S.helpers.filter(r=>r.active).map(r=>({h:r.h, scope:r.scope, briefed:r.briefed})),
     patients: Object.fromEntries(PATIENTS.map(p=>[p.id,{asked:p.asked, harm:p.harm, events:p.events||[]}])),
-    unresolved: unresolvedFollowUps().map(f=>({pid:f.src.pat.id, drug:rxShort(f.src)})),
+    unresolved: unresolvedFollowUps().filter(f=>!f.src.prevDay).map(f=>({pid:f.src.pat.id, drug:rxShort(f.src)})),
+    gave: gaveNow(),
     verdicts: Object.fromEntries(Object.keys(COMP).map(k=>[k,verdict(k)])),
   };
 }
@@ -34,6 +45,7 @@ let CARRY = null;
 const usableCarry = c => !!c && ['drugs','patients','sup'].every(k=>c[k] && typeof c[k]==='object')
   && Array.isArray(c.helpers) && c.helpers.every(x=>x && x.h && Array.isArray(x.scope))
   && Number.isFinite(c.fuel) && Number.isFinite(c.fatigue);
+const ODD_NIGHT=.22, FUEL_LOW=35, AID_MAX=4;                              // 搜刮品每晚大約少掉兩成；油低於這個數，清晨會有人先送一桶
 function applyCarry(){
   if (DAY<=4) return false;
   try { CARRY = JSON.parse(localStorage.getItem(CARRY_KEY(DAY))||'null'); } catch(e){ CARRY=null; }
@@ -47,12 +59,18 @@ function applyCarry(){
       d.have-=used; if (used>0) d.counted=false;   // 帳面沒動
     }
   });
+  // 歸零的常用藥：夜裡有人分一點過來，撐一天用。管制和冷藏的不會這樣送
+  S.nightAid = keyedShuffle(DRUGS.filter(d=>d.have<=0 && d.st==='rt'),'aid'+DAY).slice(0,AID_MAX).map(d=>{
+    const n=d.q>=100 ? Math.ceil(d.q*.12/10)*10 : Math.ceil(d.q*.12); d.have+=n; d.book+=n; return d.id; });
   S.sup = {...S.sup, ...CARRY.sup};
   // 清單以外的東西（較早的存檔沒有這一塊）
   S.oddSeen = Array.isArray(CARRY.oddSeen) ? CARRY.oddSeen.map(id=>ODD_WAS[id]||id) : [];
-  (Array.isArray(CARRY.odd)?CARRY.odd:[]).forEach(x=>{ if (Array.isArray(x)) addOdd(x[0], x[1]); });
+  (Array.isArray(CARRY.odd)?CARRY.odd:[]).forEach(x=>{ if (!Array.isArray(x)) return;
+    if (keyedRand('nightodd|'+x[0])<ODD_NIGHT){ S.oddUsed=(S.oddUsed||0)+1; return; }                  // 夜裡被用完，或讓人帶走了
+    addOdd(x[0], x[1]); const o=x[2] && oddOf(ODD_WAS[x[0]]||x[0]); if (o){ o.old=1; o.src='前幾天搜刮回來的'; } });
   // 柴油：開了一整夜；偶爾夜裡有人送來一點
   S.fuel = Math.max(0, CARRY.fuel - (CARRY.genOn?rint(30,40):0) + (chance(.4)?rint(30,60):0));
+  if (S.fuel<FUEL_LOW){ S.fuel+=rint(45,65); S.fuelAid=true; }      // 冰箱要斷電的站先送：夠省著用一天，不夠全開
   S.genOn = S.fuel>0;
   S.fatigue = CARRY.fatigue;
   // 病人：還在站裡的人，記得你問過什麼、出過什麼事
@@ -100,7 +118,10 @@ function carryBriefHtml(){
     </table></div>
     <ul><li>今早疲勞 <b>${Math.round(S.fatigue)}／100</b>${S.fatigue>=TIRED?'——你一開始就累了，五對要自己核對。':''}</li>
       <li>發電機油 <b>${Math.round(S.fuel)} L</b>${S.fuel<60?'——撐不過今晚。':''}</li>
+      ${S.fuelAid?'<li>清晨有人送來一桶柴油。說是油快用完的站先給。<b>省電用，才撐得到明天</b>。</li>':''}
+      ${S.oddUsed?`<li>搜刮回來的藥，夜裡用掉或讓人帶走 <b>${S.oddUsed} 樣</b></li>`:''}
       <li>留下來的幫手：${CARRY.helpers.length?CARRY.helpers.map(x=>`<b>${x.h.name}</b>（${x.h.skill}）`).join('、'):'沒有'}</li>
+      ${S.nightAid&&S.nightAid.length?`<li>夜裡鄰站分過來一點：<b>${S.nightAid.map(id=>drugShort(drugById[id])).join('、')}</b>，大概撐一天</li>`:''}
       ${out.length?`<li>已經歸零：<b>${out.join('、')}</b></li>`:''}
       <li>夜裡沒有藥師，用掉的藥沒有人記在帳上——<b>今天的帳面比昨天更不準</b>。</li></ul>`;
 }

@@ -64,16 +64,8 @@ function buildShelf(small){
   for (let f=0;f<6;f++) if (f!==4) for (let i=0;i<4;i++) uv.setXY(f*4+i,.02,.97);              // 只有正面看得到標籤，其他面是盒子本身的顏色
   const N=33, im=new THREE.InstancedMesh(bg,new THREE.MeshStandardMaterial({roughness:.78,map:label}),N);
   im.castShadow=im.receiveShadow=true; im.frustumCulled=false;                                // 分身散在架上，網格原點在場地中央：不能用原點判斷是否在畫面內
-  const rr=mulberry(0x5e1f), q=new THREE.Quaternion(), up=new THREE.Vector3(0,1,0), m4=new THREE.Matrix4(), c=new THREE.Color(), catK=Object.keys(CATS);
-  M.shelfS=[];
-  for (let s=0;s<3;s++) for (let i=0;i<11;i++){
-    const k=s*11+i, sx=.74+rr()*.42, sy=.62+rr()*.48, sz=.7+rr()*.3;
-    M.shelfS.push([sx,sy,sz]);
-    m4.compose(new THREE.Vector3(X-2.1+i*.42,.795+s*.72+.2*sy,Z+.02+(1-sz)*.1),q.setFromAxisAngle(up,(rr()-.5)*.16),new THREE.Vector3(sx,sy,sz));
-    im.setMatrixAt(k,m4); c.set(CATS[catK[k%catK.length]].c).lerp(new THREE.Color(0xffffff),.12).multiplyScalar(.72); im.setColorAt(k,c);
-  }
-  im.instanceMatrix.needsUpdate=true; if (im.instanceColor) im.instanceColor.needsUpdate=true;
-  scene.add(im); M.shelfIM=im;
+  const rr=mulberry(0x5e1f), hid=new THREE.Color(0xffffff); for (let k=0;k<N;k++) im.setColorAt(k,hid);
+  scene.add(im); M.shelfIM=im; M.shelfS=[]; M.shelfKey=''; stockShelf();                     // 盒子放哪裡、剩多少：scene-days.js
   // 藥盒之間的藥罐：白色塑膠罐、棕色玻璃瓶
   if (!small) for (let s=0;s<3;s++) for (let i=0;i<10;i++){ if (rr()<.45) continue;
     const x=-1.89+i*.42, amber=rr()<.45, h=amber?.17:.14, y=.795+s*.72;
@@ -135,19 +127,6 @@ function stepClock(){
   const C=M.clock, t=Math.floor(S.t); if (!C || C.t===t) return; C.t=t;
   C.m.rotation.z=-(t%60)/60*Math.PI*2; C.h.rotation.z=-((8+t/60)%12)/12*Math.PI*2;
 }
-/** 行政區的白板：床位表與待辦，都是手寫 */
-const dutyBoard=()=>canvasTex(512,256,c=>{
-  c.fillStyle='#aeb8b2'; c.fillRect(0,0,512,256); c.fillStyle='rgba(255,255,255,.10)'; for (let i=0;i<7;i++) c.fillRect(i*80-20,0,34,256);
-  c.fillStyle='#24343a'; c.font='700 26px "Noto Sans TC",sans-serif'; c.fillText(`第 ${DAY} 天　白班`,20,38);
-  c.font='500 17px "Noto Sans TC",sans-serif'; c.strokeStyle='rgba(36,52,58,.75)'; c.lineWidth=2;
-  for (let i=0;i<10;i++){ const x=20+(i%5)*56, y=58+Math.floor(i/5)*58; c.strokeRect(x,y,50,50); c.fillText('留'+(i+1),x+6,y+20);
-    if (i<7){ c.fillStyle=['#a83a30','#a07a1c','#2f7a4c'][i%3]; c.fillRect(x+8,y+28,34,13); c.fillStyle='#24343a'; } }
-  c.fillText('柴油　加完要寫時間',20,206); c.fillText('廣播恢復前：不要對外說位置',20,234);
-  c.strokeStyle='#8a3a2e'; c.beginPath(); c.moveTo(20,240); c.lineTo(236,240); c.stroke();
-  c.save(); c.translate(326,56); c.rotate(-.03); c.fillStyle='#e2d9a6'; c.fillRect(0,0,78,70); c.fillStyle='#4a4030'; c.font='500 15px "Noto Sans TC",sans-serif'; c.fillText('有人看到',8,26); c.fillText('我的',8,46); c.fillText('手電筒嗎',8,64); c.restore();
-  c.save(); c.translate(418,64); c.rotate(.05); c.fillStyle='#bcd0c4'; c.fillRect(0,0,74,60); c.fillStyle='#2f4a3a'; c.font='500 15px "Noto Sans TC",sans-serif'; c.fillText('礦泉水',8,24); c.fillText('一人一瓶',8,46); c.restore();
-  c.strokeStyle='#24343a'; c.strokeRect(326,148,166,90); for (let i=1;i<4;i++){ c.beginPath(); c.moveTo(326,148+i*22); c.lineTo(492,148+i*22); c.stroke(); } });
-
 /* ---------- 庫備品的矮架 ---------- */
 function stockRack(x,z,small){
   const g=holder(x,z), m={rough:.6,metal:.3};
@@ -317,7 +296,7 @@ function buildEntrance(small){
   { const lid=new THREE.Mesh(new THREE.PlaneGeometry(70,9),new THREE.MeshBasicMaterial({fog:false,toneMapped:false,transparent:true})); M.lid=lid.material.color.setRGB(.0018,.0024,.0030);   // 頭上是樓板，跟背景同色：從室內高處的鏡頭看不到外面；單面，站在車道上往裡看不會被擋住
     lid.position.set(0,7.1,-15.9); lid.renderOrder=-6; scene.add(lid);
     const back=lid.clone(); back.position.set(0,7.9,GATE.z-.27); scene.add(back); }                                                      // 樓上那一層是半透明的，後面不能透出門外的地
-  buildUpper(small);
+  buildUpper(small); buildDrones();
   // 天光：坡道頂端的一片天、順著坡道與引道灑下來、從門口照進檢傷區
   const T=spillTex(), mk=op=>new THREE.MeshBasicMaterial({map:T,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
   M.day={fire:new THREE.MeshBasicMaterial({map:fireTex(),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}), sky:new THREE.MeshBasicMaterial({map:skyTex(),color:0xffffff,transparent:true,fog:false}), out:mk(.5), inn:mk(.4), k:-1};
@@ -416,7 +395,7 @@ function stepDaylight(){
   const stops=[[8,.62,.72,.80,.75],[11,.80,.86,.88,1],[15.5,.82,.82,.76,.95],[17.3,.92,.50,.20,.80],[18.4,.42,.24,.30,.45],[19.3,.10,.14,.22,.18],[24,.08,.11,.18,.14]];
   let i=0; while (i<stops.length-2 && stops[i+1][0]<h) i++;
   const a=stops[i], b=stops[i+1], f=Math.max(0,Math.min(1,(h-a[0])/(b[0]-a[0]))), v=j=>a[j]+(b[j]-a[j])*f;
-  D.fire.opacity=Math.min(1,Math.max(OUT==='front'?.22:0,.62-v(4))*1.5*dim+(M.farFlash||0)*(CALM?.2:.8));                  // 天越黑，遠處的火光越看得出來
+  D.fire.opacity=S.peace?0:Math.min(1,Math.max(OUT==='front'?.22:0,.62-v(4))*1.5*dim+(M.farFlash||0)*(CALM?.2:.8));                  // 天越黑，遠處的火光越看得出來
   { const q=.52*v(4)*dim; D.sky.color.setRGB(v(1)*q,v(2)*q,v(3)*q); }
   D.out.color.setRGB(v(1),v(2),v(3)); D.inn.color.copy(D.out.color); D.out.opacity=.42*v(4)*dim; D.inn.opacity=.30*v(4)*dim;
 }

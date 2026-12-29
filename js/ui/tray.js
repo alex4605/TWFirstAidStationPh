@@ -65,6 +65,7 @@ function pillPane(j,bl){
         <button data-st="total" data-v="-1" ${c.total?'':'disabled'}>退 1 顆</button><button data-st="total" data-v="-5" ${c.total?'':'disabled'}>退 5 顆</button></div>`;
   return `<div class="note"><b>數藥。</b>處方寫的是用法，不是數量——數量要你自己算。</div>
     ${calcRow([['每次',sig.per,'顆'],['每日',sig.perDay,'次'],['天數',sig.stat?'單次':sig.days+' 日']], j.dose, `${d.n}　${bl?`排裝 ${stripTxt(per)}`:'罐裝'}`)}
+    ${bl&&handy()?`<div class="cntrow knack"><label for="knack-n">順手了：總共幾顆</label><input type="number" inputmode="numeric" min="1" id="knack-n" value="${c.strips*per+c.loose||''}"><button class="sbtn hb" data-cmd="knack">照這個數拿好</button></div>`:''}
     <div class="tray" style="--tint:${tintOf(d)}">${tray}</div>
     ${bl?`<div class="cntrow">${stepper('strips',c.strips,false,true)}<span class="cu">排</span>${stepper('loose',c.loose,false,true)}<span class="cu">顆</span>
       ${S.fatigue<TIRED?`<span class="cnttotal">＝ <b>${c.strips*per+c.loose}</b> 顆</span>`:''}</div>`
@@ -96,6 +97,9 @@ function bindCount(j,total,submit){
       const t=document.createElement('div'); t.innerHTML=v?vialPane(j,v):pillPane(j,false); const now=t.querySelector('.tray'), old=box.querySelector('.tray'); if (now&&old){ old.replaceWith(now); bindSt(now); } };
     inp.onkeydown=e=>{ if (e.key!=='Enter' || e.isComposing || e.repeat) return; e.preventDefault(); inp.oninput(); q('cntgo').click(); };      // 打完數字按 Enter 就交付
     inp.onchange=()=>{ dirty.detail=true; }; });                                     // 打完才重畫檯面，打到一半不搶游標
+  const kn=box.querySelector('#knack-n'), kb=q('knack');
+  if (kb){ const take=()=>{ const n=Math.min(300,parseInt(kn.value,10)||0); if (n<1) return false; quickStrips(j,n); kn.blur(); uiClock=0; flushUI(); return true; };
+    kb.onclick=take; kn.onkeydown=e=>{ if (e.key==='Enter' && !e.isComposing && !e.repeat){ e.preventDefault(); take(); } }; }
   q('cntgo').onclick=()=>{ const n=total(); if (n<=0) return; j.counting=false; submit(n); dirty.detail=true; uiClock=0; flushUI(); };      // 交出去就換畫面，不等下一格：機器慢的時候，按了要看得到反應
   q('cntno').onclick=()=>{ j.counting=false; j.cnt=null; dirty.detail=true; };
 }

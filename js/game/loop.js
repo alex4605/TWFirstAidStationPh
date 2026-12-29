@@ -61,7 +61,7 @@ function readRate(raw){
 }
 /* 「動手才走」：時鐘只在你做了決定之後才往前，一次走完那件事要花的分鐘數；看單、想、數藥都不花時間。
    沒有人在等你的時候，時間自己流到下一個人來。 */
-const TURN=()=>SET.clock==='turn', TASK_SEC=.7, WALK_SEC=1.1, FLOW={idle:1.5, bg:8, skip:20};      // 一件事幾秒演完；其他的是一秒走幾分鐘
+const TURN=()=>SET.clock==='turn', TASK_SEC=.7, WALK_SEC=1.1, FLOW={idle:1.5, auto:6, bg:8, skip:20};      // 一件事幾秒演完；其他的是一秒走幾分鐘
 let flowRate=0;                                                       // 這一格的時鐘一秒走幾分鐘
 /** 有沒有事情在等你決定（幫手正在做的不算） */
 const onYou=()=>pending().some(j=>!S.helpers.some(r=>(r.job&&r.job.j===j)||(r.edu&&r.edu.j===j)));
@@ -70,9 +70,10 @@ function clockRate(raw){
   if (!TURN()) return S.speed*PACE[SET.pace]*readRate(raw);
   if (S.task) return Math.max(2,S.task.total/(S.task.walk?WALK_SEC:TASK_SEC));
   if (S.skip) return FLOW.skip;
-  if (S.bg && !(S.bg.hold && onYou())) return FLOW.bg;
-  const j=selJob();
-  return onYou() || (j && j.status!=='pending') ? 0 : FLOW.idle;      // 剛做完的那一件還攤在面前：先讓你看完結果
+  // 有人在等、或剛做完的那一件還攤在面前：雜事先停，讓人看完
+  const j=selJob(), hold=onYou() || (!!j && j.status!=='pending');
+  if (S.bg && !(S.bg.hold && hold)) return FLOW.bg;
+  return hold ? 0 : AUTO() ? FLOW.auto : FLOW.idle;      // 剛做完的那一件還攤在面前：先讓你看完結果
 }
 /** 往前走這一格。「動手才走」一格可能是好幾分鐘，切成小段走，中間發生的事才會照順序發生 */
 function advance(min){
@@ -87,7 +88,7 @@ function advance(min){
 function loop(now){
   requestAnimationFrame(loop);
   const raw = Math.min(0.1,(now-last)/1000); last=now;
-  flowRate=clockRate(raw);
+  autoBg(); flowRate=clockRate(raw);
   const t0=S.t;
   if (flowRate){ advance(raw*flowRate); autoSave(); }
   const still = S.running && !S.over && (TURN() ? !flowRate : reading.left>0);
@@ -128,7 +129,8 @@ function step(dt){
         continue;
       }
     }
-    if (spec.kind==='evt') fireEvent(spec.id); else pushJob(spec);
+    if (heldOutside(spec)) continue;                 // 盤旋得太低：車和志工先不進來
+    if (spec.kind==='evt'){ if (spec.id==='raid' && S.who) raidIntro(); fireEvent(spec.id); } else pushJob(spec);
   }
   for (let i=S.pending.length-1;i>=0;i--){
     const c = S.pending[i];
@@ -142,6 +144,7 @@ function step(dt){
     if (c.odd){ spawnOdd(c); continue; }                 // 清單以外的東西：有人來要、調好的有人來拿
     if (c.mixed){ pickMixed(c.mixed); continue; }
     if (c.boom){ farBoom(); continue; }
+    if (c.sky){ skyPass(c); continue; }
     if (c.grab){ grabbed(); continue; }
     if (c.draw){ fetchDrawn(); continue; }
     if (c.fu){ spawnFollowUp(c.fu); continue; }        // 給錯的藥，從別人的嘴裡回來
@@ -157,12 +160,14 @@ function step(dt){
     if (c.remind){                          // 先給一劑的那張，剩下的要有人回來要
       const r=c.src;
       log(`護理站問 #${num(r)} ${drugShort(r.drug)} 剩下的劑量什麼時候給。`,'l-warn');
-      say('李護理師', `藥師，${r.pat.nm} 那張只拿到一劑，後面呢？`, 4600);
+      say(pick2(NURSES,r), pick2(['藥師，@ 那張只拿到一劑，後面呢？','@ 下一次的時間快到了，剩下的好了嗎？','我來拿 @ 後面的份。你說先給一劑，我記在交班本上了。','@ 剛剛問我，後面的藥在哪裡。'],r).replace('@',r.pat.nm), 4600);
       continue; }
     const b = c.src;
     if (c.reissue){ pushJob({kind:'rx',pid:b.pid,d:b.d,dose:b.dose,by:b.by,flag:b.flag,why:b.why,
       alt:b.alt,altD:b.altD,ctrl:b.ctrl,stat:b.stat,reissued:true});
       log(`${b.by} 把處方 #${num(b)} 原樣送回。`,'l-warn'); }
+    else if (b.reason==='stock' && !b.altD && b.drug.have<=0)
+      log(`${b.by}：「架上沒有就先不開這個。${b.pat.nm} 我用別的方式處理，等補給到了再說。」`,'l-ok');
     else { pushJob({kind:'rx',pid:b.pid,d:b.altD||b.d,dose:'依你的建議修正',by:b.by,flag:null,corrected:true,
       why:'這是依你的攔截建議開立的修正處方。'});
       log(`${b.by} 依你的建議開立修正處方。`,'l-ok'); }
@@ -172,11 +177,11 @@ function step(dt){
     if (S.task.remain<=0){ const f=S.task.then, w=S.task.walk; S.task=(S.taskStack&&S.taskStack.length)?S.taskStack.pop():null;
       if (S.task) log(`回到「${S.task.n}」。`); if(f){ if (!w) sfx('done'); f(); } }
     dirty.detail=true; }
-  if (S.genOn && S.fuel>0){ S.fuel=Math.max(0,S.fuel-dt*0.052);
+  if (S.genOn && S.fuel>0){ S.fuel=Math.max(0,S.fuel-dt*(S.dim?.03:.052));
     if (S.fuel<=0){ S.genOn=false; log('※ 發電機油用罄。','l-bad'); } }
-  S.fatigue = Math.min(100,S.fatigue+dt*0.065*stamina());    // 一整個白班不休息，下午就會累到要自己核對
+  S.fatigue = Math.min(100,S.fatigue+dt*0.065*stamina()*tiredBy());    // 一整個白班不休息，下午就會累到要自己核對
   tickBg(dt); tickHelperWork(dt); tickChatter(dt); tickPatrol(dt);
-  tickCold(dt); tickThreat(dt); tickRounds(); tickWaiting();
+  tickCold(dt); tickThreat(dt); stepWar(); tickRounds(); tickWaiting();
   for (const j of pending()){
     if (j.kind!=='rx') continue;
     const age = S.t-j.issued;

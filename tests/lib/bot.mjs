@@ -25,9 +25,14 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     }
     if (opts.length) { click(pick(opts)); if (sh.querySelector('#coldgo')) click(D.get('coldgo')); return; }      // 冷藏庫：先選做法，再確認
     if (sh.querySelector('#o-go')) {                         // 開局三題：who 指定要選哪幾個，沒指定就用畫面上預選的
-      for (const [k, v] of Object.entries(who || {})) click(sh.querySelector(`[data-who="${k}"][data-v="${v}"]`));
+      for (const [k, v] of Object.entries(who || {})) for (const x of [].concat(v)) click(sh.querySelector(k === 'skills' ? `[data-skill="${x}"]` : `[data-who="${k}"][data-v="${x}"]`));
       click(D.get('o-go')); return;
     }
+    if (sh.querySelector('#start')) {                        // 開站前的地圖：有時候換掉一兩個志工要去的地方
+      for (let i = 0; i < 2; i++) if (r() < .5) { const L = live(sh.querySelectorAll('[data-go]')); if (L.length) click(pick(L)); }
+      click(D.get('start')); return;
+    }
+    if (sh.querySelector('#mp-x')) { const L = live(sh.querySelectorAll('[data-send]')); click(L.length && r() < .6 ? pick(L) : D.get('mp-x')); return; }      // 白天的地圖
     const btns = live(sh.querySelectorAll('button')).filter(b => !['nextday', 'again', 'readdoc'].includes(b.id));
     if (btns.length) click(btns[0]); else g.run('closeModal()');
   }

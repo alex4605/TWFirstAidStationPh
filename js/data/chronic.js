@@ -10,7 +10,7 @@
 /** 錠劑以外的品項，分在四個 forms-*.js */
 const SCAV_FORMS = [...FORMS_FACE, ...FORMS_SKIN, ...FORMS_INJECT, ...FORMS_EMERGENCY, ...FORMS_HOUSEHOLD, ...FORMS_PLACES, ...FORMS_BODY];
 const SCAV_CHRONIC = [
-  {k:'rosu', n:'Rosuvastatin', mg:['5mg','10mg','20mg'], per:[14], airy:true, f:'膜衣錠', use:'降血脂', foil:{'5mg':['黃色','#e3bd36'],'10mg':['橘色','#de8238']},
+  {k:'rosu', n:'Rosuvastatin', mg:['5mg','10mg','20mg'], per:[14], lay:'e', airy:true, f:'膜衣錠', use:'降血脂', foil:{'5mg':['黃色','#e3bd36'],'10mg':['橘色','#de8238']},
    why:'附件六有列 10mg，但本站庫存沒有。三種含量長得像，要分開標示。'},
   {k:'ator', n:'Atorvastatin', mg:['10mg','20mg','40mg'], per:[7], lay:'a', f:'膜衣錠', use:'降血脂',
    why:'本站庫存沒有降血脂藥。一排只有 7 顆，三種含量要分開標示。'},

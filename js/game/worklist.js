@@ -8,7 +8,7 @@ function selJob(){ return S.jobs.find(j=>j.n===S.sel); }
 /** 人回到調劑檯前面，面向藥架 */
 function toBench(){ M.chase=true; player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; player.face=null; }
 function pushJob(spec){
-  endSkip(); if (S.bg) S.bg.hold=true;                 // 有人來了：手上的雜事先停，要不要繼續由你決定（「動手才走」）
+  endSkip(); S.bgOff=false; if (S.bg) S.bg.hold=true;  // 有人來了：手上的雜事先停，人處理完了再接下去
   if (!canTake(spec)){ if (spec.kind==='emt') coverScene(spec); return null; }
   const j = {...spec, n:S.nextN++, issued:S.t, status:'pending'};
   // 打亂選項順序（每張工作單一份，不改到題庫本身）
@@ -55,7 +55,7 @@ function pushJob(spec){
     log(`待辨識區：${j.from} 送來的 ${j.items.length} 項品項需要比對後才能上架。`, 'l-warn');
   } else if (j.kind==='crowd'){
     j.picked=[]; j.pts=j.pts.slice();
-    log(`※ 領藥窗口：${j.title}`, 'l-bad');
+    log(`※ ${j.where||'領藥窗口'}：${j.title}`, 'l-bad');
     const tx=j.intro.replace(/<[^>]+>/g,' '), first=t=>/^[^。？！]*[。？！]?/.exec(t)[0], q=/「([^「」]+)/.exec(tx);
     if (q) say(j.who, first(q[1]), 6400); else narrate(first(tx), 6400);      // 引號裡的才是當事人說的話
   } else if (j.kind==='lang'){
@@ -72,7 +72,7 @@ function pushJob(spec){
   } else if (j.kind==='wq'){
     log(`${j.who} 在窗口多問了一句。`, 'l-con');
   } else if (j.kind==='fu'){
-    log(`※ ${j.who} 回來找你：#${num(j.src)} ${j.src.pat.nm} 的事。`, 'l-bad');
+    log(`※ ${j.who} 回來找你：${rxNo(j.src)} ${j.src.pat.nm} 的事。`, 'l-bad');
   } else if (j.kind==='help'){
     j.stage='meet'; j.scope=[]; j.verified=null; j.briefed=false;
     log(`避難民眾 ${j.h.name} 走到領藥窗口：「${j.h.say.slice(0,18)}…」`, 'l-key');
@@ -113,6 +113,21 @@ const bgBy = k => S.helpers.find(r=>r.active && r.chore && r.chore.id===k);
 const countNote = () => { const c=(S.counts||[]).slice(-1)[0]; return c ? `${(S.counts||[]).length>1?`盤過 ${S.counts.length} 次，`:''}上次 ${clock(c.t)}` : '盤過了'; };
 /** 還可以開始做（或交出去）的雜事：沒做完（或可以再做）、沒有人正在做 */
 const bgOpen = k => (!bgDone(k) || !!BGJOBS[k].again) && !bgBy(k) && !(S.bg && S.bg.id===k);
+/** 設定成自動，而且玩家沒有自己放下 */
+const AUTO=()=>SET.auto==='on';
+/** 接下來該做哪一件：做到一半的先做完，再照早上要緊的順序；都做完了，隔三小時帳面會走鐘，再盤一次 */
+const BG_ORDER=['count','ice','pack','tidy'], RECOUNT_EVERY=180;
+function bgNext(){
+  if (S.bgPaused && !bgDone(S.bgPaused.id) && bgOpen(S.bgPaused.id)) return S.bgPaused.id;
+  const k=BG_ORDER.find(k=>!bgDone(k) && bgOpen(k)); if (k) return k;
+  const c=(S.counts||[]).slice(-1)[0]; return c && S.t-c.t>=RECOUNT_EVERY && bgOpen('count') ? 'count' : null;
+}
+/** 沒有人在等、手上也沒有事：自動接著做空檔工作。剛做完的那一件還攤在面前時不搶，先讓人看完 */
+function autoBg(){
+  if (!AUTO() || S.bgOff || S.bg || S.task || S.skip || S.parked || S.over || !S.running || !$('modal').hidden || onYou()) return;
+  const j=selJob(); if (j && j.status!=='pending') return;
+  const k=bgNext(); if (k) startBg(k);
+}
 function startBg(id){
   if (S.over || !bgOpen(id)) return;
   if (S.bg) stopBg();
@@ -135,10 +150,11 @@ const bgSplit=()=>{ if (TURN()) return false; const j=selJob(); return !!j && j.
 function tickBg(dt){
   if (!S.bg) return;
   if (S.task) return;                       // 手上有正事就先放著
-  S.bg.remain -= dt*(bgSplit()?BG_SPLIT:1);
+  S.bg.remain -= dt*(bgSplit()?BG_SPLIT:1)*(S.genOn&&!S.dim?1:DIM_BG);
   if (S.bg.remain<=0){ const b=BGJOBS[S.bg.id]; const hw=S.bg.helper; if (S.bgLeft) delete S.bgLeft[S.bg.id]; S.bg=null; b.done(hw); dirty.detail=true; }
   dirty.bg=true;
 }
+const autoBtn=()=>`<button class="sbtn auto ${AUTO()?'on':''}" data-bg="auto" aria-pressed="${AUTO()}" title="沒有人在等的時候，空檔工作自己接著做">自動：${AUTO()?'開':'關'}</button>`;
 function renderBg(){
   const el=$('bgbar');
   if (!S.bg){
@@ -150,15 +166,15 @@ function renderBg(){
         ${Object.keys(BGJOBS).map(k=>{
         const dn = bgDone(k), by = !dn && bgBy(k);
         return `<button class="sbtn" data-bg="${k}" ${bgOpen(k)?'':'disabled style="opacity:.35"'}
-          title="${BGJOBS[k].hint}${dn&&BGJOBS[k].again?`（${countNote()}）`:''}">${dn?'✓ ':''}<i class="lg">${dn&&BGJOBS[k].again?`再盤一次（${countNote()}）`:BGJOBS[k].n}</i><i class="sm">${dn&&BGJOBS[k].again?'再盤':BGJOBS[k].s} ${BGJOBS[k].min} 分</i>${by?`（${by.h.name}在做）`:''}</button>`;}).join('')}</span>`);
+          title="${BGJOBS[k].hint}${dn&&BGJOBS[k].again?`（${countNote()}）`:''}">${dn?'✓ ':''}<i class="lg">${dn&&BGJOBS[k].again?`再盤一次（${countNote()}）`:BGJOBS[k].n}</i><i class="sm">${dn&&BGJOBS[k].again?'再盤':BGJOBS[k].s} ${BGJOBS[k].min} 分</i>${by?`（${by.h.name}在做）`:''}</button>`;}).join('')}${autoBtn()}</span>`);
     el.className=''; return;
   }
   const pct=Math.max(0,Math.min(100,(1-S.bg.remain/S.bg.total)*100));
   put('bgbar', `<span class="bgl">空檔工作</span>
     <span class="bgt">${S.bg.name}${S.bg.helper?`　·　${S.bg.helper} 一起做`:''}
-      ${S.task?'<b class="hold">　—　手上有正事，已自動暫停</b>':`　·　剩 ${S.bg.remain.toFixed(0)} 分${bgSplit()?'（邊看單邊做，比較慢）':''}${TURN()&&S.bg.hold?'　—　有人來了，先停著':''}`}</span>
+      ${S.task?'<b class="hold">　—　手上有正事，已自動暫停</b>':`　·　剩 ${S.bg.remain.toFixed(0)} 分${bgSplit()?'（邊看單邊做，比較慢）':''}${TURN()&&S.bg.hold?onYou()?AUTO()?'　—　有人來了，處理完會自己接下去':'　—　有人來了，先停著':'　—　看完手上這一件，就接著做':''}`}</span>
     <span class="bgp"><i style="width:${pct.toFixed(0)}%"></i></span>
-    <span class="bgb">${TURN()&&S.bg.hold&&!S.task?'<button class="sbtn hb" data-bg="go">繼續做</button>':''}<button class="sbtn" data-bg="stop">放下</button></span>`);
+    <span class="bgb">${TURN()&&S.bg.hold&&!S.task?'<button class="sbtn hb" data-bg="go">繼續做</button>':''}<button class="sbtn" data-bg="stop">放下</button>${autoBtn()}</span>`);
   el.className = S.task?'held':'run';
 }
 
