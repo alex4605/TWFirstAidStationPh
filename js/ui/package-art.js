@@ -70,6 +70,17 @@ Object.assign(ART,{
   pen: ['0 0 104 18', `<path d="M2 6.5Q2 3 6 3H44V15H6Q2 15 2 11.5Z" style="fill:var(--cap)" stroke="#20282b" stroke-width=".6"/><path d="M8 3V8" stroke="#fff" stroke-width="1.4" opacity=".5"/><rect x="44" y="2" width="44" height="14" rx="1.5" fill="#e6e8e7" stroke="#6d7577" stroke-width=".7"/><rect x="48" y="4.5" width="24" height="9" style="fill:var(--tint)"/><path d="M50.5 7.5H69M50.5 10.7H63" ${INK}/><rect x="76" y="5" width="8" height="6" fill="#20282b"/><path d="M78 8H82" stroke="#e9efe9" stroke-width="1.6"/><rect x="88" y="3.5" width="13" height="11" rx="2" style="fill:var(--cap)" stroke="#20282b" stroke-width=".6"/><path d="M91 4V14M94 4V14M97 4V14" stroke="#000" stroke-width=".7" opacity=".3"/>`],
 });
 ART.powder[1]=ART.powder[1].replace('fill="#c9843e"','style="fill:var(--cap,#c9843e)"'); ART.vial[1]=ART.vial[1].replace('fill="#5f93ad"','style="fill:var(--cap,#5f93ad)"');
+/* 標籤的五種版型：素的、上面一條色帶、左邊一條色帶、斜角、圓點加底線。照標籤那一格的大小算，每一種容器都能用；
+   要顯示哪一種由 --v1 到 --v4 決定（labelOf），同一個品項每次都一樣 */
+const PLAIN=['syrcup','udrop','tub'];
+for (const k of Object.keys(ART)) if (!PLAIN.includes(k) && !/^jar\d/.test(k)) ART[k][1]=ART[k][1].replace(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"(?: rx="[\d.]+")? style="fill:var\(--tint\)"[^>]*\/>/, (all,...a)=>{
+  const [x,y,w,h]=a.map(Number), f=n=>+n.toFixed(1), on=n=>`style="fill:var(--cap);display:var(--v${n},none)"`, r=Math.min(w,h)*.17;
+  return `${all}<rect x="${x}" y="${y}" width="${w}" height="${f(h*.2)}" ${on(1)}/><rect x="${x}" y="${y}" width="${f(w*.13)}" height="${h}" ${on(2)}/><path d="M${f(x+w)} ${f(y+h*.45)}V${f(y+h)}H${f(x+w*.4)}Z" ${on(3)}/><circle cx="${f(x+w-r*1.5)}" cy="${f(y+r*1.6)}" r="${f(r)}" ${on(4)}/><rect x="${x}" y="${f(y+h*.86)}" width="${w}" height="${f(h*.14)}" ${on(4)}/>`; });
+/* 藥膏、眼藥膏、貼片的標籤不是方的，另外畫 */
+{ const on=n=>`style="fill:var(--cap);display:var(--v${n},none)"`, add=(k,after,t)=>{ const i=ART[k][1].indexOf(after); ART[k][1]=ART[k][1].slice(0,i)+t+ART[k][1].slice(i); };
+  add('tube',`<path d="M18 8.5`, `<path d="M14 3.5L48 5.4V8.4L14 7.3Z" ${on(1)}/><path d="M42 5L48 5.4V20.6L42 21Z" ${on(2)}/><path d="M48 9V20.6L26 21.8Z" ${on(3)}/><circle cx="56" cy="13" r="4.6" ${on(4)}/>`);
+  add('eyetube',`<path d="M18 7.5`, `<path d="M14 2.6L46 4.4V6.6L14 5.6Z" ${on(1)}/><path d="M41 4.1L46 4.4V15.6L41 15.9Z" ${on(2)}/><path d="M46 7V15.6L28 16.6Z" ${on(3)}/><circle cx="54" cy="10" r="3.4" ${on(4)}/>`);
+  add('patch',`<path d="M16 24`, `<rect x="1" y="1" width="48" height="5" ${on(1)}/><rect x="1" y="1" width="5" height="52" ${on(2)}/><path d="M49 34V53H26Z" ${on(3)}/><rect x="1" y="47" width="48" height="4" ${on(4)}/>`); }
 /* 藥片的外形：示意用，只分劑型，不代表哪一家廠牌（作者照實物指定的有兩個。Glimepiride：綠色長條錠，圓邊，中間有刻痕；Prednisolone：粉色）。[外形, 顏色, 膠囊另一半的顏色] */
 const PILL={
   caplet:['0 0 11 24', '<rect x=".6" y=".6" width="9.8" height="22.8" rx="4.9" class="pb"/><path d="M2 12H9" class="pl"/>'],
@@ -113,8 +124,10 @@ const nameHash=s=>[...String(s)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777
 const LIQ={acetp:'#b8322f', ibup:'#4b2350'};            // 兒童藥水的顏色（作者指定：Acetaminophen 多半紅色，Ibuprofen 多半深紫色）
 const CAPS=['#3f6f8f','#b5533c','#4d7d58','#7a5c93','#c79a3a','#39484f','#8f9aa0'];
 const capOf=s=>CAPS[(nameHash(s)>>>4)%CAPS.length], jarOf=s=>s==='ntg'?'jarB':'jar'+(1+(nameHash(s)>>>9)%LABELS.length);
+/** 這個名字的標籤用哪一種版型 */
+const labelOf=s=>{ const n=(nameHash(s)>>>13)%5; return n?`;--v${n}:inline`:''; };
 const TINT=['#efe8d6','#e6cfa8','#d9b3a6','#c9d2b4','#b9ccd6','#d8c4dc'];
-const tintOf=d=>TINT[[...d.id].reduce((a,c)=>a+c.charCodeAt(0),0)%TINT.length]+';--cap:'+capOf(d.id)+(LIQ[d.id]?';--liq:'+LIQ[d.id]:'')+(d.f==='口服'?';'+pillVars(d):'');
+const tintOf=d=>TINT[[...d.id].reduce((a,c)=>a+c.charCodeAt(0),0)%TINT.length]+';--cap:'+capOf(d.id)+labelOf(d.id)+(LIQ[d.id]?';--liq:'+LIQ[d.id]:'')+(d.f==='口服'?';'+pillVars(d):'');
 /** 這個品項長什麼樣子：安瓿、大支安瓿、粉末小瓶、液體小瓶、霧化液、輸液袋、藥包、藥水瓶、藥膏罐、排裝、罐裝 */
 function packOf(d){
   if (d.f==='輸液') return 'bag'; if (d.f==='霧化') return 'neb'; if (d.f==='外用') return 'tub';
@@ -132,11 +145,11 @@ const LAY7={a:[8,[1,3,7],[1,3,5,7]], b:[10,[1,3,7,9],[1,5,9]], c:[8,[1,3,5,7],[2
 /** 一排鋁箔的小圖：per 個孔，left 之後的是被壓掉的空孔。look：{lay 7 顆的排法, foil 鋁箔顏色} */
 function blisterSvg(per,left,look){
   if (!per) return '';
-  const {lay,foil,rows:want,dense,roomy,airy,pill:pl}=look||{}, l7=per===7&&(LAY7[lay]||LAY7.c), hole=i=>i<left?'':'x';
+  const {lay,foil,rows:want,dense,roomy,airy,pill:pl,tail}=look||{}, l7=per===7&&(LAY7[lay]||LAY7.c), hole=i=>i<left?'':'x';
   const open=(cls,css)=>`<span class="blister${cls}${pl?` s-${pl[0]}`:''}" style="${css}${foil?`;background:${foil}`:''}${pl?`;--pc:${pl[1]};--pc2:${pl[2]||pl[1]}`:''}" aria-label="${per} 錠一排${left<per?`，剩 ${left} 錠`:''}">`;
   if (l7) return open(' b7',`--n:${l7[0]}`)+[...l7[1].map(c=>[1,c]),...l7[2].map(c=>[2,c])].map(([r,c],i)=>`<i class="${hole(i)}" style="grid-area:${r}/${c}/auto/span 2"></i>`).join('')+'</span>';
   const rows = want ? want : per%7===0&&per>14 ? per/7 : per<=8 ? 1 : 2, cols=Math.ceil(per/rows);      // 避孕藥一片 21／28 顆：一列一個星期
-  return open(dense?' dense':roomy?' roomy':airy?' airy':'',`grid-template-columns:repeat(${cols},1fr)`)+Array.from({length:per},(_,i)=>(per%2&&rows===2&&i===per-1?'<i class="nil"></i>':'')+`<i class="${hole(i)}"></i>`).join('')+'</span>';      // 單數的排：下排倒數第二格本來就沒有藥
+  return open(dense?' dense':roomy?' roomy':airy?' airy':'',`grid-template-columns:repeat(${cols},1fr)`)+Array.from({length:per},(_,i)=>(per%2&&rows===2&&i===per-1?'<i class="nil"></i>':'')+`<i class="${hole(i)}"${tail&&i>=per-tail[0]?` style="--pc:${tail[1]};--pc2:${tail[1]}"`:''}></i>`).join('')+'</span>';      // 單數的排：下排倒數第二格本來就沒有藥
 }
 const CARTON=['#33291c','#2a3036','#2c3226','#352629','#2f2a38'];      // 外盒的底色
 /** 搜刮來的藥片長什麼樣子：[外形, 顏色, 膠囊另一半的顏色]。本站有的照本站的樣子，其他依劑型與名字給一個固定的樣子 */
@@ -154,7 +167,7 @@ function pillLook(name, target){
 /** 箱子裡實際的樣子：每一盒、每一散排、吃過的那一排都畫出來，可以照著數 */
 const WIDE=new Set(['tube','eyetube','pen','syr','supp','autoinj']);      // 橫著畫的
 function scavArt(r){
-  const k=r.name||'', p=r.pack&&{...r.pack, pill:r.pack.pill||pillLook(k,r.ok==='in'?r.target:null)}, tint=`--tint:${TINT[nameHash(k)%TINT.length]};--cap:${(p&&p.cap)||capOf(k)}${p&&p.liq?`;--liq:${p.liq}`:''}`, many=(n,html)=>Array.from({length:n||0},()=>html).join('');
+  const k=r.name||'', p=r.pack&&{...r.pack, pill:r.pack.pill||pillLook(k,r.ok==='in'?r.target:null)}, tint=`--tint:${TINT[nameHash(k)%TINT.length]};--cap:${(p&&p.cap)||capOf(k)}${labelOf(k)}${p&&p.liq?`;--liq:${p.liq}`:''}`, many=(n,html)=>Array.from({length:n||0},()=>html).join('');
   if (!p){ const all=r.per?many(r.total/r.per, blisterSvg(r.per,r.per)):'';            // 不收的那幾項沒有包裝明細：照總數畫
     return all && /^盒裝/.test(r.tell||'') ? `<span class="carton" style="--ct:${CARTON[nameHash(k)%CARTON.length]}"><b>1 盒</b>${all}</span>` : all; }
   if (p.pens) return many(p.pens, `<span class="obj wide" style="${tint}">${pic('pen')}</span>`);
@@ -172,7 +185,7 @@ const LEFT_ART={pen:'autoinj', mil:'autoinj', ownpen:'pen', vet:'sachet', powder
 const oddSource = id => { const o=OFFLIST[id]; if (!o||!o.scav) return null;
   for (const x of SCAV_CHRONIC) for (const mg of x.mg) if (chronicId(x,mg)===id) return {x,mg};
   const pen=SCAV_PENS.find(p=>p.id===id), sep=SCAV_SEP.find(p=>p.name===o.scav); return pen?{pen}:sep?{sep}:null; };
-const oneObj = (art,name) => `<span class="obj${WIDE.has(art)?' wide':''}" style="--tint:${TINT[nameHash(name)%TINT.length]};--cap:${capOf(name)}">${pic(art)}</span>`;
+const oneObj = (art,name) => `<span class="obj${WIDE.has(art)?' wide':''}" style="--tint:${TINT[nameHash(name)%TINT.length]};--cap:${capOf(name)}${labelOf(name)}">${pic(art)}</span>`;
 function oddArt(id){
   const o=OFFLIST[id], s=oddSource(id), name=o?o.n:'';
   if (!s) return LEFT_ART[id]?oneObj(LEFT_ART[id],name):'';
@@ -187,5 +200,5 @@ function oddIcon(id){
   const o=OFFLIST[id], s=oddSource(id), name=o?o.n:id, x=s&&s.x;
   if (s && (s.sep || x&&!x.each)) return pillOf((s.sep||x).pill||pillLook(name));
   const art=x?x.art||(x.each==='條'?'tube':x.each==='小瓶'?'drop':x.each==='包'?'sachet':/鼻|口腔噴/.test(name)?'nasal':'dpi'):s?s.pen.box?'needle':'pen':LEFT_ART[id]||'sachet';
-  return `<span style="--tint:${TINT[nameHash(name)%TINT.length]};--cap:${x&&x.cap||s&&s.pen&&s.pen.cap||capOf(name)}${x&&x.liq?`;--liq:${x.liq}`:''}">${pic(art)}</span>`;
+  return `<span style="--tint:${TINT[nameHash(name)%TINT.length]};--cap:${x&&x.cap||s&&s.pen&&s.pen.cap||capOf(name)}${labelOf(name)}${x&&x.liq?`;--liq:${x.liq}`:''}">${pic(art)}</span>`;
 }
