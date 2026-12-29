@@ -12,8 +12,10 @@ const saveRoots=()=>({S,JOBS,DRUGS,PATIENTS,RX_STAT,S_MCI,CARRY,pos:player.pos,y
    題庫更正過以後，舊存檔不可以把更正前的寫法帶回來。存檔裡只有這些欄位算數 */
 const LIVE={DRUGS:['have','book','counted','unverified','mixed','spoiled'], PATIENTS:['given','harm','educated','asked','events']};
 /** 題目的指紋。已經派出去的工作單沒辦法半路換題，指紋不同時要告訴玩家 */
-const BANK=(()=>{ let h=0; for (const c of JSON.stringify([DRUGS,PATIENTS,RAW_JOBS,RX_CLEAN,RX_FLAGGED,RX_BAGS,EXTRA_CONSULTS,EXTRA_EDU,WINDOW_Q,
-  OFF_CASES,MIX_JOBS,EMT_ASSIST,ASSISTS,EXTRA_ASSISTS,LANG_CASES,CROWD_CASES,[CBRNE,...CBRNE_MORE,...RUMOURS,...EVENING_CARTS],PHASE_RX,PHASE_CON,PHASE_EDU,PHASE_CROWD,PHASE_ASS].map(x=>x===DRUGS||x===PATIENTS ? x.map(o=>staticOf(o,x===DRUGS?'DRUGS':'PATIENTS')) : x))) h=Math.imul(h,31)+c.charCodeAt(0)|0; return h; })();
+const BANK=(()=>{ let h=0; const mul=Math.imul, s=JSON.stringify([DRUGS,PATIENTS,RAW_JOBS,RX_CLEAN,RX_FLAGGED,RX_BAGS,EXTRA_CONSULTS,EXTRA_EDU,WINDOW_Q,
+  OFF_CASES,MIX_JOBS,EMT_ASSIST,ASSISTS,EXTRA_ASSISTS,LANG_CASES,CROWD_CASES,[CBRNE,...CBRNE_MORE,...RUMOURS,...EVENING_CARTS],PHASE_RX,PHASE_CON,PHASE_EDU,PHASE_CROWD,PHASE_ASS].map(x=>x===DRUGS||x===PATIENTS ? x.map(o=>staticOf(o,x===DRUGS?'DRUGS':'PATIENTS')) : x));
+  for (let i=0;i<s.length;i++){ const c=s.charCodeAt(i); if (c<0xDC00 || c>0xDFFF) h=mul(h,31)+c|0; }      // 題庫有幾十萬字，開網頁就要算一次：用最省的迴圈
+  return h; })();
 function staticOf(o,k){ return Object.fromEntries(Object.entries(o).filter(([f])=>!LIVE[k].includes(f))); }
 
 /* 狀態之間互相指來指去（工作單指向病人、幫手指向他正在配的那張），直接轉 JSON 會變成好幾份不同的東西。
