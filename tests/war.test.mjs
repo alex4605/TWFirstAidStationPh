@@ -190,3 +190,10 @@ test('化災不會連兩天都來；僵持以後同一種至少隔五天才再�
     at.forEach((x, k) => { if (k) assert.ok(x[0] - at[k - 1][0] >= 2, JSON.stringify(at)); const b = at.slice(0, k).filter(y => y[1] === x[1] && y[2] === 'hold').pop(); if (b) assert.ok(x[0] - b[0] >= 5, JSON.stringify(at)); });
   }
 });
+
+test('接續以後，走動時遇到的事三天內不重複，第一天跟原本一樣', () => {
+  const at = day => J(loadGame({ seed: 'EN', day }), "Object.keys(ZONE_LOOK).flatMap(z=>encPool(z).map(e=>e.t))");
+  assert.equal(at(4).length, loadGame({ seed: 'EN' }).run('ENCOUNTERS.length'));
+  const L = [5, 6, 7].map(at), all = L.flat(); assert.equal(new Set(all).size, all.length); L.forEach(x => assert.ok(x.length >= 10));
+  assert.equal(loadGame({ seed: 'EN' }).run("DAY_ENC.every(e=>e.z in ZONE_LOOK && (!e.who || e.who==='家屬' || e.who in GREETS))"), true);
+});
