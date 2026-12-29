@@ -1015,3 +1015,12 @@ test('同一個下午送藥的人不會每次都說同一句', () => {
   const g = open(); g.run('S.t=500'); const L = JSON.parse(g.run("JSON.stringify([1,2,3,4,5,6,7,8].map(n=>pickupLine({n,drug:drugById.acet,pat:PATIENTS[5],dose:'500 mg',by:'李護理師'},'李護理師').split('。').slice(1).join('')))"));
   assert.ok(new Set(L).size >= 3, L.join('|'));
 });
+
+test('冷藏庫回溫超過溫度計上限時，幫手照實記錄，不可以被判成寫錯', () => {
+  const g = open(); g.run("S.fridge=17.9; queueTempRound(); var j=S.jobs.at(-1), b=S.comp.P5.bad; logTemp(j,'王小姐')");
+  assert.equal(g.run('S.comp.P5.bad-b'), 0); assert.doesNotMatch(g.run('S.log.map(l=>l.m).join()'), /17\.9℃）對不上/);
+});
+test('人在車道口的現場狀況，來催的人不會說「窗口那邊」', () => {
+  const g = open(); g.run("var said=[]; say=(a,b)=>said.push(b); var j=pushJob({...PHASE_CROWD.find(c=>c.where==='車道口'),kind:'crowd'}); said.length=0; nag(j)");
+  assert.match(g.run('said.join()'), /車道口那邊/);
+});

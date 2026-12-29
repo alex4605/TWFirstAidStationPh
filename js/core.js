@@ -66,7 +66,10 @@ const num = j => /^\d+$/.test(j.n) ? String(j.n).padStart(2,'0') : String(j.n); 
 /** 藥名縮寫：「Morphine 10mg/1ml/A」→「Morphine」。只看第一個字認不出是什麼的，多帶一個字：「0.9% 生理食鹽水」「Vit B1/B6/B12」 */
 const nameShort = n => { const w=n.split(' '); return w[1] && /[.%]$|^(Vit|Silver|Magnesium|Tranexamic)$/.test(w[0]) ? w[0]+' '+w[1] : w[0]; };
 /** 同一個成分有口服也有針劑或藥水時，後面兩種連規格一起寫：不然盤點會同時說它歸零、又說它低於兩成五 */
-const drugShort = d => { const n=nameShort(d.n); return d.f!=='口服' && DRUGS.some(x=>x.f==='口服' && x.id!==d.id && nameShort(x.n)===n) ? `${n} ${d.n.slice(n.length+1).split(' ')[0]}` : n; };
+const _short=new Map();                                          // 每次重畫都會用到，算過就記著
+const drugShort = d => { if (_short.has(d.n)) return _short.get(d.n);
+  const n=nameShort(d.n), twin=d.f!=='口服' && DRUGS.some(x=>x.f==='口服' && x.id!==d.id && nameShort(x.n)===n), r=twin ? `${n} ${d.n.slice(n.length+1).split(' ')[0]}` : n;
+  _short.set(d.n,r); return r; };
 /** 處方上寫的那個名字（可能是英文處方）的縮寫 */
 const rxShort = j => nameShort(j.enName||j.drug.n);
 /** 玩家看得到的存量：這一批盤點過才知道實際數字，否則只有帳面 */

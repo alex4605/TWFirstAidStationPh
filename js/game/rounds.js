@@ -78,7 +78,7 @@ function tickRounds(){
 }
 /** 冷藏溫度寫進紀錄表。by：幫手代記時是誰；自己記的，寫的是你從溫度計上讀到的 */
 function logTemp(j, by){
-  const v=by||j.wrote==null?S.fridge:j.wrote, ok=thermoRight(v,S.fridge);
+  const v=by||j.wrote==null?S.fridge:j.wrote, ok=!!by||thermoRight(v,S.fridge);      // 幫手照溫度計寫，不會寫錯；溫度計只到 14℃，不能拿它來判
   j.status='done'; j.doneAt=S.t; j.real=S.fridge; if (by) j.byHelper=by; (S.tempLog=S.tempLog||[]).push({t:clock(S.t), v});
   if (ok) mark('P5', true, `${clock(S.t)} 記錄冷藏溫度 ${v.toFixed(1)}℃${by?`（${by}代記）`:''}`);
   else mark('P5', false, `${clock(S.t)} 冷藏溫度寫成 ${v.toFixed(1)}℃，溫度計上是 ${S.fridge.toFixed(1)}℃`);

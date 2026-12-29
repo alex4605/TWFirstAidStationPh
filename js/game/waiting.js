@@ -37,7 +37,7 @@ function askWait(){
 const SCENE={ emt:['P9','那邊還沒有人過去！你離得最近，先過去看一下！'], emt2:['P6','剛才請你幫的忙，還可以嗎？不行的話我找別人。'], crowd:['P15','窗口那邊越來越大聲了，你先出來一下好嗎？'] };
 function nag(j){
   endSkip();
-  if (SCENE[j.kind]){ const left=Math.round(waitLeft(j)); say(j.kind==='emt2'?j.who:pick2(NURSES,j), SCENE[j.kind][1], 4200);
+  if (SCENE[j.kind]){ const left=Math.round(waitLeft(j)); say(j.kind==='emt2'?j.who:pick2(NURSES,j), SCENE[j.kind][1].replace('窗口',j.where||'窗口'), 4200);
     log(`#${num(j)} ${j.title} 還沒有人處理。再 ${left} 分鐘左右，就得找別人接手。`,'l-warn'); dirty.q=true; return; }
   const left=Math.round(waitLeft(j)), who=j.kind==='rx' ? j.by : j.kind==='con'||j.kind==='odd' ? j.who : j.pat ? j.pat.nm : j.nm||'窗口的病人';
   say(j.kind==='rx'?pick2(NURSES,j):who, j.kind==='rx'?`${j.pat.nm} 那張 ${rxShort(j)}，${j.ctrl||j.cold?pick2(NAG_CTRL,j):pick2(NAG_RX,j)}`:pick2(NAG_ASK,j), 4200);
