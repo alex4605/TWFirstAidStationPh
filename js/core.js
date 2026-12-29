@@ -63,6 +63,7 @@ const esc = s => String(s==null?'':s).replace(/[&<>"']/g,
   c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /** 工作單編號的兩位數寫法（#07） */
 const num = j => /^\d+$/.test(j.n) ? String(j.n).padStart(2,'0') : String(j.n);      // 昨天的處方編號是「昨」
+const rxNo = j => j.n==='昨' ? '昨天那張' : '#'+num(j);
 /** 藥名縮寫：「Morphine 10mg/1ml/A」→「Morphine」。只看第一個字認不出是什麼的，多帶一個字：「0.9% 生理食鹽水」「Vit B1/B6/B12」 */
 const nameShort = n => { const w=n.split(' '); return w[1] && /[.%]$|^(Vit|Silver|Magnesium|Tranexamic)$/.test(w[0]) ? w[0]+' '+w[1] : w[0]; };
 /** 同一個成分有口服也有針劑或藥水時，後面兩種連規格一起寫：不然盤點會同時說它歸零、又說它低於兩成五 */

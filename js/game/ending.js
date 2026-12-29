@@ -167,9 +167,9 @@ function runNight(mode, wake, nh){
   unresolvedFollowUps().slice(0,2).forEach((f,i)=>{
     const s=f.src, dn=rxShort(s);
     const watched = has('doubt') || (H.orders && H.note);
-    if (watched) push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${num(s)} ${dn}）`, 'mid',
+    if (watched) push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（${rxNo(s)} ${dn}）`, 'mid',
       `${awake?'你自己去看了他幾次。':'夜班照你留下的交代特別看了他。'}白天那筆沒有處理完整，但有人在看，狀況沒有再惡化。`);
-    else push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（#${num(s)} ${dn}）`, 'bad',
+    else push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（${rxNo(s)} ${dn}）`, 'bad',
       `白天那筆 ${dn} 沒有停藥評估、也沒有寫進紀錄。夜班不知道要看他，直到他的狀況變差才被發現。`);
   });
   // 疲勞
@@ -244,6 +244,8 @@ const statTiles=L=>`<dl class="stat">${L.map(([n,v])=>`<div><dt>${n}</dt><dd>${v
 /** 其他的數字收起來；沒發生的（0、否）不佔格子，合成一行 */
 const moreStats=L=>{ const nil=([,v])=>v===0||v==='0／0'||v==='否', has=L.filter(x=>!nil(x)), no=L.filter(nil);
   return `<details class="ver"><summary>更多數字</summary>${has.length?statTiles(has):''}${no.length?`<p class="evehint">沒有發生：${no.map(x=>x[0]).join('、')}</p>`:''}</details>`; };
+/** 評核紀錄的一行。紀錄自己就有時間的（夜裡的事、冷藏溫度），不再加記下來的時間 */
+const evLine=e=>/^\d\d:\d\d/.test(e.txt)?e.txt.replace(' ','　'):`${e.t}　${e.txt}`;
 const doneJobs=kind=>S.jobs.filter(j=>j.kind===kind&&j.status==='done');
 /* 檢討報告的每一段怎麼寫：都是把今天做過的某一類工作排成表格列。沒有紀錄就回傳空字串 */
 const AAR={
@@ -254,7 +256,7 @@ const AAR={
     if (missed.length) L.push(['bad',`${missed.length} 張有問題的處方流出去了`, missed.slice(0,3).map(j=>`#${num(j)} ${j.pat.nm}　${drugShort(j.drug)}：${REASON_N[j.flag]}`).join('<br>')+(missed.length>3?`<br>另外 ${missed.length-3} 張列在下面的明細。`:'')]);
     const goal=todayGoal(), now=goal&&verdict(goal), was=goal&&CARRY.verdicts[goal];
     if (worst){ const bad=S.comp[worst].ev.filter(x=>!x.good), e=bad.filter(x=>!x.env).slice(-1)[0]||bad.slice(-1)[0], n=COMP[worst][0];
-      L.push(['warn',worst!==goal?`下一班先顧這一項：${n}`:now<was?`比昨天好，還沒到位：${n}`:`連續兩天沒做好，下一班先顧這一項：${n}`, e?(/^\d\d:\d\d/.test(e.txt)?e.txt:`${e.t}　${e.txt}`):COMP[worst][1]]); }
+      L.push(['warn',S.peace?`還可以更好的一項：${n}`:worst!==goal?`下一班先顧這一項：${n}`:now<was?`比昨天好，還沒到位：${n}`:`連續兩天沒做好，下一班先顧這一項：${n}`, e?evLine(e):COMP[worst][1]]); }
     if (goal && goal!==worst && now<3){ const n=COMP[goal][0];
       if (now===0) L.push(['ok',`昨天沒做好的，今天做到了：${n}`,`從「${VN[was]}」到「${VN[0]}」。`]);
       else L.push(['warn',now<was?`比昨天好，還沒到位：${n}`:`連續兩天沒做好：${n}`,`昨天「${VN[was]}」，今天「${VN[now]}」。`]); }
@@ -329,7 +331,7 @@ const AAR={
       <td class="num" style="color:${bd&&ct===bd?'var(--ok)':bd?'var(--bad-tx)':'var(--ink-faint)'}">${bd?ct+'／'+bd:'—'}</td></tr>`;
     }).join(''),
   followUps:()=>S.jobs.filter(j=>j.kind==='fu').map(j=>{ const o=j.status==='done'?j.opts[j.picked]:null;
-    return `<tr><td>${clock(j.issued)}</td><td>${j.who}<br><span class="sm">回到 #${num(j.src)}</span></td>
+    return `<tr><td>${clock(j.issued)}</td><td>${j.who}<br><span class="sm">回到 ${rxNo(j.src)}</span></td>
       <td>${j.q}</td><td class="verd ${!o?'v2':byV(o.v,'v0','v1','v2')}">${!o?'沒有處理':byV(o.v,'如實處理','紀錄未跟上','處理不當')}</td></tr>`; }).join(''),
   foreign:()=>doneJobs('idn').map(j=>
     `<tr><td>${clock(j.doneAt)}</td><td>${j.from}</td>
@@ -373,7 +375,7 @@ function endGame(){
   const rows = Object.keys(COMP).filter(k=>!idle.includes(k)).map(k=>{
     const v=verdict(k), e=S.comp[k];
     const ev = e.ev.filter(x=>!x.good).slice(-2).concat(e.ev.filter(x=>x.good).slice(-1))
-      .map(x=>`${x.t}　${x.txt}`).join('<br>') || '無紀錄';
+      .map(evLine).join('<br>') || '無紀錄';
     return `<div class="cmrow"><span class="cid">${k}</span>
       <span><b>${COMP[k][0]}</b><span class="cev">${k==='P1'&&flagged.length?`有問題的處方 ${flagged.length} 張，處理對 ${tally.ok.length} 張<br>`:''}${ev}</span></span>
       <span class="verd v${v}">${VN[v]}</span></div>`;

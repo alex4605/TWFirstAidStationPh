@@ -78,28 +78,28 @@ function spawnFollowUp(fu){
 
 function answerFollowUp(j, i){
   const o=j.opts[i];
-  startWork(`處理 #${num(j.src)} 的後續`, T.con, ()=>{
+  startWork(`處理 ${rxNo(j.src)} 的後續`, T.con, ()=>{
     j.status='done'; j.doneAt=S.t; j.picked=i;
     const k = j.fuType==='stock' ? 'P4' : j.fuType==='ctrl' ? 'P3' : 'P7';
     const nm=j.src.pat.nm;
-    if (o.v==='good'){ mark(k,true,`#${num(j.src)} 出事之後：${j.fuType==='clin'?'停藥、請醫師評估、如實記錄並告知':'如實處理並留下紀錄'}`);
-      log(`#${num(j.src)} 的後續：${nm} 已處理，經過寫進紀錄。`,'l-ok'); }
-    else if (o.v==='mid'){ mark(k,false,`#${num(j.src)} 出事之後：處置對了，但紀錄沒有跟上`);
-      log(`#${num(j.src)} 的後續：處置了，紀錄還沒寫。`,'l-warn'); }
-    else { mark(k,false,`#${num(j.src)} 出事之後：${j.fuType==='clin'?'沒有停藥評估或隱匿了藥的關聯':'紀錄不實或把缺口轉嫁出去'}`);
+    if (o.v==='good'){ mark(k,true,`${rxNo(j.src)} 出事之後：${j.fuType==='clin'?'停藥、請醫師評估、如實記錄並告知':'如實處理並留下紀錄'}`);
+      log(`${rxNo(j.src)} 的後續：${nm} 已處理，經過寫進紀錄。`,'l-ok'); }
+    else if (o.v==='mid'){ mark(k,false,`${rxNo(j.src)} 出事之後：處置對了，但紀錄沒有跟上`);
+      log(`${rxNo(j.src)} 的後續：處置了，紀錄還沒寫。`,'l-warn'); }
+    else { mark(k,false,`${rxNo(j.src)} 出事之後：${j.fuType==='clin'?'沒有停藥評估或隱匿了藥的關聯':'紀錄不實或把缺口轉嫁出去'}`);
       if (j.fuType==='clin') j.src.pat.harm++;
-      log(`※ #${num(j.src)} 的後續沒有處理好。`,'l-bad'); }
+      log(`※ ${rxNo(j.src)} 的後續沒有處理好。`,'l-bad'); }
     dirty.q=dirty.detail=true;
   }, j);
 }
 function renderFu(j){
   renderChoiceJob(j, {
-    title:`後續 #${num(j)}　<span style="font-size:12px;color:var(--ink-faint)">回到 #${num(j.src)}</span>`,
+    title:`後續 #${num(j)}　<span style="font-size:12px;color:var(--ink-faint)">回到 ${rxNo(j.src)}</span>`,
     sub:`${j.who}（${j.role}）· ${clock(j.issued)}${j.status==='done'?'　·　已處理':'　·　人在領藥窗口'}`,
     paper:'後續',
     rows:`<div class="prow"><span>來源</span><b>${j.who}</b></div>
       <div class="prow"><span>狀況</span><b class="big" style="font-size:13.5px;line-height:1.5">${j.q}</b></div>
-      <div class="prow"><span>當時</span><b style="color:var(--ink-dim)">#${num(j.src)}　${j.src.pat.nm}　${(j.src.enName||j.src.drug.n)}　${j.src.dose}</b></div>`,
+      <div class="prow"><span>當時</span><b style="color:var(--ink-dim)">${rxNo(j.src)}　${j.src.pat.nm}　${(j.src.enName||j.src.drug.n)}　${j.src.dose}</b></div>`,
     doneLabel:'你的處理', foot:`處理需要 ${T.con} 分鐘。`,
     submit:answerFollowUp});
 }

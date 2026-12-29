@@ -83,9 +83,11 @@ function planSky(){
   const d=warDay(), st=warStage(), [n,drone]=WAR_STAGE[st].sky, more=LANDINGS()-1, N=n+more+(keyedRand('sky')<.5?1:0);
   for (let i=0;i<N;i++) S.pending.push({at:20+(i+.15+.7*keyedRand('sky'+i))*680/N, sky:keyedRand('skyk'+i)<drone?'drone':'jet', i});
   // 非傳統武器是僵持以後的事；在那之前只會是工廠的氯氣外洩
-  const c=JOBS.find(j=>j.kind==='cbr'), all=[CBRNE,...CBRNE_MORE];
-  if (st==='move'){ if (c && c.id!=='cbr2') Object.assign(c,{...all.find(x=>x.id==='cbr2'), kind:'cbr', t:c.t}); }
-  else if (!c && keyedRand('cbr')<.6) JOBS.push({...laterCards(all,'cbr',1)[0], kind:'cbr', t:freeTime('cbr',300,600)});
+  // 不會連兩天來：運動戰三天一次；僵持以後隔天一次，三種輪著來
+  const c=JOBS.find(j=>j.kind==='cbr'), all=[CBRNE,...CBRNE_MORE], turn=Math.floor(warRand('cbr')*6), h=d-HOLD_FROM()+turn%2;
+  if (st==='move' ? (HOLD_FROM()-d)%3!==2 : h%2!==1){ if (c) JOBS.splice(JOBS.indexOf(c),1); }
+  else { const x=st==='move'?all.find(o=>o.id==='cbr2'):all[((h-1)/2+turn)%all.length]; if (c) JOBS.splice(JOBS.indexOf(c),1);
+    JOBS.push({...x, kind:'cbr', t:c?c.t:freeTime('cbr',300,600)}); }
   // 運動戰的時候，警報比較常響
   if (st==='move' && d>1 && keyedRand('raid')<.5 && !JOBS.some(j=>j.kind==='evt'&&j.id==='raid')) JOBS.push({kind:'evt', id:'raid', t:freeTime('raid',200,560)});
 }

@@ -72,7 +72,7 @@ function pushJob(spec){
   } else if (j.kind==='wq'){
     log(`${j.who} 在窗口多問了一句。`, 'l-con');
   } else if (j.kind==='fu'){
-    log(`※ ${j.who} 回來找你：#${num(j.src)} ${j.src.pat.nm} 的事。`, 'l-bad');
+    log(`※ ${j.who} 回來找你：${rxNo(j.src)} ${j.src.pat.nm} 的事。`, 'l-bad');
   } else if (j.kind==='help'){
     j.stage='meet'; j.scope=[]; j.verified=null; j.briefed=false;
     log(`避難民眾 ${j.h.name} 走到領藥窗口：「${j.h.say.slice(0,18)}…」`, 'l-key');

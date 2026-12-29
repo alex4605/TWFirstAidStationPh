@@ -482,7 +482,7 @@ test('窗口現場狀況：只有引號裡的話才算是當事人說的，旁�
 
 test('處方編號到處寫法一樣（#04 不會變成 #4），昨天的處方寫「#昨」', () => {
   const g = open();
-  assert.equal(g.run('num({n:4})'), '04'); assert.equal(g.run('num({n:104})'), '104'); assert.equal(g.run(`num({n:'昨'})`), '昨');
+  assert.equal(g.run('num({n:4})'), '04'); assert.equal(g.run('num({n:104})'), '104'); assert.equal(g.run(`num({n:'昨'})`), '昨'); assert.equal(g.run(`rxNo({n:'昨'})+rxNo({n:4})`), '昨天那張#04');
   for (const f of scriptList().filter(f => !f.startsWith('vendor'))) assert.doesNotMatch(read(f), /#\$\{[a-zA-Z.]+\.n\}/, `${f} 直接印了編號，要用 num()`);
 });
 

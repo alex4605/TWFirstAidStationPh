@@ -181,3 +181,12 @@ test('檢討報告不寫「天亮：未能安全處理」；早上說的件數�
   const ev = J(g, 'S.night.ev'), n = ev.filter(e => e.ok === 'bad' && e.title !== '天亮').length;
   assert.ok(n >= 2); assert.ok(ev.find(e => e.title === '天亮').txt.includes(`看見${'零一兩三四五六'[n]}件`), ev.find(e => e.title === '天亮').txt);
 });
+
+test('化災不會連兩天都來；僵持以後同一種至少隔五天才再遇到', () => {
+  for (let i = 1; i <= 6; i++) {
+    const at = []; for (let day = 4; day <= 20; day++) { const g = loadGame({ seed: `CB${i}QZR-1`, day }); g.run("setWho({from:'ward',also:'no',place:'town',since:'d4'}); applyWho()");
+      const id = g.run("JOBS.filter(j=>j.kind==='cbr').map(j=>j.id).join()"); if (id) at.push([day, id, g.run('warStage()')]); }
+    assert.ok(at.length >= 6, JSON.stringify(at));
+    at.forEach((x, k) => { if (k) assert.ok(x[0] - at[k - 1][0] >= 2, JSON.stringify(at)); const b = at.slice(0, k).filter(y => y[1] === x[1] && y[2] === 'hold').pop(); if (b) assert.ok(x[0] - b[0] >= 5, JSON.stringify(at)); });
+  }
+});
