@@ -23,11 +23,14 @@ function phaseJobs(){
   const swap=(kind,bank,fresh,bad)=>{
     const mine=JOBS.filter((j,i)=>i>=S.nextJob && j.kind===kind && !j.stat && !j.bag && !j.dep && !j.lockBy && (kind!=='rx'||!!j.flag===bad)
       && !(j.pid===1&&j.d==='acet') && !(j.pid===12&&j.d==='mor') && j.id!=='a3' && !RUMOURS.some(r=>r.q===j.q));
-    const n=Math.round(mine.length*PHASE_MIX[ph]), key=k0+kind+bad;
-    const out=[...keyedShuffle(mine.filter(j=>fits(unlike,j)),key), ...keyedShuffle(mine.filter(j=>!fits(unlike,j)&&!fits(like,j)),key+'x')].slice(0,n);
-    const free=L=>L.filter(a=>!JOBS.some(b=>b.kind===kind && samePhaseCard({...a,kind},b)));
+    // 每一份題庫一天只拿三分之一，照牌組接著往下發：接續下一天時，不會又是同一批
+    const pos=DECK?DECK.pos:DAY-4, both=[[fresh.filter(j=>inDays(j)),'own'],[bank.filter(j=>!j.stat && !JSON.stringify(j).includes('第四天') && fits(like,{...j,kind})),'old']];
+    const hand=(p,[L,tag])=>{ const n=Math.ceil(L.length/3); return p<0?[]:dealFrom(L,n,'phase'+kind+bad+tag,p*n); };
+    const [own,old]=both.map(x=>hand(pos,x).filter(a=>!JOBS.some(b=>b.kind===kind && samePhaseCard({...a,kind},b))));
+    const was=both.flatMap(x=>hand(pos-1,x)), again=j=>was.some(a=>samePhaseCard({...a,kind},j));              // 昨天才換進來的，今天又發到：先換掉
+    const n=Math.min(own.length+old.length, Math.round(mine.length*PHASE_MIX[ph])), key=k0+kind+bad;
+    const rank=j=>again(j)?0:fits(unlike,j)?1:fits(like,j)?3:2, out=keyedShuffle(mine.filter(j=>rank(j)<3),key).sort((a,b)=>rank(a)-rank(b)).slice(0,n);
     // 專屬那個時候的先放一半，剩下的從平常的題庫裡挑像的；不夠再用專屬的補
-    const own=dealKeyed(free(fresh.filter(j=>inDays(j))),99,key+'own'), old=keyedShuffle(free(bank.filter(j=>!j.stat && fits(like,{...j,kind}))),key+'old');
     const half=Math.ceil(out.length/2), put=[...own.slice(0,half), ...old, ...own.slice(half)].slice(0,out.length);
     put.forEach((j,i)=>{ const o=out[i], at=JOBS.indexOf(o); let by=o.by;
       if (kind==='rx' && bad){ by=j.preferBy; RX_STAT.by[o.by].bad--; RX_STAT.by[by].bad++; }

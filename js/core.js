@@ -98,7 +98,7 @@ function keyedShuffle(arr, key, run=RUNKEY){
    同一張牌至少隔半副才會再遇到。沒有牌組（自己取的種子）就照原本的方式抽。 */
 function deckRound(arr, key, r){
   let L=null;
-  for (let i=0;i<=r;i++){ const half=L&&new Set(L.slice(0,Math.ceil(L.length/2))), next=keyedShuffle(arr, key+'|'+i, DECK.id);
+  for (let i=0;i<=r;i++){ const half=L&&new Set(L.slice(0,Math.ceil(L.length/2))), next=keyedShuffle(arr, key+'|'+i, DECK?DECK.id:SEED);
     L=half ? [...next.filter(x=>half.has(x)), ...next.filter(x=>!half.has(x))] : next; }
   return L;
 }

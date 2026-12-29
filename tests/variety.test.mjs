@@ -235,3 +235,16 @@ test('停火日當天：下午四點生效，天上安靜、沒有下一天；�
   g.run('saveNextDay()'); assert.equal(g.run('readSave()'), null);
   const b = loadGame({ seed, day: day - 1 }); b.run(`setWho(${JSON.stringify(who)}); openBrief()`); assert.match(b.run("$('sheet').innerHTML"), /明天下午四點生效/); b.run('S.t=700; stepWar()'); assert.ok(!b.run('S.peace'));
 });
+
+test('一天接一天：隔天不會又是同一批題目；搜刮品夜裡會用掉；油見底的早上會有人先送一桶', () => {
+  let same = 0, all = 0;
+  for (const seed of ['NX-1', 'NX-5', '自己取的種子']) { let prev = new Set(); for (let day = 4; day <= 11; day++) { const g = loadGame({ seed, day });
+    g.run("setWho({from:'ward',also:'no',place:'town',since:'d7'}); DAY_SHIFT=3; applyWho()");
+    const k = J(g, "JOBS.filter(j=>['rx','con','edu','ass','crowd'].includes(j.kind)).map(j=>j.kind+(j.kind==='rx'?j.pid+j.d+j.dose:(j.q||j.topic||j.title)))");
+    if (prev.size) { same += k.filter(x => prev.has(x)).length; all += k.length; } prev = new Set(k); } }
+  assert.ok(same / all < .15, `${same}/${all}`);
+  const a = loadGame({ seed: 'NX-1' }); playShift(a, { seed: 2, skill: .9 }); a.run("Object.keys(OFFLIST).slice(0,60).forEach(id=>addOdd(id,10)); S.fuel=5; goNextDay()");
+  const had = a.run('S.odd.length'), b = loadGame({ seed: 'NX-1', day: 5, storage: Object.fromEntries(a.store) }), left = b.run('S.odd.length');
+  assert.ok(left < had * .95 && left > had * .55, `${had}→${left}`); assert.equal(b.run('S.oddUsed'), had - left);
+  assert.ok(b.run('S.fuel') >= 45, b.run('S.fuel')); assert.equal(b.run('S.genOn'), true); b.run('openBrief()'); assert.match(b.run("$('sheet').innerHTML"), /夜裡用掉或讓人帶走/);
+});

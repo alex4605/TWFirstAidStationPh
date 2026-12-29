@@ -34,6 +34,7 @@ let CARRY = null;
 const usableCarry = c => !!c && ['drugs','patients','sup'].every(k=>c[k] && typeof c[k]==='object')
   && Array.isArray(c.helpers) && c.helpers.every(x=>x && x.h && Array.isArray(x.scope))
   && Number.isFinite(c.fuel) && Number.isFinite(c.fatigue);
+const ODD_NIGHT=.22, FUEL_LOW=35;                              // 搜刮品每晚大約少掉兩成；油低於這個數，清晨會有人先送一桶
 function applyCarry(){
   if (DAY<=4) return false;
   try { CARRY = JSON.parse(localStorage.getItem(CARRY_KEY(DAY))||'null'); } catch(e){ CARRY=null; }
@@ -50,9 +51,12 @@ function applyCarry(){
   S.sup = {...S.sup, ...CARRY.sup};
   // 清單以外的東西（較早的存檔沒有這一塊）
   S.oddSeen = Array.isArray(CARRY.oddSeen) ? CARRY.oddSeen.map(id=>ODD_WAS[id]||id) : [];
-  (Array.isArray(CARRY.odd)?CARRY.odd:[]).forEach(x=>{ if (!Array.isArray(x)) return; addOdd(x[0], x[1]); const o=x[2] && oddOf(ODD_WAS[x[0]]||x[0]); if (o){ o.old=1; o.src='前幾天搜刮回來的'; } });
+  (Array.isArray(CARRY.odd)?CARRY.odd:[]).forEach(x=>{ if (!Array.isArray(x)) return;
+    if (keyedRand('nightodd|'+x[0])<ODD_NIGHT){ S.oddUsed=(S.oddUsed||0)+1; return; }                  // 夜裡被用完，或讓人帶走了
+    addOdd(x[0], x[1]); const o=x[2] && oddOf(ODD_WAS[x[0]]||x[0]); if (o){ o.old=1; o.src='前幾天搜刮回來的'; } });
   // 柴油：開了一整夜；偶爾夜裡有人送來一點
   S.fuel = Math.max(0, CARRY.fuel - (CARRY.genOn?rint(30,40):0) + (chance(.4)?rint(30,60):0));
+  if (S.fuel<FUEL_LOW){ S.fuel+=rint(45,65); S.fuelAid=true; }      // 冰箱要斷電的站先送：夠省著用一天，不夠全開
   S.genOn = S.fuel>0;
   S.fatigue = CARRY.fatigue;
   // 病人：還在站裡的人，記得你問過什麼、出過什麼事
@@ -100,6 +104,8 @@ function carryBriefHtml(){
     </table></div>
     <ul><li>今早疲勞 <b>${Math.round(S.fatigue)}／100</b>${S.fatigue>=TIRED?'——你一開始就累了，五對要自己核對。':''}</li>
       <li>發電機油 <b>${Math.round(S.fuel)} L</b>${S.fuel<60?'——撐不過今晚。':''}</li>
+      ${S.fuelAid?'<li>清晨有人送來一桶柴油。說是油快用完的站先給。<b>省電用，才撐得到明天</b>。</li>':''}
+      ${S.oddUsed?`<li>搜刮回來的藥，夜裡用掉或讓人帶走 <b>${S.oddUsed} 樣</b></li>`:''}
       <li>留下來的幫手：${CARRY.helpers.length?CARRY.helpers.map(x=>`<b>${x.h.name}</b>（${x.h.skill}）`).join('、'):'沒有'}</li>
       ${out.length?`<li>已經歸零：<b>${out.join('、')}</b></li>`:''}
       <li>夜裡沒有藥師，用掉的藥沒有人記在帳上——<b>今天的帳面比昨天更不準</b>。</li></ul>`;
