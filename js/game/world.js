@@ -86,9 +86,10 @@ const nearHtml = place => `<div class="near">${nearby(place).map((f,i)=>`<div><b
 /** 開站前：今天聽說的、有結果的、附近有什麼 */
 function worldHtml(){
   if (!S.who) return '';
-  const now=[...cameTrue().map(x=>({t:x.ok?x.e.ok:x.e.no, was:`${x.due-x.said>1?`${x.due-x.said} 天前`:'昨天'}${x.e.src}說的`, fx:x.ok?x.e.fx:null})), ...owed().map(x=>({t:esc(x.txt), was:'你之前的決定', fx:x.fx}))], L=heard();
+  const now=[...cameTrue().map(x=>({t:x.ok?x.e.ok:x.e.no, was:`${x.due-x.said>1?`${x.due-x.said} 天前`:'昨天'}${x.e.src}說的`, fx:x.ok?x.e.fx:null})), ...owed().map(x=>({t:esc(x.txt), was:'你之前的決定', fx:x.fx}))], L=heard(), echo=echoNow();
   return `${now.length?`<h3>今天有結果的</h3><ul class="rumour">${now.map(x=>`<li><small>${x.was}</small>${x.t}${fxHtml(x.fx)}</li>`).join('')}</ul>`:''}
     ${L.length?`<h3>今天聽說</h3><ul class="rumour">${L.map(x=>`<li><small>${x.e.src}</small>${x.e.say}</li>`).join('')}</ul>`:''}
+    ${echo?`<h3>外面怎麼說你們</h3><ul class="rumour"><li><small>${echo.who}</small>${echo.say}${fxHtml({tired:-3})}</li></ul>`:''}
     ${warDay()>1?netHtml():''}<h3>這一站附近</h3>${nearHtml()}`;
 }
 
@@ -133,6 +134,7 @@ function startWorld(){
     const {heat,scout,...rest}=fx; if (heat) worldNow({heat}); if (scout) S.noScout=true;       // 天氣和路況一早就是那樣，其他的白天才到
     worldJobs(rest,'ev'+k); S.pending.push({at:15+i*22+keyedRand('evat'+k)*60, wld:{txt,fx:rest}}); });
   [['front',frontFx()],['net',netFx()]].forEach(([k,{rx,...rest}])=>{ if (rx) worldJobs({rx},k); worldNow(rest); });
+  const echo=echoNow(); S.wldEcho=[...((CARRY&&CARRY.wld&&CARRY.wld.echo)||[]), ...(echo?[echo.id]:[])]; if (echo) worldNow({tired:-3});
   worldAsk(); worldQuiz(); worldSudden();
 }
 /** 這件事今天有沒有可能來：接著你之前的決定、今天的消息、戰線、附近的設施 */

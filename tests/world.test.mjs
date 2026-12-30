@@ -184,3 +184,11 @@ test('跟外面有關的突發事件：來得有根據、一天最多一件、�
     assert.equal(new Set(all).size, all.length, all.join()); }
   assert.ok(seen.size >= 8, `${seen.size}/${n}`);
 });
+
+test('外面怎麼說你們：做過的事隔天傳回來，一天一則、不重複；舊存檔沒有這一欄也開得起來', () => {
+  const g = loadGame({ seed: 'ECHO', day: 6 }), ids = J(g, 'ECHO.map(e=>[e.id,e.i])');
+  for (const [id, i] of ids) { const o = J(g, `(WORLD_ASK.find(a=>a.id==='${id}')||{opts:[]}).opts.length`); assert.ok(o || ['share', 'roll', 'route'].includes(id), id); if (i) assert.ok(i.every(x => x < o), id); }
+  assert.equal(new Set(ids.map(x => x[0])).size, ids.length); assert.equal(g.run('echoNow()'), null);
+  g.run("CARRY={wld:{did:[['cook',2],['kids',0],['bell',1]],seen:[],quiz:[],due:[]}}"); assert.equal(g.run('echoNow().id'), 'bell');
+  g.run("CARRY.wld.echo=['bell']"); assert.equal(g.run('echoNow().id'), 'kids'); g.run("CARRY.wld.echo=['bell','kids']"); assert.equal(g.run('echoNow()'), null, '選了別的做法就不會有人這樣說');
+});
