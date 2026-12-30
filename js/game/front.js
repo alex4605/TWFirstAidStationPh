@@ -58,28 +58,17 @@ function frontMove(d=warDay()){
   return {n:df[0], s:df.slice(1).reduce((m,v)=>Math.abs(v)>Math.abs(m)?v:m,0)};
 }
 
-/* ---------- 誰說的 ----------
-   運動戰的時候沒有人看得到整條線。電台說得漂亮、說的多半是昨天；士兵只知道他那一段；聯絡官知道北部，但話只說一半。 */
+/* ---------- 誰說的（js/data/front-says.js） ---------- */
 const TALK_DIR = v => v>.7?'in':v<-.7?'out':'still';
-const FRONT_SRC = {
-  radio:{n:'電台報導', at:'n', note:'報的多半是昨天的事',
-    in:['「北部守軍已經轉移到新的陣地。」念得很順，沒有說新的陣地在哪裡。','「北部戰況激烈，情勢穩定。」激烈和穩定放在同一句。','「北部部分地區居民請往南移動。」沒有說部分是哪些。','「北部守軍依計畫調整部署。」念到「計畫」的時候快了一點。'],
-    out:['「北部國軍與盟軍持續推進。」後面放了一段進行曲。','「北部登陸部隊的補給船沒有靠岸。」這一句念了三遍。','「北部兩處路口已經恢復通行。」念完還說了路名。','「北部一處灘頭的敵軍正在往海上撤。」主播念完，忘了接下一則。'],
-    still:['「北部戰況與昨日相同。」然後是失蹤名單。','「北部前線沒有重大變化。」聽起來跟昨天是同一捲。','「北部沒有新的消息。」然後播了一段氣象。','「北部守軍已完成輪替。」沒有說換了多少人。','「北部戰線穩定。」念的人清了一下喉嚨。']},
-  liaison:{n:'盟軍聯絡官在車道口講的電話', at:'n', note:'只聽到一半，英文講得很快',
-    in:['他說了兩次「they’re through」，看到有人在旁邊就走遠了。','他把地圖摺起來重摺一次，在北邊改了一條線。','他問對方還有幾座橋，聽完沒有說話。','他說「fall back to the river」，然後把聲音壓低。'],
-    out:['他說「pushed them back to the beach」，尾音是往上的。','他掛掉電話，把北邊那條線用橡皮擦掉，往海邊重畫。','他說「no resupply since yesterday」，這次沒有避開我們。','他說「we got the ridge」，對旁邊的人比了一個拇指。'],
-    still:['他說「holding」，說了四次。','他一直在問油，沒有提到線。','他說「nothing new」，然後在車上睡著了。','他把同一個座標念了三遍，對方好像一直聽錯。','他說「same as Tuesday」。旁邊的人說今天才是星期二。']},
-  soldier:{n:'來求診的國軍士兵', at:'s', note:'只知道他自己那一段',
-    in:['「我們昨天晚上撤了兩次。」他把鞋子裡的沙倒出來。','「上禮拜守的那個廟，現在在他們後面。」','「要不是有人開發財車來載，我們還在那條溪的對面。」','「我們班從早上走到現在，每停一次就再往後一次。」'],
-    out:['「早上我們往前走了。真的，是往前。」他自己也不太相信。','「那個漁港拿回來了。冰庫還在，裡面的魚不能吃了。」','「對面昨天晚上沒有還手。我們等了一個小時才敢過去。」','「他們的卡車都還在，鑰匙插著。人不見了。」'],
-    still:['「都一樣，挖洞，躲，再挖洞。」','「線沒有動。動的是人，一直換。」','「我在同一個洞裡待了三天，鄰居都認識了。」','「今天聽到對面有人在咳嗽，咳得跟我們一樣。」','「長官說線很穩。他說的時候，我們都蹲著。」']},
-};
-/** 今天有哪幾個消息：運動戰三個都有，僵持只剩一個；第一個是簡圖照著畫的 */
+/** 今天有哪幾個消息：運動戰四個，僵持兩個；第一個是簡圖照著畫的，所以不挑常常講反的。北部和南部至少各有一個人說 */
 function frontSays(d=warDay()){
-  const m=frontMove(d), old=frontMove(d-1), ids=Object.keys(FRONT_SRC), at=Math.floor(warRand('src')*3)+d, L=ids.map((_,i)=>ids[(at+i)%3]);
-  return L.slice(0,warStage(d)==='move'?3:1).map(k=>{ const s=FRONT_SRC[k], dir=TALK_DIR(k==='radio'?old.n:m[s.at]); return {n:s.n, note:s.note, t:s[dir][(d+Math.floor(warRand('say'+k)*9))%s[dir].length]}; });
+  const m=frontMove(d), old=frontMove(d-1), ids=Object.keys(FRONT_SRC).filter(k=>d>=(FRONT_SRC[k].from||1)), order=ids.map(k=>[warRand('src'+k+d),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const was=d>1?frontOrder(d-1):[], L=[...order.filter(k=>!was.includes(k)),...order.filter(k=>was.includes(k))], head=L.find(k=>!FRONT_SRC[k].wild), other=L.find(k=>k!==head&&FRONT_SRC[k].at!==FRONT_SRC[head].at);
+  return [head,other,...L.filter(k=>k!==head&&k!==other)].slice(0,warStage(d)==='move'?4:2).map(k=>{ const s=FRONT_SRC[k], v=TALK_DIR((s.late?old:m)[s.at]), flip=s.wild&&warRand('wild'+d)<.5, dir=flip?{in:'out',out:'in',still:warRand('wild2'+d)<.5?'in':'out'}[v]:v;
+    return {id:k, n:s.n, by:s.by||s.n, note:s.note, t:s[dir][(d+Math.floor(warRand('say'+k)*9))%s[dir].length]}; });
 }
+/** 前一天先被問到的那幾個，今天排後面 */
+const frontOrder = d => Object.keys(FRONT_SRC).map(k=>[warRand('src'+k+d),k]).sort((a,b)=>a[0]-b[0]).slice(0,4).map(x=>x[1]);
 const kmTxt = v => Math.abs(v)<.7 ? '沒有動' : `${v>0?'往內推了':'往海邊退了'}大約 ${Math.max(1,Math.round(Math.abs(v)))} 公里`;
 /** 簡圖旁邊那幾行 */
 function frontHtml(){
@@ -95,7 +84,7 @@ const ISLAND='M75.7 9.3L84.9 15.5L95.9 23.2L88.5 32.8L90.2 44.8L80.5 64L74.8 90.
 const ALLY_FROM=3;                                               // 盟軍的船從第幾天開始出現在東邊
 function warMap(){
   const d=warDay(), hold=warStage()==='hold', two=LANDINGS()===2, all=frontAt(d), L=all.filter(f=>f.r>1), was=d>1?frontAt(d-1).filter(f=>f.r>1):[], port=S.who&&worldOn('port',d);
-  const by=warNow().left<=1?'早上的廣播':frontSays(d)[0].n.replace('在車道口講的電話','');
+  const by=warNow().left<=1?'早上的廣播':frontSays(d)[0].by;
   return `<figure class="warfig"><svg class="warmap" viewBox="-22 0 142 178" role="img" aria-label="簡圖：北部${all[0].r>1?'有一個最大的登陸場':'的登陸場已經收回'}，南部${all[1].r>1?`有${two?'兩個':'一個'}`:'的也收回了'}，這一站在南部"><clipPath id="wm-land"><path d="${ISLAND}"/></clipPath>
     <path class="land" d="${ISLAND}"/><g clip-path="url(#wm-land)">${L.map(f=>`<path class="front${hold?' hold':''}" d="${blob(f)}"/>`).join('')}${was.map(f=>`<path class="was" d="${blob(f)}"/>`).join('')}</g>
     ${L.map((f,i)=>`<path class="come" d="M${(f.x-f.r-(i?9:15)).toFixed(1)} ${f.y-(i?2:8)}L${(f.x-f.r*.55).toFixed(1)} ${f.y}"/>`).join('')}

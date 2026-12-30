@@ -151,7 +151,7 @@ test('早上的簡圖跟說的一樣：登陸場的數目對得上，僵持是�
     g.run("setWho({from:'second',also:'no',place:'town'})");
     for (let d = 2; d <= 20; d++) { const [h, st, left] = at(d); assert.doesNotMatch(h, /NaN|undefined/); if (left <= 1) break;
       assert.equal((h.match(/<path class="front/g) || []).length, n + 1); assert.match(h, n === 2 ? /兩個/ : /一個/); assert.equal(/front hold/.test(h), st === 'hold'); assert.match(h, /根據.+畫的/);
-      assert.equal((h.match(/<li><b>根據/g) || []).length, st === 'move' ? 3 : 1); }
+      assert.equal((h.match(/<li><b>根據/g) || []).length, st === 'move' ? 4 : 2); }
   }
 });
 

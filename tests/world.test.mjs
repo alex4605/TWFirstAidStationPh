@@ -38,6 +38,16 @@ test('靠近紅線的地方：線推進來那天更顯眼，退出去就好走�
   assert.ok(n.in && n.out, JSON.stringify(n));
 });
 
+test('戰線圖的消息來源：十種以上、北部南部都有人說、連兩天不全是同一批；說的方向對得上，除了常常講錯的那一個', () => {
+  const g0 = loadGame({ seed: 'SRC' }), SRC = J(g0, 'FRONT_SRC'), used = new Set(); let right = 0, wrong = 0, same = 0, days = 0; assert.ok(Object.keys(SRC).length >= 12);
+  for (const [k, s] of Object.entries(SRC)) { assert.ok(['n', 's'].includes(s.at) && s.n && s.note, k); for (const d of ['in', 'out', 'still']) assert.ok(s[d].length >= 4 && new Set(s[d]).size === s[d].length, k + d); }
+  for (let i = 0; i < 10; i++) { const g = go('SRC' + i); let last = [];
+    for (let d = 2; d < 20 && g.run(`warAt(${d}).left`) > 1; d++) { const L = J(g, `frontSays(${d})`), m = J(g, `frontMove(${d})`), o = J(g, `frontMove(${d - 1})`), dir = v => v > .7 ? 'in' : v < -.7 ? 'out' : 'still'; days++; if (last.length && L.every(x => last.includes(x.id))) same++; last = L.map(x => x.id);
+      assert.equal(new Set(L.map(x => SRC[x.id].at)).size, 2); assert.ok(!SRC[L[0].id].wild);
+      for (const x of L) { used.add(x.id); const s = SRC[x.id], ok = s[dir((s.late ? o : m)[s.at])].includes(x.t); assert.ok(d >= (s.from || 1)); if (s.wild) ok ? right++ : wrong++; else assert.ok(ok, x.id + d); } } }
+  assert.equal(used.size, Object.keys(SRC).length); assert.ok(right && wrong); assert.ok(same / days < .15, `${same}/${days}`);
+});
+
 test('結局：多半收復或只剩一小塊，少數停在原線，沒有失守；停火那天的圖和話對得上', () => {
   const n = {}; for (let i = 0; i < 60; i++) { const g = loadGame({ seed: 'OUT' + i, until: 'js/game/front.js' }), o = g.run('outcome().n'); n[o] = (n[o] || 0) + 1;
     const end = J(g, '(()=>{ let d=1; while(warAt(d).left>0) d++; return frontAt(d).map(f=>f.r); })()'), want = J(g, 'outcome().left'); end.forEach((r, k) => assert.equal(r, want[k ? 1 : 0])); }
