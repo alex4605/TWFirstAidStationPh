@@ -7,18 +7,20 @@ import { playShift } from './lib/bot.mjs';
 const open = (seed, store) => loadGame({ seed, storage: store ? Object.fromEntries(store) : {} });
 const idle = '!S.over && !S.task && !S.parked && !(S.taskStack||[]).length && !S.modalQ.length && $("modal").hidden';
 /** 玩到某個時間之後的第一個空檔，存檔；回傳那一刻的存檔內容 */
-function playTo(seed, t) {
+function playTo(seed, t, who) {
   const g = open(seed); let store = null;
   class Stop extends Error {}
-  try { playShift(g, { seed: 5, onStep: () => { if (g.run(`S.t>${t} && ${idle}`)) { assert.equal(g.run('saveGame()'), true); store = new Map(g.store); throw new Stop(); } } }); }
+  try { playShift(g, { seed: 5, who, onStep: () => { if (g.run(`S.t>${t} && ${idle}`)) { assert.equal(g.run('saveGame()'), true); store = new Map(g.store); throw new Stop(); } } }); }
   catch (e) { if (!(e instanceof Stop)) throw e; }
   assert.ok(store, '應該遇得到空檔'); return { g, store };
 }
 const state = g => g.run('JSON.stringify(packState(saveRoots()))');
 
-for (const [seed, t] of [['SAV1', 90], ['SAV2', 330], ['SAV3', 520]])
-  test(`存檔再讀回來，跟沒有離開過一樣（${seed}，過了 ${t} 分）`, () => {
-    const { g: a, store } = playTo(seed, t);
+// 後兩個選過身分：外面的傳聞、決定、附近的設施都在班裡
+const ME = place => ({ from: 'second', also: 'no', place, since: 'd7' });
+for (const [seed, t, who] of [['SAV1', 90], ['SAV2', 330], ['SAV3', 520], ['SAV4', 260, ME('town')], ['SAV5', 480, ME('front')]])
+  test(`存檔再讀回來，跟沒有離開過一樣（${seed}，過了 ${t} 分${who ? '，選過身分' : ''}）`, () => {
+    const { g: a, store } = playTo(seed, t, who);
     const b = open(seed, store);
     assert.match(b.dom.get('sheet').innerHTML, /還有 \d+ 件在等/, '選單上看得到存檔');
     b.dom.get('m-cont').onclick();

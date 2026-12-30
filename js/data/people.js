@@ -63,6 +63,8 @@ const PATIENTS = [
   {id:53,nm:'傷患53',cat:'民',age:38,sex:'男',wt:76,tag:3,dx:'泡過髒水、小腿傷口紅腫發熱',hx:[],allergy:null},
   {id:54,nm:'傷患54',cat:'民',age:68,sex:'女',wt:54,tag:2,dx:'走路兩小時、頭暈，血壓 88/50',hx:['Furosemide 40mg 每日'],allergy:null},
   {id:55,nm:'傷患55',cat:'軍',age:29,sex:'男',wt:90,tag:3,dx:'盟軍士兵、腳踝扭傷，天熱喝水很少',hx:[],allergy:null},
+  {id:56,nm:'傷患56',cat:'軍',age:22,sex:'男',wt:64,tag:2,dx:'對方的傷兵、小腿穿刺傷，已經清創',hx:[],allergy:'頭孢（Cephalosporin 類，喉嚨腫）'},
+  {id:57,nm:'傷患57',cat:'民',age:71,sex:'女',wt:58,tag:3,dx:'走了一整天、腳跟破皮紅腫，自己不覺得痛',hx:['Metformin 500mg 每日兩次'],allergy:null},
 ];
 /* 藥局紀錄上只有已知的事。下面這些，要開口問了才會知道——
    病人不會主動說他在吃「血液稀釋的藥」、在餵母奶、或今天早上自己吃過兩顆普拿疼。

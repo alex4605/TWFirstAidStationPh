@@ -44,7 +44,8 @@ test('傳聞：同一件不重複、都有結果、說「明天」的隔天就�
 test('戰線進退影響站裡：寫在早上的那幾項，真的套進今天', () => {
   const n = {}; for (let i = 0; i < 20; i++) for (const since of ['d2', 'd4', 'd7']) { const g = go('FX' + i, `,since:'${since}'`); g.run("Object.values(FACILITY).forEach(f=>{ f.fx={}; }); WORLD_EVENTS.length=0; worldMemo=null; WORLD_ASK.length=0; WORLD_Q.length=0"); const f = J(g, 'frontFx()'), m = J(g, 'frontMove()');
     if (f.rx) assert.ok(m.s > 2); if (f.heat) assert.ok(m.s < -2); if (f.fuel) assert.ok(m.n > 4); if (f.tired) assert.ok(m.n < -4); for (const k in f) n[k] = (n[k] || 0) + 1;
-    g.run('S.a=JOBS.length; S.b=S.fuel; S.c=S.fatigue=20; startWorld()'); assert.equal(g.run('S.fuel-S.b'), f.fuel || 0); assert.equal(g.run('S.fatigue-S.c'), f.tired || 0); assert.equal(g.run('S.worldHeat||1'), f.heat || 1); assert.equal(g.run('JOBS.length-S.a') > 0, !!f.rx); }
+    g.run('S.a=JOBS.length; S.b=S.fuel; S.c=S.fatigue=20; startWorld()'); assert.equal(g.run('S.fuel-S.b'), f.fuel || 0); assert.equal(g.run('S.fatigue-S.c'), f.tired || 0); assert.equal(g.run('S.worldHeat||1'), f.heat || 1); assert.equal(g.run('JOBS.length-S.a') > 0, !!f.rx);
+    if (f.rx || f.fuel) assert.equal(g.run("frontGo('in')"), true); if (f.heat || f.tired) assert.equal(g.run("frontGo('out')"), true); }
   assert.ok(n.rx && n.heat && n.fuel && n.tired, JSON.stringify(n));
 });
 
@@ -102,7 +103,7 @@ test('外面不能走的日子，志工不出去；當天的影響說得出來',
 test('跟外面有關的題目：結構完整，提到的人、藥、事件都存在；接續八天不會遇到同一題', () => {
   const g = loadGame({ seed: 'WQ' }), Q = J(g, 'WORLD_Q'), ids = new Set(J(g, 'WORLD_EVENTS.map(e=>e.id)'));
   assert.equal(new Set(Q.map(q => q.id)).size, Q.length);
-  for (const q of Q) { (q.ev || '').split(' ').filter(Boolean).forEach(e => assert.ok(ids.has(e), q.id + e));
+  for (const q of Q) { assert.ok(!q.dir || ['in', 'out'].includes(q.dir), q.id); (q.ev || '').split(' ').filter(Boolean).forEach(e => assert.ok(ids.has(e), q.id + e));
     if (q.opts) { assert.deepEqual(q.opts.map(o => o.v).sort().filter(v => v === 'good').length, 1, q.id); assert.ok(q.opts.length === 3 && q.opts.every(o => o.t && o.fb), q.id); }
     if (q.pts) assert.ok(q.pts.filter(p => p.ok).length >= q.need && q.pts.some(p => !p.ok), q.id);
     if (q.pid) assert.ok(g.run(`!!patById[${q.pid}]`), q.id); if (q.kind === 'rx') assert.ok(g.run(`(()=>{ const r=WORLD_Q.find(x=>x.id==='${q.id}'), j={...r,drug:drugById[r.d]}, v=vialOf(j); return (v?v.need:sigOf(j).total)>0 && (!r.flag||(!!r.alt&&r.flag in REASON_N&&r.altD in drugById)); })()`), q.id); }

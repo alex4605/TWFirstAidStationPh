@@ -30,6 +30,7 @@ const owed = () => { const w=CARRY&&CARRY.wld; return (w&&Array.isArray(w.due)?w
 /** 今天所有的影響放在一起看：成真的傳聞、決定的後果 */
 const todayFx = () => [...cameTrue().filter(x=>x.ok).map(x=>x.e.fx), ...owed().map(x=>x.fx)];
 /** 戰線進退，站裡也感覺得到：南部被推進，撤下來的人往這裡走；北部吃緊，油先往北送。退回去的日子反過來 */
+const frontGo = (dir,d=warDay()) => { if (d<2 || warAt(d).left<=1) return false; const {n,s}=frontMove(d); return dir==='in' ? s>2||n>4 : s<-2||n<-4; };
 function frontFx(d=warDay()){
   if (d<2 || warAt(d).left<=1) return {};
   const {n,s}=frontMove(d), f={};
@@ -154,12 +155,12 @@ function answerWld(j,i){
 function worldQuiz(){
   const d=warDay(), was=CARRY&&CARRY.wld&&Array.isArray(CARRY.wld.quiz)?CARRY.wld.quiz:[], ids=L=>new Set(L.map(x=>x.e.id)), on=(q,I)=>q.ev && q.ev.split(' ').some(id=>I.has(id));
   const now=ids([...heard(),...cameTrue().filter(x=>x.ok)]), past=ids(worldPlan().filter(x=>x.said<d && (x.due>d || x.ok)));
-  const rank=q=>was.includes(q.id)?10+was.lastIndexOf(q.id):on(q,now)?0:q.ev?2:1;
-  const L=byWar(WORLD_Q.filter(q=>q.ev?on(q,now)||on(q,past):inWorld(q,d)),'q').sort((a,b)=>rank(a)-rank(b));
+  const rank=q=>was.includes(q.id)?10+was.lastIndexOf(q.id):q.dir||on(q,now)?0:q.ev?2:1;
+  const L=byWar(WORLD_Q.filter(q=>q.dir?frontGo(q.dir,d):q.ev?on(q,now)||on(q,past):inWorld(q,d)),'q').sort((a,b)=>rank(a)-rank(b));
   const put=L.filter((q,i)=>q.kind!=='rx' || L.findIndex(x=>x.kind==='rx' && x.pid===q.pid)===i).slice(0,L.filter(q=>rank(q)<1).length>2?3:2);
   S.wldQuiz=was.concat(put.map(q=>q.id)).slice(-WORLD_Q.length);
   put.forEach((q,i)=>{
-    if (q.kind==='rx'){ addRx(q,'wq'+i); return; }
+    if (q.kind==='rx'){ moreRx(-1,'wq'+i); addRx(q,'wq'+i); return; }
     const old=keyedShuffle(JOBS.filter((j,n)=>n>=S.nextJob && j.kind===q.kind && !j.stat && !j.dep && j.id!=='a3' && !WORLD_Q.some(x=>x.id===j.id) && !RUMOURS.some(r=>r.q===j.q)),'wq'+i)[0];
     if (old) JOBS[JOBS.indexOf(old)]={...q, t:old.t}; else JOBS.push({...q, t:freeTime('wq'+i,60,600)}); });
 }
