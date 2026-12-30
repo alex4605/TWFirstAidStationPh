@@ -206,3 +206,12 @@ test('每個急救站都有自己的背景：選地點時看得到，簡報也�
   const g = loadGame({ seed: 'BG' }), P = J(g, 'PLACE'), all = Object.values(P).map(p => p.bg); assert.equal(new Set(all).size, 4); assert.ok(all.every(t => t.length >= 50 && t.length <= 130));
   for (const k in P) { g.run(`setWho({from:'second',also:'no',place:'${k}'}); openOrigin()`); assert.ok(g.run("$('sheet').innerHTML").includes(P[k].bg), k); g.run('openBrief()'); assert.ok(g.run("$('sheet').innerHTML").includes(P[k].bg), k); }
 });
+
+test('調劑比例：一般的一班，處方和動手的工作佔多數，選擇題是少數；每一類題目還是都遇得到', () => {
+  const n = { hand: 0, quiz: 0, rx: 0, all: 0 }, kinds = new Set();
+  for (let i = 0; i < 16; i++) { const g = loadGame({ seed: 'RATIO' + i }); g.run(`setWho({from:'second',also:'no',place:'${['town', 'city', 'rural', 'front'][i % 4]}'}); applyWho()`);
+    for (const k of J(g, 'JOBS.map(j=>j.kind)')) { n.all++; kinds.add(k); if (k === 'rx') n.rx++; if (['rx', 'flow', 'scav', 'mix', 'logi'].includes(k)) n.hand++; if (['con', 'edu', 'ass', 'crowd', 'lang', 'emt2', 'emt', 'cbr', 'wld'].includes(k)) n.quiz++; }
+    assert.equal(g.run('Object.values(RX_STAT.by).reduce((a,b)=>a+b.ok+b.bad,0)===RX_STAT.total && RX_STAT.total===JOBS.filter(j=>j.kind==="rx").length'), true); assert.equal(g.run("JOBS.some(j=>j.kind==='evt'&&j.id==='mci')"), true); }
+  assert.ok(n.rx / n.all > .42, `處方 ${n.rx / n.all}`); assert.ok(n.hand / n.all > .6, `動手 ${n.hand / n.all}`); assert.ok(n.quiz / n.all < .26, `選擇 ${n.quiz / n.all}`);
+  for (const k of ['con', 'edu', 'ass', 'crowd', 'lang', 'emt2', 'wld']) assert.ok(kinds.has(k), k);
+});

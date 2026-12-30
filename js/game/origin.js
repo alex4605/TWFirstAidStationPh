@@ -211,6 +211,15 @@ function moreCrowd(n,k){
   if (n<0){ if (have.length>1) dropJob(keyedPick(have,'crowd'+k)); return; }
   laterCards(CROWD_CASES,'crowd',5).filter(c=>!have.some(j=>j.id===c.id)).slice(0,n).forEach((c,i)=>JOBS.push({...c, kind:'crowd', t:freeTime('crowd'+k+i,60,650)}));
 }
+/* 站在調劑檯前的時間要多過回答問題的時間：每一類選擇題一天留幾件，換下來的位置給處方 */
+const QUIZ_MAX={con:3, ass:3, crowd:3, emt2:2, edu:2}, EVT_MAX=2, HANDS_RX=6;
+function moreHands(){
+  const own=j=>j.stat||j.dep||j.lockBy||j.id==='a3'||WORLD_Q.some(q=>q.id===j.id)||RUMOURS.some(r=>r.q===j.q)||EVENING_CARTS.some(c=>c.title===j.title);
+  const cut=(L,max,k)=>keyedShuffle(L.filter(j=>!own(j)),k).slice(0,Math.max(0,L.length-max)).forEach(dropJob), wait=f=>JOBS.filter((j,i)=>i>=S.nextJob&&!j.forYou&&f(j));      // 專程來找你的不算在內
+  for (const k in QUIZ_MAX) cut(wait(j=>j.kind===k),QUIZ_MAX[k]+(k==='crowd'?placeOf().crowd||0:0),'less'+k);      // 人多的地方還是人多
+  cut(wait(j=>j.kind==='evt'&&EVT_POOL.some(e=>e.id===j.id)&&!['raid','comms'].includes(j.id)),EVT_MAX,'lessevt');
+  moreRx(HANDS_RX-3,'hands'); moreRx(3,'hands2'); swapRx();
+}
 function applyWho(){
   if (S.whoDone) return; S.whoDone=true;
   const w=me(), p=placeOf(), f=w.from?FROM[w.from]:{}, drop=dropJob;
@@ -237,6 +246,7 @@ function applyWho(){
   if (S.who) startWorld();             // 外面來的：傳聞的結果、附近的設施、要你決定的事
   if (S.who) startFlow();              // 點收、備出庫、排效期、找批號
   if (S.who) startOdd();                // 清單以外的東西、要你現場調的
+  if (S.who) moreHands();              // 選擇題換掉一些，多配幾張藥
   JOBS.sort((a,b)=>a.t-b.t);
   if (DAY<=4 || !CARRY){ if (p.fuel) S.fuel+=p.fuel; if (BAG[w.bag].ice) S.iceReady=true;
     S.fatigue=Math.max(0,(f.fresh?0:S.fatigue)+meParts(w).reduce((a,p)=>a+(p.tired||0),0));

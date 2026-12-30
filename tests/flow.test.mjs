@@ -6,11 +6,11 @@ import { loadGame } from './lib/game.mjs';
 const J = (g, code) => JSON.parse(g.run(`JSON.stringify(${code})`));
 const open = (g, mode, k) => g.run(`S.jobs.length=0; S.task=null; var j=pushJob({kind:'flow',mode:'${mode}',k:${k}}); S.sel=j.n; j.mode`);
 const finish = g => g.run('answerFlow(j); { const t=S.task; S.task=null; t.then(); }');
-const RIGHT = `({bags:()=>{j.ans=j.rows.map(r=>r.err)}, recv:()=>{j.ans=j.rows.map(r=>r.err)}, pack:()=>{j.ans=j.rows.map(r=>r.ans)}, fefo:()=>{j.seq=fefoWant(j);j.out=j.rows.map((r,i)=>i).filter(i=>expired(j.rows[i].e))}, recall:()=>{j.out=j.rows.map((r,i)=>i).filter(i=>j.rows[i].hit)}})[j.mode]()`;
+const RIGHT = `({bags:()=>{j.ans=j.rows.map(r=>r.err)}, recv:()=>{j.ans=j.rows.map(r=>r.err)}, pack:()=>{j.ans=j.rows.map(r=>r.ans)}, fefo:()=>{j.seq=fefoWant(j);j.out=j.rows.map((r,i)=>i).filter(i=>expired(j.rows[i].e))}, recall:()=>{j.out=j.rows.map((r,i)=>i).filter(i=>j.rows[i].hit)}, write:()=>{j.ans=j.rows.map(r=>({w:r.when,q:r.q}))}, match:()=>{j.rows.forEach(r=>flowTap(j,'give',r.bag))}, put:()=>{j.rows.forEach(r=>flowTap(j,'bin',0,r.to))}, tally:()=>{j.ans=j.rows.map(r=>{ const f=Math.floor(r.q/r.per); return [Math.floor(f/10),f%10,r.q%r.per]; })}, par:()=>{j.ans=j.rows.map(r=>r.ans)}})[j.mode]()`;
 
-test('五種出入庫都有解：照對的做，每一列都是對的', () => {
+test('每一種檯面工作都有解：照對的做，每一列都是對的', () => {
   const g = loadGame({ seed: 'FLOW1' });
-  for (const mode of ['recv', 'pack', 'bags', 'fefo', 'recall']) for (let k = 0; k < 30; k++) {
+  for (const mode of ['recv', 'pack', 'bags', 'fefo', 'recall', 'write', 'match', 'put', 'tally', 'par']) for (let k = 0; k < 30; k++) {
     open(g, mode, k); g.run(RIGHT);
     assert.ok(g.run('j.rows.length>=2 && flowReady(j) && j.rows.every((r,i)=>flowMark(j,i)==="good")'), `${mode} ${k}`);
   }
@@ -54,7 +54,21 @@ test('備出庫：帶走多少，架上就少多少', () => {
   const was = J(g, 'j.rows.map(r=>drugById[r.id].have)'); g.run(RIGHT); finish(g);
   J(g, 'j.rows').forEach((r, i) => assert.equal(was[i] - g.run(`drugById['${r.id}'].have`), r.ans * r.per));
 });
-test('每一天都有出入庫，同一個種子排出來一樣', () => {
+test('動手的五種：題目看得出答案，做錯的判得出來，做完真的有影響', () => {
+  const g = loadGame({ seed: 'HAND1' }), n = {}, hit = k => { n[k] = (n[k] || 0) + 1; };
+  for (let k = 0; k < 40; k++) {
+    open(g, 'write', k); for (const r of J(g, 'j.rows')) { assert.equal(r.q, r.per * r.day * r.days); assert.ok(g.run(`SIG_WORD['${r.when}']`) && r.sig.includes(g.run(`SIG_WORD['${r.when}']`)) && r.q <= 99); } assert.equal(new Set(J(g, 'j.rows.map(r=>r.nm)')).size, 3);
+    open(g, 'match', k); const B = J(g, 'j.bagsOn'), P = J(g, 'j.rows'); assert.equal(B.length, 5); assert.equal(P.filter(p => p.bag < 0).length, 1);
+    P.forEach(p => { const same = B.filter(b => b.nm === p.nm && b.born === p.born); assert.equal(same.length, p.bag < 0 ? 0 : 1); if (p.bag >= 0) assert.equal(B[p.bag].nm + B[p.bag].born, p.nm + p.born); });
+    open(g, 'put', k); for (const r of J(g, 'j.rows')) { hit('to-' + r.to); assert.equal(r.to === 'no', !!r.why); if (!r.why) assert.equal(r.to, g.run(`binOf(drugById['${r.id}'])`)); if (/窗台/.test(r.why)) assert.equal(g.run(`drugById['${r.id}'].st`), 'cold'); }
+    open(g, 'par', k); for (const r of J(g, 'j.rows')) { assert.equal(r.ans, r.par - r.has + r.bad); assert.ok(r.ans >= 0 && r.ans <= 9); hit(r.bad ? 'bad' : 'fine'); }
+    open(g, 'tally', k); assert.ok(J(g, 'j.rows').every(r => r.q / r.per < 40)); }
+  assert.ok(['to-oral', 'to-inj', 'to-cold', 'to-ctrl', 'to-no', 'bad'].every(x => n[x] > 5), JSON.stringify(n));
+  open(g, 'tally', 1); const id = J(g, 'j.rows[0].id'); g.run(`drugById['${id}'].counted=false; drugById['${id}'].book+=30`); g.run(RIGHT); finish(g); assert.equal(g.run(`drugById['${id}'].counted && drugById['${id}'].book===drugById['${id}'].have`), true);
+  open(g, 'par', 2); const was = J(g, 'j.rows.map(r=>drugById[r.id].have)'); g.run(RIGHT); finish(g); J(g, 'j.rows').forEach((r, i) => assert.equal(was[i] - g.run(`drugById['${r.id}'].have`), r.ans));
+  open(g, 'put', 3); g.run("S.pending=[]; j.rows.forEach(()=>flowTap(j,'bin',0,'oral')); flowTap(j,'undo',0); flowTap(j,'bin',0,'oral')"); assert.equal(g.run("j.rows.every((r,i)=>flowMark(j,i)===(r.to==='oral'?'good':['ctrl','cold','no'].includes(r.to)?'bad':'mid'))"), true); finish(g); assert.equal(g.run('S.pending.filter(p=>p.note).length'), 1);
+});
+test('每一天都有檯面工作，同一個種子排出來一樣', () => {
   const run = () => { const g = loadGame({ seed: 'FLOW6' }); g.run('startFlow()'); return J(g, "JOBS.filter(j=>j.kind==='flow').map(j=>[j.mode,j.t])"); };
   const a = run(); assert.ok(a.length >= 5); assert.ok(a.filter(x => x[0] === 'recv').length >= 2); assert.deepEqual(a, run());
 });

@@ -161,7 +161,7 @@ function worldQuiz(){
   S.wldQuiz=was.concat(put.map(q=>q.id)).slice(-WORLD_Q.length-WORLD_EVT.length);
   put.forEach((q,i)=>{
     if (q.kind==='rx'){ moreRx(-1,'wq'+i); addRx(q,'wq'+i); return; }
-    const old=keyedShuffle(JOBS.filter((j,n)=>n>=S.nextJob && j.kind===q.kind && !j.stat && !j.dep && j.id!=='a3' && !WORLD_Q.some(x=>x.id===j.id) && !RUMOURS.some(r=>r.q===j.q)),'wq'+i)[0];
+    const old=keyedShuffle(JOBS.filter((j,n)=>n>=S.nextJob && j.kind===q.kind && !j.forYou && !j.stat && !j.dep && j.id!=='a3' && !WORLD_Q.some(x=>x.id===j.id) && !RUMOURS.some(r=>r.q===j.q)),'wq'+i)[0];
     if (old) JOBS[JOBS.indexOf(old)]={...q, t:old.t}; else JOBS.push({...q, t:freeTime('wq'+i,60,600)}); });
 }
 /** 跟外面有關的突發事件：一天最多一件，換掉一件平常的，件數不變。空襲、停訊、大量傷患、管制藥品短少不換。遇過的不再來 */

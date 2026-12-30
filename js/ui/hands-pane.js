@@ -1,0 +1,46 @@
+"use strict";
+/* 還開著 STILL OPEN — 檯面工作裡要自己動手的五種，畫面在這裡；怎麼算、對不對，在 js/game/hands.js */
+const stp=(i,fl,n,name,lo=0,hi=99)=>`<span class="stp"><button data-fl="${fl}" data-i="${i}" data-v="-1" aria-label="${name} 少一" ${n<=lo?'disabled':''}>−</button><b>${n}</b><button data-fl="${fl}" data-i="${i}" data-v="1" aria-label="${name} 多一" ${n>=hi?'disabled':''}>＋</button></span>`;
+const undoBtn=j=>j.ans.some(a=>a!==null)?'<button class="sbtn" data-fl="undo" data-i="0">拿回上一個</button>':'';
+const handDone=(j,i)=>`<p>${flowV(j,i)}${flowMark(j,i)==='good'?'':HANDS[j.mode].miss(j,i)}</p>`;
+/** 一捆十排：疊起來畫，上面綁一條橡皮筋 */
+const tieSvg=n=>Array.from({length:n},()=>`<svg class="tie" viewBox="0 0 34 40" aria-hidden="true">${Array.from({length:10},(_,i)=>`<rect x="${2+(i%2)}" y="${3+i*3.4}" width="29" height="2.7" rx=".8"/>`).join('')}<path d="M17 1V39"/></svg>`).join('');
+
+Object.assign(FLOW_HINT,{
+  write:'處方寫的是縮寫，藥袋要寫成看得懂的話。<b>選什麼時候吃，再算總共幾顆。</b>',
+  match:'一次來一位。<b>名字和生日都一樣，才是他的。</b>籃子裡沒有的，就說沒有。',
+  put:'一次一樣，點它該去的地方。<b>管制和冷藏的不能放錯；壞掉的先隔離，不要放回架上。</b>',
+  tally:'照架上看到的點。<b>一捆是十排</b>，再加散的整排，最後是剪剩的那幾顆。',
+  par:'卡片寫的是定量，箱子裡剩多少自己數。<b>不能用的不算，要換掉。</b>',
+});
+Object.assign(FLOW_GO,{write:'寫好了，裝袋', match:'都發完了', put:'都放好了', tally:'報這個數字', par:'補好，貼封條'});
+Object.assign(FLOW_BODY,{
+  write(j,done){ return j.rows.map((r,i)=>{ const a=j.ans[i];
+    return `<div class="flow-r${done?' '+flowMark(j,i):''}"><div class="flow-two"><div class="flow-slip"><small>處方</small><b>${r.nm}</b><b>${r.n}</b><span class="sigline">${r.sig}</span></div>
+      <div class="flow-slip wbag"><small>藥袋</small><b>${r.nm}</b><span class="flow-art">${flowArt(r.id)}</span><b class="wline">${a.w||'＿＿＿'}　每次 ${r.per} 顆</b><b class="wline">${r.days} 天，共 ${a.q||'＿'} 顆</b></div></div>
+      ${done?handDone(j,i):`<div class="flow-ch six">${Object.keys(SIG_WORD).map(w=>`<button data-fl="w" data-i="${i}" data-v="${w}" aria-pressed="${a.w===w}">${w}</button>`).join('')}</div>
+      <div class="wqty"><span>總共幾顆</span><button class="sbtn" data-fl="q" data-i="${i}" data-v="-10">−10</button>${stp(i,'q',a.q,'總顆數')}<button class="sbtn" data-fl="q" data-i="${i}" data-v="10">＋10</button></div>`}</div>`; }).join(''); },
+
+  match(j,done){
+    const at=HANDS.match.at(j), r=j.rows[at];
+    if (done) return j.rows.map((r,i)=>`<div class="flow-r ${flowMark(j,i)}"><b>${r.nm}</b>　${r.born}生${handDone(j,i)}</div>`).join('');
+    return `<div class="caller">${r?`<small>第 ${at+1} 位</small><b>「我是${r.nm}，${r.born}生。」</b>`:'<b>沒有人在等了。</b>'}</div>
+      <div class="flow-boxes">${j.bagsOn.map((b,i)=>{ const gone=j.ans.includes(i); return `<div class="flow-c mbag${gone?' gone':''}"><button data-fl="give" data-i="${i}" ${gone||!r?'disabled':''} aria-label="${b.nm}，${b.born}生"><small>領藥</small><b>${b.nm}</b><small>${b.born}生</small><span class="flow-art">${flowArt(b.id)}</span></button></div>`; }).join('')}</div>
+      <div class="btnrow"><button class="gbtn" data-fl="give" data-i="-1" ${r?'':'disabled'}>籃子裡沒有他的</button>${undoBtn(j)}</div>`; },
+
+  put(j,done){
+    if (done) return `<div class="flow-boxes">${j.rows.map((r,i)=>`<div class="flow-c ${flowMark(j,i)}"><div class="putone"><span class="flow-art">${flowArt(r.id)}</span><b>${r.n}</b></div>${handDone(j,i)}</div>`).join('')}</div>`;
+    const at=HANDS.put.at(j), r=j.rows[at];
+    return `<div class="caller put">${r?`<span class="flow-art">${flowArt(r.id)}</span><div><b>${r.n}</b>${r.why?`<span class="putbad">${r.why}</span>`:'<span>外盒完整，效期還很久</span>'}</div>`:'<b>籃子空了。</b>'}</div>
+      <div class="bins">${Object.entries(BINS).map(([k,n])=>{ const c=j.ans.filter(a=>a===k).length; return `<button data-fl="bin" data-i="0" data-v="${k}" class="bin b-${k}" ${r?'':'disabled'}><b>${n}</b><small>${c?`放了 ${c} 樣`:'　'}</small></button>`; }).join('')}</div>${undoBtn(j)}`; },
+
+  tally(j,done){ return j.rows.map((r,i)=>{ const f=Math.floor(r.q/r.per), a=j.ans[i], pill=lookOf(drugById[r.id]), t=HANDS.tally.total(j,i);
+    return `<div class="flow-r${done?' '+flowMark(j,i):''}"><b>${r.n}</b><span class="tper">一排 ${r.per} 顆</span>
+      <div class="tshelf">${tieSvg(Math.floor(f/TIE))}${Array.from({length:f%TIE},()=>blisterSvg(r.per,r.per,{pill})).join('')}${r.q%r.per?blisterSvg(r.per,r.q%r.per,{pill}):''}</div>
+      ${done?handDone(j,i):`<div class="tcount">${['捆','排','顆'].map((u,p)=>!p&&f<TIE?'':`<label>${u}${stp(i,p,a[p],`${r.n} ${u}`,0,[9,9,r.per-1][p])}</label>`).join('')}<b class="flow-n">＝ ${S.fatigue>=EXHAUSTED?'？':t} 顆</b></div>`}</div>`; }).join(''); },
+
+  par(j,done){ return j.rows.map((r,i)=>{ const d=drugById[r.id];
+    return `<div class="flow-r${done?' '+flowMark(j,i):''}"><div class="parline"><div><b>${r.n}</b><span>定量 <b>${r.par}</b> ${r.u}</span></div>
+      <div class="parbox">${r.has?Array.from({length:r.has},(_,k)=>`<span class="flow-art${k<r.bad?' badone':''}">${flowArt(d.id)}${k<r.bad?`<em>${r.why}</em>`:''}</span>`).join(''):'<i>空的</i>'}</div>
+      ${done?`<b class="flow-n">補 ${j.ans[i]}</b>`:stp(i,'n',j.ans[i],r.n,0,9)}</div>${done?handDone(j,i):''}</div>`; }).join(''); },
+});

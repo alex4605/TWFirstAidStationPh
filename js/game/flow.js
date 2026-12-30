@@ -1,5 +1,5 @@
 "use strict";
-/* 還開著 STILL OPEN — 出入庫
+/* 還開著 STILL OPEN — 檯面工作：出入庫的幾種（其他要動手的在 hands.js）
    點收：送貨單跟實際的東西一項一項對。備出庫：幾個人、幾天，換算成幾排。
    排效期：先到期的先出，過期的挑出來。找批號：通報停用的那一批，從長得很像的批號裡找出來。
    題目用固定亂數排，不動主亂數；做了什麼都記在 j 上。 */
@@ -79,23 +79,25 @@ const pickDays=k=>flowPick([3,5,7],k+'days');
 /** 進到佇列的那一刻才排內容：架上有什麼、哪些藥還沒有人問過，那時候才知道 */
 function openFlow(j){
   const k='flow'+DAY+'|'+j.k;
-  let rows=FLOW_MAKE[j.mode](k);
-  if (j.mode==='pack' && rows.length<2){ j.mode='fefo'; rows=FLOW_MAKE.fefo(k); }
+  let rows=FLOW_MAKE[j.mode](k,j);
+  if (['pack','tally','par'].includes(j.mode) && rows.length<2){ j.mode='fefo'; rows=FLOW_MAKE.fefo(k); }      // 架上不夠出這一題
   j.from=flowPick(FLOW_FROM[j.mode],k+'f'); j.who=j.from.who; j.rows=rows; j.title=`${FLOW_NAME[j.mode]}：${j.from.where}`;
-  j.ans=j.mode==='pack'?rows.map(()=>0):[]; j.seq=[]; j.out=[]; j.rec=false;
+  j.ans=HANDS[j.mode]?rows.map(HANDS[j.mode].blank):j.mode==='pack'?rows.map(()=>0):[]; j.seq=[]; j.out=[]; j.rec=false;
   if (j.mode==='recall') j.hit=rows.find(r=>r.hit);
 }
-/** 開站時排好今天的出入庫。每天都有，早上進貨、下午出貨比較多 */
+/** 開站時排好今天的檯面工作。點收與覆核每天都有，其他的輪流：連著兩天遇到的不太一樣 */
+const FLOW_TURN=['write','match','put','tally','par','pack','fefo','recall'];
 function startFlow(){
-  const L=['recv','bags',...keyedShuffle(['pack','fefo','recall'],'flowm').slice(0,2),'recv','bags'];
+  const L0=byWar(FLOW_TURN.map(id=>({id})),'flowm').map(x=>x.id), at=warDay()*5, turn=[0,1,2,3,4].map(i=>L0[(at+i)%L0.length]), L=['recv',turn[0],'bags',...turn.slice(1),'recv'];
   L.forEach((mode,i)=>JOBS.push({kind:'flow', mode, k:i, t:freeTime('flow'+i, 25+i*620/L.length, 25+(i+1)*620/L.length)}));
 }
 
 /* ---------- 對不對 ---------- */
 const fefoWant=j=>j.rows.map((r,i)=>i).filter(i=>!expired(j.rows[i].e)).sort((a,b)=>ymN(j.rows[a].e)-ymN(j.rows[b].e));
-const flowReady=j=>({recv:()=>j.rows.every((r,i)=>j.ans[i]), bags:()=>j.rows.every((r,i)=>j.ans[i]), pack:()=>j.ans.some(n=>n>0), fefo:()=>j.seq.length+j.out.length===j.rows.length, recall:()=>j.out.length>0})[j.mode]();
+const flowReady=j=>HANDS[j.mode]?HANDS[j.mode].ready(j):({recv:()=>j.rows.every((r,i)=>j.ans[i]), bags:()=>j.rows.every((r,i)=>j.ans[i]), pack:()=>j.ans.some(n=>n>0), fefo:()=>j.seq.length+j.out.length===j.rows.length, recall:()=>j.out.length>0})[j.mode]();
 /** 每一列的判定：good／mid／bad */
 function flowMark(j,i){
+  if (HANDS[j.mode]) return HANDS[j.mode].mark(j,i);
   const r=j.rows[i];
   if (j.mode==='recv'||j.mode==='bags') return j.ans[i]===r.err?'good':r.err==='ok'||j.ans[i]!=='ok'?'mid':'bad';
   if (j.mode==='pack') return j.ans[i]===r.ans?'good':j.ans[i]>r.ans?'mid':'bad';
@@ -104,7 +106,8 @@ function flowMark(j,i){
 }
 /** 動手做：排下一個、拿出來、加減一排 */
 function flowTap(j,what,i,v){
-  if (j.mode==='recv'||j.mode==='bags') j.ans[i]=v;
+  if (HANDS[j.mode]) HANDS[j.mode].tap(j,what,i,v);
+  else if (j.mode==='recv'||j.mode==='bags') j.ans[i]=v;
   else if (j.mode==='pack') j.ans[i]=Math.max(0,Math.min(40,j.ans[i]+v));
   else { const L=what==='out'?j.out:j.seq, other=what==='out'?j.seq:j.out, at=L.indexOf(i);
     if (at>=0) L.splice(at,1); else { L.push(i); const o=other.indexOf(i); if (o>=0) other.splice(o,1); } }
@@ -117,7 +120,7 @@ function answerFlow(j){
     j.status='done'; j.doneAt=S.t;
     const m=j.rows.map((r,i)=>flowMark(j,i)), bad=m.filter(x=>x==='bad').length, mid=m.filter(x=>x==='mid').length;
     j.score=[m.length-bad-mid, bad, mid]; FLOW_AFTER[j.mode](j,m);
-    mark('P4', !bad&&!mid, `${j.title}：${m.length} 項${bad||mid?`，${bad?`${bad} 項做錯`:''}${bad&&mid?'、':''}${mid?`${mid} 項不夠準`:''}`:'都正確'}`);
+    mark(HANDS[j.mode]?HANDS[j.mode].comp:'P4', !bad&&!mid, `${j.title}：${m.length} 項${bad||mid?`，${bad?`${bad} 項做錯`:''}${bad&&mid?'、':''}${mid?`${mid} 項不夠準`:''}`:'都正確'}`);
     if (FLOW_SIGN.includes(j.mode)) mark('P14', j.rec, `${j.title}：${j.rec?'雙方在單子上簽收':'沒有留下簽收紀錄'}`);
     if (hn) mark('P10', true, `${hn} 協助${FLOW_NAME[j.mode]}`);
     log(`${j.title}：正確 ${j.score[0]}／${m.length}。`, bad?'l-bad':mid?'l-warn':'l-ok');

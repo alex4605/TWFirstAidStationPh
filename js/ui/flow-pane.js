@@ -41,12 +41,13 @@ const FLOW_BODY={
 const FLOW_GO={recv:'點收完成', bags:'覆核完成', pack:'備好了，交給對方', fefo:'照這個順序上架', recall:'隔離這幾盒'};
 function flowLeft(j){
   if (j.mode==='recv'||j.mode==='bags') return `已對 ${j.rows.filter((r,i)=>j.ans[i]).length}／${j.rows.length} 項`;
+  if (HANDS[j.mode]) return HANDS[j.mode].left(j);
   if (j.mode==='pack') return `共 ${j.ans.reduce((a,b)=>a+b,0)} 排`;
   return j.mode==='fefo'?`已處理 ${j.seq.length+j.out.length}／${j.rows.length} 盒`:`挑了 ${j.out.length} 盒`;
 }
 function renderFlow(j){
   const done=j.status==='done', sign=FLOW_SIGN.includes(j.mode);
-  let h=`<div class="pane"><h2>${j.title}</h2><div class="sub">出入庫　·　${j.who}　·　${clock(j.issued)}</div>
+  let h=`<div class="pane"><h2>${j.title}</h2><div class="sub">檯面工作　·　${j.who}　·　${clock(j.issued)}</div>
     <div class="paper" data-t="${FLOW_NAME[j.mode]}"><div class="prow"><span>${j.who}</span><b style="color:var(--ink-dim);font-weight:400">「${j.from.say}」</b></div></div>`;
   if (done) h+=`<div class="note ${j.score[1]?'':j.score[2]?'warn':'ok'}" style="${j.score[1]?'border-left-color:var(--bad)':''}">對了 <b>${j.score[0]}</b>／${j.rows.length}。${sign?j.rec?'雙方都簽了名。':'<b style="color:var(--warn)">沒有人簽名。</b>之後數字對不上，說不清楚是誰的。':''}</div>`;
   else h+=`<div class="note">${FLOW_HINT[j.mode]}</div>`;
