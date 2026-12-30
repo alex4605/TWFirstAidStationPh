@@ -45,6 +45,8 @@ const worldStay = () => todayFx().some(f=>f.scout);
 const NEAR_N=3, NEAR_AT=[[-9,20],[16,-8],[-17,-9],[9,17],[-24,4],[4,-19],[22,8],[-6,-22],[18,19],[-21,21],[-27,-14],[25,-14]];
 /** 這一輪這一站附近有哪三個 */
 const nearby = (place=me().place) => byWar(Object.keys(FACILITY).map(id=>({id})),'fac'+place).slice(0,NEAR_N).map(x=>({id:x.id,...FACILITY[x.id]}));
+/** 附近有沒有這幾種裡的任何一種 */
+const nearBy = s => nearby().some(f=>s.split(' ').includes(f.id));
 /** 志工進出時，附近的地方幫忙遮或反而顯眼 */
 const roadBy = () => S.who ? nearby().reduce((a,f)=>({expo:a.expo+(f.road&&f.road.expo||0), min:a.min*(f.road&&f.road.min||1)}),{expo:0,min:1}) : {expo:0,min:1};
 /** 畫在地圖上哪裡：避開本站和找藥的地點 */
@@ -139,7 +141,7 @@ function askFits(x){
   if (x.need) return chose(x.need[0],...x.need.slice(1));
   if (x.ev) return x.ev.split(' ').some(id=>worldOn(id) && !(cameTrue().some(c=>c.e.id===id && !c.ok)));
   if (x.dir) return frontGo(x.dir);
-  return !x.fac || nearby().some(f=>x.fac.split(' ').includes(f.id));
+  return !x.fac || nearBy(x.fac);
 }
 /** 有來由的先來；接續的那幾件，兩天裡大約有一天輪得到 */
 const askRank = x => x.need?(warRand('need'+warDay())<.55?3:.5):x.ev||x.dir?2:x.fac?1:warRand('any'+x.id)<.35?1.5:0;
@@ -165,8 +167,8 @@ function answerWld(j,i){
 function worldQuiz(){
   const d=warDay(), was=CARRY&&CARRY.wld&&Array.isArray(CARRY.wld.quiz)?CARRY.wld.quiz:[], ids=L=>new Set(L.map(x=>x.e.id)), on=(q,I)=>q.ev && q.ev.split(' ').some(id=>I.has(id));
   const now=ids([...heard(),...cameTrue().filter(x=>x.ok)]), past=ids(worldPlan().filter(x=>x.said<d && (x.due>d || x.ok)));
-  const rank=q=>was.includes(q.id)?10+was.lastIndexOf(q.id):q.dir||on(q,now)?0:q.ev?2:1;
-  const L=byWar(WORLD_Q.filter(q=>q.dir?frontGo(q.dir,d):q.ev?on(q,now)||on(q,past):inWorld(q,d)),'q').sort((a,b)=>rank(a)-rank(b));
+  const rank=q=>was.includes(q.id)?10+was.lastIndexOf(q.id):q.dir||on(q,now)?0:q.fac?.5:q.ev?2:1;
+  const L=byWar(WORLD_Q.filter(q=>q.fac?nearBy(q.fac):q.dir?frontGo(q.dir,d):q.ev?on(q,now)||on(q,past):inWorld(q,d)),'q').sort((a,b)=>rank(a)-rank(b));
   const put=L.filter((q,i)=>q.kind!=='rx' || L.findIndex(x=>x.kind==='rx' && x.pid===q.pid)===i).slice(0,L.filter(q=>rank(q)<1).length>2?3:2);
   S.wldQuiz=was.concat(put.map(q=>q.id)).slice(-WORLD_Q.length-WORLD_EVT.length);
   put.forEach((q,i)=>{

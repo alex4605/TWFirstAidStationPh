@@ -65,6 +65,15 @@ const PATIENTS = [
   {id:55,nm:'傷患55',cat:'軍',age:29,sex:'男',wt:90,tag:3,dx:'盟軍士兵、腳踝扭傷，天熱喝水很少',hx:[],allergy:null},
   {id:56,nm:'傷患56',cat:'軍',age:22,sex:'男',wt:64,tag:2,dx:'對方的傷兵、小腿穿刺傷，已經清創',hx:[],allergy:'頭孢（Cephalosporin 類，喉嚨腫）'},
   {id:57,nm:'傷患57',cat:'民',age:71,sex:'女',wt:58,tag:3,dx:'走了一整天、腳跟破皮紅腫，自己不覺得痛',hx:['Metformin 500mg 每日兩次'],allergy:null},
+  {id:58,nm:'傷患58',cat:'軍',age:26,sex:'男',wt:72,tag:3,dx:'跳傘落地、腰背挫傷、腳踝扭傷，手腳都會動',hx:['救援隊給了一整排 Acetaminophen 500mg，六小時吃兩顆'],allergy:null},
+  {id:59,nm:'傷患59',cat:'民',age:41,sex:'男',wt:68,tag:2,dx:'海上漂六小時、體溫 34.1、一直發抖，意識清楚',hx:[],allergy:null},
+  {id:60,nm:'傷患60',cat:'民',age:6,sex:'女',wt:20,tag:3,dx:'水痘第二天、發燒 39 度',hx:[],allergy:null,child:true},
+  {id:61,nm:'傷患61',cat:'民',age:58,sex:'男',wt:70,tag:3,dx:'洗腎中、還有一點尿，膝蓋痛',hx:['每週三次血液透析'],allergy:null},
+  {id:62,nm:'傷患62',cat:'民',age:72,sex:'男',wt:60,tag:3,dx:'錯過一餐、中午低血糖過一次，現在好了；腎功能正常',hx:['Metformin 500mg 每日兩次','Glimepiride 每日'],allergy:null},
+  {id:63,nm:'傷患63',cat:'民',age:34,sex:'男',wt:73,tag:3,dx:'手背被動物抓傷咬傷，已經沖洗；上次打破傷風是十年前',hx:[],allergy:null},
+  {id:64,nm:'傷患64',cat:'民',age:49,sex:'女',wt:58,tag:3,dx:'一天拉八次、有血絲、發燒 38.7',hx:[],allergy:null},
+  {id:65,nm:'傷患65',cat:'民',age:66,sex:'男',wt:75,tag:2,dx:'走了一夜、胸口悶，血壓 132/80',hx:['Sildenafil（昨晚吃過）'],allergy:null},
+  {id:66,nm:'傷患66',cat:'民',age:60,sex:'男',wt:69,tag:3,dx:'回家清理、手掌被生鏽鐵皮割傷；上次打破傷風是十五年前',hx:[],allergy:'Cephalexin（起疹、嘴唇腫）'},
 ];
 /* 藥局紀錄上只有已知的事。下面這些，要開口問了才會知道——
    病人不會主動說他在吃「血液稀釋的藥」、在餵母奶、或今天早上自己吃過兩顆普拿疼。
