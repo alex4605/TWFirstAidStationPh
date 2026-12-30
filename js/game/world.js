@@ -87,7 +87,7 @@ function worldHtml(){
   const now=[...cameTrue().map(x=>({t:x.ok?x.e.ok:x.e.no, was:`${x.due-x.said>1?`${x.due-x.said} 天前`:'昨天'}${x.e.src}說的`, fx:x.ok?x.e.fx:null})), ...owed().map(x=>({t:esc(x.txt), was:'你之前的決定', fx:x.fx}))], L=heard();
   return `${now.length?`<h3>今天有結果的</h3><ul class="rumour">${now.map(x=>`<li><small>${x.was}</small>${x.t}${fxHtml(x.fx)}</li>`).join('')}</ul>`:''}
     ${L.length?`<h3>今天聽說</h3><ul class="rumour">${L.map(x=>`<li><small>${x.e.src}</small>${x.e.say}</li>`).join('')}</ul>`:''}
-    <h3>這一站附近</h3>${nearHtml()}`;
+    ${warDay()>1?netHtml():''}<h3>這一站附近</h3>${nearHtml()}`;
 }
 
 /* ---------- 套進今天 ---------- */
@@ -130,13 +130,23 @@ function startWorld(){
   [...cameTrue().filter(x=>x.ok).map(x=>({k:x.e.id, txt:x.e.ok, fx:x.e.fx})), ...owed().map((x,i)=>({k:'owed'+i, txt:x.txt, fx:x.fx}))].forEach(({k,txt,fx},i)=>{
     const {heat,scout,...rest}=fx; if (heat) worldNow({heat}); if (scout) S.noScout=true;       // 天氣和路況一早就是那樣，其他的白天才到
     worldJobs(rest,'ev'+k); S.pending.push({at:15+i*22+keyedRand('evat'+k)*60, wld:{txt,fx:rest}}); });
-  const {rx,...line}=frontFx(); if (rx) worldJobs({rx},'front'); worldNow(line);
+  [['front',frontFx()],['net',netFx()]].forEach(([k,{rx,...rest}])=>{ if (rx) worldJobs({rx},k); worldNow(rest); });
   worldAsk(); worldQuiz(); worldSudden();
 }
+/** 這件事今天有沒有可能來：接著你之前的決定、今天的消息、戰線、附近的設施 */
+function askFits(x){
+  if (!inWorld(x,warDay())) return false;
+  if (x.need) return chose(x.need[0],...x.need.slice(1));
+  if (x.ev) return x.ev.split(' ').some(id=>worldOn(id) && !(cameTrue().some(c=>c.e.id===id && !c.ok)));
+  if (x.dir) return frontGo(x.dir);
+  return !x.fac || nearby().some(f=>x.fac.split(' ').includes(f.id));
+}
+/** 有來由的先來；接續的那幾件，兩天裡大約有一天輪得到 */
+const askRank = x => x.need?(warRand('need'+warDay())<.55?3:.5):x.ev||x.dir?2:x.fac?1:warRand('any'+x.id)<.35?1.5:0;
 /** 今天要你決定的那一件：遇過的不再來，全部遇過才重來 */
 function worldAsk(){
   if (warLast()) return;
-  const was=CARRY&&CARRY.wld&&Array.isArray(CARRY.wld.seen)?CARRY.wld.seen:[], L=byWar(WORLD_ASK,'ask').filter(x=>inWorld(x,warDay())), a=L.find(x=>!was.includes(x.id))||L[warDay()%L.length];
+  const was=CARRY&&CARRY.wld&&Array.isArray(CARRY.wld.seen)?CARRY.wld.seen:[], L=byWar(WORLD_ASK,'ask').filter(askFits), a=L.filter(x=>!was.includes(x.id)).sort((p,q)=>askRank(q)-askRank(p))[0]||L[warDay()%L.length];
   S.wldSeen=was.slice(-WORLD_ASK.length+1); S.wldDue=((CARRY&&CARRY.wld&&Array.isArray(CARRY.wld.due))?CARRY.wld.due:[]).filter(x=>x && x.day>warDay());
   if (a){ JOBS.push({...a, kind:'wld', t:freeTime('ask',70,400)}); S.wldSeen.push(a.id); }
 }

@@ -65,7 +65,7 @@ test('傳聞：同一件不重複、都有結果、說「明天」的隔天就�
 });
 
 test('戰線進退影響站裡：寫在早上的那幾項，真的套進今天', () => {
-  const n = {}; for (let i = 0; i < 20; i++) for (const since of ['d2', 'd4', 'd7']) { const g = go('FX' + i, `,since:'${since}'`); g.run("Object.values(FACILITY).forEach(f=>{ f.fx={}; }); WORLD_EVENTS.length=0; worldMemo=null; WORLD_ASK.length=0; WORLD_Q.length=0"); const f = J(g, 'frontFx()'), m = J(g, 'frontMove()');
+  const n = {}; for (let i = 0; i < 20; i++) for (const since of ['d2', 'd4', 'd7']) { const g = go('FX' + i, `,since:'${since}'`); g.run("Object.values(FACILITY).forEach(f=>{ f.fx={}; }); WORLD_EVENTS.length=0; worldMemo=null; WORLD_ASK.length=0; WORLD_Q.length=0; netFx=()=>({})"); const f = J(g, 'frontFx()'), m = J(g, 'frontMove()');
     if (f.rx) assert.ok(m.s > 2); if (f.heat) assert.ok(m.s < -2); if (f.fuel) assert.ok(m.n > 4); if (f.tired) assert.ok(m.n < -4); for (const k in f) n[k] = (n[k] || 0) + 1;
     g.run('S.a=JOBS.length; S.b=S.fuel; S.c=S.fatigue=20; startWorld()'); assert.equal(g.run('S.fuel-S.b'), f.fuel || 0); assert.equal(g.run('S.fatigue-S.c'), f.tired || 0); assert.equal(g.run('S.worldHeat||1'), f.heat || 1); assert.equal(g.run('JOBS.length-S.a') > 0, !!f.rx);
     if (f.rx || f.fuel) assert.equal(g.run("frontGo('in')"), true); if (f.heat || f.tired) assert.equal(g.run("frontGo('out')"), true); }
@@ -101,6 +101,23 @@ test('站外的事：選了馬上有當天的影響，幾天後的跟著存檔�
   const seen = h.run('CARRY.wld.seen[0]'); h.run('applyWho()'); assert.notEqual(h.run("JOBS.find(j=>j.kind==='wld').id"), seen);
   const old = J(h, 'CARRY'); delete old.wld; assert.equal(h.run(`usableCarry(${JSON.stringify(old)})`), true); h.run('delete CARRY.wld; openBrief()'); h.run('CARRY.wld={due:"x",seen:3}; openBrief()');
   h.run('CARRY.wld={due:[{day:warDay(),txt:"<img src=x>",fx:{}}]}; openBrief()'); assert.doesNotMatch(h.run("$('sheet').innerHTML"), /<img src=x>/);
+});
+
+test('站外的事有來由：接著之前的決定、跟著消息和戰線、附近真的有那個地方；條件都對得上存在的東西', () => {
+  const g0 = loadGame({ seed: 'ASKN' }), A = J(g0, 'WORLD_ASK'), ids = new Set(J(g0, 'WORLD_EVENTS.map(e=>e.id)')), fac = new Set(J(g0, 'Object.keys(FACILITY)')), sp = s => (s || '').split(' ').filter(Boolean), cars = new Set(J(g0, 'CONVOYS.map(c=>c.f)')), box = new Set(J(g0, 'Object.keys(WORLD_BOX)'));
+  assert.equal(new Set(A.map(a => a.id)).size, A.length); assert.ok(A.length >= 55);
+  for (const a of A) { if (a.need) { const f = A.find(x => x.id === a.need[0]); assert.ok(f && a.need.slice(1).every(i => f.opts[i]), a.id); } sp(a.ev).forEach(e => assert.ok(ids.has(e), a.id + e)); sp(a.fac).forEach(e => assert.ok(fac.has(e), a.id + e)); assert.ok(!a.dir || ['in', 'out'].includes(a.dir));
+    assert.ok(a.opts.length >= 2 && a.opts.every(o => o.t && o.fb), a.id); }
+  for (const f of [...J(g0, 'WORLD_EVENTS.map(e=>e.fx)'), ...J(g0, 'Object.values(FACILITY).map(f=>f.fx||{})'), ...A.flatMap(a => a.opts.flatMap(o => [o.now || {}, o.later ? o.later.fx : {}]))]) { assert.ok(!f.car || cars.has(f.car), f.car); assert.ok(!f.take || cars.has(f.take)); assert.ok(!f.box || box.has(f.box)); }
+  let why = 0, all = 0, follow = 0;
+  for (let i = 0; i < 24; i++) { const g = go('WHY' + i, ",since:'d5'"); g.run("CARRY={wld:{seen:['refugee','charge'],did:[['refugee',0],['charge',0]],due:[],quiz:[]}}; applyWho()"); const a = J(g, "JOBS.filter(j=>j.kind==='wld')[0]"); if (!a) continue; all++; assert.equal(g.run(`askFits(WORLD_ASK.find(x=>x.id==='${a.id}'))`), true); if (a.need) follow++; if (a.need || a.ev || a.dir || a.fac) why++; }
+  assert.ok(why / all > .5, `${why}/${all}`); assert.ok(follow > 3, String(follow));
+});
+
+test('附近的急救站：只看種子和你做過的決定；幫過的留得住，關的多就有人走過來', () => {
+  const H = new Set(); for (let i = 0; i < 24; i++) { const g = go('NET' + i, ",since:'d9'"), shut = J(g, 'netShut()'), at = g.run('rng.at()'); H.add(shut.length); assert.ok(shut.length <= 8 && new Set(shut).size === shut.length); assert.deepEqual(J(go('NET' + i, ",since:'d9',place:'front'"), 'netShut()'), shut); assert.equal(g.run('rng.at()'), at);
+    g.run("CARRY={wld:{did:[['silent',0]]}}"); const n = J(g, 'netNow()'); assert.equal(n.kept.length, Math.min(2, shut.length)); assert.equal(n.open, 10 - shut.length + n.kept.length); assert.doesNotMatch(g.run('netHtml()+netSum()'), /undefined|NaN/); }
+  assert.ok(H.size >= 4); const g = go('NETX'); g.run('netShut=()=>NET_ST.slice(0,7)'); assert.equal(g.run('netFx().rx'), 2); g.run('netShut=()=>[]'); assert.ok(g.run('netFx().tired') < 0);
 });
 
 test('站外的事沒有人理會：對方自己決定，不記任何一項職能', () => {
