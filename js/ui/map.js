@@ -18,11 +18,12 @@ const placeMap=cur=>mapBox(Object.entries(PLACE).map(([id,o])=>mapPin(...STATION
 function scoutMap(L, attr){
   const [sx,sy]=STATION_AT[me().place], S0=scoutSpots();
   const roads=`<svg class="mroads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${S0.filter(w=>L.includes(w)).map(w=>{ const a=scoutAt(w); return `<path d="M${mapX(sx)} ${sy}L${mapX(a.x)} ${a.y}"/>`; }).join('')}</svg>`;
-  return mapBox(`<span class="mhere" style="left:${mapX(sx)}%;top:${sy}%" title="本站"></span>`+S0.map((w,i)=>{ const a=scoutAt(w); return mapPin(a.x,a.y,`go ${a.far?'far':''}`,`${attr}="${i}" aria-pressed="${L.includes(w)}" aria-label="${w}"`,String(i+1)); }).join(''),'請志工去哪裡找藥',roads);
+  return mapBox(`<span class="mhere" style="left:${mapX(sx)}%;top:${sy}%" title="本站"></span>`+(S.who?nearSpots(S0.map(w=>{ const a=scoutAt(w); return [a.x,a.y]; })).map((f,i)=>`<span class="mnear" style="left:${mapX(f.x)}%;top:${f.y}%" title="${f.n}">${'甲乙丙'[i]}</span>`).join(''):'')+S0.map((w,i)=>{ const a=scoutAt(w); return mapPin(a.x,a.y,`go ${a.far?'far':''}`,`${attr}="${i}" aria-pressed="${L.includes(w)}" aria-label="${w}"`,String(i+1)); }).join(''),'請志工去哪裡找藥',roads);
 }
 const spotLine=(w,when)=>{ const a=scoutAt(w); return `${when}・曝光 +${a.expo}${a.far?'・遠，多一項用得到的':''}`; };
 /** 開站前的那一塊：地圖加清單，兩邊點哪一個都可以 */
 function scoutPane(){
+  if (S.who&&worldStay()) return '<div class="note">今天外面的路不能走，志工都留在站裡。前幾天打聽到的地方，明天再去。</div>';
   const L=S.go, when=scoutTimes(L), W=scoutSpots();
   return `${scoutMap(L,'data-go')}<div class="spots">${W.map((w,i)=>`<button data-go="${i}" aria-pressed="${L.includes(w)}" ${!L.includes(w)&&L.length>=SCOUT_MAX?'disabled':''}><b>${i+1}</b><span>${w}<small>${spotLine(w, L.includes(w)?clock(when[w])+' 回來':`來回 ${scoutAt(w).min} 分`)}</small><small>${scoutHint(w)}</small></span></button>`).join('')}</div>
     <p class="sm">選了 ${L.length} 組，最多 ${SCOUT_MAX} 組。不派也可以：少幾箱要整理，天上也比較安靜。</p>`;

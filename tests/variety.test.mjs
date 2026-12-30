@@ -1,7 +1,7 @@
 /* 題目不重複、空檔工作自己接著做、曝光度看得懂也管得到 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGame } from './lib/game.mjs';
+import { CALM, loadGame } from './lib/game.mjs';
 
 const J = (g, x) => JSON.parse(g.run(`JSON.stringify(${x})`));
 const open = (seed = 'VAR', set = '') => { const g = loadGame({ seed }); g.run(`${set}; S.started=S.running=true; $('modal').hidden=true; JOBS.length=0; S.pending.length=0; S.t=60`); return g; };
@@ -94,7 +94,7 @@ test('空檔時剛做完的那一件還沒看完，時鐘不走，也不會被�
 });
 
 test('人多的地點加開的處方、現場和車，不會跟上一班一樣', () => {
-  const L = [1, 2, 3, 4].map(k => { const g = loadGame({ seed: `GAPS-${k}` }); g.run("setWho({from:'clinic',also:'no',place:'front'}); applyWho()");
+  const L = [1, 2, 3, 4].map(k => { const g = loadGame({ seed: `GAPS-${k}` }); g.run(CALM + "setWho({from:'clinic',also:'no',place:'front'}); applyWho()");
     return J(g, "JOBS.filter(j=>(j.kind==='rx'&&!j.bag&&!j.stat)||j.kind==='crowd'||j.kind==='logi').map(j=>j.kind==='rx'?'rx|'+j.pid+j.d+j.dose:j.kind==='crowd'?'crowd|'+j.id:'logi|'+j.c.f)"); });
   const rate = k => { let n = 0, rep = 0; L.slice(1).forEach((now, i) => { const was = new Set(L[i]); now.filter(x => x.startsWith(k)).forEach(x => { n++; if (was.has(x)) rep++; }); }); return rep / n; };
   assert.ok(rate('crowd') <= .1, `現場 ${rate('crowd')}`); assert.ok(rate('logi') <= .1, `車 ${rate('logi')}`); assert.ok(rate('rx') < .2, `處方 ${rate('rx')}`);
@@ -163,7 +163,7 @@ test('背景故事：每一種選擇都接得成一段話，抽一個人不會�
     if (v !== base[k] && !(k === 'also' && v === 'no') && !(k === 'bag' && v === 'no') && !(k === 'duty' && v === 'no') && !['half', 'been', 'ok', 'now'].includes(v)) assert.notEqual(t, was, k + v); }
   const at = g.run('rng.at()'); for (let i = 0; i < 40; i++) { const w = J(g, "randomWho({...ME0,since:'d7',place:'front'})"); assert.ok(g.run(`usableWho(${JSON.stringify(w)})`)); assert.equal(w.since + w.place, 'd7front'); assert.ok(!['shop', 'hosp'].includes(w.from)); full(w); }
   assert.equal(g.run('rng.at()'), at);
-  g.run("setWho({from:'er',also:'no',place:'town',why:'ruin'}); applyWho()"); assert.equal(g.run("S.odd.filter(x=>x.src==='你自己帶來的').length"), 3); assert.equal(g.run('S.fatigue'), 14);
+  g.run(CALM + "setWho({from:'er',also:'no',place:'town',why:'ruin'}); applyWho()"); assert.equal(g.run("S.odd.filter(x=>x.src==='你自己帶來的').length"), 3); assert.equal(g.run('S.fatigue'), 14);
 });
 
 test('藥品架：清單以外的東西少就攤開；一多就排到最上面、先收起來，點一下就開', () => {

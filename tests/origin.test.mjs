@@ -1,11 +1,11 @@
 /* 開局三題與可以重複做的盤點 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGame } from './lib/game.mjs';
+import { CALM, loadGame } from './lib/game.mjs';
 import { playShift } from './lib/bot.mjs';
 
-const start = (who, opt = {}) => { const g = loadGame({ seed: 'WHO', ...opt });
-  g.run(`setWho(${JSON.stringify(who)}); applyWho(); S.started=true; S.autopause=false; $('modal').hidden=true; player.pos=[BENCH[0],BENCH[1]+2.5]; S.atBench=true;
+const start = (who, opt = {}, pre = '') => { const g = loadGame({ seed: 'WHO', ...opt });
+  g.run(`${pre}setWho(${JSON.stringify(who)}); applyWho(); S.started=true; S.autopause=false; $('modal').hidden=true; player.pos=[BENCH[0],BENCH[1]+2.5]; S.atBench=true;
     const finish=()=>{ while (S.task){ const f=S.task.then; S.task=null; if (f) f(); } }`); return g; };
 const J = (g, code) => JSON.parse(g.run(`JSON.stringify(${code})`));
 const plan = 'JOBS.map(j=>[j.t,j.kind,j.title||j.id||j.d||"",j.by||""])';
@@ -103,7 +103,7 @@ test('有 EMT 的人做基礎照護比較快', () => {
 });
 
 test('更多背景：開站疲勞、休息、體力、隨身物品都真的有作用；只有三題的舊存檔也認得', () => {
-  const W = o => start({ from: 'shop', also: 'no', place: 'town', ...o });
+  const W = o => start({ from: 'shop', also: 'no', place: 'town', ...o }, {}, CALM);      // 只看背景的作用：附近的設施和外面的事另外測（world.test.mjs）
   assert.equal(W({}).run('S.fatigue'), 8); assert.equal(W({ sleep: 'bad' }).run('S.fatigue'), 30); assert.equal(W({ sleep: 'ok' }).run('S.fatigue'), 0);
   assert.equal(W({ family: 'here' }).run('restGain()'), 40); assert.equal(W({ family: 'lost' }).run('restGain()'), 20); assert.equal(W({}).run('restGain()'), 30);
   assert.ok(W({ years: 'y0' }).run('stamina()') < 1 && W({ years: 'y2' }).run('stamina()') > 1);

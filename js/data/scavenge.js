@@ -107,6 +107,18 @@ const SCAV_FROM = [
   {who:'一位店員', where:'量販店的保健食品區', say:'架子倒了一排。保健食品、奶粉、電池，民眾最常來問的都在這箱。你看哪些真的能發。', has:'redr sjwt cacb mvir frml cell hotp lsal dent naoc entl gstr iron', gets:'ors', odd:'shop'},
   {who:'里民', where:'中藥行', say:'老闆交代我帶過來，一罐一罐都有寫名字。他說有的人吃西藥，要你先看過。', has:'lico camp cacb redr msal hotp', gets:'ors', odd:'temple'},
   {who:'櫃台人員', where:'飯店的服務中心', say:'給外國客人備的，暈車的、時差的、拉肚子的。上面的字有的我看不懂。', has:'hcgt cell scop simt lora zolp fexo oxym smec azel', gets:'acet ors'},
+  {who:'救生員', where:'游泳池的救護站', say:'池水抽去洗廁所了，救護箱還是滿的。耳朵的、眼睛的最多。', has:'hper povs hcol salb petr cala alco', gets:'acet'},
+  {who:'月嫂', where:'月子中心', say:'媽媽們都回家了。奶粉、退燒的、擦屁股的，都在這一箱。', has:'frml zino ther mvir iron lact clov petr', gets:'acet ors'},
+  {who:'國術館師傅', where:'國術館', say:'貼的、擦的都是我自己在用的。吃的那一罐沒有標籤，你不要就丟掉。', has:'msal camp kgel caps dicg hotp thrm', gets:'ibu', odd:'temple'},
+  {who:'學校護理師', where:'大學的健康中心', say:'學生走得很急。避孕的、過敏的、抹痘痘的都有，還有一整盒驗孕的。', has:'lng ecp hcgt fexo levc acyo mont sert', gets:'acet ibu'},
+  {who:'教練', where:'健身房', say:'櫃台後面那一排瓶瓶罐罐，我分不出哪些是藥。痠痛的我認得。', has:'kgel msal cacb iron vitd mgo redr', gets:'ibu acet'},
+  {who:'診所助理', where:'皮膚科診所', say:'雷射的機器搬不動，藥膏我整櫃搬。有幾種醫師說女生不能隨便碰。', has:'isot tret clob mupi ktcz imiq tacr urea doxy', gets:'acet'},
+  {who:'復健師', where:'復健科診所', say:'電療的機器沒有電，藥還在。骨頭的、肌肉的、神經痛的，都在這裡。', has:'bacl tiza cele gaba dicg alen calt lidp', gets:'ibu acet'},
+  {who:'廠護', where:'工廠的醫務室', say:'我們有兩百個員工，慢性病藥都幫他們放一份。人走了，藥還在。', has:'losa ator amva empa allo metr cagg glue', gets:'acet asa lanso'},
+  {who:'站務員', where:'長途客運的轉運站', say:'行李艙清出來的。有幾袋是整個月的藥，名字我都貼在上面。', has:'warf digo levo biso apix scop simt', gets:'asa acet'},
+  {who:'登山社的學生', where:'登山用品店', say:'急救包、淨水的、高山症的都拿了。老闆說等打完再跟他結帳。', has:'clor hotp deet hemo hcol gluj cagg', gets:'ibu ors'},
+  {who:'船長', where:'漁港的船艙', say:'出海一次兩個月，船上什麼都要有一點。有的泡過海水，你看著辦。', has:'scop doxy cipo tria smec ctc povs', gets:'ibu ors'},
+  {who:'社工', where:'社區關懷據點', say:'獨居老人的藥盒，一格一格都分好了。人都接走了，盒子留在桌上。', has:'done mgo glye losa tams alen', gets:'asa lanso'},
 ];
 
 /** 數一排排、一盒盒的包裝，回傳文字描述與正確總數 */

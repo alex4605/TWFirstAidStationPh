@@ -5,8 +5,10 @@
 
 /* 急救站在地圖上的位置（0–100 的比例）。離前線越近越危險 */
 const STATION_AT={rural:[20,30], town:[42,62], city:[63,38], front:[84,66]};
-/* 只有一個的地方有固定位置；其他（巷口的藥局、附近的診所）每一站旁邊都有 */
-const FAR_AT={'山上的衛生室':[9,13], '藥品物流倉':[50,88], '停擺的洗腎中心':[70,17], '燒掉一半的消防分隊':[76,84], '車站的失物招領':[52,24], '工地的急救箱':[31,82], '移防的部隊醫務所':[86,46], '量販店的保健食品區':[30,50], '飯店的服務中心':[79,33]};
+/* 這幾個地方離得遠；其他的（巷口的藥局、附近的診所）每一站旁邊都有。遠的在哪裡，每一輪不一樣 */
+const FAR=['山上的衛生室','藥品物流倉','停擺的洗腎中心','燒掉一半的消防分隊','車站的失物招領','工地的急救箱','移防的部隊醫務所','量販店的保健食品區','飯店的服務中心','漁港的船艙','工廠的醫務室','大學的健康中心','長途客運的轉運站','登山用品店'];
+const FAR_AT=[[9,13],[50,88],[70,17],[76,84],[52,24],[31,82],[86,46],[30,50],[79,33],[10,70],[34,12],[60,72],[8,42],[86,74]];
+const farAt=w=>{ const i=FAR.indexOf(w); return i<0?null:FAR_AT[(byWar(FAR,'far').indexOf(w))]; };
 const SCOUT_MAX=3, SCOUT_OPTS=7, SCOUT_LAST=480;                // 一班最多幾組、地圖上幾個地方、幾點之後不再派人
 const NEAR_SLOT=[[-10,-13],[11,-11],[-14,6],[13,9],[-3,18],[2,-20],[-20,-4],[19,-2],[-22,14],[-12,27],[-25,-18]];
 const planned=()=>JOBS.filter(j=>j.kind==='scav');
@@ -20,10 +22,10 @@ const scoutFrom=w=>SCAV_FROM.find(f=>f.where===w);
 /** 在地圖上的位置、多遠、來回幾分鐘、回來時會多顯眼 */
 function scoutAt(w){
   const [sx,sy]=STATION_AT[me().place], W=scoutSpots(), c=v=>Math.max(6,Math.min(94,v)), open=NEAR_SLOT.filter(o=>sx+o[0]<=86),   // 再過去是登陸場
-    fars=W.map(x=>FAR_AT[x]).filter(Boolean);
-  const slots=open.map(o=>[c(sx+o[0]),c(sy+o[1])]).filter(p=>fars.every(f=>Math.hypot(p[0]-f[0],p[1]-f[1])>9)), [x,y]=FAR_AT[w]||slots[W.filter(x=>!FAR_AT[x]).indexOf(w)%slots.length];      // 避開已經有點的地方
-  const km=Math.hypot(x-sx,y-sy), far=!!FAR_AT[w]&&km>22;
-  return {x, y, far, min:Math.round((50+km*4)/5)*5, expo:far?6:3};
+    fars=W.map(farAt).filter(Boolean);
+  const slots=open.map(o=>[c(sx+o[0]),c(sy+o[1])]).filter(p=>fars.every(f=>Math.hypot(p[0]-f[0],p[1]-f[1])>9)), [x,y]=farAt(w)||slots[W.filter(x=>!farAt(x)).indexOf(w)%slots.length];      // 避開已經有點的地方
+  const km=Math.hypot(x-sx,y-sy), far=!!farAt(w)&&km>22, by=roadBy();      // 附近有沒有地下道、高架橋可以走
+  return {x, y, far, min:Math.round((50+km*4)*by.min/5)*5, expo:Math.max(1,(far?6:3)+by.expo)};
 }
 /** 那裡大概有什麼：本站用得到的在前面 */
 function scoutHint(w){
@@ -54,7 +56,7 @@ function planScouts(){
   S.sent=S.go.slice();
 }
 /** 白天再跑一趟：一班一次，太晚、頭頂上有東西就不派 */
-const scoutWhyNot=()=> S.over?'白班結束了' : S.sentMore?'今天已經加派過一次' : S.t>SCOUT_LAST?`${clock(SCOUT_LAST)} 之後不再派人，天黑前回不來` : S.stage>=3?'頭頂上有東西在盤旋，現在出去太危險' : '';
+const scoutWhyNot=()=> S.over?'白班結束了' : S.who&&worldStay() ? '今天外面不能走' : S.noScout?'志工去港口了，今天沒有人可以派' : S.sentMore?'今天已經加派過一次' : S.t>SCOUT_LAST?`${clock(SCOUT_LAST)} 之後不再派人，天黑前回不來` : S.stage>=3?'頭頂上有東西在盤旋，現在出去太危險' : '';
 function sendScout(w){
   if (scoutWhyNot() || (S.sent||[]).includes(w)) return;
   const a=scoutAt(w), j={...scoutJob(w,S.t+a.min), out:S.t};

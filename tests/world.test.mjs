@@ -1,0 +1,105 @@
+/* 外面的世界：戰線、傳聞與結果、要你決定的事、附近的設施、角色頁的加成總覽 */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadGame } from './lib/game.mjs';
+import { playShift } from './lib/bot.mjs';
+
+const J = (g, e) => JSON.parse(g.run(`JSON.stringify(${e})`));
+const go = (seed, who = '', opt = {}) => { const g = loadGame({ seed, ...opt }); g.run(`setWho({from:'second',also:'no',place:'town'${who}})`); return g; };
+
+test('戰局會來回切換：前期多半是運動戰，後期多半僵持，但線還會再動；每次最多兩天', () => {
+  let em = 0, en = 0, hm = 0, hn = 0, lull = 0;
+  for (let i = 0; i < 40; i++) { const g = loadGame({ seed: 'STG' + i, until: 'js/game/front.js' }), h = g.run('HOLD_FROM()'), L = J(g, "Array.from({length:28},(_,i)=>stageOn(i+1))");
+    assert.ok(h >= 6 && h <= 9); const a = L.slice(0, h - 1), b = L.slice(h - 1), m = x => x.filter(s => s === 'move').length;
+    em += m(a); en += a.length; hm += m(b); hn += b.length; lull += m(a) < a.length; assert.deepEqual(a.slice(0, 4), Array(4).fill('move')); assert.equal(b[0], 'hold'); assert.ok(m(b) >= 2, L.join()); assert.doesNotMatch(b.join(), /move,move,move/); }
+  assert.ok(em / en > .85, `${em / en}`); assert.ok(hm / hn > .1 && hm / hn < .4, `${hm / hn}`); assert.ok(lull > 3);
+});
+
+test('戰線：運動戰的日子會動，僵持的日子幾乎不動，看圖的人看得到昨天的線；不會靠到急救站', () => {
+  let moved = 0, days = 0;
+  for (let i = 0; i < 12; i++) { const g = go('FRT' + i);
+    for (let d = 2; d < 28 && g.run(`warAt(${d}).left`) > 1; d++) { const a = J(g, `frontAt(${d - 1})`), b = J(g, `frontAt(${d})`), df = Math.max(...a.map((x, k) => Math.abs(b[k].r - x.r)));
+      if (g.run(`stageOn(${d})`) === 'move') { days++; moved += df > .2; } else assert.ok(df < .5, `第 ${d} 天 ${df}`);
+      b.slice(1).forEach(f => assert.ok(Math.hypot(f.x - 36, f.y - 126) > f.r * 1.2 + 4, JSON.stringify(f))); }
+    assert.match(g.run('warMap()'), /class="was"/); }
+  assert.ok(moved / days > .9, `${moved}/${days}`);
+});
+
+test('結局：多半收復或只剩一小塊，少數停在原線，沒有失守；停火那天的圖和話對得上', () => {
+  const n = {}; for (let i = 0; i < 60; i++) { const g = loadGame({ seed: 'OUT' + i, until: 'js/game/front.js' }), o = g.run('outcome().n'); n[o] = (n[o] || 0) + 1;
+    const end = J(g, '(()=>{ let d=1; while(warAt(d).left>0) d++; return frontAt(d).map(f=>f.r); })()'), want = J(g, 'outcome().left'); end.forEach((r, k) => assert.equal(r, want[k ? 1 : 0])); }
+  const L = Object.values(n); assert.equal(L.length, 3); assert.ok(n['線停在原來的地方'] < 60 * .35 && n['灘頭全部收回來了'] > 60 * .25, JSON.stringify(n));
+});
+
+test('傳聞：同一件不重複、都有結果、說「明天」的隔天就到；影響真的套進那一天', () => {
+  for (let i = 0; i < 15; i++) { const g = go('WLD' + i), P = J(g, 'worldPlan().map(x=>[x.e.id,x.said,x.due,x.ok,x.e.lag])');
+    assert.ok(P.length >= 20); assert.equal(new Set(P.map(x => x[0])).size, P.length); P.forEach(([id, a, b, , lag]) => assert.ok(b > a && (lag[1] > 1 || b === a + 1), id)); }
+  let car = 0, box = 0;
+  for (let i = 0; i < 25; i++) for (const since of ['d4', 'd7']) { const g = go('ARR' + i, `,since:'${since}'`); g.run('applyWho()'); const fx = J(g, 'todayFx()');
+    for (const f of fx) { if (f.box) { box++; assert.ok(g.run(`JOBS.some(j=>j.kind==='scav'&&j.from===WORLD_BOX.${f.box})`), f.box); } if (f.car) { car++; assert.ok(g.run(`JOBS.some(j=>j.kind==='logi'&&j.c.f==='${f.car}')`), f.car); } }
+    assert.equal(g.run("JOBS.filter(j=>j.kind==='wld').length"), 1); assert.ok(g.run('JOBS.every((j,i)=>!i||j.t>=JOBS[i-1].t)')); }
+  assert.ok(car > 3 && box > 3, `${car} ${box}`);
+});
+
+test('外面的事只看種子：換身分、換地點，傳聞和停火都一樣；主亂數不動', () => {
+  const a = go('SAME'), b = go('SAME', ",place:'front',since:'d12'"); assert.equal(a.run('JSON.stringify(worldPlan().map(x=>[x.e.id,x.due,x.ok]))'), b.run('JSON.stringify(worldPlan().map(x=>[x.e.id,x.due,x.ok]))'));
+  const at = b.run('rng.at()'); b.run('openBrief(); applyWho()'); assert.equal(b.run('rng.at()'), at);
+});
+
+test('站外的事：選了馬上有當天的影響，幾天後的跟著存檔走，那天早上寫得出來；遇過的不再來', () => {
+  const g = go('ASKD'); g.run("S.started=true; applyWho(); startWork=(n,m,f)=>f(); S.t=100; S.at0=S.fuel; var j=pushJob({...WORLD_ASK.find(x=>x.id==='charge'),kind:'wld'}); S.sel=j.n; uiClock=-1e9; dirty.detail=true; flushUI()");
+  assert.match(g.run("$('detail').innerHTML"), /沒有標準答案/); const pick = g.run("j.opts.findIndex(o=>o.later)");
+  g.run(`answerWld(j,${pick})`); assert.equal(g.run('S.at0-S.fuel'), 15); assert.equal(g.run('S.wldDue.length'), 1); assert.equal(g.run('JSON.stringify(S.comp).includes("充電")'), false);
+  g.run('goNextDay()'); const h = loadGame({ seed: 'ASKD', day: 5, storage: Object.fromEntries(g.store) }); h.run('openBrief()'); assert.match(h.run("$('sheet').innerHTML"), /昨天借插座的人/);
+  const seen = h.run('CARRY.wld.seen[0]'); h.run('applyWho()'); assert.notEqual(h.run("JOBS.find(j=>j.kind==='wld').id"), seen);
+  const old = J(h, 'CARRY'); delete old.wld; assert.equal(h.run(`usableCarry(${JSON.stringify(old)})`), true); h.run('delete CARRY.wld; openBrief()'); h.run('CARRY.wld={due:"x",seen:3}; openBrief()');
+  h.run('CARRY.wld={due:[{day:warDay(),txt:"<img src=x>",fx:{}}]}; openBrief()'); assert.doesNotMatch(h.run("$('sheet').innerHTML"), /<img src=x>/);
+});
+
+test('站外的事沒有人理會：對方自己決定，不記任何一項職能', () => {
+  const g = go('GONE'); g.run("S.started=true; S.t=100; var j=pushJob({...WORLD_ASK[1],kind:'wld'}); S.sel=null; S.at0=JSON.stringify(S.comp); S.t+=400; tickWaiting(); S.t+=60; tickWaiting()");
+  assert.equal(g.run('j.status'), 'gone'); assert.equal(g.run('JSON.stringify(S.comp)===S.at0'), true);
+});
+
+test('附近的設施：每一輪、每一站不同，三個不重複；影響套得進去，也標得到地圖上', () => {
+  const all = new Set(); for (let i = 0; i < 12; i++) for (const place of ['rural', 'town', 'city', 'front']) { const g = go('NR' + i, `,place:'${place}'`), L = J(g, 'nearby().map(f=>f.id)'); assert.equal(new Set(L).size, 3); L.forEach(x => all.add(x));
+    const P = J(g, 'nearSpots(scoutSpots().map(w=>{ const a=scoutAt(w); return [a.x,a.y]; }))'), S0 = J(g, 'scoutSpots().map(scoutAt)'); P.forEach(p => S0.forEach(a => assert.ok(Math.hypot(a.x - p.x, a.y - p.y) > 4, place + i))); }
+  assert.ok(all.size >= 18, String(all.size));
+  const fuel = id => { const g = go('GAS'); g.run(`Object.keys(FACILITY).filter(k=>k!=='${id}').forEach(k=>delete FACILITY[k]); WORLD_EVENTS.length=0; applyWho()`); return g.run('S.fuel'); }; assert.equal(fuel('gas') - fuel('river'), 30);
+  assert.equal(go('X').run("nearby().every(f=>nearText(f).length>0) && Object.keys(FACILITY).every(id=>nearText({...FACILITY[id]}).length>0)"), true);
+});
+
+test('遠的地點每一輪位置不同；找藥的地方超過三十種', () => {
+  const at = s => J(loadGame({ seed: s }), 'FAR.map(farAt)'); assert.notDeepEqual(at('P1'), at('P2')); assert.equal(new Set(at('P1').map(String)).size, at('P1').length);
+  const g = loadGame({ seed: 'P1' }); assert.ok(g.run('SCAV_FROM.length') >= 30); assert.equal(g.run('FAR.length===FAR_AT.length && FAR.every(w=>SCAV_FROM.some(f=>f.where===w))'), true);
+});
+
+test('外面不能走的日子，志工不出去；當天的影響說得出來', () => {
+  const g = go('STAY'); g.run("WORLD_EVENTS.splice(0,99,{id:'t',d:1,src:'收音機',say:'x',lag:[1,1],ok:'路不通。',fx:{scout:1,heat:.5}},...Array.from({length:4},(_,i)=>({id:'u'+i,d:3,src:'站長',say:'y',lag:[1,1],ok:'z。',fx:{scout:1,heat:.5}}))); worldMemo=null");
+  assert.equal(g.run('worldStay()'), true); g.run('openBrief()'); assert.match(g.run("$('sheet').innerHTML"), /志工都留在站裡/); g.run('applyWho()'); assert.equal(g.run('planned().length'), 0); assert.match(g.run('scoutWhyNot()'), /不能走/); assert.ok(g.run('S.worldHeat') < .6);
+});
+
+test('跟外面有關的題目：結構完整，提到的人、藥、事件都存在，三天內不重複', () => {
+  const g = loadGame({ seed: 'WQ' }), Q = J(g, 'WORLD_Q'), ids = new Set(J(g, 'WORLD_EVENTS.map(e=>e.id).concat("raid")'));
+  assert.equal(new Set(Q.map(q => q.id)).size, Q.length);
+  for (const q of Q) { (q.ev || '').split(' ').filter(Boolean).forEach(e => assert.ok(ids.has(e), q.id + e));
+    if (q.opts) { assert.deepEqual(q.opts.map(o => o.v).sort().filter(v => v === 'good').length, 1, q.id); assert.ok(q.opts.length === 3 && q.opts.every(o => o.t && o.fb), q.id); }
+    if (q.pts) assert.ok(q.pts.filter(p => p.ok).length >= q.need && q.pts.some(p => !p.ok), q.id);
+    if (q.pid) assert.ok(g.run(`!!patById[${q.pid}]`), q.id); if (q.kind === 'rx') assert.ok(g.run(`(()=>{ const r=WORLD_Q.find(x=>x.id==='${q.id}'), j={...r,drug:drugById[r.d]}, v=vialOf(j); return (v?v.need:sigOf(j).total)>0 && (!r.flag||(!!r.alt&&r.flag in REASON_N&&r.altD in drugById)); })()`), q.id); }
+  const con = Q.filter(q => q.opts), longest = con.filter(q => { const m = Math.max(...q.opts.map(o => o.t.length)); return q.opts.find(o => o.v === 'good').t.length === m; }).length; assert.ok(longest / con.length < .4, `${longest}/${con.length}`);
+  for (let s = 0; s < 4; s++) { const at = [4, 5, 6].map(day => { const h = go('WQ' + s, '', { day }); h.run('applyWho()'); return J(h, "JOBS.filter(j=>WORLD_Q.some(q=>q.id===j.id)).map(j=>j.id)"); }); at.forEach(L => assert.ok(L.length >= 1 && new Set(L).size === L.length)); }
+});
+
+test('角色頁最下面的總覽：跟實際套用的時間一樣，寫得出是哪一項加的；換選項會跟著變', () => {
+  const g = loadGame({ seed: 'SUM' }); g.run("openOrigin()"); const html = () => g.run("$('o-sum').innerHTML");
+  for (let i = 0; i < 25; i++) { g.run(`var w=randomWho(fullWho({from:'er',also:'prep',place:'front',since:['d2','d4','d7','d12'][${i % 4}],skills:['icu','pgy']})), f=totalFx(w), t=timesFor(w)`);
+    assert.equal(g.run("Object.keys(T_NAME).every(k=>t[k]===T_BASE[k]?!f.mins.some(m=>m.n===T_NAME[k]):f.mins.some(m=>m.n===T_NAME[k]&&m.now===t[k]&&m.by.length>0))"), true); assert.doesNotMatch(J(g, 'f.other').join(), /NaN|undefined/); assert.ok(J(g, 'f.other').length); }
+  const a = html(); assert.match(a, /<b>/); g.dom.click(g.dom.get('sheet').querySelector('[data-who="from"][data-v="er"]')); assert.notEqual(html(), a);
+  assert.equal(g.run("$('sheet').innerHTML.indexOf('o-sum')>$('sheet').innerHTML.indexOf('o-story')"), true);
+});
+
+test('接續四天、每天都碰到外面的事：跑得完，處理得到，沒有寫壞的字', () => {
+  let store = {}; for (let day = 4; day <= 7; day++) { const g = loadGame({ seed: 'WLONG', day, storage: store }), r = playShift(g, { seed: day, skill: .8, who: day === 4 ? { from: 'second', place: 'city' } : undefined });
+    assert.ok(!r.stuck, '卡在第 ' + day); assert.ok(r.seen.has('wld') || g.run("S.jobs.some(j=>j.kind==='wld')"), '沒有站外的事 ' + day);
+    const bad = g.html.filter(([, h]) => /undefined|NaN|\$\{|\[object/.test(h)); assert.deepEqual(bad.slice(0, 1).map(x => x[1].slice(0, 200)), []); g.run('goNextDay()'); store = Object.fromEntries(g.store); }
+});

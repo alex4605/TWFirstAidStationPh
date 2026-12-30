@@ -10,7 +10,7 @@ const DRUG = get('Object.keys(drugById)'), PID = get('Object.keys(patById)').map
 const DOCS = get('Object.keys(DOC)'), REASON = get('Object.keys(REASON_N)'), ZONE = get('ZONES.map(z=>z.id)');
 const STAFF = [...DOCS, '李護理師', '周護理師'];            // 護理師可以轉抄醫囑，但不在開立者的錯誤率表裡
 const label = x => (x.q || x.topic || x.title || x.dose || x.name || JSON.stringify(x)).slice(0, 40);
-const RX = get(`[...JOBS.filter(j=>j.kind==='rx'), ...RX_CLEAN, ...RX_FLAGGED, ...PHASE_RX, ...Object.values(FOLLOWUP).filter(j=>j.kind==='rx')]`);
+const RX = get(`[...JOBS.filter(j=>j.kind==='rx'), ...RX_CLEAN, ...RX_FLAGGED, ...PHASE_RX, ...WORLD_Q.filter(q=>q.kind==='rx'), ...Object.values(FOLLOWUP).filter(j=>j.kind==='rx')]`);
 
 /** 收集全部違規再一次報出來，不要改一個跑一次 */
 const every = (list, fn) => { const bad = []; list.forEach(x => { const m = fn(x); if (m) bad.push(`${label(x)} → ${m}`); }); assert.deepEqual(bad, []); };
@@ -32,7 +32,7 @@ test('有問題的處方：都寫了為什麼、該怎麼改', () =>
   every(RX.filter(r => r.flag), r => !r.why && '缺 why' || !r.alt && '缺 alt'));
 
 test('處方的顆數、支數都算得出來，而且在合理範圍', () => {
-  const n = get(`[...JOBS.filter(j=>j.kind==='rx'),...RX_CLEAN,...RX_FLAGGED,...PHASE_RX].map(r=>{ const j={...r,drug:drugById[r.d]}, v=vialOf(j);
+  const n = get(`[...JOBS.filter(j=>j.kind==='rx'),...RX_CLEAN,...RX_FLAGGED,...PHASE_RX,...WORLD_Q.filter(q=>q.kind==='rx')].map(r=>{ const j={...r,drug:drugById[r.d]}, v=vialOf(j);
     return {dose:drugById[r.d].n+' '+r.dose, n: v?v.need : drugById[r.d].f==='口服' ? sigOf(j).total : 1}; })`);
   every(n, x => !(Number.isInteger(x.n) && x.n >= 1 && x.n <= 120) && `算出 ${x.n}`);
 });

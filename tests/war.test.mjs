@@ -48,12 +48,12 @@ test('一天接一天：隔天不會又是同一批題目；搜刮品夜裡會�
   assert.ok(b.run('S.fuel') >= 45, b.run('S.fuel')); assert.equal(b.run('S.genOn'), true); b.run('openBrief()'); assert.match(b.run("$('sheet').innerHTML"), /夜裡用掉或讓人帶走/);
 });
 
-test('戰局：先運動戰、後僵持；空襲每天都有、只有密度和種類不同；非傳統武器只在僵持以後；停火以後天上沒有東西', () => {
+test('戰局：前期運動戰、後期多半僵持；空襲每天都有、只有密度和種類不同；非傳統武器只在僵持以後；停火以後天上沒有東西', () => {
   const c = { move: { jet: 0, drone: 0, n: 0 }, hold: { jet: 0, drone: 0, n: 0 } }, cbr = new Set();
   for (let i = 1; i <= 12; i++) for (const since of ['d2', 'd4', 'd7', 'd12']) { const g = loadGame({ seed: 'SKY-' + i }); g.run('S.r0=rng.at()'); g.run(`setWho({from:'ward',also:'no',place:'town',since:'${since}'}); applyWho()`);
     const st = g.run('warStage()'), sky = J(g, 'S.pending.filter(p=>p.sky).map(p=>p.sky)'); assert.equal(g.run('rng.at()===S.r0'), true); assert.ok(sky.length >= 3, since); sky.forEach(k => c[st][k]++); c[st].n++;
-    const h = g.run('HOLD_FROM()'); assert.ok(h >= 6 && h <= 9); assert.equal(st, g.run('warDay()') < h ? 'move' : 'hold'); if (since === 'd2') assert.equal(st, 'move'); if (since === 'd12') assert.equal(st, 'hold');
-    J(g, "JOBS.filter(j=>j.kind==='cbr').map(j=>j.id)").forEach(id => { if (st === 'move') assert.equal(id, 'cbr2'); else cbr.add(id); });
+    const h = g.run('HOLD_FROM()'); assert.ok(h >= 6 && h <= 9); if (since === 'd2' || since === 'd4') assert.equal(st, 'move');
+    J(g, "JOBS.filter(j=>j.kind==='cbr').map(j=>j.id)").forEach(id => { if (g.run('warDay()') < h) assert.equal(id, 'cbr2'); else cbr.add(id); });
     g.run('S.expo=10; [0,1,2,3].forEach(i=>{ skyPass({sky:"jet",i}); skyPass({sky:"drone",i}); })'); assert.equal(g.run('S.expo'), 16); }
   assert.ok(c.move.jet > c.move.drone, JSON.stringify(c)); assert.ok(c.hold.drone > c.hold.jet * 2); assert.ok((c.hold.jet + c.hold.drone) / c.hold.n > (c.move.jet + c.move.drone) / c.move.n + 1); assert.ok(cbr.size >= 2, [...cbr].join());
 });
@@ -145,12 +145,13 @@ test('昨天領了七天份，今天不會又來領同一張；件數、開立�
   assert.equal(g.run('Object.values(RX_STAT.by).reduce((a,b)=>a+b.ok+b.bad,0)===RX_STAT.total'), true);
 });
 
-test('早上的簡圖跟說的一樣：登陸場的數目對得上，僵持以後線就不動了', () => {
+test('早上的簡圖跟說的一樣：登陸場的數目對得上，僵持是實線、運動戰是虛線，寫明是誰說的', () => {
   for (let i = 0; i < 8; i++) {
-    const g = loadGame({ seed: 'MAP-' + i }), n = g.run('LANDINGS()'), html = since => { g.run(`setWho({from:'second',also:'no',place:'town',since:'${since}'})`); return g.run('warHtml()'); };
-    const a = html('d2'), b = html('d12'); assert.equal((a.match(/<circle class="front/g) || []).length, n + 1); assert.match(a, n === 2 ? /兩個/ : /一個，/);
-    assert.doesNotMatch(a, /front hold/); assert.match(b, /front hold/); assert.doesNotMatch(a + b, /NaN|undefined/);
-    assert.equal(g.run('JSON.stringify([warMap(),(DAY_SHIFT++,warMap())])').includes('front hold'), true); assert.equal(g.run('(DAY_SHIFT++,warMap())'), g.run('(DAY_SHIFT++,warMap())'));
+    const g = loadGame({ seed: 'MAP-' + i }), n = g.run('LANDINGS()'), at = d => { g.run(`DAY_SHIFT=${d}-DAY`); return [g.run('warHtml()'), g.run('warStage()'), g.run('warNow().left')]; };
+    g.run("setWho({from:'second',also:'no',place:'town'})");
+    for (let d = 2; d <= 20; d++) { const [h, st, left] = at(d); assert.doesNotMatch(h, /NaN|undefined/); if (left <= 1) break;
+      assert.equal((h.match(/<path class="front/g) || []).length, n + 1); assert.match(h, n === 2 ? /兩個/ : /一個/); assert.equal(/front hold/.test(h), st === 'hold'); assert.match(h, /根據.+畫的/);
+      assert.equal((h.match(/<li><b>根據/g) || []).length, st === 'move' ? 3 : 1); }
   }
 });
 
@@ -185,7 +186,7 @@ test('檢討報告不寫「天亮：未能安全處理」；早上說的件數�
 test('化災不會連兩天都來；僵持以後同一種至少隔五天才再遇到', () => {
   for (let i = 1; i <= 6; i++) {
     const at = []; for (let day = 4; day <= 20; day++) { const g = loadGame({ seed: `CB${i}QZR-1`, day }); g.run("setWho({from:'ward',also:'no',place:'town',since:'d4'}); applyWho(); drugById.atr.have=30; planSky()");
-      const id = g.run("JOBS.filter(j=>j.kind==='cbr').map(j=>j.id).join()"); if (id) at.push([day, id, g.run('warStage()')]); }
+      const id = g.run("JOBS.filter(j=>j.kind==='cbr').map(j=>j.id).join()"); if (id) at.push([day, id, day < g.run('HOLD_FROM()') ? 'early' : 'hold']); }
     assert.ok(at.length >= 6, JSON.stringify(at));
     at.forEach((x, k) => { if (k) assert.ok(x[0] - at[k - 1][0] >= 2, JSON.stringify(at)); const b = at.slice(0, k).filter(y => y[1] === x[1] && y[2] === 'hold').pop(); if (b) assert.ok(x[0] - b[0] >= 5, JSON.stringify(at)); });
   }

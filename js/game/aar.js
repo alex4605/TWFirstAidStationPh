@@ -125,6 +125,8 @@ const AAR={
       <td style="color:${bd?'var(--warn)':'var(--ink-dim)'}">${bd}${bd?`（${Math.round(bd/mine.length*100)}%）`:''}</td>
       <td class="num" style="color:${bd&&ct===bd?'var(--ok)':bd?'var(--bad-tx)':'var(--ink-faint)'}">${bd?ct+'／'+bd:'—'}</td></tr>`;
     }).join(''),
+  world:()=>S.jobs.filter(j=>j.kind==='wld'&&(j.status==='done'||j.status==='gone')).map(j=>{ const o=j.status==='done'?j.opts[j.picked]:null, now=o?fxText(o.now).map(x=>x[1]):[];
+    return `<tr><td>${clock(j.doneAt)}</td><td>${j.title}</td><td>${o?o.t:'沒有回答，對方自己決定了'}</td><td>${now.concat(o&&o.later?'還有的要過幾天才知道':[]).join('、')||'沒有'}</td></tr>`; }).join(''),
   followUps:()=>S.jobs.filter(j=>j.kind==='fu').map(j=>{ const o=j.status==='done'?j.opts[j.picked]:null;
     return `<tr><td>${clock(j.issued)}</td><td>${j.who}<br><span class="sm">回到 ${rxNo(j.src)}</span></td>
       <td>${j.q}</td><td class="verd ${!o?'v2':byV(o.v,'v0','v1','v2')}">${!o?'沒有處理':byV(o.v,'如實處理','紀錄未跟上','處理不當')}</td></tr>`; }).join(''),
@@ -223,6 +225,7 @@ function endGame(){
       把人放到他不熟的位置上，錯誤會落在可以預測的那幾格裡——知道會落在哪幾格，正是藥師站在這裡的理由。</span></div>`)}
     ${missRows?fold('帶著問題流出藥局的處方',aarTable('處方,品項,問題',missRows),missed.length,true):'<p>沒有帶著問題流出藥局的處方。</p>'}
     ${sect('沒有等到你的事',aarTable('進來,結束,是什麼,後來',AAR.gone()))}
+    ${sect('站外的事，你怎麼決定（不計分）',aarTable('時間,是什麼,你的決定,今天的影響',AAR.world()))}
     ${sect('錯誤之後',aarTable('時間,誰來找你,發生什麼,你的處理',AAR.followUps()))}
     ${sect('退回決策回放',aarTable('時間,處方,你的理由,判定',AAR.returned()))}
     ${sections}

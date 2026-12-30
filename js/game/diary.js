@@ -11,10 +11,13 @@ function dayNote(){
   if (S.peace) L.push('下午四點停火。');
   if (S.strikes) L.push('配電室被打到，發電機停了。');
   if (cbr) L.push(`處理了${cbr.title}。`);
+  const came=S.who?cameTrue().find(x=>x.ok&&(x.e.fx.car||x.e.fx.box||x.e.fx.rx>1)):null, said=done('wld')[0];
   if (S.turned) L.push(`有 ${S.turned} 趟車等不到天上安靜，沒有進來。`);
   if (crowd) small.push(`窗口前，${end(crowd.title)}`);
   if (hit.length){ const j=keyedPick(hit,'diary'); small.push(`攔下 ${j.pat.nm} 的 ${rxShort(j)}：${REASON_N[j.flag]}。`); }
   if (ass) small.push(`跟${ass.who}一起處理「${ass.title}」。`);
+  if (came) small.push(came.e.ok.split('。')[0]+'。');
+  if (said) small.push(`${said.title}：${end(said.opts[said.picked].t)}`);
   if (scav) small.push(`${scav.from.who}從${scav.from.where}帶回 ${scav.rows.length} 樣藥。`);
   if (edu) small.push(`講了一次「${edu.topic}」。`);
   const k=warDay()*2; for (let i=0;i<2 && i<small.length;i++) L.push(small[(k+i)%small.length]);

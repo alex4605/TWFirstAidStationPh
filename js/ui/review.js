@@ -7,7 +7,7 @@ const REVIEW=(()=>{
   const opts=L=>L.map(o=>({v:o.v, t:o.t, fb:o.fb})), pts=L=>L.map(p=>({v:p.ok?'good':'bad', t:p.t}));
   const steps=L=>L.map(s=>({h:s.q, ans:opts(s.opts)}));
   const who=pid=>{ const p=patById[pid]; return p?`${p.nm}　${p.age} 歲 ${p.sex}　${p.wt} kg　${p.dx}${p.allergy?`　過敏：${p.allergy}`:''}${p.hx.length?`　長期用藥：${p.hx.join('、')}`:''}`:''; };
-  const raw=k=>RAW_JOBS.filter(j=>j.kind===k);
+  const raw=k=>RAW_JOBS.filter(j=>j.kind===k), worldQ=k=>WORLD_Q.filter(j=>j.kind===k);
   const rx=r=>{ const d=drugById[r.d], j={...r,drug:d}, v=vialOf(j), s=!v&&d.f==='口服'&&d.pk?sigOf(j):null;
     return {id:`rx|${r.pid}|${r.d}|${r.dose}`, t:`${patById[r.pid].nm}　${drugShort(d)}　${r.dose}`, bad:!!r.flag,
       tag:r.flag?REASON_N[r.flag]:'可以配', q:[who(r.pid), `品項：${d.n}`, v?`取量：${v.need} ${v.unit}`:s?`顆數：${s.per} 顆 × ${s.perDay} 次 × ${s.stat?'單次':s.days+' 日'} ＝ ${s.total} 顆`:'', patById[r.pid].ask.length?`問了才知道：${patById[r.pid].ask.join('；')}`:''],
@@ -15,14 +15,14 @@ const REVIEW=(()=>{
   const stockArt=d=>`<span style="--tint:${tintOf(d)};${pillVars(d)}">${pic(packOf(d))}${d.f==='口服'?pill(d):''}</span>`;
   const need=n=>`複選，要選到 ${n} 項對的、不能選到錯的`;
   return {
-    rx: {n:'處方', L:()=>[...raw('rx'),...RX_CLEAN,...RX_FLAGGED,...RX_BAGS.flatMap(b=>b.items.map(it=>({...it,pid:b.pid}))),...PHASE_RX].map(rx)},
-    con:{n:'跨職類諮詢', L:()=>[...raw('con'),...EXTRA_CONSULTS,...RUMOURS,...PHASE_CON].map(j=>({t:j.q, tag:j.role, q:[`${j.who}（${j.role}）`, j.ctx], ans:opts(j.opts)}))},
-    edu:{n:'用藥指導', L:()=>[...raw('edu'),...EXTRA_EDU,...PHASE_EDU].map(j=>({t:j.topic, q:[who(j.pid), j.ask, need(j.need)], ans:pts(j.pts)}))},
+    rx: {n:'處方', L:()=>[...raw('rx'),...RX_CLEAN,...RX_FLAGGED,...RX_BAGS.flatMap(b=>b.items.map(it=>({...it,pid:b.pid}))),...PHASE_RX,...worldQ('rx')].map(rx)},
+    con:{n:'跨職類諮詢', L:()=>[...raw('con'),...EXTRA_CONSULTS,...RUMOURS,...PHASE_CON,...worldQ('con')].map(j=>({t:j.q, tag:j.role, q:[`${j.who}（${j.role}）`, j.ctx], ans:opts(j.opts)}))},
+    edu:{n:'用藥指導', L:()=>[...raw('edu'),...EXTRA_EDU,...PHASE_EDU,...worldQ('edu')].map(j=>({t:j.topic, q:[who(j.pid), j.ask, need(j.need)], ans:pts(j.pts)}))},
     wq: {n:'窗口一問', L:()=>Object.entries(WINDOW_Q).flatMap(([id,L])=>[].concat(L).map(w=>({t:w.q, tag:drugById[id]?drugShort(drugById[id]):'', q:[w.who||''], ans:opts(w.opts)})))},
     emt:{n:'EMT-2 現場', L:()=>[...raw('emt').map(j=>({t:j.title, q:[j.intro], steps:steps(j.steps)})), ...EMT_ASSIST.map(j=>({t:j.title, tag:j.who, q:[j.ask], ans:opts(j.opts)}))]},
-    ass:{n:'支援作業', L:()=>[...ASSISTS,...EXTRA_ASSISTS,...PHASE_ASS,...EVENING_CARTS].map(j=>({t:j.title, tag:j.who, q:[j.ask, need(j.need)], ans:pts(j.pts)}))},
+    ass:{n:'支援作業', L:()=>[...ASSISTS,...EXTRA_ASSISTS,...PHASE_ASS,...worldQ('ass'),...EVENING_CARTS].map(j=>({t:j.title, tag:j.who, q:[j.ask, need(j.need)], ans:pts(j.pts)}))},
     lang:{n:'語言不通', L:()=>LANG_CASES.map(j=>({t:`${j.flagTxt}　${j.who}`, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
-    crowd:{n:'現場秩序', L:()=>[...CROWD_CASES,...PHASE_CROWD].map(j=>({t:j.title, tag:j.who, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
+    crowd:{n:'現場秩序', L:()=>[...CROWD_CASES,...PHASE_CROWD,...worldQ('crowd')].map(j=>({t:j.title, tag:j.who, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
     cbr:{n:'化學災害', L:()=>[CBRNE,...CBRNE_MORE].map(c=>({t:c.title, q:[c.intro], steps:steps(c.steps)}))},
     night:{n:'接續的夜晚', L:()=>Object.values(NIGHT_CASES).flat().map(c=>({t:c.title, tag:c.t, ans:[['good',c.full||c.wake],['good',c.wake&&c.orders],['mid',c.full&&c.orders],['mid',c.helper],['bad',c.risky],['bad',c.none]]
       .filter(x=>x[1]).map(([v,t])=>({v, t:t.replace('@','值夜的幫手').replace('%','他')}))}))},

@@ -150,6 +150,24 @@ function coverScene(j){
   sfx('stat'); dirty.detail=true;
 }
 
+/* ---------- 全部疊起來 ----------
+   角色頁最下面的總覽：每個動作最後幾分鐘、是哪幾個選項加的；其他的加總或相乘。跟實際套用的是同一個 timesFor。 */
+const MULTIPLY=['stamina','heat'], NOT_FX=['t','x','shift'];
+function totalFx(w){
+  const all=Object.keys(ME0).map(k=>[k,WHO_OF[k][w[k]]]).filter(x=>x[1]).concat(skillsOf(w).map(k=>['skills',SKILL[k]])), now=timesFor(w), sum={t:{},x:{}};
+  const add=o=>{ for (const k in o) if (!NOT_FX.includes(k)){ if (typeof o[k]==='number') sum[k]=MULTIPLY.includes(k)?(sum[k]??1)*o[k]:(sum[k]||0)+o[k]; else if (Array.isArray(o[k])) sum[k]=o[k]; } };
+  all.forEach(([,o])=>{ add(o); for (const k in o.x||{}) sum.x[k]=+((sum.x[k]??1)*o.x[k]).toFixed(3); });
+  if (w.since && SINCE[w.since].shift) sum.shift=SINCE[w.since].shift;
+  const rest=[]; nearby(w.place).forEach(f=>{ const {fuel,tired,heat,crowd,...x}=f.fx||{}; add(Object.fromEntries(Object.entries({fuel,tired,heat,crowd}).filter(e=>e[1]!=null))); rest.push(...fxText(x),...roadText(f.road)); });
+  for (const k of MULTIPLY) if (sum[k]) sum[k]=+sum[k].toFixed(3);
+  for (const k in sum.x) if (sum.x[k]===1) delete sum.x[k];
+  if (sum.stamina===1) delete sum.stamina;
+  const mins=Object.keys(T_NAME).filter(k=>now[k]!==T_BASE[k]).map(k=>({good:now[k]<T_BASE[k], n:T_NAME[k], was:T_BASE[k], now:now[k],
+    by:all.filter(([,o])=>o.t&&o.t[k]).map(([,o])=>`${o.s||o.n} ${o.t[k]>0?'+':'−'}${Math.abs(o.t[k])}`)}));
+  if (skillsOf(w).length) sum.skills=skillsOf(w);
+  return {mins, other:[...effects(sum,ALSO[w.also]),...rest].sort((a,b)=>b[0]-a[0])};
+}
+
 /* ---------- 開站：把選擇套進今天 ----------
    在按下「開始白班」的那一刻做一次。用的是固定亂數，不動主亂數：同一個種子、同樣的選擇，永遠是同一班。 */
 const keyedPick=(L,k)=>L[Math.floor(keyedRand(k)*L.length)];
@@ -176,28 +194,31 @@ function swapRx(){
     const k=pool.findIndex(j=>!JOBS.some(b=>b.kind==='rx' && same(j,b))); if (k<0) return;
     JOBS[i]={...pool.splice(k,1)[0], kind:'rx', t:o.t, by:o.by}; });
 }
+/** 還沒來的工作拿掉一件 */
+const dropJob=j=>{ const i=JOBS.indexOf(j); if (i>=S.nextJob) JOBS.splice(i,1); };
+/** 處方多幾張、少幾張（n 是負的）。多的裡面混一張有問題的；有別張處方在等它先發生的，不拿掉 */
+function moreRx(n,k){
+  if (n<0){ const plain=JOBS.filter((j,i)=>i>=S.nextJob && j.kind==='rx' && !j.stat && !j.flag && !j.bag && !(j.pid===1&&j.d==='acet') && !(j.pid===12&&j.d==='mor'));
+    keyedShuffle(plain,'fewer'+k).slice(0,-n).forEach(j=>{ dropJob(j); RX_STAT.total--; RX_STAT.by[j.by].ok--; }); return; }
+  const unused=L=>L.filter((a,i)=>!a.stat && !JOBS.some(b=>b.kind==='rx'&&same(a,b)) && L.findIndex(b=>!b.stat&&same(a,b))===i);
+  const pool=RAW_JOBS.filter(j=>j.kind==='rx').concat(RX_CLEAN,RX_FLAGGED).filter(j=>!j.stat);
+  unused(laterCards(pool.filter(j=>!j.flag),'rx',21)).slice(0,n-1).forEach((j,i)=>addRx(j,'more'+k+i));
+  unused(laterCards(pool.filter(j=>j.flag&&!j.lockBy),'bad',3)).slice(0,1).forEach(j=>addRx(j,'morebad'+k));
+}
+/** 窗口前的狀況多幾件、少幾件 */
+function moreCrowd(n,k){
+  const have=JOBS.filter((j,i)=>i>=S.nextJob && j.kind==='crowd');
+  if (n<0){ if (have.length>1) dropJob(keyedPick(have,'crowd'+k)); return; }
+  laterCards(CROWD_CASES,'crowd',5).filter(c=>!have.some(j=>j.id===c.id)).slice(0,n).forEach((c,i)=>JOBS.push({...c, kind:'crowd', t:freeTime('crowd'+k+i,60,650)}));
+}
 function applyWho(){
   if (S.whoDone) return; S.whoDone=true;
-  const w=me(), p=placeOf(), f=w.from?FROM[w.from]:{};
-  const drop=j=>{ const i=JOBS.indexOf(j); if (i>=S.nextJob) JOBS.splice(i,1); };
-  // 處方多寡
-  const plain=JOBS.filter(j=>j.kind==='rx' && !j.stat && !j.flag && !j.bag && !(j.pid===1&&j.d==='acet') && !(j.pid===12&&j.d==='mor'));      // 有別張處方在等它先發生的，不拿掉
-  const n=Math.round(JOBS.filter(j=>j.kind==='rx').length*Math.abs(p.rx));
-  if (p.rx<0) keyedShuffle(plain,'fewer').slice(0,n).forEach(j=>{ drop(j); RX_STAT.total--; RX_STAT.by[j.by].ok--; });
-  if (p.rx>0){
-    const unused=L=>L.filter((a,i)=>!a.stat && !JOBS.some(b=>b.kind==='rx'&&same(a,b)) && L.findIndex(b=>!b.stat&&same(a,b))===i);
-    const pool=RAW_JOBS.filter(j=>j.kind==='rx').concat(RX_CLEAN,RX_FLAGGED).filter(j=>!j.stat);
-    unused(laterCards(pool.filter(j=>!j.flag),'rx',21)).slice(0,n-1).forEach((j,i)=>addRx(j,'more'+i));
-    unused(laterCards(pool.filter(j=>j.flag&&!j.lockBy),'bad',3)).slice(0,1).forEach(j=>addRx(j,'morebad'));
-  }
+  const w=me(), p=placeOf(), f=w.from?FROM[w.from]:{}, drop=dropJob;
+  if (p.rx) moreRx(Math.round(JOBS.filter(j=>j.kind==='rx').length*p.rx),'');
   // 交戰區外圍：一定會有一次警報，還有遠處的砲聲
   if (p.raid && !JOBS.some(j=>j.kind==='evt'&&j.id==='raid')) JOBS.push({kind:'evt', id:'raid', t:freeTime('raid',200,560)});
   for (let i=0;i<(p.boom||0);i++) S.pending.push({at:30+(i+keyedRand('boom'+i))*650/p.boom, boom:true});
-  // 窗口前的人
-  const crowd=JOBS.filter(j=>j.kind==='crowd');
-  if (p.crowd<0 && crowd.length>1) drop(keyedPick(crowd,'crowd'));
-  if (p.crowd>0) laterCards(CROWD_CASES,'crowd',5).filter(c=>!crowd.some(j=>j.id===c.id)).slice(0,p.crowd)
-    .forEach((c,i)=>JOBS.push({...c, kind:'crowd', t:freeTime('crowd'+i,60,650)}));
+  if (p.crowd) moreCrowd(p.crowd,'');
   if (DAY<=4 || !CARRY) applySince();
   phaseJobs();
   swapRx();
@@ -213,6 +234,7 @@ function applyWho(){
   const spare=dealKeyed(EMT_ASSIST.filter(a=>canTake({...a,kind:'emt2'})),99,'emt1',4).filter(a=>!JOBS.some(j=>j.kind==='emt2'&&j.title===a.title));
   JOBS.filter(j=>j.kind==='emt2' && !canTake(j)).forEach(j=>{ const a=spare.shift(), t=j.t; drop(j); if (a) JOBS.push({...a,t}); });
   startSkills();
+  if (S.who) startWorld();             // 外面來的：傳聞的結果、附近的設施、要你決定的事
   if (S.who) startFlow();              // 點收、備出庫、排效期、找批號
   if (S.who) startOdd();                // 清單以外的東西、要你現場調的
   JOBS.sort((a,b)=>a.t-b.t);
@@ -248,9 +270,9 @@ function familyTime(c){
    從上面的表算出來，不另外寫一份說明：數字改了，畫面上講的就跟著改。 */
 const T_NAME={ask:'問開立者',sub:'改用替代品項',partial:'先給第一劑',ret:'退回處方',con:'回覆諮詢',conPub:'回答民眾的諮詢',wq:'回答窗口的提問',edu:'用藥指導',lang:'語言不通的傷患',crowd:'窗口秩序',logi:'物流與徵調',
   ass:'支援作業',assLong:'較長的支援作業',look:'查手冊',count:'盤點',recount:'再盤一次',pack:'分裝備藥包',tidy:'紀錄歸檔',iceBg:'預製冰塊',ice:'臨時製冰',doff:'脫防護衣', rest:'短暫休息',
-  idnIntl:'辨識外國品項',idnDom:'辨識國內品項',reqList:'要求書面清單',mix:'臨場調製',odd:'判斷非標準品項',emtCover:'護理師處理現場'};
-/** 一個選項帶來的差別：[是不是變輕鬆, 文字] */
-function effects(o){
+  idnIntl:'辨識外國品項',idnDom:'辨識國內品項',reqList:'要求書面清單',mix:'臨場調製',odd:'判斷非標準品項',wld:'決定站外的事',emtCover:'護理師處理現場'};
+/** 一個選項帶來的差別：[是不是變輕鬆, 文字]。全部疊起來看的時候，also 另外給 */
+function effects(o, also=o){
   const out=[], min=k=>T_BASE[k];
   for (const k in o.t) if (T_NAME[k] && Math.max(1,min(k)+o.t[k])!==min(k)) out.push([o.t[k]<0, `${T_NAME[k]} ${min(k)}→${Math.max(1,min(k)+o.t[k])} 分`]);
   const x=o.x, pct=v=>v<1?`少花 ${Math.round((1-v)*100)}%`:`多花 ${Math.round((v-1)*100)}%`;
@@ -286,9 +308,9 @@ function effects(o){
   if (o.skills) out.push([true,'遇到專長的題目，回答時間減半'], [false, `多 ${o.skills.length} 個人專程來找你`]);
   if (o.brings) out.push([true, `架上多 ${o.brings} 樣你帶來的東西`]);
   if ('lv' in o && !out.length) out.push([true,'處方、補給和威脅都照標準']);
-  if (o===ALSO.emt2) out.push([true,'可以做完整的現場處置'],[false,'重大現場會把你叫走，佇列在背後長高']);
-  else if (o===ALSO.emt1) out.push([false,'重大現場時，找不到第二個人核對']);
-  else if (Object.values(ALSO).includes(o)) out.push([true,'重大現場不用你離開藥局'],[false, `有人倒下的 ${T_BASE.emtCover} 分鐘內，找不到第二個人核對`]);
+  if (also===ALSO.emt2) out.push([true,'可以做完整的現場處置'],[false,'重大現場會把你叫走，佇列在背後長高']);
+  else if (also===ALSO.emt1) out.push([false,'重大現場時，找不到第二個人核對']);
+  else if (Object.values(ALSO).includes(also)) out.push([true,'重大現場不用你離開藥局'],[false, `有人倒下的 ${T_BASE.emtCover} 分鐘內，找不到第二個人核對`]);
   if (!out.length) out.push([true,'沒有額外的差別']);
   return out.sort((a,b)=>b[0]-a[0]);
 }

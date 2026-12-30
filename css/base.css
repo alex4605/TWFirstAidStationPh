@@ -10,7 +10,7 @@
   --cold:#4fa8b8; --ctrl:#b8586b;
   --k-rx:#d99a3c; --k-con:#7f9fd6; --k-edu:#5fbfa8; --k-emt:#c6362f;
   --k-ass:#b3a17a; --k-cbr:#b07fd6; --k-help:#8fbf7f; --k-logi:#8a9b6b; --k-lang:#d9a06b;
-  --k-crowd:#d97f8a; --k-idn:#7fc2d9; --k-scav:#c9a96b; --k-odd:#b9a0d6; --k-mix:#8fc7a6; --k-flow:#d6b27a;
+  --k-crowd:#d97f8a; --k-idn:#7fc2d9; --k-scav:#c9a96b; --k-odd:#b9a0d6; --k-mix:#8fc7a6; --k-flow:#d6b27a; --k-wld:#8db6d6;
   --t1:#c6362f; --t2:#d9a521; --t3:#3e8e5a; --t4:#5a6266;
   --ok:#4f9268; --warn:#d9873a; --bad:#c6362f; --bad-tx:#ec7a6e;   /* --bad 拿來畫框與底色；寫字用 --bad-tx，深底上才讀得到 */
   --mono:"JetBrains Mono","SFMono-Regular",Consolas,monospace;
@@ -100,7 +100,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .job.k-idn{border-left-color:var(--k-idn)}
 .kind.idn{color:var(--k-idn);border-color:var(--k-idn)}
 
-.job.k-odd{border-left-color:var(--k-odd)} .kind.odd{color:var(--k-odd);border-color:var(--k-odd)} .job.k-mix{border-left-color:var(--k-mix)} .job.k-flow{border-left-color:var(--k-flow)} .kind.flow{color:var(--k-flow);border-color:var(--k-flow)} .kind.mix{color:var(--k-mix);border-color:var(--k-mix)}
+.job.k-odd{border-left-color:var(--k-odd)} .kind.odd{color:var(--k-odd);border-color:var(--k-odd)} .job.k-mix{border-left-color:var(--k-mix)} .job.k-wld{border-left-color:var(--k-wld)} .kind.wld{color:var(--k-wld);border-color:var(--k-wld)} .job.k-flow{border-left-color:var(--k-flow)} .kind.flow{color:var(--k-flow);border-color:var(--k-flow)} .kind.mix{color:var(--k-mix);border-color:var(--k-mix)}
 .mixnum span{display:flex;align-items:center;gap:8px;font-size:14px} .mixnum input{width:130px;font-family:var(--mono);font-size:16px} html .drow.oddrow,html.compact .drow.oddrow{grid-template-columns:3px 20px minmax(0,1fr) auto} .drow.oddrow .dn small{white-space:normal;overflow:visible}
 .job.k-scav{border-left-color:var(--k-scav)} .kind.scav{color:var(--k-scav);border-color:var(--k-scav)}
 /* 搜刮回來的藥：每一項一張小卡，左邊畫一排鋁箔 */

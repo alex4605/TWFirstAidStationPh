@@ -145,6 +145,7 @@ function step(dt){
     if (c.mixed){ pickMixed(c.mixed); continue; }
     if (c.boom){ farBoom(); continue; }
     if (c.sky){ skyPass(c); continue; }
+    if (c.wld){ worldNews(c.wld); continue; }           // 傳聞有了結果
     if (c.grab){ grabbed(); continue; }
     if (c.draw){ fetchDrawn(); continue; }
     if (c.fu){ spawnFollowUp(c.fu); continue; }        // 給錯的藥，從別人的嘴裡回來

@@ -13,6 +13,9 @@ export const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 export const scriptList = () =>
   [...read('index.html').matchAll(/<script\s+src="([^"]+)"/g)].map(m => m[1]);
 
+/** 只想量某一個選項的作用時，先把附近的設施和外面的事關掉；那兩樣在 world.test.mjs 測 */
+export const CALM = 'Object.values(FACILITY).forEach(f=>{ f.fx={}; }); WORLD_EVENTS.length=0;';
+
 const compiled = new Map();
 const scriptOf = f => {
   if (!compiled.has(f)) compiled.set(f, new vm.Script(read(f), { filename: f }));

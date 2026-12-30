@@ -49,6 +49,18 @@ function renderEmt2(j){
     submit:answerEmt2});
 }
 
+/** 站外的事：沒有對錯，選了就寫出當下發生什麼 */
+function renderWld(j){
+  const o=j.status==='done'&&j.opts[j.picked];
+  let h=`<div class="pane"><h2>${j.title}</h2><div class="sub">${j.who}　·　${clock(j.issued)}　·　${o?'已經決定':'等你一句話'}</div>
+    <div class="paper" data-t="站外"><div class="prow"><span>${j.who}</span><b class="big" style="font-size:13.5px;line-height:1.6">${j.q}</b></div>
+      <div class="prow"><span>你知道的</span><b style="color:var(--ink-dim)">${j.ctx}</b></div></div>`;
+  h+= o ? `<div class="note"><b>${o.t}</b><br><br>${o.fb}</div>${fxHtml(o.now)}</div>`
+    : `<div class="acts">${j.opts.map((x,i)=>`<button class="opt" data-choice="${i}"><b>${x.t}</b></button>`).join('')}</div>
+      <div class="note">談這件事要 ${T.wld} 分鐘。沒有標準答案，不計分。</div></div>`;
+  if (put('detail',h) && !o) $('detail').querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>answerWld(j,+b.dataset.choice));
+}
+
 /** 複選題可不可以送出：選夠了，而且（用藥指導）人在病人旁邊 */
 const ckReady=j=>j.picked.length>=j.need && (j.kind!=='edu' || !eduPlace(j) || atPlace(eduPlace(j)));
 const ckCount=j=>`已選 <b>${j.picked.length}</b> 項${j.picked.length<j.need?`，還差 ${j.need-j.picked.length} 項`:''}`;

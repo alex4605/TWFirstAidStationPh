@@ -56,7 +56,7 @@ function openDoc(back){
 }
 function openBrief(){
   const again=DAY>4;                   // 接續的人已經看過說明：先給昨天留下來的，說明收起來
-  S.spots=null; S.go=planned().map(j=>j.from.where);      // 先照志工原本打算去的選好
+  S.spots=null; S.go=S.who&&worldStay()?[]:planned().map(j=>j.from.where);      // 先照志工原本打算去的選好；外面不能走的日子就都不去
   openModal(`<h1>${again?dayName(DAY)+'早上':'還開著'}</h1>
   <p class="kicker">STILL OPEN　·　民防急救站 PCC 訓練模擬　v1.11　${meLine()}　·　${placeOf().n}（${placeOf().lv}）</p>
   <div class="note warn">本系統為決策訓練輔助工具，不能取代任何正式訓練、認證課程或臨床指導。
@@ -67,6 +67,7 @@ function openBrief(){
   <p>對外轉診中斷${dayName(DAY)}。本站依「急救站設置參考指引」以第一類規格開設。</p>
   <h2>外面的消息</h2>
   ${warHtml()}
+  ${worldHtml()}
   <p><b>現在你是本站唯一的藥師${cert()?`，同時持有 ${cert()}`:''}。</b>白班只有你一位藥師，夜班沒有。</p>
   ${CARRY?'<details class="ver"><summary>怎麼玩</summary>':'<h2>怎麼玩</h2>'}
   <ol class="how"><li><b>工作佇列有單子進來。</b>處方、來問問題的人、要你幫忙的人，都排在一起。急的先做。</li>

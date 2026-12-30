@@ -55,6 +55,10 @@ const PATIENTS = [
   {id:45,nm:'傷患45',cat:'民',age:39,sex:'女',wt:55,tag:3,dx:'連續兩週睡不好',hx:[],allergy:null},
   {id:46,nm:'傷患46',cat:'民',age:8,sex:'男',wt:25,tag:3,dx:'全身癢、晚上更癢、低燒',hx:[],allergy:null,child:true},
   {id:47,nm:'傷患47',cat:'民',age:64,sex:'男',wt:70,tag:3,dx:'發燒咳嗽、同一區第三位',hx:[],allergy:null},
+  {id:48,nm:'傷患48',cat:'民',age:45,sex:'男',wt:72,tag:1,dx:'右腿被壓八小時、剛救出來',hx:[],allergy:null},
+  {id:49,nm:'傷患49',cat:'軍',age:23,sex:'男',wt:74,tag:3,dx:'手掌骨折、已經固定，今晚歸隊',hx:[],allergy:null},
+  {id:50,nm:'傷患50',cat:'軍',age:34,sex:'男',wt:48,tag:2,dx:'交換回來、三週幾乎沒吃，意識清楚、血糖 82',hx:[],allergy:null},
+  {id:51,nm:'傷患51',cat:'民',age:36,sex:'女',wt:56,tag:2,dx:'氣喘、吸到煙以後變喘',hx:['保養與急用的吸入器'],allergy:'Aspirin（吃了會喘）'},
 ];
 /* 藥局紀錄上只有已知的事。下面這些，要開口問了才會知道——
    病人不會主動說他在吃「血液稀釋的藥」、在餵母奶、或今天早上自己吃過兩顆普拿疼。

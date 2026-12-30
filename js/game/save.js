@@ -13,7 +13,7 @@ const saveRoots=()=>({S,JOBS,DRUGS,PATIENTS,RX_STAT,S_MCI,CARRY,pos:player.pos,y
 const LIVE={DRUGS:['have','book','counted','unverified','mixed','spoiled'], PATIENTS:['given','harm','educated','asked','events']};
 /** 題目的指紋。已經派出去的工作單沒辦法半路換題，指紋不同時要告訴玩家 */
 const BANK=(()=>{ let h=0; const mul=Math.imul, s=JSON.stringify([DRUGS,PATIENTS,RAW_JOBS,RX_CLEAN,RX_FLAGGED,RX_BAGS,EXTRA_CONSULTS,EXTRA_EDU,WINDOW_Q,
-  OFF_CASES,MIX_JOBS,EMT_ASSIST,ASSISTS,EXTRA_ASSISTS,LANG_CASES,CROWD_CASES,[CBRNE,...CBRNE_MORE,...RUMOURS,...EVENING_CARTS],PHASE_RX,PHASE_CON,PHASE_EDU,PHASE_CROWD,PHASE_ASS].map(x=>x===DRUGS||x===PATIENTS ? x.map(o=>staticOf(o,x===DRUGS?'DRUGS':'PATIENTS')) : x));
+  OFF_CASES,MIX_JOBS,EMT_ASSIST,ASSISTS,EXTRA_ASSISTS,LANG_CASES,CROWD_CASES,[CBRNE,...CBRNE_MORE,...RUMOURS,...EVENING_CARTS],PHASE_RX,PHASE_CON,PHASE_EDU,PHASE_CROWD,PHASE_ASS,WORLD_Q].map(x=>x===DRUGS||x===PATIENTS ? x.map(o=>staticOf(o,x===DRUGS?'DRUGS':'PATIENTS')) : x));
   for (let i=0;i<s.length;i++){ const c=s.charCodeAt(i); if (c<0xDC00 || c>0xDFFF) h=mul(h,31)+c|0; }      // 題庫有幾十萬字，開網頁就要算一次：用最省的迴圈
   return h; })();
 function staticOf(o,k){ return Object.fromEntries(Object.entries(o).filter(([f])=>!LIVE[k].includes(f))); }
