@@ -151,3 +151,7 @@ html.narrow #coach button{padding:9px 12px} html.narrow.short #coach{padding:6px
 @media(max-width:400px){.parline{grid-template-columns:minmax(0,1fr) auto} .parline .parbox{grid-column:1/-1;grid-row:2} .tcount{gap:6px}}
 @media(max-width:400px){.flow-line{grid-template-columns:58px minmax(0,1fr) auto;gap:7px}}
 @media(max-width:360px){.bags{grid-template-columns:minmax(0,1.1fr) repeat(var(--n),minmax(0,1fr));gap:3px;overflow-wrap:anywhere} .bgp .pill{height:16px}}
+
+.shline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center} .shline>div>span{display:block;font-size:12.5px;color:var(--ink-dim)} .shbar{grid-column:1/-1;display:flex;align-items:center;gap:3px;min-height:18px} .shbar i{height:12px;background:var(--ok);flex:none} .shbar b{margin-left:6px;font-size:13px}
+.packbar{position:relative;height:34px;background:var(--panel-2);border:1px solid var(--line-hi);margin:0 0 9px} .packbar i{position:absolute;inset:0 auto 0 0;background:var(--amber-bg)} .packbar b{position:relative;line-height:32px;padding:0 10px;font-size:14px} .packbar.over{border-color:var(--bad)} .packbar.over i{background:#5a2320}
+.mbag.packed button{outline:3px solid var(--amber);outline-offset:-3px;background:#f6dfae}

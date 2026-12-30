@@ -1,6 +1,6 @@
 "use strict";
-/* 還開著 STILL OPEN — 檯面工作裡，要自己動手的五種
-   寫藥袋、叫號發藥、退藥歸位、點架上、補急救箱。跟點收那幾種共用同一張單子（kind:'flow'），差別只在玩法。
+/* 還開著 STILL OPEN — 檯面工作裡，要自己動手的七種
+   寫藥袋、叫號發藥、退藥歸位、點架上、補急救箱、分給附近的站、裝撤離背包。跟點收那幾種共用同一張單子（kind:'flow'），差別只在玩法。
    每一種自己成一格：make 出題、ready 做完了沒、tap 點下去、mark 每一列對不對、left 進度、after 做完之後。
    畫面在 js/ui/hands-pane.js。題目用固定亂數，不動主亂數；做到哪裡都記在 j 上。 */
 
@@ -93,5 +93,44 @@ const HANDS={
       const i=m.indexOf('bad');
       if (i>=0) S.pending.push({at:S.t+30+keyedRand('handk'+j.k)*70, note:{who:j.who, txt:`藥師，剛剛箱子打開，${drugShort(drugById[j.rows[i].id])} 少一支。我們找了一下才發現不是找不到，是沒有。`}});
       else say(j.who,m.includes('mid')?'蓋子蓋不太起來，不過多的總比少的好。':'封條貼上去了，寫了時間。下一個打開的人會謝謝你。',5000); } },
+
+  /* 這一區只分到這些，三間站一起用。剛好分完、每一間都撐到同一天，只有一種分法 */
+  share:{ name:'分給附近的站', comp:'P14',
+    make(k,j){
+      const d=keyedShuffle(DRUGS.filter(x=>x.f==='口服'&&x.pk&&x.pk.type==='blister'&&x.st==='rt'),k)[0], days=flowInt(4,6,k+'d'), use=keyedShuffle([1,2,3],k+'u'), gone=netNow().gone;
+      const at=[...keyedShuffle(NET_ST.filter(n=>!gone.includes(n)),k+'s').slice(0,2),'這一站'];
+      j.d=d.id; j.days=days; return at.map((n,i)=>{ const left=flowInt(0,(days-1)*use[i],k+'l'+i); return {id:d.id, n, use:use[i], left, ans:days*use[i]-left}; }); },
+    total:j=>j.rows.reduce((a,r)=>a+r.ans,0),
+    rest:j=>HANDS.share.total(j)-j.ans.reduce((a,b)=>a+b,0),
+    blank:()=>0,
+    ready:j=>HANDS.share.rest(j)===0,
+    tap(j,what,i,v){ j.ans[i]=Math.max(0,Math.min(j.ans[i]+HANDS.share.rest(j),j.ans[i]+ +v)); },
+    mark(j,i){ const e=j.ans[i]-j.rows[i].ans; return !e?'good':e<=-j.rows[i].use?'bad':'mid'; },
+    left:j=>HANDS.share.rest(j)?`還有 ${HANDS.share.rest(j)} 排沒有分`:'都分完了',
+    miss(j,i){ const r=j.rows[i]; return `你給 ${j.ans[i]} 排，撐 ${dayTxt((r.left+j.ans[i])/r.use)}；給 ${r.ans} 排，三間都撐到第 ${j.days} 天`; },
+    after(j,m){ const i=m.indexOf('bad');
+      if (i>=0) S.pending.push({at:S.t+30+keyedRand('hands'+j.k)*60, note:{who:j.rows[i].n==='這一站'?'蘇護理師':`${j.rows[i].n}的藥師`, txt:j.rows[i].n==='這一站'?'藥師，你把我們自己的也分出去了。大家都說你人很好，可是我們明天就要開始數了。':'我們會先斷。沒有怪你，只是先跟你說一聲。'}});
+      else { say(`${j.rows[0].n}的藥師`,'收到。算得剛剛好，三間一起撐。晚上點名見。',5200); if (!m.includes('mid') && !chose('share',0)) S.wldDid=askDone().concat([['share',0]]); } } },
+
+  /* 背得動的有限。旁邊寫的是今天有幾個人靠它：在重量裡面，讓最多人有藥 */
+  evac:{ name:'裝撤離背包', comp:'P8',
+    make(k,j){
+      const L=[...keyedShuffle(DRUGS.filter(d=>d.f==='輸液'),k+'iv').slice(0,1),...keyedShuffle(DRUGS.filter(d=>d.f==='針劑'&&d.have>0),k+'in').slice(0,2),...keyedShuffle(DRUGS.filter(d=>d.f==='口服'&&d.have>0),k+'po').slice(0,3)];
+      const R=keyedShuffle(L.map((d,i)=>({id:d.id, n:d.n, kg:d.f==='輸液'?flowInt(5,7,k+'w'+i):flowInt(1,4,k+'w'+i), who:flowInt(2,14,k+'p'+i)})),k+'z');
+      j.max=Math.round(R.reduce((a,r)=>a+r.kg,0)*.55); let best=[0,0];
+      for (let b=1;b<1<<R.length;b++){ let kg=0, who=0; R.forEach((r,i)=>{ if (b>>i&1){ kg+=r.kg; who+=r.who; } }); if (kg<=j.max && who>best[1]) best=[b,who]; }
+      j.top=best[1]; R.forEach((r,i)=>{ r.best=!!(best[0]>>i&1); }); return R; },
+    kg:j=>j.rows.reduce((a,r,i)=>a+(j.ans[i]?r.kg:0),0),
+    who:j=>j.rows.reduce((a,r,i)=>a+(j.ans[i]?r.who:0),0),
+    blank:()=>0,
+    ready:j=>HANDS.evac.kg(j)>0 && HANDS.evac.kg(j)<=j.max,
+    tap(j,what,i){ j.ans[i]=j.ans[i]?0:1; },
+    mark(j,i){ if (HANDS.evac.who(j)>=j.top*.95) return 'good'; const r=j.rows[i]; return !!j.ans[i]===r.best?'good':r.best?'bad':'mid'; },
+    left:j=>`${HANDS.evac.kg(j)}／${j.max} 公斤，${HANDS.evac.who(j)} 個人有藥`,
+    miss:(j,i)=>j.rows[i].best?`留下來了。換掉別的就背得動，會多 ${j.rows[i].who} 個人有藥`:'帶了這一樣，別的就背不動',
+    after(j,m){ const i=m.indexOf('bad');
+      if (i>=0) S.pending.push({at:S.t+30+keyedRand('hande'+j.k)*60, note:{who:'站長', txt:`背包我試背了，走得動。可是裡面沒有 ${drugShort(drugById[j.rows[i].id])}。有 ${j.rows[i].who} 個人每天靠它，他們會問我。`}});
+      else say(j.who,pick2(['背起來了，樓梯也走得上去。希望用不到。','我把背包放在門邊。大家看到它，反而比較安心。'],j),5200); } },
 };
+const dayTxt=n=>`${Number.isInteger(n)?n:n.toFixed(1)} 天`;
 for (const m in HANDS){ FLOW_NAME[m]=HANDS[m].name; FLOW_MAKE[m]=HANDS[m].make; FLOW_AFTER[m]=HANDS[m].after; }      // 其餘的由 flow.js 看 HANDS 分派

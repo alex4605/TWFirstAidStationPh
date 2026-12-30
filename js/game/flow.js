@@ -86,7 +86,7 @@ function openFlow(j){
   if (j.mode==='recall') j.hit=rows.find(r=>r.hit);
 }
 /** 開站時排好今天的檯面工作。點收與覆核每天都有，其他的輪流：連著兩天遇到的不太一樣 */
-const FLOW_TURN=['write','match','put','tally','par','pack','fefo','recall'];
+const FLOW_TURN=['write','match','put','tally','par','share','pack','fefo','recall','evac'];
 function startFlow(){
   const L0=byWar(FLOW_TURN.map(id=>({id})),'flowm').map(x=>x.id), at=warDay()*5, turn=[0,1,2,3,4].map(i=>L0[(at+i)%L0.length]), L=['recv',turn[0],'bags',...turn.slice(1),'recv'];
   L.forEach((mode,i)=>JOBS.push({kind:'flow', mode, k:i, t:freeTime('flow'+i, 25+i*620/L.length, 25+(i+1)*620/L.length)}));

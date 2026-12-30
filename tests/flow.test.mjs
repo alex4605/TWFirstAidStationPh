@@ -6,11 +6,11 @@ import { loadGame } from './lib/game.mjs';
 const J = (g, code) => JSON.parse(g.run(`JSON.stringify(${code})`));
 const open = (g, mode, k) => g.run(`S.jobs.length=0; S.task=null; var j=pushJob({kind:'flow',mode:'${mode}',k:${k}}); S.sel=j.n; j.mode`);
 const finish = g => g.run('answerFlow(j); { const t=S.task; S.task=null; t.then(); }');
-const RIGHT = `({bags:()=>{j.ans=j.rows.map(r=>r.err)}, recv:()=>{j.ans=j.rows.map(r=>r.err)}, pack:()=>{j.ans=j.rows.map(r=>r.ans)}, fefo:()=>{j.seq=fefoWant(j);j.out=j.rows.map((r,i)=>i).filter(i=>expired(j.rows[i].e))}, recall:()=>{j.out=j.rows.map((r,i)=>i).filter(i=>j.rows[i].hit)}, write:()=>{j.ans=j.rows.map(r=>({w:r.when,q:r.q}))}, match:()=>{j.rows.forEach(r=>flowTap(j,'give',r.bag))}, put:()=>{j.rows.forEach(r=>flowTap(j,'bin',0,r.to))}, tally:()=>{j.ans=j.rows.map(r=>{ const f=Math.floor(r.q/r.per); return [Math.floor(f/10),f%10,r.q%r.per]; })}, par:()=>{j.ans=j.rows.map(r=>r.ans)}})[j.mode]()`;
+const RIGHT = `({bags:()=>{j.ans=j.rows.map(r=>r.err)}, recv:()=>{j.ans=j.rows.map(r=>r.err)}, pack:()=>{j.ans=j.rows.map(r=>r.ans)}, fefo:()=>{j.seq=fefoWant(j);j.out=j.rows.map((r,i)=>i).filter(i=>expired(j.rows[i].e))}, recall:()=>{j.out=j.rows.map((r,i)=>i).filter(i=>j.rows[i].hit)}, write:()=>{j.ans=j.rows.map(r=>({w:r.when,q:r.q}))}, match:()=>{j.rows.forEach(r=>flowTap(j,'give',r.bag))}, put:()=>{j.rows.forEach(r=>flowTap(j,'bin',0,r.to))}, tally:()=>{j.ans=j.rows.map(r=>{ const f=Math.floor(r.q/r.per); return [Math.floor(f/10),f%10,r.q%r.per]; })}, par:()=>{j.ans=j.rows.map(r=>r.ans)}, share:()=>{j.ans=j.rows.map(r=>r.ans)}, evac:()=>{j.ans=j.rows.map(r=>r.best?1:0)}})[j.mode]()`;
 
 test('每一種檯面工作都有解：照對的做，每一列都是對的', () => {
   const g = loadGame({ seed: 'FLOW1' });
-  for (const mode of ['recv', 'pack', 'bags', 'fefo', 'recall', 'write', 'match', 'put', 'tally', 'par']) for (let k = 0; k < 30; k++) {
+  for (const mode of ['recv', 'pack', 'bags', 'fefo', 'recall', 'write', 'match', 'put', 'tally', 'par', 'share', 'evac']) for (let k = 0; k < 30; k++) {
     open(g, mode, k); g.run(RIGHT);
     assert.ok(g.run('j.rows.length>=2 && flowReady(j) && j.rows.every((r,i)=>flowMark(j,i)==="good")'), `${mode} ${k}`);
   }
@@ -90,4 +90,15 @@ test('查手冊排除掉的選項要寫出原因，不能只有一條刪除線',
   g.run("var j=pushJob({kind:'odd',id:'losa25',...OFF_CASES.losa25}); j.id='losa25'; j.out=1; S.sel=j.n; dirty.detail=true; renderDetail()");
   const B = g.dom.get('detail').querySelectorAll('[data-choice]'); assert.equal(B.length, 4);
   assert.match(g.dom.get('detail').innerHTML, /disabled[^>]*><b>[^<]+<\/b><span>查過手冊/);
+});
+
+test('分給附近的站：只有一種分法讓三間撐到同一天，分好了附近就多撐住一間；裝背包：不能超重，最好的那一種真的最多人有藥', () => {
+  const g = loadGame({ seed: 'SHARE' });
+  for (let k = 0; k < 40; k++) {
+    open(g, 'share', k); const R = J(g, 'j.rows'), D = g.run('j.days'); assert.equal(new Set(R.map(r => r.n)).size, 3); for (const r of R) assert.ok((r.left + r.ans) / r.use === D && r.ans > 0);
+    g.run("for (let n=0;n<99;n++) flowTap(j,'n',0,1)"); assert.equal(g.run('HANDS.share.rest(j)'), 0); assert.equal(g.run('flowReady(j)'), true); assert.ok(g.run("j.rows.some((r,i)=>flowMark(j,i)==='bad')"), String(k));
+    open(g, 'evac', k); const E = J(g, 'j.rows'), max = g.run('j.max'); g.run('j.ans=j.rows.map(()=>1)'); assert.equal(g.run('flowReady(j)'), false); g.run(RIGHT); assert.ok(g.run('HANDS.evac.kg(j)') <= max); assert.equal(g.run('HANDS.evac.who(j)'), g.run('j.top')); assert.equal(E.length, 6);
+    g.run("j.ans=j.rows.map(r=>r.best?0:1)"); assert.ok(g.run("j.rows.some((r,i)=>flowMark(j,i)==='bad')")); }
+  open(g, 'share', 1); const was = g.run('netHelp()'); g.run(RIGHT); finish(g); assert.equal(g.run('netHelp()') - was, 1); assert.doesNotMatch(g.run('askSum()'), /undefined/);
+  open(g, 'share', 2); g.run(RIGHT); finish(g); assert.equal(g.run('netHelp()') - was, 1);
 });

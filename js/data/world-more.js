@@ -215,4 +215,4 @@ WORLD_ASK.push(
   {t:'請路過的補給車看一眼', fb:'司機說他會按兩聲喇叭。晚上他說，有人按了回來。', net:1, now:{tired:-2}}]},
 );
 /** 第一批裡面，哪一個選擇也撐住了附近的站：[第幾個選項, 幾間] */
-const NET_OLD={ refugee:{1:1}, list:{0:1}, radio:{0:1}, swap:{0:1,1:1}, net:{0:1,1:1}, spare:{}, depot:{1:0}, tour:{1:1} };
+const NET_OLD={ share:{0:1}, refugee:{1:1}, list:{0:1}, radio:{0:1}, swap:{0:1,1:1}, net:{0:1,1:1}, spare:{}, depot:{1:0}, tour:{1:1} };
