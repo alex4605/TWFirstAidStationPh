@@ -40,15 +40,15 @@ function renderRx(j){
     ${j.second&&pend?`<div class="note warn"><b>${j.second} 叫住了你。</b>處方、數量、標籤，從頭再對一次。對過了還是要交付，就再按一次調劑。</div>`:''}
     ${j.raised?`<div class="note warn"><b>${j.raisedBy} 把這張攔下來了。</b><br>
       理由是：「${j.why?j.why.split('。')[0]+'。':'我覺得有問題，我不敢配。'}」<br>
-      這是作業簡介換來的——對方知道遇到不確定就停下來問你。最後要怎麼處理，還是你的決定。</div>`:''}
+      這是作業簡介換來的，對方知道遇到不確定就停下來問你。最後要怎麼處理，還是你的決定。</div>`:''}
     ${j.askRes?`<div class="note ${j.askRes.v==='fix'?'ok':j.askRes.v==='ok'?'':'warn'}">
       <b>你問過了。</b>　${clock(j.askAt)}<br>${j.askRes.txt}</div>`:''}
   `;
   // 核對標籤：標籤跟處方箋擺在一起，其他的先收起來
   h+=pend && j.labeling ? labelPane(j) : `${rxPaper(j)}
     ${pend && samePatientPending(j).length ? `<div class="note">同一位病人還有 ${samePatientPending(j).map(x=>`<button class="sbtn" data-j="${x.n}">#${num(x)} ${rxShort(x)}</button>`).join(' ')} 在等。
-      一起配、一起交付，第二張起每張省 1 分鐘——也一起看它們有沒有互相打架。</div>` : ''}
-    ${S.fatigue>=TIRED ? `<div class="note warn tired"><b>你累了。</b>五對不會自己跳出來——對著處方箋和病人紀錄，自己一格一格核對。${S.fatigue>=EXHAUSTED?'<br>數藥台也不會幫你算了。':''}</div>`
+      一起配、一起交付，第二張起每張省 1 分鐘，也一起看它們有沒有互相打架。</div>` : ''}
+    ${S.fatigue>=TIRED ? `<div class="note warn tired"><b>你累了。</b>五對不會自己跳出來，對著處方箋和病人紀錄，自己一格一格核對。${S.fatigue>=EXHAUSTED?'<br>數藥台也不會幫你算了。':''}</div>`
       : `<div class="five">${five.map(f=>`<div><span>${f[0]}</span><b>${f[1]}</b></div>`).join('')}</div>`}
 `;
   // 數藥的時候，檯面緊接在處方箋下面；病人紀錄與庫存往下移，不必來回捲
@@ -61,7 +61,7 @@ function renderRx(j){
       <div class="kv"><span>長期用藥</span><b>${p.hx.length?p.hx.join('、'):'無紀錄'}</b></div>${
         p.asked ? `<div class="kv"><span>${p.child?'家屬說':'病人說'}</span><b class="${p.ask.length?'told':''}">${p.ask.length?p.ask.join('<br>'):'沒有其他在吃的藥，也沒有特別要說的'}</b></div>`
         : j.status!=='pending' ? '' : `<div class="kv"><span>詢問</span><b><button class="sbtn" data-cmd="askpt">問${p.child?'家屬':'病人'}（${T.askPt} 分鐘）</button>
-            ${fresh('rx')?'<small style="display:block;color:var(--ink-faint)">紀錄上只有已知的事。在吃什麼、上次幾點吃、有沒有在餵母奶——沒問過的不會寫在這裡。</small>':''}</b></div>`}
+            ${fresh('rx')?'<small style="display:block;color:var(--ink-faint)">紀錄上只有已知的事。在吃什麼、上次幾點吃、有沒有在餵母奶，沒問過的不會寫在這裡。</small>':''}</b></div>`}
       <div class="kv"><span>本站已給</span><b>${p.given.length?p.given.map(g=>drugShort(drugById[g.d])+' '+clock(g.t)).join('、'):'尚未給藥'}</b></div>
       <div class="kv"><span>已衛教</span><b>${p.educated.length?p.educated.join('、'):'無'}</b></div>${
         (p.events||[]).length?`<div class="kv"><span>事件</span><b class="alert">${p.events.map(e=>e.t+' '+e.txt).join('、')}</b></div>`:''}</div>
@@ -105,7 +105,7 @@ function renderRxActions(j,h,stock){
   h+=`<div class="acts">
     ${j.ctrl?`<label class="chk ${j.ledger?'on':''}"><input type="checkbox" id="cl-led" ${j.ledger?'checked':''}>
       <span><b>逐筆登記於管制藥品簿冊</b><small>${S.sup.book?'品項、數量、病人、時間、簽章'
-        :'<b style="color:var(--warn)">簿冊只剩最後幾頁</b>——再寫下去就得寫在便條紙上，那不算登記'}</small></span></label>
+        :'<b style="color:var(--warn)">簿冊只剩最後幾頁</b>，再寫下去就得寫在便條紙上，那不算登記'}</small></span></label>
       <label class="chk ${j.dual?'on':''}"><input type="checkbox" id="cl-dual" ${j.dual?'checked':''}>
       <span><b>雙人核對</b><small>${mciBusy()?'此刻護理師均在處置中，找不到第二人。':'請一名護理師到場共同核對。'}</small></span></label>`:''}
   </div>

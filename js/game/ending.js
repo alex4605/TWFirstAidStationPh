@@ -46,11 +46,11 @@ function openHandover(){
 
     <h2>你今晚怎麼過</h2>
     <button class="opt" data-m="awake"><b>整夜自己守著</b>
-      <span>所有事都經過你。代價是明天早上你會帶著滿格疲勞開始白班——而指引要求的是人員輪替，不是硬撐。<b>${morning('awake')}</b></span></button>
+      <span>所有事都經過你。代價是明天早上你會帶著滿格疲勞開始白班，而指引要求的是人員輪替，不是硬撐。<b>${morning('awake')}</b></span></button>
     <button class="opt" data-m="split"><b>分段睡 4 小時，設定叫醒條件</b>
       <span>你睡在庫備品區的行軍床上。符合條件的事會把你叫起來，其餘由現場自行處理。<b>${morning('split')}，每被叫醒一次加 5</b></span></button>
     <button class="opt" data-m="delegate"><b>完整交代後，睡滿</b>
-      <span>把整夜交給現場與你授權的人。你明天才有判斷力——前提是你今天留下的東西夠清楚。<b>${morning('delegate')}</b></span></button>
+      <span>把整夜交給現場與你授權的人。你明天才有判斷力，前提是你今天留下的東西夠清楚。<b>${morning('delegate')}</b></span></button>
 
     <h2>你留下什麼</h2>
     <div class="note" id="eveleft"></div>
@@ -138,7 +138,7 @@ function runNight(mode, wake, nh){
   else if (H.orders)
     push('01:15','傷患04（6 歲、20 kg）發燒','ok','你的書面指示上寫著「所有退燒止痛一律用藥水，成人錠不要動」，護理師照做了。你寫下來的那一行救了這一次。');
   else
-    push('01:15','傷患04（6 歲、20 kg）發燒','bad','沒有人知道那個孩子不能用成人錠。半夜一點多，一整顆成人 500 mg 錠餵了下去——那是 25 mg/kg。');
+    push('01:15','傷患04（6 歲、20 kg）發燒','bad','沒有人知道那個孩子不能用成人錠。半夜一點多，一整顆成人 500 mg 錠餵了下去，那是 25 mg/kg。');
 
   // 03:30 管制藥品
   if (ctrl) tell(ctrl,...(wakeFor('ctrl')?['ok','wake']:H.ctrl && helperOK?['mid','helper']:helperBad?['bad','risky']:['bad','none']));
@@ -175,7 +175,7 @@ function runNight(mode, wake, nh){
   // 疲勞
   let fatigue;
   if (mode==='awake'){ fatigue=fatigueAfter(mode);
-    push('06:00','天亮','mid',`你一夜沒睡。所有事都經過你，所以幾乎沒有出錯——但你現在的判斷力比昨天差得多，而${dayName(DAY+1)}的白班還是只有你一個藥師。`);
+    push('06:00','天亮','mid',`你一夜沒睡。所有事都經過你，所以幾乎沒有出錯，但你現在的判斷力比昨天差得多，而${dayName(DAY+1)}的白班還是只有你一個藥師。`);
     mark('P8', false, '整夜未休息，違反人員輪替原則，隔日作業風險升高'); }
   else if (mode==='split'){ const late=ev.filter(e=>e.ok==='bad').length; fatigue=fatigueAfter(mode,woken);
     push('06:00','天亮',woken>3?'mid':'ok',woken>3?`你被叫醒 ${woken} 次，每一次都只睡了半小時。站撐住了，你沒有真的休息到。`

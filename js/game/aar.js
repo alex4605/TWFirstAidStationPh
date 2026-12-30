@@ -214,15 +214,14 @@ function endGame(){
       ['前來協助',S.jobs.filter(j=>j.kind==='help').length],['你授權',S.helpers.length],['完成作業簡介',S.briefed],['超出範圍的授權',S.overAuth]])}
     <h2>能力矩陣</h2><div class="cmat">${rows}</div>
     ${idle.length?`<p class="evehint" style="margin-top:8px">${VN[3]}：${idle.map(k=>`${k} ${COMP[k][0]}`).join('、')}</p>`:''}
-    <p style="margin-top:9px;color:var(--ink-faint);font-size:12.5px">不給總分。這份表的用途是帶討論，不是排名。</p>
+    <p style="margin-top:9px;color:var(--ink-faint);font-size:12.5px">不給總分。這張表是拿來討論的。</p>
     <div class="foldbar"><h2>明細</h2><button class="gbtn" id="foldall">全部展開</button></div>
     ${fold('今天的處方是誰開的',`${aarTable('開立者,本職,張數,有問題,你攔下',AAR.prescribers(rxs))}
-    <div class="note">今天 <b>${rxs.length}</b> 張處方裡有 <b>${rxs.filter(j=>j.flag).length}</b> 張帶著問題——
-      這不是「醫師很會開錯」，而是${dayName(DAY)}的班表上，有幾個人正在做他平常不做的事。
+    <div class="note">今天 <b>${rxs.length}</b> 張處方裡有 <b>${rxs.filter(j=>j.flag).length}</b> 張帶著問題。
+      ${dayName(DAY)}了，班表上有幾個人在做他平常不做的事。
       ${PRESCRIBERS.filter(d=>rxs.some(j=>j.by===d.n&&j.flag)).map(d=>
         `<br><br><b>${d.n}</b>（${d.sp}）：${d.tell}`).join('')}
-      <br><br><span style="color:var(--ink-faint)">這一欄不是用來檢討醫師的。是用來說明一件事：
-      把人放到他不熟的位置上，錯誤會落在可以預測的那幾格裡——知道會落在哪幾格，正是藥師站在這裡的理由。</span></div>`)}
+      <br><br><span style="color:var(--ink-faint)">這一欄不是要檢討醫師。人站到不熟的位置上，錯會落在差不多的那幾格。知道是哪幾格，就是藥師在這裡的用處。</span></div>`)}
     ${missRows?fold('帶著問題流出藥局的處方',aarTable('處方,品項,問題',missRows),missed.length,true):'<p>沒有帶著問題流出藥局的處方。</p>'}
     ${sect('沒有等到你的事',aarTable('進來,結束,是什麼,後來',AAR.gone()))}
     ${sect('站外的事，你怎麼決定（不計分）',aarTable('時間,是什麼,你的決定,今天的影響',AAR.world()))}

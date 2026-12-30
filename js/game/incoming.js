@@ -98,7 +98,7 @@ function renderScav(j){
     put('detail',h+'</div>'); return;
   }
   const helper=availHelper('count'), left=j.rows.filter((r,i)=>!j.ch[i]).length;
-  h+=`<div class="note">每一項決定怎麼處理。<b>併入庫存</b>的要寫出總數——這一箱裡每排的錠數不一樣，有整盒、有散排、也有吃過一半的。
+  h+=`<div class="note">每一項決定怎麼處理。<b>併入庫存</b>的要寫出總數。這一箱裡每排的錠數不一樣，有整盒、有散排、也有吃過一半的。
       <br><span style="color:var(--ink-faint)">能不能併，看的是成分、含量、劑型與效期是不是跟本站那一項完全一樣，不是看「是不是止痛藥」。</span></div>
     ${helper?`<div class="note ok">${helper.h.name} 可以幫你一起數。</div>`:''}`;
   j.rows.forEach((r,i)=>{
@@ -153,7 +153,7 @@ function answerScav(j){
           mark('P4', false, `不該收的藥進了可調劑的庫存：${r.name}`);
         }
       } else if (c==='sep'){
-        if (r.ok==='in'){ v='mid'; note='可以用，也可以直接併入——另外放沒有錯，但它沒進帳，下一個人不知道架上還有這些。'; }
+        if (r.ok==='in'){ v='mid'; note='可以用，也可以直接併入，另外放沒有錯，但它沒進帳，下一個人不知道架上還有這些。'; }
         else if (r.ok==='no'){ v='bad'; note=r.why; mark('P4', false, `留下了不能用的藥：${r.name}`); }
         else oddFromScav(r.name, r.total, true);
       } else {

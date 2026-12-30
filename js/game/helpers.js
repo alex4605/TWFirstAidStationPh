@@ -144,7 +144,7 @@ function tickPatrol(dt){
         say(P.sp.name, line.t, 5600);
         narrate(line.zh, 5200);
         const tr=S.helpers.find(x=>x.active&&!x.away&&x.h.lang===P.sp.lang);
-        if (tr) narrate(`站內的 ${tr.h.name} 會講${P.sp.lang}——需要的話可以請${tr.h.ta}過來。`,4600);
+        if (tr) narrate(`站內的 ${tr.h.name} 會講${P.sp.lang}，需要的話可以請${tr.h.ta}過來。`,4600);
       }
       P.said=(P.said||0)+1; P.cool=25;
     }

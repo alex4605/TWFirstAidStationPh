@@ -32,7 +32,7 @@ function renderCon(j){
       <div class="prow"><span>問題</span><b class="big" style="font-size:13.5px;line-height:1.5">${j.q}</b></div>
       ${j.ctx?`<div class="prow"><span>你手上的資訊</span><b style="color:var(--ink-dim)">${j.ctx}</b></div>`:''}`,
     pre: j.needCount?`<div class="note ${S.counted?'ok':'warn'}">${S.counted
-      ?'你今天已完成盤點，可以給出清單。':'你今天還沒盤點——沒有盤點的人只能給印象，不能給清單。'}</div>`:'',
+      ?'你今天已完成盤點，可以給出清單。':'你今天還沒盤點，沒有盤點的人只能給印象，不能給清單。'}</div>`:'',
     doneLabel:'你的回覆', foot:`回覆需要 ${askMins(j)} 分鐘。${skillNote(j)}${fresh('con')?'這段時間佇列不會停。':''}`,
     submit:answerConsult});
 }
@@ -144,7 +144,7 @@ function tryTranslator(j){
   j.helperTr = tr.h.name; j.trLang = tr.h.lang;
   const at=j.at||0;       // 看過幾句了，就接在下一句
   j.pts = [...j.pts.slice(0,at), {t:`請站內的 ${tr.h.name}（會講${tr.h.lang}）協助通譯，並請通譯者與病人各複誦一次`,ok:true}, ...j.pts.slice(at)];
-  log(`${tr.h.name} 會講${tr.h.lang}——${tr.h.ta}可以幫這一位。`,'l-key');
+  log(`${tr.h.name} 會講${tr.h.lang}，${tr.h.ta}可以幫這一位。`,'l-key');
   dirty.detail=true;
 }
 function renderLang(j){
@@ -155,7 +155,7 @@ function renderLang(j){
     rows:`<div class="prow"><span>情況</span><b style="color:var(--ink-dim);font-weight:400">${j.intro}</b></div>
       <div class="prow"><span>診斷</span><b>${j.dx}</b></div>`,
     pre: (j.helperTr?`<div class="note ok"><b>${j.helperTr}</b> 會講${j.trLang}。
-      人就在站內——這一題你不必自己猜。</div>`:'')
+      人就在站內，這一題你不必自己猜。</div>`:'')
       + (j.intro2?`<div class="note warn">有人在問他是哪邊的人。<b>依醫療需求施救、不因身分區別，是不可協商的原則。</b>
       你的紀錄會被看見，也會被引用。</div>`:''),
     hint:`這一題從頭到尾都在你的桌子上。語言不通不會改變你要回答的三個問題：
@@ -185,7 +185,7 @@ function renderLogi(j){
     put('detail',h); return;
   }
   h+=`<div class="note ${S.counted?'ok':'warn'}">${S.counted
-    ? '你今天盤點過，說得出每一項的實際數量——這是你在這張桌子上唯一的籌碼。'
+    ? '你今天盤點過，說得出每一項的實際數量，這是你在這張桌子上唯一的籌碼。'
     : '<b>你今天還沒盤點。</b>說不出缺多少，對方就只能照標準包給。被徵調的時候，也不知道讓出去的是不是最後一批。'}</div>
     <div class="note">${give?`勾選你要請求的品項（最多 ${ASK_MAX} 項）。說得出理由與數量的人，拿到的比較多。`
       :'勾選你<b>同意調出</b>的品項。全部不勾＝拒絕，但拒絕也要給理由。耗材類不在徵調範圍。'}
@@ -252,7 +252,7 @@ function renderHelp(j){
     <div class="paper" data-t="自述"><div class="prow"><span>${h.ta}說</span>
       <b style="color:var(--ink-dim);font-weight:400">「${h.say}」</b></div>
       <div class="prow"><span>你注意到</span><b style="color:var(--ink-faint);font-weight:400">${h.quirk||'—'}</b></div>
-      ${h.lang?`<div class="prow"><span>順帶一提</span><b style="color:var(--cold);font-weight:400">${h.ta}會講${h.lang}——今天可能用得上。</b></div>`:''}
+      ${h.lang?`<div class="prow"><span>順帶一提</span><b style="color:var(--cold);font-weight:400">${h.ta}會講${h.lang}，今天可能用得上。</b></div>`:''}
       <div class="prow"><span>能待多久</span><b style="color:var(--ink-faint);font-weight:400">${
         h.stayMin>=999?'說可以待到白班結束。':`說大概 ${Math.round(h.stayMin/60*10)/10} 小時。「${h.leaveWhy}」`}</b></div></div>`;
   if (j.status==='done'){

@@ -68,47 +68,47 @@ function openBrief(){
     所有調劑、給藥與現場處置決策，於實務中應依所屬機構規範、相關法規、現行臨床指引及醫療指導醫師之指示為準。</div>
   ${carryBriefHtml()}
   ${me().from&&!again?`<div class="story">${storyHtml(me())}</div>`:''}
-  <p><b>${placeOf().n}急救站。</b>${placeOf().bg}</p>
-  <p>對外轉診中斷${dayName(DAY)}。本站依「急救站設置參考指引」以第一類規格開設。</p>
+  ${CARRY?'':`<p><b>${placeOf().n}急救站。</b>${placeOf().bg}</p>
+  <p>對外轉診中斷${dayName(DAY)}。本站依「急救站設置參考指引」以第一類規格開設。</p>`}
   <h2>外面的消息</h2>
   ${warHtml()}
   ${worldHtml()}
-  <p><b>現在你是本站唯一的藥師${cert()?`，同時持有 ${cert()}`:''}。</b>白班只有你一位藥師，夜班沒有。</p>
+  ${CARRY?'':`<p><b>現在你是本站唯一的藥師${cert()?`，同時持有 ${cert()}`:''}。</b>白班只有你一位藥師，夜班沒有。</p>`}
   ${CARRY?'<details class="ver"><summary>怎麼玩</summary>':'<h2>怎麼玩</h2>'}
   <ol class="how"><li><b>工作佇列有單子進來。</b>處方、來問問題的人、要你幫忙的人，都排在一起。急的先做。</li>
     <li><b>核對，再決定。</b>處方箋、病人紀錄和庫存對得起來，就去數藥交付；有疑慮，就問開立者、換藥或退回。</li>
     <li><b>每件事都要花時間。</b>放太久，對方會不等你。做到 20:00，交代今晚，再看今天的檢討。</li></ol>${CARRY?'</details>':''}
   <h2>今天請志工去哪裡找藥</h2>
   <div id="scoutbox">${scoutPane()}</div>
-  <p style="color:var(--ink-faint)">第一次遇到的工作，畫面上會提示怎麼操作。<b style="color:var(--ink-dim)">空白鍵</b>隨時可以暫停。</p>
+  ${CARRY?'':'<p style="color:var(--ink-faint)">第一次遇到的工作，畫面上會提示怎麼操作。<b style="color:var(--ink-dim)">空白鍵</b>隨時可以暫停。</p>'}
   <details class="ver"><summary>今天開藥的是這些人</summary>
   <div class="tblwrap"><table class="stack">
     ${PRESCRIBERS.map(d=>`<tr><td style="white-space:nowrap"><b>${d.n}</b></td>
       <td style="color:var(--ink-faint);white-space:nowrap">${d.sp}</td><td>${d.tell}</td></tr>`).join('')}
   </table></div>
-  <p style="color:var(--ink-faint)">大部分的處方是對的。你要找的不是「今天有幾張錯」，
-    而是「錯會落在誰的手上、落在哪一格」——那是待久了才看得出來的東西。</p></details>
+  <p style="color:var(--ink-faint)">大部分的處方是對的。看久了會知道，誰容易錯、錯在哪一格。</p></details>
   <details class="ver"><summary>你的一天：會遇到哪些事</summary>
   <div class="tblwrap"><table>
     <tr><td><span class="kind rx">處方</span></td><td>五對核對，然後選一條路：<b>配</b>、<b>配並註記疑慮</b>、<b>先問開立者</b>、
       <b>改用替代品項</b>（要口頭醫囑）、<b>先給第一劑</b>、或<b>退回並說明理由</b>。
-      口服要數顆數，針劑要數支數——一支裝多少，處方不會告訴你。交付前，手寫的標籤要再對一次。
+      口服要數顆數，針劑要數支數。一支裝多少，處方上不會寫。交付前，手寫的標籤要再對一次。
       處方會寫在六種紙上：一般、管制藥品專用、口頭醫囑、護理轉抄、慢性病連續、外籍醫師的英文處方。</td></tr>
+    <tr><td><span class="kind flow">動手的事</span></td><td><b>檯面工作</b>（點收、分裝、排效期、數管制藥、分藥給附近的站）、<b>臨場調製</b>，還有志工搜刮回來的箱子。做對了，後面的時間會變快。</td></tr>
     <tr><td><span class="kind con">有人來問</span></td><td>其他職類的<b>諮詢</b>、病人與家屬的<b>用藥指導</b>、交付時在<b>窗口多問一句</b>的人、
       <b>語言不通</b>的傷患。答錯，有些會回頭變成一張錯的處方。</td></tr>
     <tr><td><span class="kind emt">走出藥局</span></td><td>有人倒下、護理師叫你幫忙、高警訊藥品的<b>床邊核對</b>、每兩小時的<b>冷藏溫度紀錄</b>、
       留觀床邊的衛教。${cert()?`你有 ${cert()}，也有執業範圍`:'基礎照護你也要會；有人倒下時由護理師主責'}；你不在調劑檯前的時候，佇列在背後長高。</td></tr>
     <tr><td><span class="kind help">站上的人與物</span></td><td>來幫忙的避難民眾（查核 → 授權 → 作業簡介；有人的自述是假的）、
       來補給或來徵調的車、看不懂包裝的外來藥品、窗口前吼叫或發抖的人、支援性作業，以及可能的化學災害。</td></tr>
-    <tr><td><span class="kind fu">錯誤之後</span></td><td>配錯的藥不會只留在紀錄上。半小時到一個半小時後，會有人回來找你——
-      那時候怎麼回應，也是一個決定。</td></tr>
+    <tr><td><span class="kind wld">站外的事</span></td><td>外面的人來找你商量。沒有標準答案，也不計分，後果有時候幾天後才來。</td></tr>
+    <tr><td><span class="kind fu">錯誤之後</span></td><td>配錯的藥，半小時到一個半小時後會有人回來找你。那時候怎麼回應，也是一個決定。</td></tr>
   </table></div>
   </details><details class="ver"><summary>同時你要顧的</summary>
   <ul><li><b>冰箱。</b>Insulin 全站 ${drugById.ins.book} 支、破傷風類毒素帳面 ${CARRY?drugById.tt.book:stockSince(drugById.tt).book} ${drugById.tt.u}，都在同一台掛在發電機上的冰箱裡。</li>
     <li><b>管制藥品。</b>上鎖、逐筆登記、雙人核對。大量傷患時第一個被跳過的就是它。</li>
     <li><b>紀錄不完整。</b>病人在吃什麼、有沒有在餵母奶，要開口問才知道。</li>
     <li><b>你自己。</b>疲勞到 ${TIRED}，五對不會自己跳出來；到 ${EXHAUSTED}，數藥台也不幫你算。累了就去坐十分鐘。</li>
-    <li><b>今晚。</b>你不會下班——路在監視下，而這是${dayName(DAY)}。20:00 之後的問題是：你要怎麼撐過今晚，還能有明天早上。</li></ul></details>
+    <li><b>今晚。</b>路在監視下，你不會下班。20:00 以後要想的是：怎麼撐過今晚，明天早上還能站在這裡。</li></ul></details>
   <details class="ver"><summary>按鍵與操作</summary>
   <div class="tblwrap"><table>
     <tr><td><code>W A S D</code></td><td>移動。<b>調劑必須在藥局內完成</b>。工作單上的「前往」按鈕會帶你走過去（走路要時間）。</td></tr>
@@ -121,8 +121,8 @@ function openBrief(){
     <tr><td>手機／平板</td><td>用畫面上的方向鍵移動與轉向，下方分頁切換「工作／處置／藥品／紀錄」。</td></tr>
   </table></div>
   <p style="color:var(--ink-faint)">白班 08:00–20:00。1 實秒 ＝ 0.4 遊戲分鐘，×1 全場約 30 分鐘。
-    「新事件自動暫停」預設開啟——這是訓練工具，不是手速遊戲。</p></details>
-  <div class="btnrow"><button class="pbtn" id="start">我了解，開始白班</button>${again&&CARRY?'':'\n    <button class="gbtn" id="rewho">改身分與地點</button>'}
+    有新的事會自動暫停，可以慢慢想。</p></details>
+  <div class="btnrow"><button class="pbtn" id="start">${CARRY?`開始${dayName(DAY)}`:'我了解，開始白班'}</button>${again&&CARRY?'':'\n    <button class="gbtn" id="rewho">改身分與地點</button>'}
     <button class="gbtn" id="readdoc">先看設計文件 v1.11</button></div>`,
   ()=>{ bindScout(); $('start').onclick=()=>{ useDeck(); applyWho(); S.started=true; closeModal(false); S.running=true; syncSpeed(); lastSave=S.t-SAVE_EVERY;
       log('白班開始。藥局開設，庫備醫藥品依附件六上架，管制藥品櫃已上鎖。','l-key');
