@@ -33,7 +33,9 @@ const WAR_SAY = {
 const warMood = () => S.peace?'peace':warStage();
 /** 照日子輪流：每人每天只說當天那一句，說過就回到平常的話 */
 const byDay = L => L && L[warDay()%L.length];
-const warLine1 = (name,said) => { const t=S.who && byDay((WAR_SAY[warMood()]||{})[name]); return t && !said.includes(t) ? t : undefined; };
+const newsLine = name => { const L=S.who?cameTrue().filter(x=>x.ok).map(x=>WORLD_SAY[x.e.id]).filter(x=>x&&x[0]===name):[]; return L.length?L[0][1]:undefined; };
+const warLine1 = (name,said) => { const news=newsLine(name); if (news && !said.includes(news)) return news;      // 今天真的發生的事先說
+  const t=S.who && byDay((WAR_SAY[warMood()]||{})[name]); return t && !said.includes(t) ? t : undefined; };
 /* 走到哪、看見什麼：會跟著日子變的那幾個地方 */
 const WAR_LOOK = {
   move:{ ramp:'車道口。遠處的煙有兩道，昨天在比較左邊的地方。', pub:'公共空間。每個人腳邊都放著收好的袋子，拉鍊拉著，隨時可以走。', store:'庫備品區。紙箱上的膠帶還沒有拆完。' },

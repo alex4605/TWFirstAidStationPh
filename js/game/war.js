@@ -123,6 +123,7 @@ function peaceHtml(){
     <p>停火在${dayName(DAY)}下午四點生效。你在這裡待了 ${n} 天。${outcome().d}</p>
     <p>${soFar().days>1?'這幾天':'今天'}，你交出去 <b>${soFar().rx}</b> 份藥，攔下 <b>${soFar().stop}</b> 張有問題的處方，回答了 <b>${soFar().ask}</b> 個人。${soFar().err?`有 <b>${soFar().err}</b> 次出了錯，你都記得是誰。`:'沒有一次給錯。'}</p>
     <p>架上有 ${out} 項是空的${odd?`，另外 ${odd} 樣本來不屬於這裡`:''}。帳本最後一頁寫著今天的日期。</p>
+    ${askSum()}
     ${w.from?`<p>${line('mind')}${line('why')}${line('family')}</p>`:''}
     <p>晚上八點，夜班沒有藥師。你把燈留著。</p></section>`;
 }

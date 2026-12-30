@@ -35,10 +35,30 @@ test('傳聞：同一件不重複、都有結果、說「明天」的隔天就�
   for (let i = 0; i < 15; i++) { const g = go('WLD' + i), P = J(g, 'worldPlan().map(x=>[x.e.id,x.said,x.due,x.ok,x.e.lag])');
     assert.ok(P.length >= 20); assert.equal(new Set(P.map(x => x[0])).size, P.length); P.forEach(([id, a, b, , lag]) => assert.ok(b > a && (lag[1] > 1 || b === a + 1), id)); }
   let car = 0, box = 0;
-  for (let i = 0; i < 25; i++) for (const since of ['d4', 'd7']) { const g = go('ARR' + i, `,since:'${since}'`); g.run('applyWho()'); const fx = J(g, 'todayFx()');
-    for (const f of fx) { if (f.box) { box++; assert.ok(g.run(`JOBS.some(j=>j.kind==='scav'&&j.from===WORLD_BOX.${f.box})`), f.box); } if (f.car) { car++; assert.ok(g.run(`JOBS.some(j=>j.kind==='logi'&&j.c.f==='${f.car}')`), f.car); } }
-    assert.equal(g.run("JOBS.filter(j=>j.kind==='wld').length"), 1); assert.ok(g.run('JOBS.every((j,i)=>!i||j.t>=JOBS[i-1].t)')); }
+  for (let i = 0; i < 25; i++) for (const since of ['d4', 'd7', 'd12']) { const g = go('ARR' + i, `,since:'${since}'`); g.run('applyWho()'); const fx = J(g, 'todayFx()');
+    for (const f of fx) { if (f.box) { box++; assert.ok(g.run(`JOBS.some(j=>j.kind==='scav'&&j.from===WORLD_BOX.${f.box})`), f.box); } if (f.car) { car++; assert.ok(g.run(`JOBS.some(j=>j.kind==='logi'&&j.c.f==='${f.car}'&&j.mode==='give')`), f.car); } if (f.take) assert.ok(g.run(`JOBS.some(j=>j.kind==='logi'&&j.c.f==='${f.take}'&&j.mode==='take')`), f.take); }
+    assert.equal(g.run('Object.values(RX_STAT.by).reduce((a,b)=>a+b.ok+b.bad,0)===RX_STAT.total && RX_STAT.total===JOBS.filter(j=>j.kind==="rx").length'), true); assert.equal(g.run("JOBS.filter(j=>j.kind==='wld').length"), 1); assert.ok(g.run('JOBS.every((j,i)=>!i||j.t>=JOBS[i-1].t)')); }
   assert.ok(car > 3 && box > 3, `${car} ${box}`);
+});
+
+test('戰線進退影響站裡：寫在早上的那幾項，真的套進今天', () => {
+  const n = {}; for (let i = 0; i < 20; i++) for (const since of ['d2', 'd4', 'd7']) { const g = go('FX' + i, `,since:'${since}'`); g.run("Object.values(FACILITY).forEach(f=>{ f.fx={}; }); WORLD_EVENTS.length=0; worldMemo=null; WORLD_ASK.length=0; WORLD_Q.length=0"); const f = J(g, 'frontFx()'), m = J(g, 'frontMove()');
+    if (f.rx) assert.ok(m.s > 2); if (f.heat) assert.ok(m.s < -2); if (f.fuel) assert.ok(m.n > 4); if (f.tired) assert.ok(m.n < -4); for (const k in f) n[k] = (n[k] || 0) + 1;
+    g.run('S.a=JOBS.length; S.b=S.fuel; S.c=S.fatigue=20; startWorld()'); assert.equal(g.run('S.fuel-S.b'), f.fuel || 0); assert.equal(g.run('S.fatigue-S.c'), f.tired || 0); assert.equal(g.run('S.worldHeat||1'), f.heat || 1); assert.equal(g.run('JOBS.length-S.a') > 0, !!f.rx); }
+  assert.ok(n.rx && n.heat && n.fuel && n.tired, JSON.stringify(n));
+});
+
+test('站裡的人先說今天真的發生的事，說過就回到平常；白板寫得下今天的兩件傳聞', () => {
+  const g = go('SAYW'); g.run("WORLD_EVENTS.splice(0,99,{id:'dog',b:'搜救犬在附近',d:1,src:'吳志工',say:'x',lag:[1,1],ok:'狗。',fx:{tired:-5}}); worldMemo=null; DAY_SHIFT=2-DAY");
+  const a = g.run("greetLine('周護理師',[])"); assert.match(a, /阿福/); assert.doesNotMatch(g.run(`greetLine('周護理師',[${JSON.stringify(a)}])`), /阿福/); assert.doesNotMatch(g.run("greetLine('站長',[])"), /阿福/);
+  const h = loadGame({ seed: 'SAYW' }); assert.equal(h.run("WORLD_EVENTS.every(e=>e.b && e.b.length<=8)"), true); assert.deepEqual(J(h, "Object.keys(WORLD_SAY).filter(k=>!WORLD_EVENTS.some(e=>e.id===k)||!(GREETS[WORLD_SAY[k][0]]))"), []);
+});
+
+test('你的決定留得住：跟著存檔走，畫面看得到，停火那天列在最後一頁', () => {
+  const g = go('KEEP'); g.run("S.started=true; applyWho(); startWork=(n,m,f)=>f(); S.t=100; var j=pushJob({...WORLD_ASK.find(x=>x.id==='sandbag'),kind:'wld'}); answerWld(j,j.opts.findIndex(o=>o.t.startsWith('封一半')))");
+  assert.equal(g.run("chose('sandbag',0)"), true); assert.equal(g.run("chose('sandbag',1,2)"), false); g.run('goNextDay()');
+  const h = loadGame({ seed: 'KEEP', day: 5, storage: Object.fromEntries(g.store) }); assert.equal(h.run("chose('sandbag',0)"), true); assert.match(h.run('peaceHtml()'), /封一半，箱子我們自己搬/);
+  h.run("CARRY.wld.did=[['沒有這件',0],['sandbag',9],3]"); assert.equal(h.run('askSum()'), '');
 });
 
 test('外面的事只看種子：換身分、換地點，傳聞和停火都一樣；主亂數不動', () => {
@@ -80,7 +100,7 @@ test('外面不能走的日子，志工不出去；當天的影響說得出來',
 });
 
 test('跟外面有關的題目：結構完整，提到的人、藥、事件都存在，三天內不重複', () => {
-  const g = loadGame({ seed: 'WQ' }), Q = J(g, 'WORLD_Q'), ids = new Set(J(g, 'WORLD_EVENTS.map(e=>e.id).concat("raid")'));
+  const g = loadGame({ seed: 'WQ' }), Q = J(g, 'WORLD_Q'), ids = new Set(J(g, 'WORLD_EVENTS.map(e=>e.id)'));
   assert.equal(new Set(Q.map(q => q.id)).size, Q.length);
   for (const q of Q) { (q.ev || '').split(' ').filter(Boolean).forEach(e => assert.ok(ids.has(e), q.id + e));
     if (q.opts) { assert.deepEqual(q.opts.map(o => o.v).sort().filter(v => v === 'good').length, 1, q.id); assert.ok(q.opts.length === 3 && q.opts.every(o => o.t && o.fb), q.id); }

@@ -132,7 +132,7 @@ function setWho(w){
   Object.assign(T, S.who?timesFor(S.who):T_BASE);      // 沒選過：原本那一套，一項都不動
   COMP.P9[0]=cert()?`${cert()} 執業範圍`:'基礎照護與執業範圍';
   DAY_SHIFT=sinceOf().shift; $('dayname').textContent=dayName(DAY);
-  dressOutside(); dressPlayer(); dressLiving(); redrawBoard();
+  dressOutside(); dressPlayer(); dressLiving(); dressWorld(); redrawBoard();
   document.querySelectorAll('.brand i').forEach(e=>{ e.textContent=meLine(); });
 }
 

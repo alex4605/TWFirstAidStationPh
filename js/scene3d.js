@@ -28,7 +28,7 @@ function init3D(){
   buildCrew();
   dressStation(small);
   dressWalls(small);
-  dressCrowd(small); buildLiving();
+  dressCrowd(small); buildLiving(); buildWorld();
   dressMedical(small);
   buildLights(small);
   buildClutter();

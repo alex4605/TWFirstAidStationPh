@@ -86,7 +86,7 @@ function frontHtml(){
   const d=warDay(), m=frontMove(d), L=frontSays(d), last=warNow().left<=1;
   if (last) return `<p class="fsay">${warNow().left<=0?outcome().d:outcome().eve}</p>`;
   return `<ul class="fsay">${L.map(s=>`<li><b>根據${s.n}</b><small>${s.note}</small>${s.t}</li>`).join('')}</ul>
-    <p class="fsay"><small>兜起來看：北部${kmTxt(m.n)}，南部${kmTxt(m.s)}。</small></p>`;
+    <p class="fsay"><small>兜起來看：北部${kmTxt(m.n)}，南部${kmTxt(m.s)}。</small></p>${fxHtml(frontFx())}`;
 }
 
 /* ---------- 簡圖 ----------

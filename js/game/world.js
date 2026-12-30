@@ -3,7 +3,10 @@
    每天早上聽到兩件傳聞，過幾天有的成真、有的落空；成真的那天，車、油、人、天上都會跟著變。
    另外每天有一件站外的事要你決定，沒有標準答案，後果有的當天、有的幾天後才來。
    傳聞和附近的設施只看種子（warRand）：把種子給別人，外面發生的事是一樣的。你的決定寫在 S.wldDue，跟著存檔走。題目在 data/world*.js。 */
-const NEWS_A_DAY=2, DUE_MAX=2;                                   // 一天聽到幾件；一天最多幾件有結果
+const NEWS_A_DAY=2, DUE_MAX=2, CAR_MAX=4;                                   // 一天聽到幾件；一天最多幾件有結果、幾趟車
+/** 到今天為止你決定過的：[哪一件, 選了第幾個]。畫面上留下的東西和最後一頁都看這個 */
+const askDone = () => (S.wldDid||(CARRY&&CARRY.wld&&Array.isArray(CARRY.wld.did)?CARRY.wld.did:[])).filter(x=>Array.isArray(x)&&x.length===2);
+const chose = (id,...is) => askDone().some(x=>x[0]===id && is.includes(x[1]));
 const byWar=(L,k)=>L.map((x,i)=>[warRand(k+(x.id||i)),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const inWorld=(x,d)=>d>=(x.d||1) && (!x.st || x.st===warStage(d));
 let worldMemo=null;
@@ -26,6 +29,14 @@ const worldOn = (id,d=warDay()) => worldPlan().some(x=>x.e.id===id && x.said<=d 
 const owed = () => { const w=CARRY&&CARRY.wld; return (w&&Array.isArray(w.due)?w.due:[]).filter(x=>x && x.day===warDay() && x.fx && typeof x.txt==='string'); };
 /** 今天所有的影響放在一起看：成真的傳聞、決定的後果 */
 const todayFx = () => [...cameTrue().filter(x=>x.ok).map(x=>x.e.fx), ...owed().map(x=>x.fx)];
+/** 戰線進退，站裡也感覺得到：南部被推進，撤下來的人往這裡走；北部吃緊，油先往北送。退回去的日子反過來 */
+function frontFx(d=warDay()){
+  if (d<2 || warAt(d).left<=1) return {};
+  const {n,s}=frontMove(d), f={};
+  if (s>2) f.rx=2; if (s<-2) f.heat=.88;
+  if (n>4) f.fuel=-8; if (n<-4) f.tired=-3;
+  return f;
+}
 /** 今天志工不能出門 */
 const worldStay = () => todayFx().some(f=>f.scout);
 
@@ -47,7 +58,7 @@ const SUP_N={sharp:'空針與輸液套',label:'藥袋與標籤',oral:'口服注�
 /** 一組影響：[是不是變輕鬆, 文字] */
 function fxText(f){
   const o=[]; if (!f) return o;
-  if (f.car) o.push([true,`多一趟補給：${f.car}`]);
+  if (f.car) o.push([true,`會來一趟補給：${f.car}`]);
   if (f.take) o.push([false,`有人來徵調：${f.take}`]);
   if (f.box) o.push([true,'送來一箱要清點的藥']);
   if (f.fuel) o.push([f.fuel>0,`發電機油 ${f.fuel>0?'+':'−'}${Math.abs(f.fuel)} L`]);
@@ -79,10 +90,16 @@ function worldHtml(){
 }
 
 /* ---------- 套進今天 ---------- */
+/** 停火那天的最後一頁：你替這一站決定過的事，一件一句 */
+function askSum(){
+  const L=askDone().map(([id,i])=>{ const a=WORLD_ASK.find(x=>x.id===id), o=a&&a.opts[i]; return o?`<li>${a.title}：<b>${o.t}</b></li>`:''; }).filter(Boolean);
+  return L.length?`<p>這些事沒有寫在任何一張處方上，是你決定的：</p><ul>${L.join('')}</ul>`:'';
+}
 /** 會多出工作單的那些。after：現在已經是白天，就排在這個時間之後 */
 function worldJobs(f,k,after=0){
-  const had=new Set(JOBS), logi=()=>JOBS.filter((j,i)=>i>=S.nextJob && j.kind==='logi').length;
-  const car=(n,mode)=>{ const c=CONVOYS.find(x=>x.f===n); if (c && logi()<4) JOBS.push({kind:'logi', c, mode, t:freeTime(k+mode,120,600)}); };
+  const had=new Set(JOBS), logi=()=>JOBS.filter((j,i)=>i>=S.nextJob && j.kind==='logi');
+  const car=(n,mode)=>{ const c=CONVOYS.find(x=>x.f===n), L=logi(), old=L.find(j=>j.c===c && !j.told)||(L.length>=CAR_MAX && L.filter(j=>!j.told).pop());      // 車道口一天就停得下這麼多：說會來的一定來，換掉一趟平常的
+    const j={kind:'logi', c, mode, told:true, t:old?old.t:freeTime(k+mode,120,600)}; if (old) JOBS[JOBS.indexOf(old)]=j; else JOBS.push(j); };
   if (f.car) car(f.car,'give');
   if (f.take) car(f.take,'take');
   if (f.box) JOBS.push({...aside('box'+k,()=>makeScav(WORLD_BOX[f.box])), kind:'scav', t:freeTime(k+'box',100,560), ex:3});
@@ -112,6 +129,7 @@ function startWorld(){
   [...cameTrue().filter(x=>x.ok).map(x=>({k:x.e.id, txt:x.e.ok, fx:x.e.fx})), ...owed().map((x,i)=>({k:'owed'+i, txt:x.txt, fx:x.fx}))].forEach(({k,txt,fx},i)=>{
     const {heat,scout,...rest}=fx; if (heat) worldNow({heat}); if (scout) S.noScout=true;       // 天氣和路況一早就是那樣，其他的白天才到
     worldJobs(rest,'ev'+k); S.pending.push({at:15+i*22+keyedRand('evat'+k)*60, wld:{txt,fx:rest}}); });
+  const {rx,...line}=frontFx(); if (rx) worldJobs({rx},'front'); worldNow(line);
   worldAsk(); worldQuiz();
 }
 /** 今天要你決定的那一件：遇過的不再來，全部遇過才重來 */
@@ -125,6 +143,7 @@ function answerWld(j,i){
   const o=j.opts[i];
   startWork(`談「${j.title}」`, T.wld, ()=>{
     j.status='done'; j.doneAt=S.t; j.picked=i; log(`${j.title}：${o.t}。`,'l-key');
+    S.wldDid=askDone().concat([[j.id,WORLD_ASK.find(a=>a.id===j.id).opts.findIndex(a=>a.t===o.t)]]); dressWorld();
     if (o.now){ const {scout,...now}=o.now; worldJobs(now,'ask'+j.id,S.t); worldNow(now); if (scout) S.noScout=true; }
     if (o.later) S.wldDue.push({day:warDay()+o.later.in, txt:o.later.txt, fx:o.later.fx});
     dirty.q=dirty.detail=true;
@@ -134,7 +153,7 @@ function answerWld(j,i){
 function worldQuiz(){
   const now=new Set([...heard(),...cameTrue().filter(x=>x.ok)].map(x=>x.e.id)), has=q=>q.ev && q.ev.split(' ').some(id=>now.has(id));
   const L=byWar(WORLD_Q.filter(q=>!q.ev || has(q)),'q'), turn=warDay()*2, near=L.filter(has), rest=L.filter(q=>!q.ev && inWorld(q,warDay()));
-  const put=[...near, ...rest.map((_,i)=>rest[(turn+i)%rest.length])].slice(0,Math.max(2,Math.min(3,near.length)));
+  const put=[...near, ...rest.map((_,i)=>rest[(turn+i)%rest.length])].filter((q,i,L)=>q.kind!=='rx' || L.findIndex(x=>x.kind==='rx' && x.pid===q.pid)===i).slice(0,Math.max(2,Math.min(3,near.length)));
   put.forEach((q,i)=>{
     if (q.kind==='rx'){ addRx(q,'wq'+i); return; }
     const old=keyedShuffle(JOBS.filter((j,n)=>n>=S.nextJob && j.kind===q.kind && !j.stat && !j.dep && j.id!=='a3' && !WORLD_Q.some(x=>x.id===j.id) && !RUMOURS.some(r=>r.q===j.q)),'wq'+i)[0];

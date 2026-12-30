@@ -16,7 +16,7 @@ const dutyBoard=()=>canvasTex(512,256,c=>{
   c.save(); c.translate(326,56); c.rotate(-.03); c.fillStyle='#e2d9a6'; c.fillRect(0,0,78,70); c.fillStyle='#4a4030'; c.font='500 15px "Noto Sans TC",sans-serif'; c.fillText('有人看到',8,26); c.fillText('我的',8,46); c.fillText('手電筒嗎',8,64); c.restore();
   c.save(); c.translate(418,64); c.rotate(.05); c.fillStyle='#bcd0c4'; c.fillRect(0,0,74,60); c.fillStyle='#2f4a3a'; c.font='500 15px "Noto Sans TC",sans-serif'; c.fillText('礦泉水',8,24); c.fillText('一人一瓶',8,46); c.restore();
   c.strokeStyle='#24343a'; c.strokeRect(326,148,166,90); for (let i=1;i<4;i++){ c.beginPath(); c.moveTo(326,148+i*22); c.lineTo(492,148+i*22); c.stroke(); }
-  c.font='500 16px "Noto Sans TC",sans-serif'; c.fillText('外面說',334,165); c.fillStyle=S.peace?'#2f7a4c':'#8a3a2e'; c.fillText(boardNews(),334,187); if (S.peace){ c.fillStyle='#24343a'; c.fillText('明天照常開',334,231); } });
+  c.font='500 16px "Noto Sans TC",sans-serif'; c.fillText('外面說',334,165); c.fillStyle=S.peace?'#2f7a4c':'#8a3a2e'; c.fillText(boardNews(),334,187); c.fillStyle='#24343a'; if (S.peace) c.fillText('明天照常開',334,231); else if (S.who) heard().forEach((x,i)=>c.fillText(x.e.b,334,209+i*22)); });
 /** 「正」字：一天一筆 */
 function tally(c,x,y,n){
   const Z=[[2,1,20,1],[11,1,11,20],[11,10,19,10],[5,9,5,20],[0,20,22,20]];

@@ -23,7 +23,7 @@ function buildCarry(){
     day: DAY+1, from: DAY, who: S.who||null,
     drugs: Object.fromEntries(DRUGS.map(d=>[d.id,[d.have,d.counted?d.have:d.book,d.counted?1:0,d.unverified||0]])),
     odd: (S.odd||[]).filter(x=>x.id in OFFLIST).map(x=>x.old?[x.id,x.q,1]:[x.id,x.q]), oddSeen: S.oddSeen||[],      // 自己調的不留到隔天
-    sum: soFar(), diary: diaryAll(), wld:{seen:S.wldSeen||[], due:(S.wldDue||[]).filter(x=>x.day>warDay())},
+    sum: soFar(), diary: diaryAll(), wld:{seen:S.wldSeen||[], did:askDone(), due:(S.wldDue||[]).filter(x=>x.day>warDay())},
     sup: S.sup, fuel: S.fuel, genOn: S.genOn,
     fatigue: S.night ? S.night.fatigue : Math.min(100,S.fatigue+30),
     night: S.night ? {mode:S.night.mode, ev} : null,

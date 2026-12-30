@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { playShift } from './lib/bot.mjs';
-import { loadGame } from './lib/game.mjs';
+import { CALM, loadGame } from './lib/game.mjs';
 
 const J = (g, x) => JSON.parse(g.run(`JSON.stringify(${x})`));
 
 test('日子不同，來的事不同：前三天多外傷、後面多斷藥與感染；專屬題只在自己的日子出現；第四天不變', () => {
-  const at = (since, seed) => { const g = loadGame({ seed }); g.run("S.r0=rng.at()"); g.run(`setWho({from:'second',also:'no',place:'town',since:'${since}'}); applyWho()`); assert.equal(g.run('rng.at()===S.r0'), true); return g; };
+  const at = (since, seed) => { const g = loadGame({ seed }); g.run(CALM + "S.r0=rng.at()"); g.run(`setWho({from:'second',also:'no',place:'town',since:'${since}'}); applyWho()`); assert.equal(g.run('rng.at()===S.r0'), true); return g; };
   const share = (g, w) => g.run(`(L=>L.filter(j=>fits('${w}',j)||j.day).length/L.length)(JOBS.filter(j=>j.kind==='rx'&&!j.stat))`), N = {};
   for (const s of ['d2', 'd4', 'd7', 'd12']) for (let i = 1; i <= 4; i++) { const g = at(s, 'PH-' + i), d = g.run('warDay()');
     assert.ok(g.run('JOBS.every(j=>inDays(j))'), s); const own = g.run('JOBS.filter(j=>j.day||j.stage).length'); assert.ok(s === 'd4' ? own === 0 : own >= 4, `${s} ${own}`);
