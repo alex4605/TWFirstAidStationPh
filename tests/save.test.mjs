@@ -117,3 +117,12 @@ test('題庫更新過之後讀舊存檔：藥品與傷患資料用目前這一�
   assert.equal(g.run('drugById.ibu.have'), 7); assert.equal(g.run('DRUGS.every(d=>d===drugById[d.id])'), true);
   assert.match(g.dom.get('sheet').innerHTML, /題目更新過/);
 });
+
+test('審題意見：存成檔案再讀回來一模一樣；兩台電腦寫的不一樣就都留著；不認得的代號不收', () => {
+  const g = loadGame({ seed: 'RVF' }); assert.equal(g.run('reviewFile()'), null);
+  g.run("reviewNotes={[reviewItems('con')[2].id]:'第一行\\n第二行', 'play|fun':'配藥那一段'}; var F=reviewFile(new Date(2026,11,30,9,5))");
+  assert.equal(g.run('F.name'), 'review-20261230-0905.md'); const was = g.run('JSON.stringify(reviewNotes)');
+  assert.equal(g.run("reviewNotes={}; JSON.stringify(reviewImport(F.text))"), '{"n":2,"lost":0}'); assert.equal(g.run('JSON.stringify(reviewNotes)'), was);
+  g.run("reviewNotes['play|fun']='另一台寫的'; reviewImport(F.text.replace(/\\n/g,'\\r\\n'))"); assert.match(g.run("reviewNotes['play|fun']"), /另一台寫的\n配藥那一段/); g.run('reviewImport(F.text)'); assert.equal(g.run("reviewNotes['play|fun'].match(/配藥那一段/g).length"), 1);
+  assert.equal(g.run("JSON.stringify(reviewImport('意見：x\\n代號：沒有這題'))"), '{"n":0,"lost":1}');
+});
