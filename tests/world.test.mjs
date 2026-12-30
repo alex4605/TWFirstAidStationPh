@@ -60,6 +60,9 @@ test('站裡的人先說今天真的發生的事，說過就回到平常；白�
   const g = go('SAYW'); g.run("WORLD_EVENTS.splice(0,99,{id:'dog',b:'搜救犬在附近',d:1,src:'吳志工',say:'x',lag:[1,1],ok:'狗。',fx:{tired:-5}}); worldMemo=null; DAY_SHIFT=2-DAY");
   const a = g.run("greetLine('周護理師',[])"); assert.match(a, /阿福/); assert.doesNotMatch(g.run(`greetLine('周護理師',[${JSON.stringify(a)}])`), /阿福/); assert.doesNotMatch(g.run("greetLine('站長',[])"), /阿福/);
   const h = loadGame({ seed: 'SAYW' }); assert.equal(h.run("WORLD_EVENTS.every(e=>e.b && e.b.length<=8)"), true); assert.deepEqual(J(h, "Object.keys(WORLD_SAY).filter(k=>!WORLD_EVENTS.some(e=>e.id===k)||!(GREETS[WORLD_SAY[k][0]]))"), []);
+  assert.deepEqual(J(h, "Object.values(FRONT_SAY).flatMap(o=>Object.keys(o)).filter(n=>!GREETS[n])"), []); const f = {};
+  for (let i = 0; i < 14; i++) { const w = go('SAYF' + i, ",since:'d7'"); w.run('WORLD_EVENTS.length=0; worldMemo=null'); const dir = ['in', 'out'].find(x => w.run(`frontGo('${x}')`)), t = w.run("greetLine('吳志工',[])"); f[dir] = (f[dir] || 0) + 1; assert.equal(J(w, "Object.values(FRONT_SAY).flatMap(o=>o['吳志工'])").includes(t), !!dir); assert.ok(!dir || J(w, `FRONT_SAY.${dir}['吳志工']`).includes(t)); }
+  assert.ok(f.in && f.out, JSON.stringify(f));
 });
 
 test('你的決定留得住：跟著存檔走，畫面看得到，停火那天列在最後一頁', () => {
