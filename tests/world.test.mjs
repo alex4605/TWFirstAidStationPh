@@ -60,7 +60,7 @@ test('傳聞：同一件不重複、都有結果、說「明天」的隔天就�
   let car = 0, box = 0;
   for (let i = 0; i < 25; i++) for (const since of ['d4', 'd7', 'd12']) { const g = go('ARR' + i, `,since:'${since}'`); g.run('applyWho()'); const fx = J(g, 'todayFx()');
     for (const f of fx) { if (f.box) { box++; assert.ok(g.run(`JOBS.some(j=>j.kind==='scav'&&j.from===WORLD_BOX.${f.box})`), f.box); } if (f.car) { car++; assert.ok(g.run(`JOBS.some(j=>j.kind==='logi'&&j.c.f==='${f.car}'&&j.mode==='give')`), f.car); } if (f.take) assert.ok(g.run(`JOBS.some(j=>j.kind==='logi'&&j.c.f==='${f.take}'&&j.mode==='take')`), f.take); }
-    assert.equal(g.run('Object.values(RX_STAT.by).reduce((a,b)=>a+b.ok+b.bad,0)===RX_STAT.total && RX_STAT.total===JOBS.filter(j=>j.kind==="rx").length'), true); assert.equal(g.run("JOBS.filter(j=>j.kind==='wld').length"), 1); assert.ok(g.run('JOBS.every((j,i)=>!i||j.t>=JOBS[i-1].t)')); }
+    assert.equal(g.run('Object.values(RX_STAT.by).reduce((a,b)=>a+b.ok+b.bad,0)===RX_STAT.total && RX_STAT.total===JOBS.filter(j=>j.kind==="rx").length'), true); assert.equal(g.run("JOBS.filter(j=>j.kind==='wld').length"), 2); assert.ok(g.run('JOBS.every((j,i)=>!i||j.t>=JOBS[i-1].t)')); }
   assert.ok(car > 3 && box > 3, `${car} ${box}`);
 });
 

@@ -145,12 +145,12 @@ function askFits(x){
 }
 /** 有來由的先來；接續的那幾件，兩天裡大約有一天輪得到 */
 const askRank = x => x.need?(warRand('need'+warDay())<.55?3:.5):x.ev||x.dir?2:x.fac?1:warRand('any'+x.id)<.35?1.5:0;
-/** 今天要你決定的那一件：遇過的不再來，全部遇過才重來 */
+/** 今天要你決定的兩件，早上一件、下午一件：遇過的不再來，全部遇過才重來。一天最多接續一件舊的 */
 function worldAsk(){
   if (warLast()) return;
-  const was=CARRY&&CARRY.wld&&Array.isArray(CARRY.wld.seen)?CARRY.wld.seen:[], L=byWar(WORLD_ASK,'ask').filter(askFits), a=L.filter(x=>!was.includes(x.id)).sort((p,q)=>askRank(q)-askRank(p))[0]||L[warDay()%L.length];
-  S.wldSeen=was.slice(-WORLD_ASK.length+1); S.wldDue=((CARRY&&CARRY.wld&&Array.isArray(CARRY.wld.due))?CARRY.wld.due:[]).filter(x=>x && x.day>warDay());
-  if (a){ JOBS.push({...a, kind:'wld', t:freeTime('ask',70,400)}); S.wldSeen.push(a.id); }
+  const was=CARRY&&CARRY.wld&&Array.isArray(CARRY.wld.seen)?CARRY.wld.seen:[], L=byWar(WORLD_ASK,'ask').filter(askFits), N=L.filter(x=>!was.includes(x.id)).sort((p,q)=>askRank(q)-askRank(p)), a=N[0]||L[warDay()%L.length], b=N.find(x=>x!==a&&!(x.need&&a.need)&&(!x.fac||x.fac!==a.fac));
+  S.wldSeen=was.slice(-WORLD_ASK.length+2); S.wldDue=((CARRY&&CARRY.wld&&Array.isArray(CARRY.wld.due))?CARRY.wld.due:[]).filter(x=>x && x.day>warDay());
+  [[a,'ask',50,260],[b,'ask2',330,560]].forEach(([x,k,from,to])=>{ if (x){ JOBS.push({...x, kind:'wld', t:freeTime(k,from,to)}); S.wldSeen.push(x.id); } });
 }
 function answerWld(j,i){
   const o=j.opts[i];

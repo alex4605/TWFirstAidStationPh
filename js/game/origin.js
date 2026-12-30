@@ -212,13 +212,14 @@ function moreCrowd(n,k){
   laterCards(CROWD_CASES,'crowd',5).filter(c=>!have.some(j=>j.id===c.id)).slice(0,n).forEach((c,i)=>JOBS.push({...c, kind:'crowd', t:freeTime('crowd'+k+i,60,650)}));
 }
 /* 站在調劑檯前的時間要多過回答問題的時間：每一類選擇題一天留幾件，換下來的位置給處方 */
-const QUIZ_MAX={con:3, ass:3, crowd:3, emt2:2, edu:2}, EVT_MAX=2, HANDS_RX=6;
+const QUIZ_MAX={con:2, ass:3, crowd:3, emt2:2, edu:2}, EVT_MAX=2, HANDS_RX=6, RX_FULL=42;
 function moreHands(){
   const own=j=>j.stat||j.dep||j.lockBy||j.id==='a3'||WORLD_Q.some(q=>q.id===j.id)||RUMOURS.some(r=>r.q===j.q)||EVENING_CARTS.some(c=>c.title===j.title);
   const cut=(L,max,k)=>keyedShuffle(L.filter(j=>!own(j)),k).slice(0,Math.max(0,L.length-max)).forEach(dropJob), wait=f=>JOBS.filter((j,i)=>i>=S.nextJob&&!j.forYou&&f(j));      // 專程來找你的不算在內
-  for (const k in QUIZ_MAX) cut(wait(j=>j.kind===k),QUIZ_MAX[k]+(k==='crowd'?placeOf().crowd||0:0),'less'+k);      // 人多的地方還是人多
+  for (const k in QUIZ_MAX) cut(wait(j=>j.kind===k),QUIZ_MAX[k]+(k==='crowd'?Math.min(1,placeOf().crowd||0):0),'less'+k);      // 人多的地方還是人多
   cut(wait(j=>j.kind==='evt'&&EVT_POOL.some(e=>e.id===j.id)&&!['raid','comms'].includes(j.id)),EVT_MAX,'lessevt');
-  moreRx(HANDS_RX-3,'hands'); moreRx(3,'hands2'); swapRx();
+  const n=Math.max(0,Math.min(HANDS_RX,RX_FULL-JOBS.filter(j=>j.kind==='rx').length));      // 本來就擠滿處方的地方不再加
+  if (n>3) moreRx(n-3,'hands'); if (n) moreRx(Math.min(n,3),'hands2'); swapRx();
 }
 function applyWho(){
   if (S.whoDone) return; S.whoDone=true;
