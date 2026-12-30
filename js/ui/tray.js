@@ -15,7 +15,7 @@ const countFoot=(j,go)=>`<div class="btnrow cntfoot stick"><button class="pbtn" 
 /** 數藥台：針劑／霧化／輸液數的是支數。最容易出事的不是算錯，是伸手就拿一支 */
 function vialPane(j,vl){
   const d=j.drug, c=j.cnt, art=packOf(d), box=Math.max(0,Math.min(10,seenQty(d)-c.total));
-  return `<div class="note"><b>取藥。</b>處方寫的是<b>劑量</b>，不是${vl.unit}數——一${vl.unit}裝多少，要你自己看。</div>
+  return `<div class="note"><b>取藥。</b>處方寫的是<b>劑量</b>，不是${vl.unit}數，一${vl.unit}裝多少，要你自己看。</div>
     ${calcRow([['處方一次',vl.amt,vl.u],[`一${vl.unit}裝`,vl.per,vl.u],['次數',vl.days>0?`${vl.perDay}次 × ${vl.days}日`:(vl.doses>1?`${vl.doses} 次`:'單次')]], j.dose, d.n)}
     <div class="tray pick ${art}" style="--tint:${tintOf(d)}">
       <div class="pbox"><span>架上</span><div>${times(10,i=>i<box?`<button data-st="total" data-v="1" tabindex="-1" aria-label="拿 1 ${vl.unit}">${pic(art)}</button>`:`<i class="slot">${pic(art)}</i>`)}</div></div>
@@ -63,7 +63,7 @@ function pillPane(j,bl){
     : `${pillTray(d,c)}
       <div class="tray-act"><button data-st="total" data-v="5">撥 5 顆</button><button data-st="total" data-v="1">撥 1 顆</button>
         <button data-st="total" data-v="-1" ${c.total?'':'disabled'}>退 1 顆</button><button data-st="total" data-v="-5" ${c.total?'':'disabled'}>退 5 顆</button></div>`;
-  return `<div class="note"><b>數藥。</b>處方寫的是用法，不是數量——數量要你自己算。</div>
+  return `<div class="note"><b>數藥。</b>處方寫的是用法，不是數量，數量要你自己算。</div>
     ${calcRow([['每次',sig.per,'顆'],['每日',sig.perDay,'次'],['天數',sig.stat?'單次':sig.days+' 日']], j.dose, `${d.n}　${bl?`排裝 ${stripTxt(per)}`:'罐裝'}`)}
     ${bl&&handy()?`<div class="cntrow knack"><label for="knack-n">順手了：總共幾顆</label><input type="number" inputmode="numeric" min="1" id="knack-n" value="${c.strips*per+c.loose||''}"><button class="sbtn hb" data-cmd="knack">照這個數拿好</button></div>`:''}
     <div class="tray" style="--tint:${tintOf(d)}">${tray}</div>

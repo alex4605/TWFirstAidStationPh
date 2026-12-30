@@ -33,7 +33,19 @@ const WAR_SAY = {
 const warMood = () => S.peace?'peace':warStage();
 /** 照日子輪流：每人每天只說當天那一句，說過就回到平常的話 */
 const byDay = L => L && L[warDay()%L.length];
-const warLine1 = (name,said) => { const t=S.who && byDay((WAR_SAY[warMood()]||{})[name]); return t && !said.includes(t) ? t : undefined; };
+const newsLine = name => { const L=S.who?cameTrue().filter(x=>x.ok).map(x=>WORLD_SAY[x.e.id]).filter(x=>x&&x[0]===name):[]; return L.length?L[0][1]:undefined; };
+/* 戰線往內推、往海邊退的那天早上，站裡的人說的話。一人兩句，照日子輪流 */
+const FRONT_SAY = {
+  in:{ 站長:['我把鑰匙多打了兩把。一把給你，一把我掛在門邊。','地圖上的線我擦掉重畫了。橡皮擦快用完了。'], 張醫師:['剛剛那一位是走過來的，鞋子只剩一隻。他先問我們會不會搬。','今天縫的人，都說同一個地名。昨天那裡還有人在賣早餐。'],
+    周護理師:['能走的人，我都請他們把鞋子放在床邊。','我把每個人的名字寫在手臂上。有人問我為什麼，我說怕名牌掉了。'], 吳志工:['有一條路今天不能走了。我昨天才走過，還跟路口的阿伯說明天見。','隔壁里的人都進來了。他們帶了貓，貓比人安靜。'],
+    林醫師:['刀具我分成兩箱。一箱要用，一箱隨時可以走。','今天先救能救的。我每次說這句話，都希望沒有人聽到。'], 葉心理師:['今天問我「還會再搬嗎」的，有十一個。我都說，我會跟你一起搬。','有個孩子把書包收好又打開，一個早上收了六次。我就陪他收。'] },
+  out:{ 站長:['線退了一點。先不要貼在白板上，大家會太高興。','有人問我什麼時候可以回家。這是第一次，我說「我去問問看」。'], 張醫師:['今天送來的，有人是自己走進來的，還跟我說早。','有一個阿兵哥睡著了，叫不醒，只是累。我讓他睡。'],
+    周護理師:['今天有床是空的。我鋪好了，沒有告訴別人。','有人把窗簾拉開一點點。我沒有去拉回來。'], 吳志工:['路口那個阿伯還在。他說早餐店的鍋子也還在。','我撿到一塊路牌，上面是我家那條路。我擦乾淨了，先放在你這裡。'],
+    林醫師:['下午兩點，沒有人在等開刀。我站在那裡，不知道手要放哪裡。','今天的傷，是清瓦礫割到的。這種傷我縫得很高興。'], 葉心理師:['有人今天才開始哭。線退了，他才有空。','有三個人約好回去看房子，叫我不要勸。我請他們先把鞋帶綁好。'] } };
+const frontLine1 = name => { const dir=S.who&&['in','out'].find(x=>frontGo(x)); return dir ? byDay(FRONT_SAY[dir][name]) : undefined; };
+const warLine1 = (name,said) => { const news=newsLine(name); if (news && !said.includes(news)) return news;      // 今天真的發生的事先說，再來是戰線
+  const line=frontLine1(name); if (line && !said.includes(line)) return line;
+  const t=S.who && byDay((WAR_SAY[warMood()]||{})[name]); return t && !said.includes(t) ? t : undefined; };
 /* 走到哪、看見什麼：會跟著日子變的那幾個地方 */
 const WAR_LOOK = {
   move:{ ramp:'車道口。遠處的煙有兩道，昨天在比較左邊的地方。', pub:'公共空間。每個人腳邊都放著收好的袋子，拉鍊拉著，隨時可以走。', store:'庫備品區。紙箱上的膠帶還沒有拆完。' },

@@ -8,12 +8,10 @@ const WAR_MIN=14, WAR_MAX=28;
 const warRand = k => { let h=2166136261; for (const c of SEED+'|war|'+k) h=Math.imul(h^c.charCodeAt(0),16777619); h=Math.imul(h^h>>>15,2246822507); h=Math.imul(h^h>>>13,3266489909); return ((h^h>>>16)>>>0)/4294967296; };
 /* ---------- 戰局 ----------
    南部有一到兩個登陸場，北部有一個最大的，主決戰在那裡。這一站在南部。
-   前幾天是運動戰：前線每天在動，天上以傳統空襲為主，後面跟著無人機。
-   之後僵持：前線不太動，飛機少了，無人機整天都在，也開始有非傳統武器。
+   運動戰：前線在動，天上以傳統空襲為主，後面跟著無人機。僵持：前線不太動，飛機少了，無人機整天都在，也開始有非傳統武器。
+   前期運動戰多、後期僵持多，中間會來回切換；線怎麼走在 front.js。
    空襲從第一天到停火前最後幾分鐘都沒有停過，變的只有多密、是哪一種。 */
 const LANDINGS = () => warRand('land')<.5?1:2;
-const HOLD_FROM = () => 6+Math.floor(warRand('hold')*4);         // 第 6–9 天開始僵持
-const warStage = (d=warDay()) => d<HOLD_FROM()?'move':'hold';
 const WAR_STAGE = {
   move:{n:'運動戰', sky:[3,.3], heat:1,    d:n=>`南部的登陸場有${n===2?'兩個，':'一個，'}北部那一個最大，兩邊的主力都在那裡。前線每天都在動。天上多半是飛機，無人機跟在後面。`},
   hold:{n:'僵持',   sky:[6,.8], heat:1.15, d:n=>`前線不太動了。南部的${n===2?'兩個登陸場':'登陸場'}沒有再往前，也沒有退；北部還在打。飛機少了，無人機整天都在。聞到奇怪的味道，先不要靠近。`},
@@ -60,17 +58,7 @@ function warBar(){
 }
 /** 下班檢討只放這一小塊：長的那一段早上看過了 */
 const warShort = () => `<div class="war"><p>${S.who?`<b>${WAR_STAGE[warStage()].n}。</b>`:''}明天早上會有新的消息。</p>${warBar()}</div>`;
-const warHtml = () => `<div class="war"><div class="wartop"><div><p><b>${WAR_STAGE[warStage()].n}。</b>${WAR_STAGE[warStage()].d(LANDINGS())}</p><p>${warLine()}</p></div>${warMap()}</div>${warBar()}</div>`;
-/* 憑印象畫的簡圖：登陸場在哪裡、多大，這一站在哪裡。運動戰的線每天在動，用虛線；僵持以後是實線。不是真的地形，也不標地名 */
-const ISLAND='M75.7 9.3L84.9 15.5L95.9 23.2L88.5 32.8L90.2 44.8L80.5 64L74.8 90.4L67.8 114.4L58.6 131.2L48.5 150.4L45.4 172L39.7 167.2L35.3 151.8L26.5 145.6L19.9 137.4L11.5 120.2L10.6 109.6L14.6 95.2L15.9 81.8L26.5 68.8L33.5 54.4L41 38.6L52 23.2L63 17.4L70.4 13.6Z';
-function warMap(){
-  const d=warDay(), hold=warStage()==='hold', two=LANDINGS()===2, wob=k=>hold?0:(warRand('front'+k+d)-.5)*4;
-  const L=[[50,25,hold?19:12+Math.min(6,d)+wob('n')], [10,112,hold?10:6+Math.min(3,d/2)+wob('a')], ...(two?[[27,147,hold?8:6+wob('b')]]:[])];
-  return `<svg class="warmap" viewBox="-22 0 130 178" role="img" aria-label="簡圖：北部有一個最大的登陸場，南部有${two?'兩個':'一個'}，這一站在南部"><clipPath id="wm-land"><path d="${ISLAND}"/></clipPath>
-    <path class="land" d="${ISLAND}"/><g clip-path="url(#wm-land)">${L.map(([x,y,r])=>`<circle class="front${hold?' hold':''}" cx="${x}" cy="${y}" r="${r.toFixed(1)}"/>`).join('')}</g>
-    ${L.map(([x,y,r],i)=>`<path class="come" d="M${(x-r-(i?9:15)).toFixed(1)} ${y-(i?2:8)}L${(x-r*.55).toFixed(1)} ${y}"/>`).join('')}
-    <circle class="here" cx="36" cy="126" r="3.4"/><text class="here" x="43" y="129.6">這一站</text><text x="4" y="13">主戰場</text></svg>`;
-}
+const warHtml = () => `<div class="war"><div class="wartop"><div><p><b>${WAR_STAGE[warStage()].n}。</b>${warNow().left>1?stageTurn(warDay())+WAR_STAGE[warStage()].d(LANDINGS()):''}</p>${frontHtml()}<p>${warLine()}</p></div>${warMap()}</div>${warBar()}</div>`;
 /* ---------- 天上 ---------- */
 const SKY_LINE = {
   jet: ['飛機的聲音很低，從頭上過去。過了幾秒，南邊悶響了兩聲。','警報器響到一半停了。遠處的爆炸先到，震動後到。','兩架，也可能三架。大家抬頭看天花板，像看得到一樣。','轟的一聲在很遠的地方。架上的瓶子輕輕碰在一起。',
@@ -84,10 +72,10 @@ function planSky(){
   const d=warDay(), st=warStage(), [n,drone]=WAR_STAGE[st].sky, more=LANDINGS()-1, N=n+more+(keyedRand('sky')<.5?1:0);
   for (let i=0;i<N;i++) S.pending.push({at:20+(i+.15+.7*keyedRand('sky'+i))*680/N, sky:keyedRand('skyk'+i)<drone?'drone':'jet', i});
   // 非傳統武器是僵持以後的事；在那之前只會是工廠的氯氣外洩
-  // 不會連兩天來：運動戰三天一次；僵持以後隔天一次，三種輪著來
+  // 不會連兩天來：僵持以前三天一次；之後隔天一次，三種輪著來
   const c=JOBS.find(j=>j.kind==='cbr'), all=[CBRNE,...CBRNE_MORE], turn=Math.floor(warRand('cbr')*6), h=d-HOLD_FROM()+turn%2;
-  if (st==='move' ? (HOLD_FROM()-d)%3!==2 : h%2!==1){ if (c) JOBS.splice(JOBS.indexOf(c),1); }
-  else { const x=st==='move'?all.find(o=>o.id==='cbr2'):all[((h-1)/2+turn)%all.length]; if (c) JOBS.splice(JOBS.indexOf(c),1);
+  if (d<HOLD_FROM() ? (HOLD_FROM()-d)%3!==2 : h%2!==1){ if (c) JOBS.splice(JOBS.indexOf(c),1); }
+  else { const x=d<HOLD_FROM()?all.find(o=>o.id==='cbr2'):all[((h-1)/2+turn)%all.length]; if (c) JOBS.splice(JOBS.indexOf(c),1);
     // 解毒劑那一題寫的是架上還有得算；連一次用量都沒有的時候，這一天就不排
     if (x.id!=='cbr1' || drugById.atr.have>=ATR_USE) JOBS.push({...x, kind:'cbr', t:c?c.t:freeTime('cbr',300,600)}); }
   // 運動戰的時候，警報比較常響
@@ -110,6 +98,7 @@ function stepWar(){
   log('停火生效。','l-key'); dirty.top=dirty.detail=true; redrawBoard(); if (M && M.day) M.day.k=-1;
   whenFree(()=>openModal(`<h1>停火</h1><p class="kicker">${clock(S.t)} · ${dayName(DAY)}</p>
     <p>最後一聲是三點五十幾分。然後就沒有了。</p>
+    <p>${outcome().d}</p>
     <p>沒有人說話。過了一會兒，有個孩子問：「結束了嗎？」周護理師說：「外面的結束了。」</p>
     <p>窗口前還有人在排隊。</p>
     <div class="btnrow"><button class="pbtn" id="ok">下一位</button></div>`, ()=>{ $('ok').onclick=()=>closeModal(); }));
@@ -131,9 +120,10 @@ function peaceHtml(){
   const w=me(), first=DAY_SHIFT+4, n=warDay()-first+1, line=k=>k==='mind'&&w.mind==='missed'&&!soFar().stop?'那張處方你還是記得。':PEACE[k][w[k]]||'';
   const out=DRUGS.filter(d=>d.have<=0).length, odd=(S.odd||[]).length;
   return `<section class="peace"><h2>這一站開到了最後一天</h2>
-    <p>停火在${dayName(DAY)}下午四點生效。你在這裡待了 ${n} 天。</p>
+    <p>停火在${dayName(DAY)}下午四點生效。你在這裡待了 ${n} 天。${outcome().d}</p>
     <p>${soFar().days>1?'這幾天':'今天'}，你交出去 <b>${soFar().rx}</b> 份藥，攔下 <b>${soFar().stop}</b> 張有問題的處方，回答了 <b>${soFar().ask}</b> 個人。${soFar().err?`有 <b>${soFar().err}</b> 次出了錯，你都記得是誰。`:'沒有一次給錯。'}</p>
     <p>架上有 ${out} 項是空的${odd?`，另外 ${odd} 樣本來不屬於這裡`:''}。帳本最後一頁寫著今天的日期。</p>
+    ${netSum()}${askSum()}
     ${w.from?`<p>${line('mind')}${line('why')}${line('family')}</p>`:''}
     <p>晚上八點，夜班沒有藥師。你把燈留著。</p></section>`;
 }

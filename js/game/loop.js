@@ -38,8 +38,8 @@ function tuneQuality(raw){
   if (perf.bad>=2 && perf.level>0){
     perf.bad=0; perf.good=0;
     setQuality(perf.level-1);
-    log(['畫質已調降（關閉陰影）以維持流暢。','畫質已調降（像素比）以維持流暢。',
-      '畫質已調降（後製光暈與陰影更新頻率）以維持流暢。'][perf.level]);
+    log(['畫面有點吃力，先把陰影關掉了。','畫面有點吃力，解析度先調低了。',
+      '畫面有點吃力，光暈和陰影先調低了。'][perf.level]);
   } else if (perf.good>=4 && perf.level>0 && perf.level<3){
     perf.good=0;
     setQuality(perf.level+1);              // 回穩了就升回去，不另外通知
@@ -130,7 +130,7 @@ function step(dt){
       }
     }
     if (heldOutside(spec)) continue;                 // 盤旋得太低：車和志工先不進來
-    if (spec.kind==='evt'){ if (spec.id==='raid' && S.who) raidIntro(); fireEvent(spec.id); } else pushJob(spec);
+    if (spec.kind==='evt'){ if (spec.id==='raid' && S.who) raidIntro(); if (!worldEvt(spec.id)) fireEvent(spec.id); } else pushJob(spec);
   }
   for (let i=S.pending.length-1;i>=0;i--){
     const c = S.pending[i];
@@ -145,6 +145,7 @@ function step(dt){
     if (c.mixed){ pickMixed(c.mixed); continue; }
     if (c.boom){ farBoom(); continue; }
     if (c.sky){ skyPass(c); continue; }
+    if (c.wld){ worldNews(c.wld); continue; }           // 傳聞有了結果
     if (c.grab){ grabbed(); continue; }
     if (c.draw){ fetchDrawn(); continue; }
     if (c.fu){ spawnFollowUp(c.fu); continue; }        // 給錯的藥，從別人的嘴裡回來

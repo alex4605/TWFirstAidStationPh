@@ -32,7 +32,7 @@ function renderCon(j){
       <div class="prow"><span>問題</span><b class="big" style="font-size:13.5px;line-height:1.5">${j.q}</b></div>
       ${j.ctx?`<div class="prow"><span>你手上的資訊</span><b style="color:var(--ink-dim)">${j.ctx}</b></div>`:''}`,
     pre: j.needCount?`<div class="note ${S.counted?'ok':'warn'}">${S.counted
-      ?'你今天已完成盤點，可以給出清單。':'你今天還沒盤點——沒有盤點的人只能給印象，不能給清單。'}</div>`:'',
+      ?'你今天已完成盤點，可以給出清單。':'你今天還沒盤點，沒有盤點的人只能給印象，不能給清單。'}</div>`:'',
     doneLabel:'你的回覆', foot:`回覆需要 ${askMins(j)} 分鐘。${skillNote(j)}${fresh('con')?'這段時間佇列不會停。':''}`,
     submit:answerConsult});
 }
@@ -49,10 +49,38 @@ function renderEmt2(j){
     submit:answerEmt2});
 }
 
+/** 站外的事：沒有對錯，選了就寫出當下發生什麼 */
+function renderWld(j){
+  const o=j.status==='done'&&j.opts[j.picked];
+  let h=`<div class="pane"><h2>${j.title}</h2><div class="sub">${j.who}　·　${clock(j.issued)}　·　${o?'已經決定':'等你一句話'}</div>
+    <div class="paper" data-t="站外"><div class="prow"><span>${j.who}</span><b class="big" style="font-size:13.5px;line-height:1.6">${j.q}</b></div>
+      <div class="prow"><span>你知道的</span><b style="color:var(--ink-dim)">${j.ctx}</b></div></div>`;
+  h+= o ? `<div class="note"><b>${o.t}</b><br><br>${o.fb}</div>${fxHtml(o.now)}</div>`
+    : `<div class="acts">${j.opts.map((x,i)=>`<button class="opt" data-choice="${i}"><b>${x.t}</b></button>`).join('')}</div>
+      <div class="note">談這件事要 ${T.wld} 分鐘。沒有標準答案，不計分。</div></div>`;
+  if (put('detail',h) && !o) $('detail').querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>answerWld(j,+b.dataset.choice));
+}
+
 /** 複選題可不可以送出：選夠了，而且（用藥指導）人在病人旁邊 */
 const ckReady=j=>j.picked.length>=j.need && (j.kind!=='edu' || !eduPlace(j) || atPlace(eduPlace(j)));
 const ckCount=j=>`已選 <b>${j.picked.length}</b> 項${j.picked.length<j.need?`，還差 ${j.need-j.picked.length} 項`:''}`;
 const short=j=>`至少 ${j.need} 項，選錯會扣分。`;      // 做過兩張之後，說明只剩這一句
+/** 一句一句決定：像在跟人講話，一次只看一句。全部看過以後才是一覽，還可以改 */
+const onCard=(j,cfg)=>!!cfg.say && (j.at||0)<j.pts.length;
+function sayCard(j, cfg){
+  const at=j.at||0, said=j.picked.filter(i=>i<at);
+  return `${said.length?`<div class="said">${said.map(i=>`<p>${j.pts[i].t}</p>`).join('')}</div>`:''}
+    <div class="saycard"><small>${at+1}／${j.pts.length}</small><b>${j.pts[at].t}</b></div>
+    <div class="acts say2"><button class="opt" data-say="1">${cfg.say[0]}</button><button class="opt" data-say="0">${cfg.say[1]}</button></div>
+    <div class="btnrow">${at?'<button class="sbtn" data-say="back">回上一句</button>':''}<button class="sbtn" data-say="all">全部一起看</button><span class="ckn">${ckCount(j)}</span></div>`;
+}
+function tapSay(j,v){
+  const at=j.at||0;
+  if (v==='all') j.at=j.pts.length;
+  else if (v==='back'){ j.at=Math.max(0,at-1); j.picked=j.picked.filter(i=>i!==j.at); }
+  else { j.picked=j.picked.filter(i=>i!==at); if (v==='1') j.picked.push(at); j.at=at+1; }
+  sfx('pill'); dirty.detail=true; uiClock=-1e9; flushUI();
+}
 function renderChecklistJob(j, cfg){
   const done=j.status==='done';
   let h=`<div class="pane"><h2>${cfg.title}</h2>
@@ -69,7 +97,12 @@ function renderChecklistJob(j, cfg){
       ${miss.length?`<div class="note">你沒有提到：<br>${miss.map(p=>'・'+p.t).join('<br>')}</div>`:''}${extra}</div>`;
     put('detail',h); return;
   }
-  h+=`<div class="note">${cfg.hint}</div>
+  if (onCard(j,cfg)){
+    h+=(j.at?'':`<div class="note">${cfg.hint}</div>`)+sayCard(j,cfg)+'</div>';
+    if (put('detail',h)) $('detail').querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{ if (S.sel===j.n) tapSay(j,b.dataset.say); });
+    return;
+  }
+  h+=`<div class="note">${cfg.say?`${j.picked.length<j.need?`還差 ${j.need-j.picked.length} 項，再看一次。`:'看過一遍了。'}要改就點，沒問題就送出。`:cfg.hint}</div>
     <div class="acts">${j.pts.map((p,i)=>
       `<label class="chk ${j.picked.includes(i)?'on':''}"><input type="checkbox" data-ck="${i}" ${j.picked.includes(i)?'checked':''}>
         <span>${p.t}</span></label>`).join('')}</div>
@@ -87,7 +120,7 @@ function renderEdu(j){
     sub:`${j.pat.nm}　${j.pat.age}歲${j.pat.sex}　· ${j.topic}`, paper:'衛教',
     rows:`<div class="prow"><span>對象</span><b>${j.pat.nm}　${j.pat.dx}</b></div>
       <div class="prow"><span>情境</span><b style="color:var(--ink-dim);font-weight:400">${j.ask}</b></div>`,
-    hint:fresh('edu')?`選出你要強調的重點（至少 ${j.need} 項）。<b>選到錯誤的衛教內容會扣分</b>——說錯比沒說更糟。`:short(j),
+    hint:fresh('edu')?`一次一句，你決定要不要跟他說。至少要說 ${j.need} 句。<b>說錯比沒說更糟。</b>`:short(j), say:['跟他說','這句不說'],
     gate: eduPlace(j),
     doneLabel:'正確重點', badLabel:'錯誤內容', go:'完成用藥指導', submit:answerEdu});
 }
@@ -96,8 +129,8 @@ function renderAss(j){
   renderChecklistJob(j, {
     title:j.title, sub:`支援性作業　·　${j.who} 請託　·　${clock(j.issued)}`, paper:'支援',
     rows:`<div class="prow"><span>情境</span><b style="color:var(--ink-dim);font-weight:400">${j.ask}</b></div>`,
-    pre: helper?`<div class="note ok">${helper.h.name} 可以協助，作業時間縮短。</div>`:'',
-    hint:fresh('ass')?`選出你要做的項目（至少 ${j.need} 項）。<b>做錯的項目會扣分</b>——幫忙幫錯比不幫更麻煩。`:short(j),
+    pre: helper?`<div class="note ok">${helper.h.name} 來幫忙，會快一點。</div>`:'',
+    hint:fresh('ass')?`一次一項，你決定做不做。至少要做 ${j.need} 項。<b>幫錯比不幫更麻煩。</b>`:short(j), say:['做','不做'],
     doneLabel:'正確做法', badLabel:'錯誤做法', go:'開始作業', submit:answerAssist});
 }
 /* 站內剛好有人的語言對得上的時候，那是今天最實在的一件事。
@@ -109,9 +142,9 @@ function tryTranslator(j){
   const tr = S.helpers.find(x=>x.active && !x.away && x.h.lang && want.includes(x.h.lang));
   if (!tr) return;
   j.helperTr = tr.h.name; j.trLang = tr.h.lang;
-  j.pts = [{t:`請站內的 ${tr.h.name}（會講${tr.h.lang}）協助通譯，並請通譯者與病人各複誦一次`,ok:true}]
-    .concat(j.pts);
-  log(`${tr.h.name} 會講${tr.h.lang}——${tr.h.ta}可以幫這一位。`,'l-key');
+  const at=j.at||0;       // 看過幾句了，就接在下一句
+  j.pts = [...j.pts.slice(0,at), {t:`請站內的 ${tr.h.name}（會講${tr.h.lang}）協助通譯，並請通譯者與病人各複誦一次`,ok:true}, ...j.pts.slice(at)];
+  log(`${tr.h.name} 會講${tr.h.lang}，${tr.h.ta}可以幫這一位。`,'l-key');
   dirty.detail=true;
 }
 function renderLang(j){
@@ -122,12 +155,12 @@ function renderLang(j){
     rows:`<div class="prow"><span>情況</span><b style="color:var(--ink-dim);font-weight:400">${j.intro}</b></div>
       <div class="prow"><span>診斷</span><b>${j.dx}</b></div>`,
     pre: (j.helperTr?`<div class="note ok"><b>${j.helperTr}</b> 會講${j.trLang}。
-      人就在站內——這一題你不必自己猜。</div>`:'')
+      人就在站內，這一題你不必自己猜。</div>`:'')
       + (j.intro2?`<div class="note warn">有人在問他是哪邊的人。<b>依醫療需求施救、不因身分區別，是不可協商的原則。</b>
       你的紀錄會被看見，也會被引用。</div>`:''),
     hint:`這一題從頭到尾都在你的桌子上。語言不通不會改變你要回答的三個問題：
       <b>對方吃過什麼、對什麼過敏、你能不能安全地給出下一劑。</b><br>
-      選出你要採取的做法（至少 ${j.need} 項）。`,
+      一次一個做法，你決定做不做（至少 ${j.need} 項）。`, say:['這樣做','先不要'],
     doneLabel:'正確做法', badLabel:'不當做法', worst:'涉及身分推測', go:'開始',
     doneExtra:jj=>jj.coda?`<div class="note" style="border-left-color:var(--amber)">${jj.coda}</div>`:'',
     submit:answerLang});
@@ -152,8 +185,8 @@ function renderLogi(j){
     put('detail',h); return;
   }
   h+=`<div class="note ${S.counted?'ok':'warn'}">${S.counted
-    ? '你今天盤點過，說得出每一項的實際數量——這是你在這張桌子上唯一的籌碼。'
-    : '<b>你今天還沒盤點。</b>你講不出數量，對方只能照標準包給你；被徵調時你也不知道自己讓出去的是不是最後一批。'}</div>
+    ? '你今天盤點過，說得出每一項的實際數量，這是你在這張桌子上唯一的籌碼。'
+    : '<b>你今天還沒盤點。</b>說不出缺多少，對方就只能照標準包給。被徵調的時候，也不知道讓出去的是不是最後一批。'}</div>
     <div class="note">${give?`勾選你要請求的品項（最多 ${ASK_MAX} 項）。說得出理由與數量的人，拿到的比較多。`
       :'勾選你<b>同意調出</b>的品項。全部不勾＝拒絕，但拒絕也要給理由。耗材類不在徵調範圍。'}
       <br><span style="color:var(--ink-faint)">已勾 <b>${j.picked.length}</b>${give?` / ${ASK_MAX}`:''} 項</span></div>
@@ -178,7 +211,7 @@ function renderLogi(j){
       <div class="note ${(j.hasList||j.askedList)?'ok':'warn'}">
         <b>對方的書面需求清單</b><br>${(j.hasList||j.askedList)
           ? `已取得。上面寫的是：${(j.listItems||[]).join('、')}。<br>
-             <span style="color:var(--ink-faint)">有清單，你才知道自己讓出去的是不是他們真正需要的，也才有依據保留本站的量。</span>`
+             <span style="color:var(--ink-faint)">有清單，才知道他們真的要什麼，也才說得出為什麼要留一些。</span>`
           : `${j.who||c.who} 沒有帶，只說「上面交代的」「你就給一點」。<br>
              <span style="color:var(--ink-faint)">沒有清單的調撥，日後對不上的時候，說不清楚的是你。</span>`}
         ${(j.hasList||j.askedList)?'':`<div class="btnrow" style="margin-top:8px">
@@ -206,7 +239,7 @@ function renderLogi(j){
       const w=$('lg-why'); if (w) j.why=esc((w.value||'').trim());
       startWork(`要求 ${j.c.f} 補一張書面需求清單`, T.reqList, ()=>{
         j.askedList=true;
-        mark('P14', true, `${j.c.f} 徵調：要求對方提出書面需求清單後才進行調撥`);
+        mark('P14', true, `${j.c.f} 徵調：先請對方寫下要什麼、要多少，再調撥`);
         log(`${j.c.f} 補了一張需求清單過來。`,'l-ok');
         say(j.c.who, '好，我寫給你。上面缺的就是這幾樣。', 5200);
         dirty.detail=true; }); };
@@ -219,7 +252,7 @@ function renderHelp(j){
     <div class="paper" data-t="自述"><div class="prow"><span>${h.ta}說</span>
       <b style="color:var(--ink-dim);font-weight:400">「${h.say}」</b></div>
       <div class="prow"><span>你注意到</span><b style="color:var(--ink-faint);font-weight:400">${h.quirk||'—'}</b></div>
-      ${h.lang?`<div class="prow"><span>順帶一提</span><b style="color:var(--cold);font-weight:400">${h.ta}會講${h.lang}——今天可能用得上。</b></div>`:''}
+      ${h.lang?`<div class="prow"><span>順帶一提</span><b style="color:var(--cold);font-weight:400">${h.ta}會講${h.lang}，今天可能用得上。</b></div>`:''}
       <div class="prow"><span>能待多久</span><b style="color:var(--ink-faint);font-weight:400">${
         h.stayMin>=999?'說可以待到白班結束。':`說大概 ${Math.round(h.stayMin/60*10)/10} 小時。「${h.leaveWhy}」`}</b></div></div>`;
   if (j.status==='done'){
@@ -248,7 +281,7 @@ function renderHelp(j){
     head+=`<div class="note ${j.verified==='doc'?(h.verify==='good'?'ok':'warn'):'warn'}"
       style="${j.verified==='doc'&&h.verify==='bad'?'border-left-color:var(--bad)':''}">
       <b>查核結果</b><br>${j.verified==='doc'?h.verifyTxt:'你沒有查核。你只知道對方自稱是什麼。'}</div>
-      <div class="note">勾選你要授權的項目。<b>授權超出對方資格或能力的項目會記在檢討裡</b>，而且${h.ta}真的會去做。</div>
+      <div class="note">勾選你要授權的項目。<b>給了他做不來、或沒有資格做的事，會記在檢討裡</b>，而且${h.ta}真的會去做。</div>
       <div class="scopegrid">${Object.keys(SCOPES).map(s=>{
         const risky=h.risky.includes(s);
         return `<label class="scopeitem ${risky?'risky':''} ${j.scope.includes(s)?'on':''}">

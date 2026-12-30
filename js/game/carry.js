@@ -23,7 +23,7 @@ function buildCarry(){
     day: DAY+1, from: DAY, who: S.who||null,
     drugs: Object.fromEntries(DRUGS.map(d=>[d.id,[d.have,d.counted?d.have:d.book,d.counted?1:0,d.unverified||0]])),
     odd: (S.odd||[]).filter(x=>x.id in OFFLIST).map(x=>x.old?[x.id,x.q,1]:[x.id,x.q]), oddSeen: S.oddSeen||[],      // 自己調的不留到隔天
-    sum: soFar(), diary: diaryAll(),
+    sum: soFar(), diary: diaryAll(), wld:{seen:S.wldSeen||[], did:askDone(), quiz:S.wldQuiz||[], echo:S.wldEcho||[], due:(S.wldDue||[]).filter(x=>x.day>warDay())},
     sup: S.sup, fuel: S.fuel, genOn: S.genOn,
     fatigue: S.night ? S.night.fatigue : Math.min(100,S.fatigue+30),
     night: S.night ? {mode:S.night.mode, ev} : null,
@@ -116,12 +116,12 @@ function carryBriefHtml(){
     <div class="tblwrap"><table class="stack">
       ${ev.map(e=>`<tr><td style="white-space:nowrap">${e.t}</td><td class="verd ${e.ok==='ok'?'v0':e.ok==='mid'?'v1':'v2'}" style="text-align:left">${e.title}</td><td>${e.txt}</td></tr>`).join('')}
     </table></div>
-    <ul><li>今早疲勞 <b>${Math.round(S.fatigue)}／100</b>${S.fatigue>=TIRED?'——你一開始就累了，五對要自己核對。':''}</li>
-      <li>發電機油 <b>${Math.round(S.fuel)} L</b>${S.fuel<60?'——撐不過今晚。':''}</li>
+    <ul><li>今早疲勞 <b>${Math.round(S.fatigue)}／100</b>${S.fatigue>=TIRED?'，你一開始就累了，五對要自己核對。':''}</li>
+      <li>發電機油 <b>${Math.round(S.fuel)} L</b>${S.fuel<60?'，撐不過今晚。':''}</li>
       ${S.fuelAid?'<li>清晨有人送來一桶柴油。說是油快用完的站先給。<b>省電用，才撐得到明天</b>。</li>':''}
       ${S.oddUsed?`<li>搜刮回來的藥，夜裡用掉或讓人帶走 <b>${S.oddUsed} 樣</b></li>`:''}
       <li>留下來的幫手：${CARRY.helpers.length?CARRY.helpers.map(x=>`<b>${x.h.name}</b>（${x.h.skill}）`).join('、'):'沒有'}</li>
       ${S.nightAid&&S.nightAid.length?`<li>夜裡鄰站分過來一點：<b>${S.nightAid.map(id=>drugShort(drugById[id])).join('、')}</b>，大概撐一天</li>`:''}
       ${out.length?`<li>已經歸零：<b>${out.join('、')}</b></li>`:''}
-      <li>夜裡沒有藥師，用掉的藥沒有人記在帳上——<b>今天的帳面比昨天更不準</b>。</li></ul>`;
+      <li>夜裡沒有藥師，用掉的藥沒有人記在帳上，<b>今天的帳面比昨天更不準</b>。</li></ul>`;
 }

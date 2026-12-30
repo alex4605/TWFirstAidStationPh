@@ -8,6 +8,7 @@ const dutyBoard=()=>canvasTex(512,256,c=>{
   c.fillStyle='#aeb8b2'; c.fillRect(0,0,512,256); c.fillStyle='rgba(255,255,255,.10)'; for (let i=0;i<7;i++) c.fillRect(i*80-20,0,34,256);
   c.fillStyle='#24343a'; c.font='700 26px "Noto Sans TC",sans-serif'; c.fillText('白班 08–20',20,38);
   c.font='500 17px "Noto Sans TC",sans-serif'; c.strokeStyle='rgba(36,52,58,.75)'; c.lineWidth=2;
+  if (S.who && warDay()>1){ const n=netNow(); c.fillText(`昨晚點名 ${n.open}／${n.all}`,186,36); }      // 附近的急救站，有幾間回答
   for (let i=0;i<10;i++){ const x=20+(i%5)*56, y=58+Math.floor(i/5)*58; c.strokeRect(x,y,50,50); c.fillText('留'+(i+1),x+6,y+20);
     if (i<7){ c.fillStyle=['#a83a30','#a07a1c','#2f7a4c'][i%3]; c.fillRect(x+8,y+28,34,13); c.fillStyle='#24343a'; } }
   c.fillText('柴油　加完要寫時間',20,206); c.fillText('廣播恢復前：不要對外說位置',20,234);
@@ -16,7 +17,7 @@ const dutyBoard=()=>canvasTex(512,256,c=>{
   c.save(); c.translate(326,56); c.rotate(-.03); c.fillStyle='#e2d9a6'; c.fillRect(0,0,78,70); c.fillStyle='#4a4030'; c.font='500 15px "Noto Sans TC",sans-serif'; c.fillText('有人看到',8,26); c.fillText('我的',8,46); c.fillText('手電筒嗎',8,64); c.restore();
   c.save(); c.translate(418,64); c.rotate(.05); c.fillStyle='#bcd0c4'; c.fillRect(0,0,74,60); c.fillStyle='#2f4a3a'; c.font='500 15px "Noto Sans TC",sans-serif'; c.fillText('礦泉水',8,24); c.fillText('一人一瓶',8,46); c.restore();
   c.strokeStyle='#24343a'; c.strokeRect(326,148,166,90); for (let i=1;i<4;i++){ c.beginPath(); c.moveTo(326,148+i*22); c.lineTo(492,148+i*22); c.stroke(); }
-  c.font='500 16px "Noto Sans TC",sans-serif'; c.fillText('外面說',334,165); c.fillStyle=S.peace?'#2f7a4c':'#8a3a2e'; c.fillText(boardNews(),334,187); if (S.peace){ c.fillStyle='#24343a'; c.fillText('明天照常開',334,231); } });
+  c.font='500 16px "Noto Sans TC",sans-serif'; c.fillText('外面說',334,165); c.fillStyle=S.peace?'#2f7a4c':'#8a3a2e'; c.fillText(boardNews(),334,187); c.fillStyle='#24343a'; if (S.peace) c.fillText('明天照常開',334,231); else if (S.who) heard().forEach((x,i)=>c.fillText(x.e.b,334,209+i*22)); });
 /** 「正」字：一天一筆 */
 function tally(c,x,y,n){
   const Z=[[2,1,20,1],[11,1,11,20],[11,10,19,10],[5,9,5,20],[0,20,22,20]];

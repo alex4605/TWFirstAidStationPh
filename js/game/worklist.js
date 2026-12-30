@@ -31,6 +31,8 @@ function pushJob(spec){
     log(`※ ${j.title}　—　醫護都在別處，你是最近的人，而你持有 EMT-2。`, 'l-bad');
   } else if (j.kind==='odd'){
     log(`${j.who} 來問 ${OFFLIST[j.id].n} 能不能用。`, j.stat?'l-bad':'l-con');
+  } else if (j.kind==='wld'){
+    log(`${j.who} 來問你一件站外的事：${j.title}`, 'l-key');
   } else if (j.kind==='mix'){
     j.picked=[]; j.num='';
     log(`${j.who} 請你調一份：${j.title}`, 'l-con');
@@ -79,7 +81,7 @@ function pushJob(spec){
   }
   S.jobs.push(j); sfx(j.stat||j.kind==='emt'||j.kind==='cbr'?'stat':'call');
   if (S.sel==null || pending().length===1) S.sel = j.n;
-  if (S.autopause && S.running && (j.kind==='emt' || j.kind==='emt2' || j.kind==='cbr' || j.kind==='help' || j.kind==='logi' || j.kind==='lang' || j.stat || j.kind==='con' || j.kind==='fu')){
+  if (S.autopause && S.running && (j.kind==='emt' || j.kind==='emt2' || j.kind==='cbr' || j.kind==='help' || j.kind==='logi' || j.kind==='lang' || j.stat || j.kind==='con' || j.kind==='wld' || j.kind==='fu')){
     if (!TURN()){ S.running = false; syncSpeed(); }
     if (MOBILE()) setTab('act');
   }

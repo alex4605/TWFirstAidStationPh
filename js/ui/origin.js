@@ -7,6 +7,14 @@ function lastWho(){
   const was={shop:'second',hosp:'ward'}; if (w && was[w.from]) w.from=was[w.from];      // 以前的兩個選項拆細了：先幫忙選最接近的
   return usableWho(w) && w.from ? w : {from:'second', also:'emt2', place:'town'};
 }
+/** 最下面的總覽：所有選項疊起來之後，今天實際會是什麼樣子 */
+function sumHtml(w){
+  const {mins,other}=totalFx(w), li=x=>`<li class="${x.good?'up':'down'}">${x.n} ${x.was}→<b>${x.now}</b> 分<small>${x.by.join('、')}</small></li>`;
+  const up=mins.filter(x=>x.good), down=mins.filter(x=>!x.good);
+  return `<p class="sm">你選的每一項疊起來，就是今天實際的數字。變快 ${up.length} 項、變慢 ${down.length} 項；沒列出來的照標準。</p>
+    <div class="cols"><div><h3>動作花的時間</h3>${mins.length?`<ul class="fxs">${up.concat(down).map(li).join('')}</ul>`:'<p class="sm">都照標準。</p>'}</div>
+    <div><h3>其他</h3>${fxList(other)}</div></div>`;
+}
 function openOrigin(){
   const w=fullWho(S.who||lastWho());
   const Q=[['from','你原先是什麼身分'],['also','你還具備什麼身分'],['duty','役別與性別（擇一）'],['since','第幾天進到這一站'],['place','要去哪一個急救站'],
@@ -21,13 +29,15 @@ function openOrigin(){
     $('sheet').querySelectorAll('[data-v="preg"]').forEach(b=>{ b.hidden=w.duty!=='f'; });      // 只有選了女性才看得到
     for (const k in WHO_OF){ $('sheet').querySelectorAll(`[data-who="${k}"]`).forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===w[k]))); $('wf-'+k).innerHTML=about(WHO_OF[k][w[k]]); } const mine=skillsOf(w); $('sheet').querySelectorAll('[data-skill]').forEach(b=>b.setAttribute('aria-pressed',String(mine.includes(b.dataset.skill))));
     $('wf-skills').innerHTML=mine.length ? about({d:mine.map(k=>SKILL[k].d).join(''), skills:mine, t:mine.reduce((a,k)=>{ for (const f in SKILL[k].t||{}) a[f]=(a[f]||0)+SKILL[k].t[f]; return a; },{}), x:{}}) : '<p>沒有選。</p>';
-    $('o-story').innerHTML=storyHtml(w); };
+    $('wf-place').innerHTML+=`<h3>附近有</h3>${nearHtml(w.place)}`;
+    $('o-story').innerHTML=storyHtml(w); $('o-sum').innerHTML=sumHtml(w); };
   openModal(`<h1>你是誰</h1>
     <p class="mlede">選了什麼，今天的班就不一樣：做什麼比較快、誰會來找你、架上還剩什麼、外面有多危險。藥該怎麼給，對每個人都一樣。</p>
     ${Q.slice(0,5).map(card).join('')}
     <section class="whoq"><h2 id="wq-skills">第二專業（可以複選）</h2><div class="whoset" role="group" aria-labelledby="wq-skills">${Object.keys(SKILL).map(k=>`<button data-skill="${k}" aria-pressed="false">${SKILL[k].n}</button>`).join('')}</div><div class="whofx" id="wf-skills" aria-live="polite"></div></section>
     <details class="ver whomore" ${Q.slice(5).some(([k])=>w[k]!==ME0[k])?'open':''}><summary>更多背景（可以不選，選了故事會不一樣）</summary>${Q.slice(5).map(card).join('')}</details>
     <section class="whoq story"><h2>到這個站之前</h2><div id="o-story" aria-live="polite">${storyHtml(w)}</div></section>
+    <section class="sum" aria-labelledby="o-sumh"><h2 id="o-sumh">全部加起來</h2><div id="o-sum" aria-live="polite">${sumHtml(w)}</div></section>
     <div class="btnrow"><button class="pbtn" id="o-go">就是這樣</button><button class="gbtn" id="o-rand">幫我抽一個人</button><button class="gbtn" id="o-back" data-esc>回主選單</button></div>`,
   ()=>{
     $('sheet').querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{ const k=b.dataset.who; w[k]=b.dataset.v; sfx('ui');

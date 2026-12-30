@@ -112,7 +112,7 @@ function renderCrowd(j){
       + (j.deleg&&!j.helperTook&&availHelper('window')?`<div class="note">
       站內有人被授權「領藥窗口秩序與叫號」——這一件他接得住。</div>`:''),
     hint:!fresh('crowd')?short(j):`先處理人，再處理事。<b>情緒不是用藥的適應症</b>，但把資訊講清楚、把空間讓出來、
-      把該記的記下來，都是你的業務。<br>選出你要採取的做法（至少 ${j.need} 項）。`,
+      把該記的記下來，都是你的業務。<br>一次一個做法，你決定做不做（至少 ${j.need} 項）。`, say:['這樣做','先不要'],
     worst:'以藥物處理情緒', doneLabel:'適當的處理', badLabel:'不適當的處理', go:'開始處理',
     submit:answerCrowd});
 }

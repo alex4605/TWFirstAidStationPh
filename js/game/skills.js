@@ -30,7 +30,7 @@ function startSkills(){
     const re=SKILL[k].re, pool=[['con',EXTRA_CONSULTS],['edu',EXTRA_EDU]].flatMap(([kind,L])=>RAW_JOBS.filter(j=>j.kind===kind).concat(L))
       .filter(j=>re.test([j.q,j.ctx,j.topic,j.ask].join(' ')) && !JSON.stringify(j).includes('第四天') && !JOBS.some(b=>b.kind===j.kind && (j.q?b.q===j.q:b.topic===j.topic)));
     const j=dealKeyed(pool,1,'skill'+k)[0], t=freeTime('skill'+k,60,600);
-    if (j) JOBS.push({...j,t});
+    if (j) JOBS.push({...j,t,forYou:true});
     else { const id=dealKeyed(Object.keys(OFFLIST).filter(id=>OFF_CASES[id] && !oddOf(id) && re.test(OFFLIST[id].n+OFF_CASES[id].q+OFF_CASES[id].ctx)),1,'skill'+k)[0];
       if (id) addOdd(id, OFFLIST[id].q, '來問的人自己帶來的'); }      // startOdd 接著就會排人來問
   });

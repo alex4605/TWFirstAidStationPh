@@ -4,7 +4,7 @@
    現場的事由別人放下手上的來接手。
    STAT、先放下的、手上正在做的、幫手正在處理的，都不受影響到你做完為止。 */
 const WAIT = {                       // [來催, 不等了]（分鐘，寫在 T）
-  rx:()=>[T.nagRx,T.goneRx], stat:()=>[T.nagStat,T.goneStat], con:()=>[T.nagWin,T.goneWin], edu:()=>[T.nagWin,T.goneWin], lang:()=>[T.nagWin,T.goneWin], odd:j=>j.stat?[T.nagStat,T.goneStat]:[T.nagWin,T.goneWin],
+  rx:()=>[T.nagRx,T.goneRx], stat:()=>[T.nagStat,T.goneStat], con:()=>[T.nagWin,T.goneWin], edu:()=>[T.nagWin,T.goneWin], lang:()=>[T.nagWin,T.goneWin], odd:j=>j.stat?[T.nagStat,T.goneStat]:[T.nagWin,T.goneWin], wld:()=>[T.nagWin,T.goneWin],
   emt:()=>[T.nagEmt,T.goneEmt], emt2:()=>[T.nagHelp,T.goneHelp], crowd:()=>[T.nagCrowd,T.goneCrowd],
 };
 const waitOf = j => { const f=WAIT[j.kind==='rx'&&j.stat?'stat':j.kind]; return f?f(j):null; };
@@ -39,8 +39,8 @@ function nag(j){
   endSkip();
   if (SCENE[j.kind]){ const left=Math.round(waitLeft(j)); say(j.kind==='emt2'?j.who:pick2(NURSES,j), SCENE[j.kind][1].replace('窗口',j.where||'窗口'), 4200);
     log(`#${num(j)} ${j.title} 還沒有人處理。再 ${left} 分鐘左右，就得找別人接手。`,'l-warn'); dirty.q=true; return; }
-  const left=Math.round(waitLeft(j)), who=j.kind==='rx' ? j.by : j.kind==='con'||j.kind==='odd' ? j.who : j.pat ? j.pat.nm : j.nm||'窗口的病人';
-  say(j.kind==='rx'?pick2(NURSES,j):who, j.kind==='rx'?`${j.pat.nm} 那張 ${rxShort(j)}，${j.ctrl||j.cold?pick2(NAG_CTRL,j):pick2(NAG_RX,j)}`:pick2(/師|站|外部|軍方|志工/.test(j.role||'')?NAG_STAFF:NAG_ASK,j), 4200);
+  const left=Math.round(waitLeft(j)), who=j.kind==='rx' ? j.by : j.kind==='con'||j.kind==='odd'||j.kind==='wld' ? j.who : j.pat ? j.pat.nm : j.nm||'窗口的病人';
+  say(j.kind==='rx'?pick2(NURSES,j):who, j.kind==='rx'?`${j.pat.nm} 那張 ${rxShort(j)}，${j.ctrl||j.cold?pick2(NAG_CTRL,j):pick2(NAG_RX,j)}`:pick2(j.kind==='wld'||/師|站|外部|軍方|志工/.test(j.role||'')?NAG_STAFF:NAG_ASK,j), 4200);
   log(`#${num(j)} 有人來催了。再放 ${left} 分鐘左右，對方就不等了。`,'l-warn'); dirty.q=true;
 }
 const NAG_RX=['好了嗎？再不好我就自己進去拿了。','好了嗎？人在問我了。','還要多久？我那邊只剩這一件沒做。','排到了嗎？我可以先幫你拿盒子。','有什麼問題嗎？有的話我現在去問醫師。','可以先給我嗎？我順路。'], NAG_CTRL=['好了嗎？再等下去，醫師說要取消了。','好了嗎？簿冊我帶來了，就等你。'], NAG_ASK=['請問還要等很久嗎？','不好意思，我還在這裡。','我是不是排錯地方了？','我可以先去上個廁所嗎？怕一走就過號。','我媽叫我來問的，問到就走。','沒關係，你先忙。我就是跟你說一聲我還在。'];
@@ -54,6 +54,7 @@ function giveUp(j){
     j.gone=`${pick2(NURSES,j)} 放下手上的事過去接手了。這件事在你面前放了 ${Math.round(S.t-j.issued)} 分鐘。`;
     mark(SCENE[j.kind][0],false,`#${num(j)} ${j.title}：等了 ${Math.round(S.t-j.issued)} 分鐘沒有過去，由別人接手`); log(`#${num(j)} ${j.title}：別人過去接手了。`,'l-warn'); return;
   }
+  if (j.kind==='wld'){ j.gone='等了一陣子沒有回答，對方自己做了決定，沒有再來問。'; log(`#${num(j)} ${j.title}：沒有等到你回答，對方自己決定了。`,'l-warn'); return; }
   if (j.kind!=='rx'){
     const k=j.kind==='lang'?'P13':j.kind==='edu'?'P6':j.kind==='odd'?OFF_CASES[j.id].k:'P7', who=j.kind==='edu'?j.pat.nm:j.who||j.nm||'窗口的病人';
     j.gone=`等了 ${Math.round(S.t-j.issued)} 分鐘，沒有人理會，就走了。要問的事沒有問到。`;

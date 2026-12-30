@@ -12,7 +12,8 @@
     "test": "node --test tests/*.test.mjs",
     "clinical": "node tools/clinical-lock.mjs",
     "clinical:approve": "node tools/clinical-lock.mjs --approve",
-    "e2e": "node tests/e2e/smoke.mjs"
+    "e2e": "node tests/e2e/smoke.mjs",
+    "feedback": "node tools/feedback.mjs"
   },
   "devDependencies": {
     "eslint": "10.17.0",

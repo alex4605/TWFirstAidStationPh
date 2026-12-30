@@ -83,7 +83,7 @@ function judgeVial(j, {total:got, right, vl}){
     mark('P2', false, `#${num(j)} 取量錯誤：拿了 ${got} ${vl.unit}，應為 ${vl.need} ${vl.unit}（${how}）`);
     if (got<vl.need){
       log(`※ #${num(j)} ${drugShort(d)} 只拿了 ${got} ${vl.unit}，`
-        +`一支只有 ${vl.per}${vl.u}，處方要 ${vl.amt}${vl.u}——劑量不夠。`,'l-bad');
+        +`一支只有 ${vl.per}${vl.u}，處方要 ${vl.amt}${vl.u}，劑量不夠。`,'l-bad');
     } else {
       log(`※ #${num(j)} ${drugShort(d)} 多拿了 ${got-vl.need} ${vl.unit}。`
         +(d.st==='ctrl'?'管制藥品的數量必須與簿冊一致。':''),'l-warn');
@@ -284,7 +284,7 @@ function doSubstitute(j, altId, verbal, txt){
       log(`#${num(j)} 原品項缺貨，改用 ${drugShort(alt)}。`,'l-ok');
     } else {
       mark('P7',false,`#${num(j)} 原品項有庫存且處方無誤，仍更換品項（多一次轉錄風險）`);
-      log(`#${num(j)} 換了品項——但原本那張並沒有問題。`,'l-warn');
+      log(`#${num(j)} 換了品項，但原本那張並沒有問題。`,'l-warn');
     }
     if (txt) j.subTxt=txt;
     dirty.q=dirty.detail=dirty.stock=true;
@@ -306,7 +306,7 @@ function doPartial(j){
     } else if (j.flag){
       harm(j,'partial', j.ctrl?2:1);
       mark('P1',false,`#${num(j)} 問題不在數量（${REASON_N[j.flag]}），先給一劑仍然把問題給了出去`);
-      log(`※ #${num(j)} 先給了第一劑——但這張的問題不是數量。`,'l-bad');
+      log(`※ #${num(j)} 先給了第一劑，但這張的問題不是數量。`,'l-bad');
       noticePattern(j.by);
     } else {
       mark('P7',false,`#${num(j)} 處方無誤卻只給一劑，其餘延後`);

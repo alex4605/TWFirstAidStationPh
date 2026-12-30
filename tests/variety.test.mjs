@@ -1,7 +1,7 @@
 /* 題目不重複、空檔工作自己接著做、曝光度看得懂也管得到 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGame } from './lib/game.mjs';
+import { CALM, loadGame } from './lib/game.mjs';
 
 const J = (g, x) => JSON.parse(g.run(`JSON.stringify(${x})`));
 const open = (seed = 'VAR', set = '') => { const g = loadGame({ seed }); g.run(`${set}; S.started=S.running=true; $('modal').hidden=true; JOBS.length=0; S.pending.length=0; S.t=60`); return g; };
@@ -94,7 +94,7 @@ test('空檔時剛做完的那一件還沒看完，時鐘不走，也不會被�
 });
 
 test('人多的地點加開的處方、現場和車，不會跟上一班一樣', () => {
-  const L = [1, 2, 3, 4].map(k => { const g = loadGame({ seed: `GAPS-${k}` }); g.run("setWho({from:'clinic',also:'no',place:'front'}); applyWho()");
+  const L = [1, 2, 3, 4].map(k => { const g = loadGame({ seed: `GAPS-${k}` }); g.run(CALM + "setWho({from:'clinic',also:'no',place:'front'}); applyWho()");
     return J(g, "JOBS.filter(j=>(j.kind==='rx'&&!j.bag&&!j.stat)||j.kind==='crowd'||j.kind==='logi').map(j=>j.kind==='rx'?'rx|'+j.pid+j.d+j.dose:j.kind==='crowd'?'crowd|'+j.id:'logi|'+j.c.f)"); });
   const rate = k => { let n = 0, rep = 0; L.slice(1).forEach((now, i) => { const was = new Set(L[i]); now.filter(x => x.startsWith(k)).forEach(x => { n++; if (was.has(x)) rep++; }); }); return rep / n; };
   assert.ok(rate('crowd') <= .1, `現場 ${rate('crowd')}`); assert.ok(rate('logi') <= .1, `車 ${rate('logi')}`); assert.ok(rate('rx') < .2, `處方 ${rate('rx')}`);
@@ -163,7 +163,7 @@ test('背景故事：每一種選擇都接得成一段話，抽一個人不會�
     if (v !== base[k] && !(k === 'also' && v === 'no') && !(k === 'bag' && v === 'no') && !(k === 'duty' && v === 'no') && !['half', 'been', 'ok', 'now'].includes(v)) assert.notEqual(t, was, k + v); }
   const at = g.run('rng.at()'); for (let i = 0; i < 40; i++) { const w = J(g, "randomWho({...ME0,since:'d7',place:'front'})"); assert.ok(g.run(`usableWho(${JSON.stringify(w)})`)); assert.equal(w.since + w.place, 'd7front'); assert.ok(!['shop', 'hosp'].includes(w.from)); full(w); }
   assert.equal(g.run('rng.at()'), at);
-  g.run("setWho({from:'er',also:'no',place:'town',why:'ruin'}); applyWho()"); assert.equal(g.run("S.odd.filter(x=>x.src==='你自己帶來的').length"), 3); assert.equal(g.run('S.fatigue'), 14);
+  g.run(CALM + "setWho({from:'er',also:'no',place:'town',why:'ruin'}); applyWho()"); assert.equal(g.run("S.odd.filter(x=>x.src==='你自己帶來的').length"), 3); assert.equal(g.run('S.fatigue'), 14);
 });
 
 test('藥品架：清單以外的東西少就攤開；一多就排到最上面、先收起來，點一下就開', () => {
@@ -205,4 +205,13 @@ test('懷孕只有女性選得到：換成別的就取消；以前選過懷孕�
 test('每個急救站都有自己的背景：選地點時看得到，簡報也換成那一站', () => {
   const g = loadGame({ seed: 'BG' }), P = J(g, 'PLACE'), all = Object.values(P).map(p => p.bg); assert.equal(new Set(all).size, 4); assert.ok(all.every(t => t.length >= 50 && t.length <= 130));
   for (const k in P) { g.run(`setWho({from:'second',also:'no',place:'${k}'}); openOrigin()`); assert.ok(g.run("$('sheet').innerHTML").includes(P[k].bg), k); g.run('openBrief()'); assert.ok(g.run("$('sheet').innerHTML").includes(P[k].bg), k); }
+});
+
+test('調劑比例：一般的一班，處方和動手的工作佔多數，選擇題是少數；每一類題目還是都遇得到', () => {
+  const n = { hand: 0, quiz: 0, rx: 0, all: 0 }, kinds = new Set();
+  for (let i = 0; i < 16; i++) { const g = loadGame({ seed: 'RATIO' + i }); g.run(`setWho({from:'second',also:'no',place:'${['town', 'city', 'rural', 'front'][i % 4]}'}); applyWho()`);
+    for (const k of J(g, 'JOBS.map(j=>j.kind)')) { n.all++; kinds.add(k); if (k === 'rx') n.rx++; if (['rx', 'flow', 'scav', 'mix', 'logi'].includes(k)) n.hand++; if (['con', 'edu', 'ass', 'crowd', 'lang', 'emt2', 'emt', 'cbr', 'wld'].includes(k)) n.quiz++; }
+    assert.equal(g.run('Object.values(RX_STAT.by).reduce((a,b)=>a+b.ok+b.bad,0)===RX_STAT.total && RX_STAT.total===JOBS.filter(j=>j.kind==="rx").length'), true); assert.equal(g.run("JOBS.some(j=>j.kind==='evt'&&j.id==='mci')"), true); }
+  assert.ok(n.rx / n.all > .42, `處方 ${n.rx / n.all}`); assert.ok(n.hand / n.all > .6, `動手 ${n.hand / n.all}`); assert.ok(n.quiz / n.all < .26, `選擇 ${n.quiz / n.all}`);
+  for (const k of ['con', 'edu', 'ass', 'crowd', 'lang', 'emt2', 'wld']) assert.ok(kinds.has(k), k);
 });

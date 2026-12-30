@@ -3,11 +3,22 @@
    題庫裡每一題的題目、選項、正解與解說，攤開來給審題的人看。內容直接從題庫讀，不另外抄一份，所以一定跟遊戲裡的一樣。
    可以標「有疑問」、寫意見，再一次複製出來；意見只存在這台瀏覽器裡，不會改到題目。 */
 const REVIEW_KEY='stillopen.review';
+/** 不屬於哪一題的感想，寫在這裡 */
+const PLAY_ASK=[
+  ['fun','好不好玩','哪一段最想再玩一次？哪一段在等？'],
+  ['mix','配藥跟回答問題的比例','配藥太多還是太少？哪一種工作不想再看到？'],
+  ['hard','難度','忙不過來的是幾點？哪一種題目太簡單？'],
+  ['world','外面的世界','戰線、傳聞、站外的決定，哪一件你記得？哪一件看不出影響？'],
+  ['text','文字','哪一句看不懂、太長、或不像人會講的話？'],
+  ['ui','畫面與操作','哪個按鈕找不到？手機上哪裡不好按？'],
+  ['bug','怪怪的地方','發生什麼事？附上畫面上方的種子（例如 R96T3X-1），就能重跑同一班。'],
+  ['more','想加的東西','想看到什麼處方、事件、地點、工作？'],
+];
 const REVIEW=(()=>{
   const opts=L=>L.map(o=>({v:o.v, t:o.t, fb:o.fb})), pts=L=>L.map(p=>({v:p.ok?'good':'bad', t:p.t}));
   const steps=L=>L.map(s=>({h:s.q, ans:opts(s.opts)}));
   const who=pid=>{ const p=patById[pid]; return p?`${p.nm}　${p.age} 歲 ${p.sex}　${p.wt} kg　${p.dx}${p.allergy?`　過敏：${p.allergy}`:''}${p.hx.length?`　長期用藥：${p.hx.join('、')}`:''}`:''; };
-  const raw=k=>RAW_JOBS.filter(j=>j.kind===k);
+  const raw=k=>RAW_JOBS.filter(j=>j.kind===k), worldQ=k=>WORLD_Q.filter(j=>j.kind===k);
   const rx=r=>{ const d=drugById[r.d], j={...r,drug:d}, v=vialOf(j), s=!v&&d.f==='口服'&&d.pk?sigOf(j):null;
     return {id:`rx|${r.pid}|${r.d}|${r.dose}`, t:`${patById[r.pid].nm}　${drugShort(d)}　${r.dose}`, bad:!!r.flag,
       tag:r.flag?REASON_N[r.flag]:'可以配', q:[who(r.pid), `品項：${d.n}`, v?`取量：${v.need} ${v.unit}`:s?`顆數：${s.per} 顆 × ${s.perDay} 次 × ${s.stat?'單次':s.days+' 日'} ＝ ${s.total} 顆`:'', patById[r.pid].ask.length?`問了才知道：${patById[r.pid].ask.join('；')}`:''],
@@ -15,20 +26,22 @@ const REVIEW=(()=>{
   const stockArt=d=>`<span style="--tint:${tintOf(d)};${pillVars(d)}">${pic(packOf(d))}${d.f==='口服'?pill(d):''}</span>`;
   const need=n=>`複選，要選到 ${n} 項對的、不能選到錯的`;
   return {
-    rx: {n:'處方', L:()=>[...raw('rx'),...RX_CLEAN,...RX_FLAGGED,...RX_BAGS.flatMap(b=>b.items.map(it=>({...it,pid:b.pid}))),...PHASE_RX].map(rx)},
-    con:{n:'跨職類諮詢', L:()=>[...raw('con'),...EXTRA_CONSULTS,...RUMOURS,...PHASE_CON].map(j=>({t:j.q, tag:j.role, q:[`${j.who}（${j.role}）`, j.ctx], ans:opts(j.opts)}))},
-    edu:{n:'用藥指導', L:()=>[...raw('edu'),...EXTRA_EDU,...PHASE_EDU].map(j=>({t:j.topic, q:[who(j.pid), j.ask, need(j.need)], ans:pts(j.pts)}))},
+    rx: {n:'處方', L:()=>[...raw('rx'),...RX_CLEAN,...RX_FLAGGED,...RX_BAGS.flatMap(b=>b.items.map(it=>({...it,pid:b.pid}))),...PHASE_RX,...worldQ('rx')].map(rx)},
+    con:{n:'跨職類諮詢', L:()=>[...raw('con'),...EXTRA_CONSULTS,...RUMOURS,...PHASE_CON,...worldQ('con')].map(j=>({t:j.q, tag:j.role, q:[`${j.who}（${j.role}）`, j.ctx], ans:opts(j.opts)}))},
+    edu:{n:'用藥指導', L:()=>[...raw('edu'),...EXTRA_EDU,...PHASE_EDU,...worldQ('edu')].map(j=>({t:j.topic, q:[who(j.pid), j.ask, need(j.need)], ans:pts(j.pts)}))},
     wq: {n:'窗口一問', L:()=>Object.entries(WINDOW_Q).flatMap(([id,L])=>[].concat(L).map(w=>({t:w.q, tag:drugById[id]?drugShort(drugById[id]):'', q:[w.who||''], ans:opts(w.opts)})))},
     emt:{n:'EMT-2 現場', L:()=>[...raw('emt').map(j=>({t:j.title, q:[j.intro], steps:steps(j.steps)})), ...EMT_ASSIST.map(j=>({t:j.title, tag:j.who, q:[j.ask], ans:opts(j.opts)}))]},
-    ass:{n:'支援作業', L:()=>[...ASSISTS,...EXTRA_ASSISTS,...PHASE_ASS,...EVENING_CARTS].map(j=>({t:j.title, tag:j.who, q:[j.ask, need(j.need)], ans:pts(j.pts)}))},
+    ass:{n:'支援作業', L:()=>[...ASSISTS,...EXTRA_ASSISTS,...PHASE_ASS,...worldQ('ass'),...EVENING_CARTS].map(j=>({t:j.title, tag:j.who, q:[j.ask, need(j.need)], ans:pts(j.pts)}))},
     lang:{n:'語言不通', L:()=>LANG_CASES.map(j=>({t:`${j.flagTxt}　${j.who}`, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
-    crowd:{n:'現場秩序', L:()=>[...CROWD_CASES,...PHASE_CROWD].map(j=>({t:j.title, tag:j.who, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
+    crowd:{n:'現場秩序', L:()=>[...CROWD_CASES,...PHASE_CROWD,...worldQ('crowd')].map(j=>({t:j.title, tag:j.who, q:[j.intro, need(j.need)], ans:pts(j.pts), note:[j.coda]}))},
     cbr:{n:'化學災害', L:()=>[CBRNE,...CBRNE_MORE].map(c=>({t:c.title, q:[c.intro], steps:steps(c.steps)}))},
     night:{n:'接續的夜晚', L:()=>Object.values(NIGHT_CASES).flat().map(c=>({t:c.title, tag:c.t, ans:[['good',c.full||c.wake],['good',c.wake&&c.orders],['mid',c.full&&c.orders],['mid',c.helper],['bad',c.risky],['bad',c.none]]
       .filter(x=>x[1]).map(([v,t])=>({v, t:t.replace('@','值夜的幫手').replace('%','他')}))}))},
+    sud:{n:'外面的突發事件', L:()=>WORLD_EVT.map(e=>({id:e.id, t:e.title, tag:e.from, q:[e.body], ans:opts(e.opts)}))},
     odd:{n:'非標準品項', L:()=>Object.entries(OFF_CASES).map(([id,c])=>({t:OFFLIST[id].n, tag:OFFLIST[id].src, q:[OFFLIST[id].tell, `${c.who}：「${c.q}」`, c.ctx], ans:opts(c.opts)}))},
     mix:{n:'臨場調製', L:()=>MIX_JOBS.map(m=>({t:m.title, tag:m.who, q:[m.ask, m.calc, `答案：${m.ans} ${m.unit}${m.lo===m.hi?'':`（${m.lo}～${m.hi} 都算對）`}。${m.how}`, need(m.need)], ans:pts(m.pts)}))},
     demo:{n:'用法示範', L:()=>DEMOS.map(d=>({t:d.n, tag:SCAV_FORMS.filter(x=>d.of.includes(x.k)).map(x=>x.n).join('、'), q:d.steps.map((x,i)=>`${i+1}. ${x}`), note:[d.why]}))},
+    play:{n:'試玩回饋', L:()=>PLAY_ASK.map(([id,t,q])=>({id:'play|'+id, t, q:[q]}))},
     /* ---- 以下是藥品品項：東西本身長什麼樣子、怎麼包裝、放在哪一類 ---- */
     stock:{g:'drug', n:'本站清單', L:()=>DRUGS.map(d=>{ const used=[...raw('rx'),...RX_CLEAN,...RX_FLAGGED].filter(r=>r.d===d.id).length, v=VIAL[d.id];
       return {id:`stock|${d.id}`, t:d.n, tag:`${CATS[d.cat].n}・${d.f}`, art:stockArt(d), q:[`七日儲備：${d.q} ${d.u}`, `保存：${({rt:'室溫',cold:'冷藏 2–8℃',ctrl:'管制藥品櫃，上鎖'})[d.st]}`,
@@ -77,7 +90,22 @@ function reviewCard(x){
 }
 function saveReviewNotes(){ try { localStorage.setItem(REVIEW_KEY,JSON.stringify(reviewNotes)); } catch(e){ /* 存不了：關掉頁面就沒了 */ } }
 function reviewExport(){
-  return Object.keys(REVIEW).flatMap(c=>reviewItems(c).filter(x=>reviewNotes[x.id]).map(x=>`【${REVIEW[c].n}】${plain(x.t)}\n意見：${reviewNotes[x.id]}`)).join('\n\n');
+  return Object.keys(REVIEW).flatMap(c=>reviewItems(c).filter(x=>reviewNotes[x.id]).map(x=>`【${REVIEW[c].n}】${plain(x.t)}\n意見：${reviewNotes[x.id]}\n代號：${x.id}`)).join('\n\n');
+}
+/** 存成檔案：檔名有時間，放進 GitHub 的「回饋」資料夾不會互相蓋掉 */
+const REVIEW_UP='https://github.com/alex4605/TWFirstAidStationPh/upload/main/'+encodeURI('回饋/審題');
+function reviewFile(now=new Date()){
+  const t=reviewExport(); if (!t) return null;
+  const p=n=>String(n).padStart(2,'0'), d=`${now.getFullYear()}${p(now.getMonth()+1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}`;
+  return {name:`review-${d}.md`, text:`# 還開著 STILL OPEN 審題意見\n\n存檔時間：${d}　共 ${Object.keys(reviewNotes).length} 則\n\n${t}\n`};
+}
+/** 把存成檔案的意見讀回來。同一題兩邊寫得不一樣，就兩句都留著 */
+function reviewImport(text){
+  const known=new Set(Object.keys(REVIEW).flatMap(c=>reviewItems(c).map(x=>x.id))); let n=0, lost=0;
+  for (const m of String(text).replace(/\r/g,'').matchAll(/^意見：([\s\S]*?)\n代號：(.+)$/gm)){
+    const v=m[1].trim(), id=m[2].trim(); if (!v) continue; if (!known.has(id)){ lost++; continue; }
+    const old=reviewNotes[id]; reviewNotes[id]=!old||old.includes(v)?old||v:v.includes(old)?v:`${old}\n${v}`; n++; }
+  saveReviewNotes(); return {n, lost};
 }
 function openReview(back){
   openModal(`<div class="rvtop"><h1>審題與題目細節</h1>
@@ -87,7 +115,8 @@ function openReview(back){
       <div class="rvgrps" id="rvgrps" role="group" aria-label="大類"></div>
       <div class="rvcats" id="rvcats"></div></div>
     <div class="rvmain"><div id="rvlist"></div><div id="rvbody" tabindex="-1"></div></div>
-    <div class="btnrow"><button class="pbtn" id="rvback" data-esc>回上一頁</button><button class="gbtn" id="rvcopy">複製我的意見</button></div>`,
+    <div class="btnrow"><button class="pbtn" id="rvback" data-esc>回上一頁</button><button class="gbtn" id="rvcopy">複製我的意見</button><button class="gbtn" id="rvsave">存成檔案</button><button class="gbtn" id="rvload">讀回檔案</button><input type="file" id="rvfile" accept=".md,.txt" hidden>
+      <a class="rvup" href="${REVIEW_UP}" target="_blank" rel="noopener">上傳到 GitHub 的回饋資料夾</a></div>`,
   ()=>{
     let L=[];
     const body=()=>{ const x=L.find(i=>i.id===reviewUI.at);
@@ -112,6 +141,10 @@ function openReview(back){
     $('rvback').onclick=()=>{ if (MOBILE() && reviewUI.at){ reviewUI.at=null; list(); } else back(); };      // 手機一次只看一邊：先回清單
     $('rvcopy').onclick=()=>{ const t=reviewExport(), b=$('rvcopy'), tell=m=>{ b.textContent=m; };
       if (!t) tell('還沒有意見可以複製'); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(()=>tell('已複製'),()=>tell('瀏覽器不讓網頁複製')); else tell('瀏覽器不讓網頁複製'); };
+    $('rvsave').onclick=()=>{ const f=reviewFile(), b=$('rvsave'); if (!f){ b.textContent='還沒有意見'; return; }
+      const a=document.createElement('a'), u=URL.createObjectURL(new Blob([f.text],{type:'text/markdown'})); a.href=u; a.download=f.name; a.click(); setTimeout(()=>URL.revokeObjectURL(u),4000); b.textContent='已存檔'; };
+    $('rvload').onclick=()=>$('rvfile').click();
+    $('rvfile').onchange=()=>{ const f=$('rvfile').files[0]; if (f) f.text().then(t=>{ const r=reviewImport(t); $('rvload').textContent=r.n?`讀回 ${r.n} 則${r.lost?`，${r.lost} 則找不到題目`:''}`:'檔案裡沒有意見'; list(); }); };
     list();
   },'review');
 }

@@ -125,6 +125,8 @@ const AAR={
       <td style="color:${bd?'var(--warn)':'var(--ink-dim)'}">${bd}${bd?`（${Math.round(bd/mine.length*100)}%）`:''}</td>
       <td class="num" style="color:${bd&&ct===bd?'var(--ok)':bd?'var(--bad-tx)':'var(--ink-faint)'}">${bd?ct+'／'+bd:'—'}</td></tr>`;
     }).join(''),
+  world:()=>S.jobs.filter(j=>j.kind==='wld'&&(j.status==='done'||j.status==='gone')).map(j=>{ const o=j.status==='done'?j.opts[j.picked]:null, now=o?fxText(o.now).map(x=>x[1]):[];
+    return `<tr><td>${clock(j.doneAt)}</td><td>${j.title}</td><td>${o?o.t:'沒有回答，對方自己決定了'}</td><td>${now.concat(o&&o.later?'還有的要過幾天才知道':[]).join('、')||'沒有'}</td></tr>`; }).join(''),
   followUps:()=>S.jobs.filter(j=>j.kind==='fu').map(j=>{ const o=j.status==='done'?j.opts[j.picked]:null;
     return `<tr><td>${clock(j.issued)}</td><td>${j.who}<br><span class="sm">回到 ${rxNo(j.src)}</span></td>
       <td>${j.q}</td><td class="verd ${!o?'v2':byV(o.v,'v0','v1','v2')}">${!o?'沒有處理':byV(o.v,'如實處理','紀錄未跟上','處理不當')}</td></tr>`; }).join(''),
@@ -135,7 +137,7 @@ const AAR={
     ).join(''),
   offlist:()=>doneJobs('odd').map(j=>{ const o=j.opts[j.picked]; return `<tr><td>${clock(j.doneAt)}</td><td>${j.who}</td><td>${OFFLIST[j.id].n}</td><td>${o.t}${o.v==='good'?'':`<br><span class="sm">${o.fb}</span>`}</td><td class="verd ${byV(o.v,'v0','v1','v2')}">${byV(o.v,'正確','不完整','錯誤')}</td></tr>`; }).join(''),
   mixed:()=>doneJobs('mix').map(j=>{ const v=!mixRight(j)?2:passed(j)?0:1; return `<tr><td>${clock(j.doneAt)}</td><td>${j.title}</td><td>${mixNum(j)} ${j.unit}${mixRight(j)?'':`<br><span class="sm">應該是 ${j.ans} ${j.unit}。${j.how}</span>`}</td><td class="verd v${v}">${['正確','步驟有誤','算錯了'][v]}</td></tr>`; }).join(''),
-  flows:()=>doneJobs('flow').map(j=>`<tr><td>${clock(j.doneAt)}</td><td>${j.title}</td><td>${j.rows.map((r,i)=>flowMark(j,i)==='good'?'':`${r.n||(OFFLIST[r.id]||{}).n}：${{recv:()=>`你寫「${flowCh(j)[j.ans[i]]}」，應該是「${flowCh(j)[r.err]}」`, bags:()=>`${r.nm}，你寫「${flowCh(j)[j.ans[i]]}」，應該是「${flowCh(j)[r.err]}」`, pack:()=>`你給 ${j.ans[i]} 排，要 ${r.ans} 排`, fefo:()=>r.lab, recall:()=>`批號 ${r.batch}`}[j.mode]()}`).filter(Boolean).join('<br>')||'全部正確'}</td><td class="verd v${j.score[1]?2:j.score[2]?1:0}">${j.score[0]}／${j.rows.length}</td></tr>`).join(''),
+  flows:()=>doneJobs('flow').map(j=>`<tr><td>${clock(j.doneAt)}</td><td>${j.title}</td><td>${j.rows.map((r,i)=>flowMark(j,i)==='good'?'':`${r.n||(OFFLIST[r.id]||{}).n}：${({recv:()=>`你寫「${flowCh(j)[j.ans[i]]}」，應該是「${flowCh(j)[r.err]}」`, bags:()=>`${r.nm}，你寫「${flowCh(j)[j.ans[i]]}」，應該是「${flowCh(j)[r.err]}」`, pack:()=>`你給 ${j.ans[i]} 排，要 ${r.ans} 排`, fefo:()=>r.lab, recall:()=>`批號 ${r.batch}`}[j.mode]||(()=>HANDS[j.mode].miss(j,i)))()}`).filter(Boolean).join('<br>')||'全部正確'}</td><td class="verd v${j.score[1]?2:j.score[2]?1:0}">${j.score[0]}／${j.rows.length}</td></tr>`).join(''),
   scavenged:()=>doneJobs('scav').map(j=>`
     <p style="color:var(--ink-faint);font-size:13px">${clock(j.doneAt)}　·　${j.from.who}　·　${j.from.where}　·
     ${j.recAt?'來源已登記':'<b style="color:var(--warn)">來源未登記</b>'}</p>
@@ -195,7 +197,7 @@ function endGame(){
     sect('志工搜刮回來的藥',AAR.scavenged()),
     sect('非標準品項',aarTable('時間,誰來要,品項,你的處理,判定',AAR.offlist())),
     sect('臨場調製',aarTable('時間,調什麼,你算的,判定',AAR.mixed())),
-    sect('出入庫',aarTable('時間,做什麼,哪裡不對,正確',AAR.flows())),
+    sect('檯面工作',aarTable('時間,做什麼,哪裡不對,正確',AAR.flows())),
     sect('物資調撥與外部協調',aarTable('時間,對象,結果,理由',AAR.supplies())),
     sect('現場秩序與情緒處理',aarTable('時間,狀況,誰到場,判定',AAR.crowd())),
     sect('語言障礙下的用藥安全',aarTable('時間,對象,判定',AAR.language())),
@@ -212,17 +214,17 @@ function endGame(){
       ['前來協助',S.jobs.filter(j=>j.kind==='help').length],['你授權',S.helpers.length],['完成作業簡介',S.briefed],['超出範圍的授權',S.overAuth]])}
     <h2>能力矩陣</h2><div class="cmat">${rows}</div>
     ${idle.length?`<p class="evehint" style="margin-top:8px">${VN[3]}：${idle.map(k=>`${k} ${COMP[k][0]}`).join('、')}</p>`:''}
-    <p style="margin-top:9px;color:var(--ink-faint);font-size:12.5px">不給總分。這份表的用途是帶討論，不是排名。</p>
+    <p style="margin-top:9px;color:var(--ink-faint);font-size:12.5px">不給總分。這張表是拿來討論的。</p>
     <div class="foldbar"><h2>明細</h2><button class="gbtn" id="foldall">全部展開</button></div>
     ${fold('今天的處方是誰開的',`${aarTable('開立者,本職,張數,有問題,你攔下',AAR.prescribers(rxs))}
-    <div class="note">今天 <b>${rxs.length}</b> 張處方裡有 <b>${rxs.filter(j=>j.flag).length}</b> 張帶著問題——
-      這不是「醫師很會開錯」，而是${dayName(DAY)}的班表上，有幾個人正在做他平常不做的事。
+    <div class="note">今天 <b>${rxs.length}</b> 張處方裡有 <b>${rxs.filter(j=>j.flag).length}</b> 張帶著問題。
+      ${dayName(DAY)}了，班表上有幾個人在做他平常不做的事。
       ${PRESCRIBERS.filter(d=>rxs.some(j=>j.by===d.n&&j.flag)).map(d=>
         `<br><br><b>${d.n}</b>（${d.sp}）：${d.tell}`).join('')}
-      <br><br><span style="color:var(--ink-faint)">這一欄不是用來檢討醫師的。是用來說明一件事：
-      把人放到他不熟的位置上，錯誤會落在可以預測的那幾格裡——知道會落在哪幾格，正是藥師站在這裡的理由。</span></div>`)}
+      <br><br><span style="color:var(--ink-faint)">這一欄不是要檢討醫師。人站到不熟的位置上，錯會落在差不多的那幾格。知道是哪幾格，就是藥師在這裡的用處。</span></div>`)}
     ${missRows?fold('帶著問題流出藥局的處方',aarTable('處方,品項,問題',missRows),missed.length,true):'<p>沒有帶著問題流出藥局的處方。</p>'}
     ${sect('沒有等到你的事',aarTable('進來,結束,是什麼,後來',AAR.gone()))}
+    ${sect('站外的事，你怎麼決定（不計分）',aarTable('時間,是什麼,你的決定,今天的影響',AAR.world()))}
     ${sect('錯誤之後',aarTable('時間,誰來找你,發生什麼,你的處理',AAR.followUps()))}
     ${sect('退回決策回放',aarTable('時間,處方,你的理由,判定',AAR.returned()))}
     ${sections}

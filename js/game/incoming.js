@@ -52,7 +52,7 @@ function doIdentify(j, doIt){
     j.status='done'; j.doneAt=S.t; j.skipped=true;
     j.items.forEach(it=>{ const d=drugById[it.id]; if(!d) return;
       d.have+=it.n; d.book+=it.n; d.unverified=(d.unverified||0)+it.n; });
-    mark('P4', false, `${j.from} 送來的 ${j.items.length} 項未經比對即上架（含量與商品名未確認）`);
+    mark('P4', false, `${j.from} 送來的 ${j.items.length} 項沒有比對就上架（含量與商品名沒有確認）`);
     mark('P2', false, `未辨識的外來品項已進入可調劑的庫存`);
     log('※ 未辨識即上架。架上現在有你不確定含量的東西。','l-bad');
     dirty.q=dirty.detail=dirty.stock=true; return;
@@ -98,7 +98,7 @@ function renderScav(j){
     put('detail',h+'</div>'); return;
   }
   const helper=availHelper('count'), left=j.rows.filter((r,i)=>!j.ch[i]).length;
-  h+=`<div class="note">每一項決定怎麼處理。<b>併入庫存</b>的要寫出總數——這一箱裡每排的錠數不一樣，有整盒、有散排、也有吃過一半的。
+  h+=`<div class="note">每一項決定怎麼處理。<b>併入庫存</b>的要寫出總數。這一箱裡每排的錠數不一樣，有整盒、有散排、也有吃過一半的。
       <br><span style="color:var(--ink-faint)">能不能併，看的是成分、含量、劑型與效期是不是跟本站那一項完全一樣，不是看「是不是止痛藥」。</span></div>
     ${helper?`<div class="note ok">${helper.h.name} 可以幫你一起數。</div>`:''}`;
   j.rows.forEach((r,i)=>{
@@ -153,7 +153,7 @@ function answerScav(j){
           mark('P4', false, `不該收的藥進了可調劑的庫存：${r.name}`);
         }
       } else if (c==='sep'){
-        if (r.ok==='in'){ v='mid'; note='可以用，也可以直接併入——另外放沒有錯，但它沒進帳，下一個人不知道架上還有這些。'; }
+        if (r.ok==='in'){ v='mid'; note='可以用，也可以直接併入，另外放沒有錯，但它沒進帳，下一個人不知道架上還有這些。'; }
         else if (r.ok==='no'){ v='bad'; note=r.why; mark('P4', false, `留下了不能用的藥：${r.name}`); }
         else oddFromScav(r.name, r.total, true);
       } else {
@@ -248,7 +248,7 @@ function answerLogi(j){
           : `未掌握實際庫存即同意調撥`);
         mark('P14', hasList, hasList
           ? `調撥依對方提出的書面需求清單辦理`
-          : `未取得對方的書面需求清單即調出藥品（數量與去向無從查核）`);
+          : `沒有拿到對方的書面清單就調出藥品（數量與去向查不到）`);
         if (!hasList) log('※ 沒有需求清單的調撥。你不知道他們真正缺什麼，之後也說不清楚。','l-warn');
         if (why) mark('P7', true, '對外調撥附上理由與保留量說明');
       }
