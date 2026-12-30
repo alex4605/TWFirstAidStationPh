@@ -16,8 +16,9 @@ function netShut(d=warDay()){
 }
 /** 你撐住了幾間 */
 const netHelp = () => askDone().reduce((a,[id,i])=>{ const q=WORLD_ASK.find(x=>x.id===id), o=q&&q.opts[i]; return a+(o&&o.net||(NET_OLD[id]||{})[i]||0); },0);
+/** 撐得住的最多一半：外面太壞的時候，不是一個人留得住全部 */
 function netNow(d=warDay()){
-  const shut=netShut(d), h=netHelp(), kept=shut.slice(0,h), gone=shut.slice(h);
+  const shut=netShut(d), h=Math.min(netHelp(),Math.ceil(shut.length/2)), kept=shut.slice(0,h), gone=shut.slice(h);
   return {all:NET_ST.length, gone, kept, open:NET_ST.length-gone.length};
 }
 /** 關掉四間以上，那邊的人會走到這裡；還有八間以上，晚上點名大家都在，睡得比較好 */

@@ -116,7 +116,7 @@ test('站外的事有來由：接著之前的決定、跟著消息和戰線、�
 
 test('附近的急救站：只看種子和你做過的決定；幫過的留得住，關的多就有人走過來', () => {
   const H = new Set(); for (let i = 0; i < 24; i++) { const g = go('NET' + i, ",since:'d9'"), shut = J(g, 'netShut()'), at = g.run('rng.at()'); H.add(shut.length); assert.ok(shut.length <= 8 && new Set(shut).size === shut.length); assert.deepEqual(J(go('NET' + i, ",since:'d9',place:'front'"), 'netShut()'), shut); assert.equal(g.run('rng.at()'), at);
-    g.run("CARRY={wld:{did:[['silent',0]]}}"); const n = J(g, 'netNow()'); assert.equal(n.kept.length, Math.min(2, shut.length)); assert.equal(n.open, 10 - shut.length + n.kept.length); assert.doesNotMatch(g.run('netHtml()+netSum()'), /undefined|NaN/); }
+    g.run("CARRY={wld:{did:[['silent',0]]}}"); const n = J(g, 'netNow()'); assert.equal(n.kept.length, Math.min(2, Math.ceil(shut.length / 2))); assert.equal(n.open, 10 - shut.length + n.kept.length); assert.doesNotMatch(g.run('netHtml()+netSum()'), /undefined|NaN/); }
   assert.ok(H.size >= 4); const g = go('NETX'); g.run('netShut=()=>NET_ST.slice(0,7)'); assert.equal(g.run('netFx().rx'), 2); g.run('netShut=()=>[]'); assert.ok(g.run('netFx().tired') < 0);
 });
 
