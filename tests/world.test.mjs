@@ -32,6 +32,12 @@ test('找藥的地圖：紅線跟著南部登陸場進退，收回了就沒有�
   assert.ok(moved > 30, String(moved)); assert.match(loadGame({ seed: 'LNE' }).run('mapBox("","")'), /translate\(0\.0 0\)/);
 });
 
+test('靠近紅線的地方：線推進來那天更顯眼，退出去就好走；離得遠的不受影響', () => {
+  const n = {}; for (let i = 0; i < 24; i++) { const g = go('LNX' + i, ",place:'front',since:'d4'"), dir = ['in', 'out'].find(x => g.run(`frontGo('${x}')`)), want = { in: 2, out: -1 }[dir] || 0; n[dir] = (n[dir] || 0) + 1;
+    J(g, 'scoutSpots().map(scoutAt)').forEach(a => assert.equal(a.line, a.x >= g.run('LINE_X') ? want : 0)); if (want) assert.match(g.run("scoutSpots().map(w=>spotLine(w,'')).join()"), want > 0 ? /靠近這裡/ : /比較好走/); }
+  assert.ok(n.in && n.out, JSON.stringify(n));
+});
+
 test('結局：多半收復或只剩一小塊，少數停在原線，沒有失守；停火那天的圖和話對得上', () => {
   const n = {}; for (let i = 0; i < 60; i++) { const g = loadGame({ seed: 'OUT' + i, until: 'js/game/front.js' }), o = g.run('outcome().n'); n[o] = (n[o] || 0) + 1;
     const end = J(g, '(()=>{ let d=1; while(warAt(d).left>0) d++; return frontAt(d).map(f=>f.r); })()'), want = J(g, 'outcome().left'); end.forEach((r, k) => assert.equal(r, want[k ? 1 : 0])); }

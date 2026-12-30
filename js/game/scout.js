@@ -9,7 +9,7 @@ const STATION_AT={rural:[20,30], town:[42,62], city:[63,38], front:[84,66]};
 const FAR=['山上的衛生室','藥品物流倉','停擺的洗腎中心','燒掉一半的消防分隊','車站的失物招領','工地的急救箱','移防的部隊醫務所','量販店的保健食品區','飯店的服務中心','漁港的船艙','工廠的醫務室','大學的健康中心','長途客運的轉運站','登山用品店'];
 const FAR_AT=[[9,13],[50,88],[70,17],[76,84],[52,24],[31,82],[86,46],[30,50],[79,33],[10,70],[34,12],[60,72],[8,42],[86,74]];
 const farAt=w=>{ const i=FAR.indexOf(w); return i<0?null:FAR_AT[(byWar(FAR,'far').indexOf(w))]; };
-const SCOUT_MAX=3, SCOUT_OPTS=7, SCOUT_LAST=480;                // 一班最多幾組、地圖上幾個地方、幾點之後不再派人
+const LINE_X=70, SCOUT_MAX=3, SCOUT_OPTS=7, SCOUT_LAST=480;                // 一班最多幾組、地圖上幾個地方、幾點之後不再派人
 const NEAR_SLOT=[[-10,-13],[11,-11],[-14,6],[13,9],[-3,18],[2,-20],[-20,-4],[19,-2],[-22,14],[-12,27],[-25,-18]];
 const planned=()=>JOBS.filter(j=>j.kind==='scav');
 /** 今天地圖上有哪些地方：志工本來就打算去的，加上另外幾個 */
@@ -24,8 +24,9 @@ function scoutAt(w){
   const [sx,sy]=STATION_AT[me().place], W=scoutSpots(), c=v=>Math.max(6,Math.min(94,v)), open=NEAR_SLOT.filter(o=>sx+o[0]<=86),   // 再過去是登陸場
     fars=W.map(farAt).filter(Boolean);
   const slots=open.map(o=>[c(sx+o[0]),c(sy+o[1])]).filter(p=>fars.every(f=>Math.hypot(p[0]-f[0],p[1]-f[1])>9)), [x,y]=farAt(w)||slots[W.filter(x=>!farAt(x)).indexOf(w)%slots.length];      // 避開已經有點的地方
-  const km=Math.hypot(x-sx,y-sy), far=!!farAt(w)&&km>22, by=roadBy();      // 附近有沒有地下道、高架橋可以走
-  return {x, y, far, min:Math.round((50+km*4)*by.min/5)*5, expo:Math.max(1,(far?6:3)+by.expo)};
+  const km=Math.hypot(x-sx,y-sy), far=!!farAt(w)&&km>22, by=roadBy(),      // 附近有沒有地下道、高架橋可以走
+    line=S.who && x>=LINE_X ? (frontGo('in')?2:frontGo('out')?-1:0) : 0;                    // 靠近紅線的地方：線推進來那天更顯眼，退出去就好走一點
+  return {x, y, far, line, min:Math.round((50+km*4)*by.min/5)*5, expo:Math.max(1,(far?6:3)+by.expo+line)};
 }
 /** 那裡大概有什麼：本站用得到的在前面 */
 function scoutHint(w){
