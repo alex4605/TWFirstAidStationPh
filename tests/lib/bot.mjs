@@ -46,6 +46,9 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
         if (bl){ j.cnt.strips=Math.floor(n/j.drug.pk.per); j.cnt.loose=n%j.drug.pk.per; } else j.cnt.total=n; }`);
       click(pick(inDetail('[data-cmd="cntgo"]'))); return;
     }
+    if (inDetail('[data-say]').length) {                     // 一句一句決定
+      const ok = g.run('(j=>!!j.pts[j.at||0].ok)(S.jobs.find(x=>x.n===S.sel))'), yes = r() < skill ? ok : !ok; click(inDetail(`[data-say="${yes ? 1 : 0}"]`)[0], 'detail'); return;
+    }
     inDetail('[data-ck]').forEach(c => {                     // 複選題
       const ok = g.run(`!!S.jobs.find(x=>x.n===S.sel).pts[${+c.dataset.ck}].ok`);
       if ((r() < skill ? ok : !ok) !== c.checked) check(c, 'detail');

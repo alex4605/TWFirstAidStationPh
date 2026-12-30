@@ -419,7 +419,7 @@ test('連點兩下處置選項，只算一次：第二下不能替你回答還�
 
 test('剛換到另一張工作、面板還沒重畫時，舊面板上的勾選框不能改到新的那一張', () => {
   const g = open();
-  g.run(`var a=pushJob({...JOBS.find(x=>x.kind==='edu'),t:0}), b=pushJob({kind:'rx',pid:2,d:'pred',dose:'30 mg PO qd ×5 天份',by:'張醫師',flag:null}); S.sel=a.n; uiClock=-1e9; dirty.detail=true; flushUI()`);
+  g.run(`var a=pushJob({...JOBS.find(x=>x.kind==='edu'),t:0}), b=pushJob({kind:'rx',pid:2,d:'pred',dose:'30 mg PO qd ×5 天份',by:'張醫師',flag:null}); S.sel=a.n; tapSay(a,'all')`);      // 一句一句決定完，才看得到勾選框
   const c = g.dom.get('detail').querySelectorAll('[data-ck]')[0]; assert.ok(c);
   g.run('S.sel=b.n'); c.checked = true;
   g.dom.change(c, 'detail'); assert.equal(g.run('a.picked.length'), 0);
@@ -1037,4 +1037,12 @@ test('早上就知道沒有的藥，醫師一天最多照開三張', () => {
     const g = loadGame({ seed, day: 13 }); g.run("DRUGS.forEach((d,i)=>{ if(i%2) d.have=0; }); setWho({from:'ward',also:'no',place:'town',since:'d4'}); applyWho()");
     const n = g.run("JOBS.filter(j=>j.kind==='rx'&&!j.stat&&!j.flag&&!j.bag&&!j.dep&&drugById[j.d].have<=0).length"); assert.ok(n <= 3, `${seed} ${n}`);
   }
+});
+
+test('用藥指導和現場：一句一句決定，每一句都看得到、可以回頭改，看完是一覽；分數跟以前勾選一樣', () => {
+  const g = open(); g.run('startWork=(n,m,f)=>f()');
+  for (const kind of ['edu', 'crowd']) { g.run(`var a=pushJob({...JOBS.find(x=>x.kind==='${kind}'),t:0}); S.sel=a.n; uiClock=-1e9; dirty.detail=true; flushUI()`); const D = () => g.dom.get('detail'), tap = v => g.dom.click(D().querySelector(`[data-say="${v}"]`), 'detail'), n = g.run('a.pts.length');
+    assert.equal(D().querySelector('[data-ck]'), null); const first = g.run('a.pts[0].t'); assert.ok(D().innerHTML.includes(first)); assert.ok(!D().innerHTML.includes(g.run('a.pts[1].t')));
+    tap(1); assert.equal(g.run('a.picked.join()'), '0'); tap('back'); assert.equal(g.run('a.picked.length+a.at'), 0);
+    for (let i = 0; i < n; i++) tap(g.run(`a.pts[${i}].ok`) ? 1 : 0); assert.equal(D().querySelectorAll('[data-ck]').length, n); assert.equal(g.run('a.picked.every(i=>a.pts[i].ok)&&a.picked.length===a.pts.filter(p=>p.ok).length'), true); }
 });

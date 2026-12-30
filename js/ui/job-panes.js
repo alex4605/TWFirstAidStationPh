@@ -65,6 +65,22 @@ function renderWld(j){
 const ckReady=j=>j.picked.length>=j.need && (j.kind!=='edu' || !eduPlace(j) || atPlace(eduPlace(j)));
 const ckCount=j=>`已選 <b>${j.picked.length}</b> 項${j.picked.length<j.need?`，還差 ${j.need-j.picked.length} 項`:''}`;
 const short=j=>`至少 ${j.need} 項，選錯會扣分。`;      // 做過兩張之後，說明只剩這一句
+/** 一句一句決定：像在跟人講話，一次只看一句。全部看過以後才是一覽，還可以改 */
+const onCard=(j,cfg)=>!!cfg.say && (j.at||0)<j.pts.length;
+function sayCard(j, cfg){
+  const at=j.at||0, said=j.picked.filter(i=>i<at);
+  return `${said.length?`<div class="said">${said.map(i=>`<p>${j.pts[i].t}</p>`).join('')}</div>`:''}
+    <div class="saycard"><small>${at+1}／${j.pts.length}</small><b>${j.pts[at].t}</b></div>
+    <div class="acts say2"><button class="opt" data-say="1">${cfg.say[0]}</button><button class="opt" data-say="0">${cfg.say[1]}</button></div>
+    <div class="btnrow">${at?'<button class="sbtn" data-say="back">回上一句</button>':''}<button class="sbtn" data-say="all">全部一起看</button><span class="ckn">${ckCount(j)}</span></div>`;
+}
+function tapSay(j,v){
+  const at=j.at||0;
+  if (v==='all') j.at=j.pts.length;
+  else if (v==='back'){ j.at=Math.max(0,at-1); j.picked=j.picked.filter(i=>i!==j.at); }
+  else { j.picked=j.picked.filter(i=>i!==at); if (v==='1') j.picked.push(at); j.at=at+1; }
+  sfx('pill'); dirty.detail=true; uiClock=-1e9; flushUI();
+}
 function renderChecklistJob(j, cfg){
   const done=j.status==='done';
   let h=`<div class="pane"><h2>${cfg.title}</h2>
@@ -81,7 +97,12 @@ function renderChecklistJob(j, cfg){
       ${miss.length?`<div class="note">你沒有提到：<br>${miss.map(p=>'・'+p.t).join('<br>')}</div>`:''}${extra}</div>`;
     put('detail',h); return;
   }
-  h+=`<div class="note">${cfg.hint}</div>
+  if (onCard(j,cfg)){
+    h+=(j.at?'':`<div class="note">${cfg.hint}</div>`)+sayCard(j,cfg)+'</div>';
+    if (put('detail',h)) $('detail').querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{ if (S.sel===j.n) tapSay(j,b.dataset.say); });
+    return;
+  }
+  h+=`<div class="note">${cfg.say?`${j.picked.length<j.need?`還差 ${j.need-j.picked.length} 項，再看一次。`:'看過一遍了。'}要改就點，沒問題就送出。`:cfg.hint}</div>
     <div class="acts">${j.pts.map((p,i)=>
       `<label class="chk ${j.picked.includes(i)?'on':''}"><input type="checkbox" data-ck="${i}" ${j.picked.includes(i)?'checked':''}>
         <span>${p.t}</span></label>`).join('')}</div>
@@ -99,7 +120,7 @@ function renderEdu(j){
     sub:`${j.pat.nm}　${j.pat.age}歲${j.pat.sex}　· ${j.topic}`, paper:'衛教',
     rows:`<div class="prow"><span>對象</span><b>${j.pat.nm}　${j.pat.dx}</b></div>
       <div class="prow"><span>情境</span><b style="color:var(--ink-dim);font-weight:400">${j.ask}</b></div>`,
-    hint:fresh('edu')?`選出你要強調的重點（至少 ${j.need} 項）。<b>選到錯誤的衛教內容會扣分</b>——說錯比沒說更糟。`:short(j),
+    hint:fresh('edu')?`一次一句，你決定要不要跟他說。至少要說 ${j.need} 句。<b>說錯比沒說更糟。</b>`:short(j), say:['跟他說','這句不說'],
     gate: eduPlace(j),
     doneLabel:'正確重點', badLabel:'錯誤內容', go:'完成用藥指導', submit:answerEdu});
 }
