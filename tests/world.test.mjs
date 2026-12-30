@@ -99,7 +99,7 @@ test('外面不能走的日子，志工不出去；當天的影響說得出來',
   assert.equal(g.run('worldStay()'), true); g.run('openBrief()'); assert.match(g.run("$('sheet').innerHTML"), /志工都留在站裡/); g.run('applyWho()'); assert.equal(g.run('planned().length'), 0); assert.match(g.run('scoutWhyNot()'), /不能走/); assert.ok(g.run('S.worldHeat') < .6);
 });
 
-test('跟外面有關的題目：結構完整，提到的人、藥、事件都存在，三天內不重複', () => {
+test('跟外面有關的題目：結構完整，提到的人、藥、事件都存在；接續八天不會遇到同一題', () => {
   const g = loadGame({ seed: 'WQ' }), Q = J(g, 'WORLD_Q'), ids = new Set(J(g, 'WORLD_EVENTS.map(e=>e.id)'));
   assert.equal(new Set(Q.map(q => q.id)).size, Q.length);
   for (const q of Q) { (q.ev || '').split(' ').filter(Boolean).forEach(e => assert.ok(ids.has(e), q.id + e));
@@ -107,7 +107,9 @@ test('跟外面有關的題目：結構完整，提到的人、藥、事件都�
     if (q.pts) assert.ok(q.pts.filter(p => p.ok).length >= q.need && q.pts.some(p => !p.ok), q.id);
     if (q.pid) assert.ok(g.run(`!!patById[${q.pid}]`), q.id); if (q.kind === 'rx') assert.ok(g.run(`(()=>{ const r=WORLD_Q.find(x=>x.id==='${q.id}'), j={...r,drug:drugById[r.d]}, v=vialOf(j); return (v?v.need:sigOf(j).total)>0 && (!r.flag||(!!r.alt&&r.flag in REASON_N&&r.altD in drugById)); })()`), q.id); }
   const con = Q.filter(q => q.opts), longest = con.filter(q => { const m = Math.max(...q.opts.map(o => o.t.length)); return q.opts.find(o => o.v === 'good').t.length === m; }).length; assert.ok(longest / con.length < .4, `${longest}/${con.length}`);
-  for (let s = 0; s < 4; s++) { const at = [4, 5, 6].map(day => { const h = go('WQ' + s, '', { day }); h.run('applyWho()'); return J(h, "JOBS.filter(j=>WORLD_Q.some(q=>q.id===j.id)).map(j=>j.id)"); }); at.forEach(L => assert.ok(L.length >= 1 && new Set(L).size === L.length)); }
+  for (let s = 0; s < 3; s++) { let store = {}; const all = []; for (let day = 4; day <= 11; day++) { const h = loadGame({ seed: 'WQ' + s, day, storage: store }); if (day === 4) h.run("setWho({from:'second',also:'no',place:'town'})");
+    h.run('S.started=true; applyWho()'); const L = J(h, 'JOBS.filter(j=>WORLD_Q.some(q=>q.id===j.id)).map(j=>j.id)'); if (h.run('warNow().left') > 0) assert.ok(L.length >= 1, String(day)); all.push(...L); h.run('goNextDay()'); store = Object.fromEntries(h.store); if (h.run('warNow().left') <= 1) break; }
+    assert.equal(new Set(all).size, all.length, all.join()); }
 });
 
 test('角色頁最下面的總覽：跟實際套用的時間一樣，寫得出是哪一項加的；換選項會跟著變', () => {

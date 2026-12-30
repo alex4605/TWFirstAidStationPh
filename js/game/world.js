@@ -149,11 +149,15 @@ function answerWld(j,i){
     dirty.q=dirty.detail=true;
   }, j);
 }
-/** 跟外面有關的題目：每天換進來一兩題，同類的換掉一題，件數不變。跟今天聽說、今天成真的事有關的先出 */
+/** 跟外面有關的題目：每天換進來兩三題，同類的換掉一題，件數不變。
+   先出跟今天的消息有關的，再來是之前聽過的、不挑日子的；考過的排到最後，全部考過才會再遇到 */
 function worldQuiz(){
-  const now=new Set([...heard(),...cameTrue().filter(x=>x.ok)].map(x=>x.e.id)), has=q=>q.ev && q.ev.split(' ').some(id=>now.has(id));
-  const L=byWar(WORLD_Q.filter(q=>!q.ev || has(q)),'q'), turn=warDay()*2, near=L.filter(has), rest=L.filter(q=>!q.ev && inWorld(q,warDay()));
-  const put=[...near, ...rest.map((_,i)=>rest[(turn+i)%rest.length])].filter((q,i,L)=>q.kind!=='rx' || L.findIndex(x=>x.kind==='rx' && x.pid===q.pid)===i).slice(0,Math.max(2,Math.min(3,near.length)));
+  const d=warDay(), was=CARRY&&CARRY.wld&&Array.isArray(CARRY.wld.quiz)?CARRY.wld.quiz:[], ids=L=>new Set(L.map(x=>x.e.id)), on=(q,I)=>q.ev && q.ev.split(' ').some(id=>I.has(id));
+  const now=ids([...heard(),...cameTrue().filter(x=>x.ok)]), past=ids(worldPlan().filter(x=>x.said<d && (x.due>d || x.ok)));
+  const rank=q=>was.includes(q.id)?10+was.lastIndexOf(q.id):on(q,now)?0:q.ev?2:1;
+  const L=byWar(WORLD_Q.filter(q=>q.ev?on(q,now)||on(q,past):inWorld(q,d)),'q').sort((a,b)=>rank(a)-rank(b));
+  const put=L.filter((q,i)=>q.kind!=='rx' || L.findIndex(x=>x.kind==='rx' && x.pid===q.pid)===i).slice(0,L.filter(q=>rank(q)<1).length>2?3:2);
+  S.wldQuiz=was.concat(put.map(q=>q.id)).slice(-WORLD_Q.length);
   put.forEach((q,i)=>{
     if (q.kind==='rx'){ addRx(q,'wq'+i); return; }
     const old=keyedShuffle(JOBS.filter((j,n)=>n>=S.nextJob && j.kind===q.kind && !j.stat && !j.dep && j.id!=='a3' && !WORLD_Q.some(x=>x.id===j.id) && !RUMOURS.some(r=>r.q===j.q)),'wq'+i)[0];
