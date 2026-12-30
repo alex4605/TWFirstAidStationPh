@@ -25,6 +25,13 @@ test('戰線：運動戰的日子會動，僵持的日子幾乎不動，看圖�
   assert.ok(moved / days > .9, `${moved}/${days}`);
 });
 
+test('找藥的地圖：紅線跟著南部登陸場進退，收回了就沒有線；不會蓋到志工去的地方', () => {
+  let moved = 0; for (let i = 0; i < 12; i++) { const g = go('LNE' + i, ",place:'front'"); let last = null;
+    for (let d = 2; d < 28 && g.run(`warAt(${d}).left`) > 0; d++) { g.run(`DAY_SHIFT=${d}-DAY`); const x = g.run(`frontShift(${d})`), r = Math.max(...J(g, `frontAt(${d})`).slice(1).map(f => f.r)), h = g.run('mapBox("","")');
+      assert.equal(x === null, r <= 1); assert.equal(/#c0584a/.test(h), x !== null); assert.equal(/已經收回/.test(h), x === null); assert.doesNotMatch(h, /NaN|undefined/); if (x !== null) { assert.ok(x >= -4 && x <= 8); moved += last !== null && x !== last; } last = x; } }
+  assert.ok(moved > 30, String(moved)); assert.match(loadGame({ seed: 'LNE' }).run('mapBox("","")'), /translate\(0\.0 0\)/);
+});
+
 test('結局：多半收復或只剩一小塊，少數停在原線，沒有失守；停火那天的圖和話對得上', () => {
   const n = {}; for (let i = 0; i < 60; i++) { const g = loadGame({ seed: 'OUT' + i, until: 'js/game/front.js' }), o = g.run('outcome().n'); n[o] = (n[o] || 0) + 1;
     const end = J(g, '(()=>{ let d=1; while(warAt(d).left>0) d++; return frontAt(d).map(f=>f.r); })()'), want = J(g, 'outcome().left'); end.forEach((r, k) => assert.equal(r, want[k ? 1 : 0])); }
