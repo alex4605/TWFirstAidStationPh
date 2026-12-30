@@ -1046,3 +1046,10 @@ test('用藥指導和現場：一句一句決定，每一句都看得到、可�
     tap(1); assert.equal(g.run('a.picked.join()'), '0'); tap('back'); assert.equal(g.run('a.picked.length+a.at'), 0);
     for (let i = 0; i < n; i++) tap(g.run(`a.pts[${i}].ok`) ? 1 : 0); assert.equal(D().querySelectorAll('[data-ck]').length, n); assert.equal(g.run('a.picked.every(i=>a.pts[i].ok)&&a.picked.length===a.pts.filter(p=>p.ok).length'), true); }
 });
+
+test('語言不通：已經看過幾句才來了會講的人，也要問得到他，而且前面決定過的不能跑到別句上', () => {
+  const g = open();
+  g.run(`var a=pushJob({...LANG_CASES.find(x=>(x.tr||[]).length),kind:'lang',t:0}); S.sel=a.n; dirty.detail=true; uiClock=-1e9; flushUI(); a.pts.slice(0,2).forEach(()=>tapSay(a,'0')); var seen=a.pts.slice(0,2).map(p=>p.t), next=a.pts[2].t;
+    S.helpers.push({active:true,away:false,h:{name:'通譯',ta:'他',lang:a.tr[0]}}); dirty.detail=true; uiClock=-1e9; flushUI()`);
+  assert.ok(g.run('!!a.helperTr')); assert.ok(g.run('a.pts[a.at].t').includes('協助通譯'), '下一句就是請他幫忙'); assert.equal(g.run('a.pts.slice(0,2).map(p=>p.t).join()===seen.join()&&a.pts[a.at+1].t===next'), true);
+});

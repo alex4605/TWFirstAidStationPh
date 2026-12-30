@@ -74,6 +74,11 @@ const PATIENTS = [
   {id:64,nm:'傷患64',cat:'民',age:49,sex:'女',wt:58,tag:3,dx:'一天拉八次、有血絲、發燒 38.7',hx:[],allergy:null},
   {id:65,nm:'傷患65',cat:'民',age:66,sex:'男',wt:75,tag:2,dx:'走了一夜、胸口悶，血壓 132/80',hx:['Sildenafil（昨晚吃過）'],allergy:null},
   {id:66,nm:'傷患66',cat:'民',age:60,sex:'男',wt:69,tag:3,dx:'回家清理、手掌被生鏽鐵皮割傷；上次打破傷風是十五年前',hx:[],allergy:'Cephalexin（起疹、嘴唇腫）'},
+  {id:67,nm:'傷患67',cat:'民',age:4,sex:'女',wt:16,tag:3,dx:'發燒 39 度、流鼻水',hx:[],allergy:null,child:true},
+  {id:68,nm:'傷患68',cat:'民',age:35,sex:'男',wt:72,tag:2,dx:'氣喘，吸到煙以後喘、坐不住，血氧 91%',hx:['氣喘'],allergy:null},
+  {id:69,nm:'傷患69',cat:'民',age:67,sex:'男',wt:62,tag:3,dx:'慢性肺阻塞，咳黃痰、比平常喘',hx:['慢性肺阻塞'],allergy:'Penicillin（休克過）'},
+  {id:70,nm:'傷患70',cat:'民',age:11,sex:'男',wt:36,tag:3,dx:'騎腳踏車摔倒、手腕扭傷',hx:[],allergy:null,child:true},
+  {id:71,nm:'傷患71',cat:'民',age:74,sex:'男',wt:59,tag:3,dx:'巴金森氏症，吐了一天、清醒',hx:['Levodopa／Carbidopa 每日三次'],allergy:null},
 ];
 /* 藥局紀錄上只有已知的事。下面這些，要開口問了才會知道——
    病人不會主動說他在吃「血液稀釋的藥」、在餵母奶、或今天早上自己吃過兩顆普拿疼。

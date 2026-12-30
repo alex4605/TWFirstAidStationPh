@@ -130,7 +130,7 @@ function renderAss(j){
     title:j.title, sub:`支援性作業　·　${j.who} 請託　·　${clock(j.issued)}`, paper:'支援',
     rows:`<div class="prow"><span>情境</span><b style="color:var(--ink-dim);font-weight:400">${j.ask}</b></div>`,
     pre: helper?`<div class="note ok">${helper.h.name} 來幫忙，會快一點。</div>`:'',
-    hint:fresh('ass')?`選出你要做的項目（至少 ${j.need} 項）。<b>做錯的項目會扣分</b>——幫忙幫錯比不幫更麻煩。`:short(j),
+    hint:fresh('ass')?`一次一項，你決定做不做。至少要做 ${j.need} 項。<b>幫錯比不幫更麻煩。</b>`:short(j), say:['做','不做'],
     doneLabel:'正確做法', badLabel:'錯誤做法', go:'開始作業', submit:answerAssist});
 }
 /* 站內剛好有人的語言對得上的時候，那是今天最實在的一件事。
@@ -142,8 +142,8 @@ function tryTranslator(j){
   const tr = S.helpers.find(x=>x.active && !x.away && x.h.lang && want.includes(x.h.lang));
   if (!tr) return;
   j.helperTr = tr.h.name; j.trLang = tr.h.lang;
-  j.pts = [{t:`請站內的 ${tr.h.name}（會講${tr.h.lang}）協助通譯，並請通譯者與病人各複誦一次`,ok:true}]
-    .concat(j.pts);
+  const at=j.at||0;       // 看過幾句了，就接在下一句
+  j.pts = [...j.pts.slice(0,at), {t:`請站內的 ${tr.h.name}（會講${tr.h.lang}）協助通譯，並請通譯者與病人各複誦一次`,ok:true}, ...j.pts.slice(at)];
   log(`${tr.h.name} 會講${tr.h.lang}——${tr.h.ta}可以幫這一位。`,'l-key');
   dirty.detail=true;
 }
@@ -160,7 +160,7 @@ function renderLang(j){
       你的紀錄會被看見，也會被引用。</div>`:''),
     hint:`這一題從頭到尾都在你的桌子上。語言不通不會改變你要回答的三個問題：
       <b>對方吃過什麼、對什麼過敏、你能不能安全地給出下一劑。</b><br>
-      選出你要採取的做法（至少 ${j.need} 項）。`,
+      一次一個做法，你決定做不做（至少 ${j.need} 項）。`, say:['這樣做','先不要'],
     doneLabel:'正確做法', badLabel:'不當做法', worst:'涉及身分推測', go:'開始',
     doneExtra:jj=>jj.coda?`<div class="note" style="border-left-color:var(--amber)">${jj.coda}</div>`:'',
     submit:answerLang});
