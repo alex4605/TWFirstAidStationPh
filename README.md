@@ -167,6 +167,7 @@ js/
     scale-tool.js     電子秤分裝：放空盒、歸零、挖到要的重量
     flow-pane.js      檯面工作的面板
     hands-pane.js     檯面工作裡要自己動手的八種
+    route.js          檯面工作第九種：送藥路線（規則與畫面）
     job-panes.js      右欄的工作面板：諮詢、求援、衛教、支援、語言、物資調撥、幫手報到、重大現場
     rx-pane.js        處方的工作面板
     shelf.js          藥品架與值班紀錄
