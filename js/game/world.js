@@ -131,7 +131,7 @@ function startWorld(){
     const {heat,scout,...rest}=fx; if (heat) worldNow({heat}); if (scout) S.noScout=true;       // 天氣和路況一早就是那樣，其他的白天才到
     worldJobs(rest,'ev'+k); S.pending.push({at:15+i*22+keyedRand('evat'+k)*60, wld:{txt,fx:rest}}); });
   const {rx,...line}=frontFx(); if (rx) worldJobs({rx},'front'); worldNow(line);
-  worldAsk(); worldQuiz();
+  worldAsk(); worldQuiz(); worldSudden();
 }
 /** 今天要你決定的那一件：遇過的不再來，全部遇過才重來 */
 function worldAsk(){
@@ -158,9 +158,29 @@ function worldQuiz(){
   const rank=q=>was.includes(q.id)?10+was.lastIndexOf(q.id):q.dir||on(q,now)?0:q.ev?2:1;
   const L=byWar(WORLD_Q.filter(q=>q.dir?frontGo(q.dir,d):q.ev?on(q,now)||on(q,past):inWorld(q,d)),'q').sort((a,b)=>rank(a)-rank(b));
   const put=L.filter((q,i)=>q.kind!=='rx' || L.findIndex(x=>x.kind==='rx' && x.pid===q.pid)===i).slice(0,L.filter(q=>rank(q)<1).length>2?3:2);
-  S.wldQuiz=was.concat(put.map(q=>q.id)).slice(-WORLD_Q.length);
+  S.wldQuiz=was.concat(put.map(q=>q.id)).slice(-WORLD_Q.length-WORLD_EVT.length);
   put.forEach((q,i)=>{
     if (q.kind==='rx'){ moreRx(-1,'wq'+i); addRx(q,'wq'+i); return; }
     const old=keyedShuffle(JOBS.filter((j,n)=>n>=S.nextJob && j.kind===q.kind && !j.stat && !j.dep && j.id!=='a3' && !WORLD_Q.some(x=>x.id===j.id) && !RUMOURS.some(r=>r.q===j.q)),'wq'+i)[0];
     if (old) JOBS[JOBS.indexOf(old)]={...q, t:old.t}; else JOBS.push({...q, t:freeTime('wq'+i,60,600)}); });
+}
+/** 跟外面有關的突發事件：一天最多一件，換掉一件平常的，件數不變。空襲、停訊、大量傷患、管制藥品短少不換。遇過的不再來 */
+function worldSudden(){
+  if (warLast()) return;
+  const was=S.wldQuiz||[], near=nearby().map(f=>f.id), hit=(s,L)=>s.split(' ').some(id=>L.includes(id)), today=cameTrue().filter(x=>x.ok).map(x=>x.e.id);
+  const L=byWar(WORLD_EVT.filter(e=>!was.includes(e.id) && (e.ev?hit(e.ev,today):e.dir?frontGo(e.dir):hit(e.fac,near))),'evt'), e=L.find(x=>x.ev)||L[0]; if (!e) return;
+  const old=keyedShuffle(JOBS.filter((j,i)=>i>=S.nextJob && j.kind==='evt' && !['mci','raid','comms','shortage'].includes(j.id)),'evt')[0];
+  if (old) JOBS[JOBS.indexOf(old)]={...old, id:e.id}; else JOBS.push({kind:'evt', id:e.id, t:freeTime('evt',90,560)});
+  S.wldQuiz=was.concat(e.id);
+}
+/** 突發事件發生了。不是這一份裡的就回傳 false，交給平常的那一套 */
+function worldEvt(id){
+  const e=WORLD_EVT.find(x=>x.id===id); if (!e) return false;
+  log(`※ ${e.title}（${e.from}）`,'l-warn');
+  evtChoice(e.title, e.from, e.body, e.opts.map(o=>({t:o.t, s:o.min?`約 ${o.min} 分鐘。`:'不佔時間。', go:()=>{
+    if (o.v!=='mid') mark(o.k,o.v==='good',o.m);
+    if (o.fx){ worldJobs(o.fx,'evt'+id,S.t); worldNow(o.fx); }
+    const end=()=>{ log(o.fb,o.v==='good'?'l-ok':'l-warn'); narrate(o.fb.split('。')[0]+'。',5200); };
+    if (o.min) startWork(e.title, o.min, end); else end(); }})));
+  return true;
 }

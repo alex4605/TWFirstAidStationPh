@@ -133,3 +133,18 @@ test('接續四天、每天都碰到外面的事：跑得完，處理得到，�
     assert.ok(!r.stuck, '卡在第 ' + day); assert.ok(r.seen.has('wld') || g.run("S.jobs.some(j=>j.kind==='wld')"), '沒有站外的事 ' + day);
     const bad = g.html.filter(([, h]) => /undefined|NaN|\$\{|\[object/.test(h)); assert.deepEqual(bad.slice(0, 1).map(x => x[1].slice(0, 200)), []); g.run('goNextDay()'); store = Object.fromEntries(g.store); }
 });
+
+test('跟外面有關的突發事件：來得有根據、一天最多一件、接續不重複；選下去花的時間跟寫的一樣', () => {
+  const g = loadGame({ seed: 'EV' }), E = J(g, 'WORLD_EVT'), ids = new Set(J(g, 'WORLD_EVENTS.map(e=>e.id)')), fac = new Set(J(g, 'Object.keys(FACILITY)')), N = f => (f || '').split(' ').filter(Boolean);
+  assert.equal(new Set(E.map(e => e.id)).size, E.length);
+  for (const e of E) { assert.ok(N(e.ev).every(x => ids.has(x)) && N(e.fac).every(x => fac.has(x)) && [e.ev, e.dir, e.fac].filter(Boolean).length === 1, e.id); assert.equal(e.opts.map(o => o.v).sort().join(), 'bad,good,mid', e.id);
+    e.opts.forEach((o, i) => { assert.ok(o.t && o.fb && (o.v === 'mid' ? !o.m : o.m && g.run(`'${o.k}' in COMP`)), e.id);
+      const h = go('EV'); h.run(`var CAP; evtChoice=(t,k,b,L)=>{ CAP=L; }; S.t=100; S.task=null; S.taskStack=[]; S.at0=S.comp${'.' + (o.k || 'P1')}.good; worldEvt('${e.id}'); CAP[${i}].go()`);
+      assert.equal(h.run('S.task?S.task.total:0'), o.min || 0); assert.equal(h.run(`CAP[${i}].s`), o.min ? `約 ${o.min} 分鐘。` : '不佔時間。'); if (o.v === 'good') assert.equal(h.run(`S.comp.${o.k}.good-S.at0`), 1); }); }
+  assert.ok(E.filter(e => e.opts.find(o => o.v === 'good').t.length === Math.max(...e.opts.map(o => o.t.length))).length / E.length < .45);
+  assert.equal(g.run("worldEvt('raid')"), false); let n = 0; const seen = new Set();
+  for (let s = 0; s < 5; s++) { let store = {}; const all = []; for (let day = 4; day <= 9; day++) { const h = loadGame({ seed: 'EV' + s, day, storage: store }); if (day === 4) h.run("setWho({from:'second',also:'no',place:'town'})"); if (h.run('warNow().left') <= 1) break;
+    h.run('S.started=true; applyWho()'); const L = J(h, "JOBS.filter(j=>j.kind==='evt'&&WORLD_EVT.some(e=>e.id===j.id)).map(j=>j.id)"); assert.ok(L.length <= 1); assert.equal(h.run("JOBS.filter(j=>j.kind==='evt'&&j.id==='mci').length"), 1); all.push(...L); L.forEach(x => seen.add(x)); n++; h.run('goNextDay()'); store = Object.fromEntries(h.store); }
+    assert.equal(new Set(all).size, all.length, all.join()); }
+  assert.ok(seen.size >= 8, `${seen.size}/${n}`);
+});
