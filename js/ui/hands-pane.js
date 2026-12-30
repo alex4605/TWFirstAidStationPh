@@ -1,5 +1,5 @@
 "use strict";
-/* 還開著 STILL OPEN — 檯面工作裡要自己動手的七種，畫面在這裡；怎麼算、對不對，在 js/game/hands.js */
+/* 還開著 STILL OPEN — 檯面工作裡要自己動手的八種，畫面在這裡；怎麼算、對不對，在 js/game/hands.js */
 const stp=(i,fl,n,name,lo=0,hi=99)=>`<span class="stp"><button data-fl="${fl}" data-i="${i}" data-v="-1" aria-label="${name} 少一" ${n<=lo?'disabled':''}>−</button><b>${n}</b><button data-fl="${fl}" data-i="${i}" data-v="1" aria-label="${name} 多一" ${n>=hi?'disabled':''}>＋</button></span>`;
 const undoBtn=j=>j.ans.some(a=>a!==null)?'<button class="sbtn" data-fl="undo" data-i="0">拿回上一個</button>':'';
 const handDone=(j,i)=>`<p>${flowV(j,i)}${flowMark(j,i)==='good'?'':HANDS[j.mode].miss(j,i)}</p>`;
@@ -13,9 +13,10 @@ Object.assign(FLOW_HINT,{
   tally:'照架上看到的點。<b>一捆是十排</b>，再加散的整排，最後是剪剩的那幾顆。',
   par:'卡片寫的是定量，箱子裡剩多少自己數。<b>不能用的不算，要換掉。</b>',
   share:'加減每一站的排數，下面會算出撐幾天。<b>全部分完，三間撐到同一天。</b>',
+  roll:'一次問一間：他缺的，誰剛好多？<b>同一個藥，含量也要一樣。</b>沒有一樣的，就說沒有。',
   evac:'點一下放進背包，再點一下拿出來。<b>不能超重，讓最多人有藥。</b>',
 });
-Object.assign(FLOW_GO,{write:'寫好了，裝袋', match:'都發完了', put:'都放好了', tally:'報這個數字', par:'補好，貼封條', share:'照這樣送', evac:'拉上拉鍊'});
+Object.assign(FLOW_GO,{write:'寫好了，裝袋', match:'都發完了', put:'都放好了', tally:'報這個數字', par:'補好，貼封條', share:'照這樣送', evac:'拉上拉鍊', roll:'就這樣換'});
 Object.assign(FLOW_BODY,{
   write(j,done){ return j.rows.map((r,i)=>{ const a=j.ans[i];
     return `<div class="flow-r${done?' '+flowMark(j,i):''}"><div class="flow-two"><div class="flow-slip"><small>處方</small><b>${r.nm}</b><b>${r.n}</b><span class="sigline">${r.sig}</span></div>
@@ -50,6 +51,13 @@ Object.assign(FLOW_BODY,{
     return `<div class="caller put"><span class="flow-art">${flowArt(j.d)}</span><div><b>${d.n}</b><span>一共 ${HANDS.share.total(j)} 排，還沒分的 ${HANDS.share.rest(j)} 排</span></div></div>${j.rows.map((r,i)=>{ const n=(r.left+j.ans[i])/r.use;
       return `<div class="flow-r${done?' '+flowMark(j,i):''}"><div class="shline"><div><b>${r.n}</b><span>還剩 ${r.left} 排，一天用 ${r.use} 排</span></div>${done?`<b class="flow-n">給 ${j.ans[i]} 排</b>`:stp(i,'n',j.ans[i],r.n,0,j.ans[i]+HANDS.share.rest(j))}
         <div class="shbar" aria-label="撐 ${dayTxt(n)}">${Array.from({length:Math.min(12,Math.ceil(n))},(_,q)=>`<i style="width:${Math.min(1,n-q)*22}px"></i>`).join('')}<b>${hide&&!done?'？':dayTxt(n)}</b></div></div>${done?handDone(j,i):''}</div>`; }).join('')}`; },
+
+  roll(j,done){
+    if (done) return j.rows.map((r,i)=>`<div class="flow-r ${flowMark(j,i)}"><b>${r.n}</b>　缺 ${r.want}${handDone(j,i)}</div>`).join('');
+    const at=HANDS.roll.at(j), r=j.rows[at];
+    return `<div class="caller">${r?`<small>第 ${at+1} 站</small><b>${r.n==='這一站'?'輪到我們：':`「這裡是${r.n}。」`}缺 ${r.want}</b>`:'<b>五間都問過了。</b>'}</div>
+      <div class="flow-boxes">${j.have.map((b,i)=>{ const gone=j.ans.includes(i); return `<div class="flow-c mbag${gone?' gone':''}"><button data-fl="give" data-i="${i}" ${gone||!r||b.at===r.n?'disabled':''} aria-label="${b.at} 多 ${b.n}"><small>${b.at}　多</small><b>${b.n}</b><span class="flow-art">${flowArt(b.id)}</span></button></div>`; }).join('')}</div>
+      <div class="btnrow"><button class="gbtn" data-fl="give" data-i="-1" ${r?'':'disabled'}>沒有一樣的</button>${undoBtn(j)}</div>`; },
 
   evac(j,done){ const kg=HANDS.evac.kg(j), over=kg>j.max;
     return `<div class="packbar${over?' over':''}"><i style="width:${Math.min(100,kg/j.max*100)}%"></i><b>${kg}／${j.max} 公斤${over?'　太重了，背不起來':''}</b></div>

@@ -52,7 +52,7 @@ function doIdentify(j, doIt){
     j.status='done'; j.doneAt=S.t; j.skipped=true;
     j.items.forEach(it=>{ const d=drugById[it.id]; if(!d) return;
       d.have+=it.n; d.book+=it.n; d.unverified=(d.unverified||0)+it.n; });
-    mark('P4', false, `${j.from} 送來的 ${j.items.length} 項未經比對即上架（含量與商品名未確認）`);
+    mark('P4', false, `${j.from} 送來的 ${j.items.length} 項沒有比對就上架（含量與商品名沒有確認）`);
     mark('P2', false, `未辨識的外來品項已進入可調劑的庫存`);
     log('※ 未辨識即上架。架上現在有你不確定含量的東西。','l-bad');
     dirty.q=dirty.detail=dirty.stock=true; return;
@@ -248,7 +248,7 @@ function answerLogi(j){
           : `未掌握實際庫存即同意調撥`);
         mark('P14', hasList, hasList
           ? `調撥依對方提出的書面需求清單辦理`
-          : `未取得對方的書面需求清單即調出藥品（數量與去向無從查核）`);
+          : `沒有拿到對方的書面清單就調出藥品（數量與去向查不到）`);
         if (!hasList) log('※ 沒有需求清單的調撥。你不知道他們真正缺什麼，之後也說不清楚。','l-warn');
         if (why) mark('P7', true, '對外調撥附上理由與保留量說明');
       }

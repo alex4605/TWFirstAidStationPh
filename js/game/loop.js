@@ -38,8 +38,8 @@ function tuneQuality(raw){
   if (perf.bad>=2 && perf.level>0){
     perf.bad=0; perf.good=0;
     setQuality(perf.level-1);
-    log(['畫質已調降（關閉陰影）以維持流暢。','畫質已調降（像素比）以維持流暢。',
-      '畫質已調降（後製光暈與陰影更新頻率）以維持流暢。'][perf.level]);
+    log(['畫面有點吃力，先把陰影關掉了。','畫面有點吃力，解析度先調低了。',
+      '畫面有點吃力，光暈和陰影先調低了。'][perf.level]);
   } else if (perf.good>=4 && perf.level>0 && perf.level<3){
     perf.good=0;
     setQuality(perf.level+1);              // 回穩了就升回去，不另外通知

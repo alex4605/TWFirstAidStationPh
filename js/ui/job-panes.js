@@ -129,7 +129,7 @@ function renderAss(j){
   renderChecklistJob(j, {
     title:j.title, sub:`支援性作業　·　${j.who} 請託　·　${clock(j.issued)}`, paper:'支援',
     rows:`<div class="prow"><span>情境</span><b style="color:var(--ink-dim);font-weight:400">${j.ask}</b></div>`,
-    pre: helper?`<div class="note ok">${helper.h.name} 可以協助，作業時間縮短。</div>`:'',
+    pre: helper?`<div class="note ok">${helper.h.name} 來幫忙，會快一點。</div>`:'',
     hint:fresh('ass')?`選出你要做的項目（至少 ${j.need} 項）。<b>做錯的項目會扣分</b>——幫忙幫錯比不幫更麻煩。`:short(j),
     doneLabel:'正確做法', badLabel:'錯誤做法', go:'開始作業', submit:answerAssist});
 }
@@ -186,7 +186,7 @@ function renderLogi(j){
   }
   h+=`<div class="note ${S.counted?'ok':'warn'}">${S.counted
     ? '你今天盤點過，說得出每一項的實際數量——這是你在這張桌子上唯一的籌碼。'
-    : '<b>你今天還沒盤點。</b>你講不出數量，對方只能照標準包給你；被徵調時你也不知道自己讓出去的是不是最後一批。'}</div>
+    : '<b>你今天還沒盤點。</b>說不出缺多少，對方就只能照標準包給。被徵調的時候，也不知道讓出去的是不是最後一批。'}</div>
     <div class="note">${give?`勾選你要請求的品項（最多 ${ASK_MAX} 項）。說得出理由與數量的人，拿到的比較多。`
       :'勾選你<b>同意調出</b>的品項。全部不勾＝拒絕，但拒絕也要給理由。耗材類不在徵調範圍。'}
       <br><span style="color:var(--ink-faint)">已勾 <b>${j.picked.length}</b>${give?` / ${ASK_MAX}`:''} 項</span></div>
@@ -211,7 +211,7 @@ function renderLogi(j){
       <div class="note ${(j.hasList||j.askedList)?'ok':'warn'}">
         <b>對方的書面需求清單</b><br>${(j.hasList||j.askedList)
           ? `已取得。上面寫的是：${(j.listItems||[]).join('、')}。<br>
-             <span style="color:var(--ink-faint)">有清單，你才知道自己讓出去的是不是他們真正需要的，也才有依據保留本站的量。</span>`
+             <span style="color:var(--ink-faint)">有清單，才知道他們真的要什麼，也才說得出為什麼要留一些。</span>`
           : `${j.who||c.who} 沒有帶，只說「上面交代的」「你就給一點」。<br>
              <span style="color:var(--ink-faint)">沒有清單的調撥，日後對不上的時候，說不清楚的是你。</span>`}
         ${(j.hasList||j.askedList)?'':`<div class="btnrow" style="margin-top:8px">
@@ -239,7 +239,7 @@ function renderLogi(j){
       const w=$('lg-why'); if (w) j.why=esc((w.value||'').trim());
       startWork(`要求 ${j.c.f} 補一張書面需求清單`, T.reqList, ()=>{
         j.askedList=true;
-        mark('P14', true, `${j.c.f} 徵調：要求對方提出書面需求清單後才進行調撥`);
+        mark('P14', true, `${j.c.f} 徵調：先請對方寫下要什麼、要多少，再調撥`);
         log(`${j.c.f} 補了一張需求清單過來。`,'l-ok');
         say(j.c.who, '好，我寫給你。上面缺的就是這幾樣。', 5200);
         dirty.detail=true; }); };
@@ -281,7 +281,7 @@ function renderHelp(j){
     head+=`<div class="note ${j.verified==='doc'?(h.verify==='good'?'ok':'warn'):'warn'}"
       style="${j.verified==='doc'&&h.verify==='bad'?'border-left-color:var(--bad)':''}">
       <b>查核結果</b><br>${j.verified==='doc'?h.verifyTxt:'你沒有查核。你只知道對方自稱是什麼。'}</div>
-      <div class="note">勾選你要授權的項目。<b>授權超出對方資格或能力的項目會記在檢討裡</b>，而且${h.ta}真的會去做。</div>
+      <div class="note">勾選你要授權的項目。<b>給了他做不來、或沒有資格做的事，會記在檢討裡</b>，而且${h.ta}真的會去做。</div>
       <div class="scopegrid">${Object.keys(SCOPES).map(s=>{
         const risky=h.risky.includes(s);
         return `<label class="scopeitem ${risky?'risky':''} ${j.scope.includes(s)?'on':''}">

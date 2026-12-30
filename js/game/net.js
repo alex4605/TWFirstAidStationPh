@@ -8,8 +8,8 @@ function netShut(d=warDay()){
   const order=byWar(NET_ST.map(id=>({id})),'net').map(x=>x.id), shut=[]; let i=0;
   for (let n=2;n<=d;n++){
     const {n:north,s}=frontMove(n), off=worldPlan().some(x=>x.due===n && x.ok && (x.e.fx.fuel||0)<0);
-    const lose=(s>2?1:0)+(north>4?1:0)+(off?1:0)+(warRand('netx'+n)<(warStage(n)==='move'?.6:.3)?1:0), back=(s<-2?1:0)+(north<-4?1:0)+(warStage(n)==='hold'&&warRand('nety'+n)<.3?1:0);
-    for (let k=0;k<lose && shut.length<NET_ST.length-2;k++) shut.push(order[i++%order.length]);
+    const lose=(s>2?1:0)+(north>4?1:0)+(off?1:0)+(warRand('netx'+n)<(warStage(n)==='move'?.5:.3)?1:0), back=(s<-2?1:0)+(north<-4?1:0)+(warStage(n)==='hold'&&warRand('nety'+n)<.3?1:0);
+    for (let k=0;k<lose && shut.length<NET_ST.length-4;k++) shut.push(order[i++%order.length]);
     for (let k=0;k<back && shut.length;k++) shut.shift();
   }
   return [...new Set(shut)];

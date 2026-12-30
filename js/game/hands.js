@@ -1,6 +1,6 @@
 "use strict";
-/* 還開著 STILL OPEN — 檯面工作裡，要自己動手的七種
-   寫藥袋、叫號發藥、退藥歸位、點架上、補急救箱、分給附近的站、裝撤離背包。跟點收那幾種共用同一張單子（kind:'flow'），差別只在玩法。
+/* 還開著 STILL OPEN — 檯面工作裡，要自己動手的八種
+   寫藥袋、叫號發藥、退藥歸位、點架上、補急救箱、分給附近的站、裝撤離背包、點名換藥。跟點收那幾種共用同一張單子（kind:'flow'），差別只在玩法。
    每一種自己成一格：make 出題、ready 做完了沒、tap 點下去、mark 每一列對不對、left 進度、after 做完之後。
    畫面在 js/ui/hands-pane.js。題目用固定亂數，不動主亂數；做到哪裡都記在 j 上。 */
 
@@ -111,6 +111,24 @@ const HANDS={
     after(j,m){ const i=m.indexOf('bad');
       if (i>=0) S.pending.push({at:S.t+30+keyedRand('hands'+j.k)*60, note:{who:j.rows[i].n==='這一站'?'蘇護理師':`${j.rows[i].n}的藥師`, txt:j.rows[i].n==='這一站'?'藥師，你把我們自己的也分出去了。大家都說你人很好，可是我們明天就要開始數了。':'我們會先斷。沒有怪你，只是先跟你說一聲。'}});
       else { say(`${j.rows[0].n}的藥師`,'收到。算得剛剛好，三間一起撐。晚上點名見。',5200); if (!m.includes('mid') && !chose('share',0)) S.wldDid=askDone().concat([['share',0]]); } } },
+
+  /* 五間站各缺一樣、各多一樣。四間配得起來；剩下那一間，只有同一個藥、不同含量的 */
+  roll:{ name:'點名換藥', comp:'P14',
+    make(k,j){
+      const two=keyedShuffle(SCAV_CHRONIC.filter(x=>x.mg.length>1),k+'two')[0], [m0,m1]=keyedShuffle(two.mg,k+'mg'), rest=keyedShuffle(SCAV_CHRONIC.filter(x=>x!==two),k+'r').slice(0,4), it=(x,m)=>({id:chronicId(x,m), n:chronicName(x,m)});
+      const lack=[...rest.map((x,i)=>it(x,flowPick(x.mg,k+'m'+i))), it(two,m0)], step=flowInt(1,4,k+'st'), have=[]; lack.forEach((d,i)=>{ have[(i+step)%5]=i===4?it(two,m1):d; });
+      const st=['這一站',...keyedShuffle(NET_ST.filter(n=>!netNow().gone.includes(n)),k+'s').slice(0,4)]; while (st.length<5) st.push(NET_ST.find(n=>!st.includes(n)));
+      const at=keyedShuffle(st,k+'at'); j.have=at.map((n,i)=>({...have[i], at:n})); return keyedShuffle(at.map((n,i)=>({id:lack[i].id, n, want:lack[i].n, own:i, from:i===4?-1:(i+step)%5})),k+'q'); },
+    blank:()=>null,
+    at:j=>j.ans.findIndex(a=>a===null),
+    ready:j=>j.ans.every(a=>a!==null),
+    tap(j,what,i){ HANDS.match.tap(j,what,i); },
+    mark(j,i){ const a=j.ans[i], r=j.rows[i]; return a===r.from?'good':a===-1?'mid':'bad'; },
+    left:j=>`問過 ${j.ans.filter(a=>a!==null).length}／${j.rows.length} 站`,
+    miss(j,i){ const r=j.rows[i], b=j.have[j.ans[i]]; return `缺 ${r.want}。你${b?`配了${b.at}的 ${b.n}`:'說沒有'}，${r.from<0?'其實沒有一樣的：同一個藥，含量不同':`${j.have[r.from].at}有一樣的`}`; },
+    after(j,m){ const i=m.indexOf('bad');
+      if (i>=0) S.pending.push({at:S.t+40+keyedRand('handr'+j.k)*60, note:{who:j.rows[i].n==='這一站'?'吳志工':`${j.rows[i].n}的藥師`, txt:'騎了四十分鐘換到了，打開來不是我們缺的那一種。沒關係，我們先記著，下次點名再問。'}});
+      else { say(j.who,'配到四對。最後那一站說「沒關係，明天再問」，他每天都這樣說。',5400); if (!m.includes('mid') && !chose('roll',0)) S.wldDid=askDone().concat([['roll',0]]); } } },
 
   /* 背得動的有限。旁邊寫的是今天有幾個人靠它：在重量裡面，讓最多人有藥 */
   evac:{ name:'裝撤離背包', comp:'P8',

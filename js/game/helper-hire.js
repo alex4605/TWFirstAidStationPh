@@ -76,7 +76,7 @@ function helperAuthorize(j){
 function helperBrief(j, doIt){
   if (!doIt){
     j.stage='done'; j.status='done'; j.doneAt=S.t;
-    if (j.h.needBrief) mark('P10', false, `${j.h.name} 未接受作業簡介即上工（尚未熟悉本站品項與流程）`);
+    if (j.h.needBrief) mark('P10', false, `${j.h.name} 沒有聽作業簡介就上工（還不熟本站的品項與流程）`);
     else mark('P10', false, `${j.h.name} 未接受作業簡介`);
     log(`${j.h.name} 直接上工，未做作業簡介。`,'l-warn');
     dirty.q=dirty.detail=dirty.helpers=true; return;

@@ -6,11 +6,11 @@ import { loadGame } from './lib/game.mjs';
 const J = (g, code) => JSON.parse(g.run(`JSON.stringify(${code})`));
 const open = (g, mode, k) => g.run(`S.jobs.length=0; S.task=null; var j=pushJob({kind:'flow',mode:'${mode}',k:${k}}); S.sel=j.n; j.mode`);
 const finish = g => g.run('answerFlow(j); { const t=S.task; S.task=null; t.then(); }');
-const RIGHT = `({bags:()=>{j.ans=j.rows.map(r=>r.err)}, recv:()=>{j.ans=j.rows.map(r=>r.err)}, pack:()=>{j.ans=j.rows.map(r=>r.ans)}, fefo:()=>{j.seq=fefoWant(j);j.out=j.rows.map((r,i)=>i).filter(i=>expired(j.rows[i].e))}, recall:()=>{j.out=j.rows.map((r,i)=>i).filter(i=>j.rows[i].hit)}, write:()=>{j.ans=j.rows.map(r=>({w:r.when,q:r.q}))}, match:()=>{j.rows.forEach(r=>flowTap(j,'give',r.bag))}, put:()=>{j.rows.forEach(r=>flowTap(j,'bin',0,r.to))}, tally:()=>{j.ans=j.rows.map(r=>{ const f=Math.floor(r.q/r.per); return [Math.floor(f/10),f%10,r.q%r.per]; })}, par:()=>{j.ans=j.rows.map(r=>r.ans)}, share:()=>{j.ans=j.rows.map(r=>r.ans)}, evac:()=>{j.ans=j.rows.map(r=>r.best?1:0)}})[j.mode]()`;
+const RIGHT = `({bags:()=>{j.ans=j.rows.map(r=>r.err)}, recv:()=>{j.ans=j.rows.map(r=>r.err)}, pack:()=>{j.ans=j.rows.map(r=>r.ans)}, fefo:()=>{j.seq=fefoWant(j);j.out=j.rows.map((r,i)=>i).filter(i=>expired(j.rows[i].e))}, recall:()=>{j.out=j.rows.map((r,i)=>i).filter(i=>j.rows[i].hit)}, write:()=>{j.ans=j.rows.map(r=>({w:r.when,q:r.q}))}, match:()=>{j.rows.forEach(r=>flowTap(j,'give',r.bag))}, put:()=>{j.rows.forEach(r=>flowTap(j,'bin',0,r.to))}, tally:()=>{j.ans=j.rows.map(r=>{ const f=Math.floor(r.q/r.per); return [Math.floor(f/10),f%10,r.q%r.per]; })}, par:()=>{j.ans=j.rows.map(r=>r.ans)}, roll:()=>{j.rows.forEach(r=>flowTap(j,'give',r.from))}, share:()=>{j.ans=j.rows.map(r=>r.ans)}, evac:()=>{j.ans=j.rows.map(r=>r.best?1:0)}})[j.mode]()`;
 
 test('每一種檯面工作都有解：照對的做，每一列都是對的', () => {
   const g = loadGame({ seed: 'FLOW1' });
-  for (const mode of ['recv', 'pack', 'bags', 'fefo', 'recall', 'write', 'match', 'put', 'tally', 'par', 'share', 'evac']) for (let k = 0; k < 30; k++) {
+  for (const mode of ['recv', 'pack', 'bags', 'fefo', 'recall', 'write', 'match', 'put', 'tally', 'par', 'share', 'evac', 'roll']) for (let k = 0; k < 30; k++) {
     open(g, mode, k); g.run(RIGHT);
     assert.ok(g.run('j.rows.length>=2 && flowReady(j) && j.rows.every((r,i)=>flowMark(j,i)==="good")'), `${mode} ${k}`);
   }
@@ -101,4 +101,11 @@ test('分給附近的站：只有一種分法讓三間撐到同一天，分好�
     g.run("j.ans=j.rows.map(r=>r.best?0:1)"); assert.ok(g.run("j.rows.some((r,i)=>flowMark(j,i)==='bad')")); }
   open(g, 'share', 1); const was = g.run('netHelp()'); g.run(RIGHT); finish(g); assert.equal(g.run('netHelp()') - was, 1); assert.doesNotMatch(g.run('askSum()'), /undefined/);
   open(g, 'share', 2); g.run(RIGHT); finish(g); assert.equal(g.run('netHelp()') - was, 1);
+});
+
+test('點名換藥：四間配得起來，剩下那一間只有同藥不同含量的；配完附近多撐住一間', () => {
+  const g = loadGame({ seed: 'ROLL' });
+  for (let k = 0; k < 40; k++) { open(g, 'roll', k); const R = J(g, 'j.rows'), H = J(g, 'j.have'); assert.equal(new Set(R.map(r => r.n)).size, 5); assert.equal(R.filter(r => r.from < 0).length, 1);
+    for (const r of R) { const same = H.filter(h => h.n === r.want); assert.equal(same.length, r.from < 0 ? 0 : 1, `${k}`); if (r.from >= 0) { assert.equal(H[r.from].n, r.want); assert.notEqual(H[r.from].at, r.n); } else assert.equal(H.filter(h => h.n.replace(/[\d.].*/, '') === r.want.replace(/[\d.].*/, '')).length, 1, r.want); } }
+  open(g, 'roll', 1); const was = g.run('netHelp()'); g.run(RIGHT); finish(g); assert.equal(g.run('netHelp()') - was, 1); assert.doesNotMatch(g.run('askSum()'), /undefined/);
 });
