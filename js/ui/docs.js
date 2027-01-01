@@ -61,7 +61,7 @@ function openDoc(back){
 }
 function openBrief(){
   const again=DAY>4;                   // 接續的人已經看過說明：先給昨天留下來的，說明收起來
-  S.spots=null; S.go=S.who&&worldStay()?[]:planned().map(j=>j.from.where);      // 先照志工原本打算去的選好；外面不能走的日子就都不去
+  S.spots=null; S.scoutSay={}; S.go=chiefPlan();
   openModal(`<h1>${again?dayName(DAY)+'早上':'還開著'}</h1>
   <p class="kicker">STILL OPEN　·　民防急救站 PCC 訓練模擬　v1.11　${meLine()}　·　${placeOf().n}（${placeOf().lv}）</p>
   <div class="note warn">本系統為決策訓練輔助工具，不能取代任何正式訓練、認證課程或臨床指導。
@@ -78,7 +78,7 @@ function openBrief(){
   <ol class="how"><li><b>工作佇列有單子進來。</b>處方、來問問題的人、要你幫忙的人，都排在一起。急的先做。</li>
     <li><b>核對，再決定。</b>處方箋、病人紀錄和庫存對得起來，就去數藥交付；有疑慮，就問開立者、換藥或退回。</li>
     <li><b>每件事都要花時間。</b>放太久，對方會不等你。做到 20:00，交代今晚，再看今天的檢討。</li></ol>${CARRY?'</details>':''}
-  <h2>今天請志工去哪裡找藥</h2>
+  <h2>志工今天去哪裡找藥</h2>
   <div id="scoutbox">${scoutPane()}</div>
   ${CARRY?'':'<p style="color:var(--ink-faint)">第一次遇到的工作，畫面上會提示怎麼操作。<b style="color:var(--ink-dim)">空白鍵</b>隨時可以暫停。</p>'}
   <details class="ver"><summary>今天開藥的是這些人</summary>
@@ -112,7 +112,7 @@ function openBrief(){
   <details class="ver"><summary>按鍵與操作</summary>
   <div class="tblwrap"><table>
     <tr><td><code>W A S D</code></td><td>移動。<b>調劑必須在藥局內完成</b>。工作單上的「前往」按鈕會帶你走過去（走路要時間）。</td></tr>
-    <tr><td><code>Q E</code></td><td>轉動視角</td></tr>
+    <tr><td><code>Q E</code>、按住滑鼠右鍵拖曳</td><td>轉動視角。右鍵上下拖可以抬頭、低頭</td></tr>
     <tr><td><code>V</code></td><td>拉遠／拉近</td></tr>
     <tr><td><code>空白鍵</code></td><td>暫停／繼續</td></tr>
     <tr><td><code>N</code></td><td>換到下一件，急的在前</td></tr>

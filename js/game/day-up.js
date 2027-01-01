@@ -20,7 +20,7 @@ const skyNow=()=>cameToday('typhoon')?'rain':cameToday('fog')?'fog':cameToday('b
 /** 在外面每分鐘加多少曝光：下雨、起霧的日子，從天上看不清楚 */
 const upHeat=()=>S.peace?0:['rain','fog'].includes(skyNow())?DAY_HEAT*.35:DAY_HEAT;
 /** 現在可能遇到的：白天夜裡、戰局、地點、第幾天都要對 */
-const meetPool=night=>STREET_MEET.filter(m=>(!m.at||m.at===(night?'n':'d')) && (!m.ev||cameToday(m.ev)) && (!m.after||(S.metDid||[]).some(x=>x[0]+':'+x[1]===m.after&&x[2]<DAY)) && (S.peace?m.st==='peace':m.st?m.st===warStage():true) && (!m.pl||m.pl.split(' ').includes(me().place)) && warDay()>=(m.from||1));
+const meetPool=night=>STREET_MEET.filter(m=>(!m.at||m.at===(night?'n':'d')) && (!m.ev||cameToday(m.ev)) && (!m.after||(S.metDid||[]).some(x=>x[0]+':'+x[1]===m.after&&x[2]<DAY)) && (S.peace?m.st==='peace':m.st?m.st===warStage():true) && (!m.pl||m.pl.split(' ').includes(me().place)) && warDay()>=(m.from||1) && (!m.near||postNow().t>=m.near[0]&&postNow().t<=m.near[1]));
 function meetFx(fx){
   if (!fx) return; if (fx.tired) S.fatigue=Math.max(0,S.fatigue+fx.tired);
   if (fx.expo && !S.peace){ if (S.eve) S.eve.expo+=fx.expo; else bumpExpo(fx.expo); }
@@ -80,16 +80,17 @@ function closeGate(){ if (!S.gate) return; if (S.gate.up) dayDown(); S.gate.open
 /** 回到地下室。不在上面就什麼都不做 */
 function dayDown(say1){
   const D=S.gate; if (!D || !D.up) return;
-  D.up=false; S.meetAsk=null; player.pos=spotOf('ramp').slice(); player.yaw=0; player.face=null; showStreet(false); dirty.detail=dirty.top=true;
+  D.up=false; S.meetAsk=S.leave=null; player.pos=spotOf('ramp').slice(); player.yaw=0; player.face=null; showStreet(false); dirty.detail=dirty.top=true;
   if (say1) D.said={who:guardOf().n, t:say1};
 }
 function gateActs(){
   const D=gate(), out=[], add=(id,n,why,min,off)=>out.push({id,n,why,min,off});
+  if (S.leave){ add('turn','回頭','走到路口之前，都還來得及。',null); return out; }
   if (D.up){
     meetActs(add);
     add('sun','靠著牆站一會兒',D.did.sun?'今天已經站過了。':({rain:'騎樓下淋不到雨，空氣是涼的。會比較不累。',fog:'什麼都看不到，也沒有人看得到你。會比較不累。'}[skyNow()]||'臉上有太陽。會比較不累。'),T.daySun,D.did.sun);
     add('watch','看一下來往的人','站在騎樓下，看誰從路口經過。',T.dayWatch);
-    add('down','回到地下室','',0); return out; }
+    add('down','回到地下室','',0); if (!S.peace) add('leave','走出去，不回來','離開這一站，去找你要找的人。沒有人會怪你。',null); return out; }
   if (!S.peace) add('ask','問他外面怎麼樣',D.did.ask?'今天問過了。':'他站在這裡，看得到所有經過的人。',T.dayAsk,D.did.ask);
   add('climb',D.warned?'還是要上去':'走上地面',S.peace?'今天沒有人擋你。':gateShut()?'上面還在盤旋，誰都不能上去。':`白天在外面，每 10 分鐘曝光多 ${Math.round(upHeat()*10)}。${upHeat()<DAY_HEAT?'今天的天氣，上面看不清楚。':''}`,T.dayUp,gateShut());
   add('back','回調劑檯','',null); return out;
@@ -103,6 +104,7 @@ function gateDo(id){
   if (id.startsWith('say')){ D.said=meetSay(+id[3]); D.look=null; dirty.detail=true; return; }
   S.meetAsk=null;
   if (id==='back'){ closeGate(); goTo('pharm'); return; }
+  if (id==='leave'){ askLeave(); return; } if (id==='turn'){ leaveBack(); return; }
   if (id==='down'){ dayDown(); D.said=null; return; }
   if (id==='ask'){ D.did.ask=true; gateWork('問外面的狀況',T.dayAsk,()=>{ const n=S.who&&warDay()>1?netNow().gone:[]; tell(byDay(GUARD_NEWS[warMood()])+(n.length?`他想了一下，又說：「${n[0]}那邊，這兩天沒有人過來。」`:'')); }); return; }
   if (id==='climb'){
@@ -116,7 +118,7 @@ function gateDo(id){
 }
 /** 每一小段時間：待多久了、上面有沒有東西 */
 function tickGate(dt){
-  const D=S.gate; if (!D || !D.up) return; const G=guardOf(), was=D.min; D.min+=dt; if (S.peace) return;
+  const D=S.gate; if (!D || !D.up || S.leave) return; const G=guardOf(), was=D.min; D.min+=dt; if (S.peace) return;
   if (gateShut()){ dayDown(G.drone); say(G.n,'上面來了，下去！',4200); return; }
   if (was<DAY_CALL && D.min>=DAY_CALL) say(G.n,G.hurry.replace(/^.*?「|」$/g,''),4200);
   if (D.min>=DAY_OUT && !S.task){ dayDown(G.out); say(G.n,'好了，下去了。',3600); }
@@ -131,6 +133,6 @@ function stepGate(){
   M.atGate=at;
 }
 /** 讀回存檔：人在街上的話，放回車道口 */
-function gateLand(){ if (S.gate){ S.gate.up=S.gate.open=false; } if (player.pos[1]<-50) player.pos=spotOf('ramp').slice(); }
+function gateLand(){ if (S.leave) S.leave=null; if (S.gate){ S.gate.up=S.gate.open=false; } if (player.pos[1]<-50) player.pos=spotOf('ramp').slice(); }
 /** 檢討報告：今天在街上遇到誰 */
 const meetAar=()=>{ const L=[...new Set(S.metToday||[])].map(id=>STREET_MEET.find(m=>m.id===id)).filter(Boolean); return L.length?`<div class="note">在街上遇到：${L.map(m=>m.n).join('、')}。</div>`:''; };

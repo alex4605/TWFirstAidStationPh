@@ -95,7 +95,7 @@ function loop(now){
   const still = S.running && !S.over && (TURN() ? !flowRate : reading.left>0);
   if (still!==reading.shown){ reading.shown=still; $('readtag').hidden=!still; $('readtag').textContent=TURN()?'不計時':'讀單'; }
   tickPickups(S.t-t0);
-  tickEve(raw); stepPlayer(raw); stepGate();
+  tickEve(raw); tickLeave(raw); stepPlayer(raw); stepGate();
   /* 對話框蓋住場景時（簡報、事件、AAR），場景只是背景：降到約 10fps 就好，手機會省很多電。
      這段時間的幀率不拿來判斷要不要降畫質。 */
   M.menu=document.body.classList.contains('inmenu');       // 每一格都要更新：開始值班之後，鏡頭要回到藥師背後
@@ -103,7 +103,7 @@ function loop(now){
   /* 對話框或主選單開著時，要緊的是按鈕：上一格背景還沒畫完就不再丟新的；連續兩格都畫得慢，就多歇一會再畫 */
   const behind = !$('modal').hidden;
   /* 你在看單、在想的時候，畫面上只有人在呼吸：每秒三十格就夠，手機比較不燙。一有動作馬上回到全速 */
-  if (flowRate || M.menu || shake>.01 || debris>0 || upOn() || M.camS&&(M.camS.fly>0||Math.abs(M.camS.zoom-(player.wide?1:0))>.01||Math.abs(M.camS.yaw-player.yaw)>.01) || Object.values(player.keys).some(Boolean)) lastBusy=now;
+  if (flowRate || M.menu || shake>.01 || debris>0 || upOn() || M.camS&&(M.camS.fly>0||Math.abs(M.camS.zoom-(player.wide?1:0))>.01||Math.abs(M.camS.yaw-player.yaw)>.01||Math.abs((M.camS.tilt||0)-player.tilt)>.01) || Object.values(player.keys).some(Boolean)) lastBusy=now;
   const idle = !behind && now-lastBusy>IDLE_MS;
   if (drew && (!gpuBusy() || now-lastDraw>8000)){ drew=false; const cost=now-lastDraw; slowN = cost>150 ? slowN+1 : 0; rest = slowN>1 ? Math.min(6000,cost*4) : 0; }      // 第一格要編譯材質，本來就慢，不算
   if (!behind || (!drew && now-lastDraw>=Math.max(rest, covered?100:0))){
@@ -189,7 +189,7 @@ function step(dt){
   if (S.genOn && S.fuel>0){ S.fuel=Math.max(0,S.fuel-dt*(S.dim?.03:.052));
     if (S.fuel<=0){ S.genOn=false; log('※ 發電機油用罄。','l-bad'); } }
   S.fatigue = Math.min(100,S.fatigue+dt*0.065*stamina()*tiredBy());    // 一整個白班不休息，下午就會累到要自己核對
-  tickBg(dt); tickHelperWork(dt); tickChatter(dt); tickPatrol(dt);
+  tickBg(dt); tickHelperWork(dt); tickChatter(dt); tickPatrol(dt); tickArrive(dt);
   tickCold(dt); tickThreat(dt); tickGate(dt); stepWar(); tickRounds(); tickWaiting();
   for (const j of pending()){
     if (j.kind!=='rx') continue;

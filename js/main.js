@@ -113,7 +113,7 @@ function bindTopbar(){
     narrate(`種子 ${SEED}。這一場的人與事，換一個種子就不一樣了。`);
   };
   $('btn-menu').onclick=openPause;
-  $('btn-aar').onclick=()=>{ if (eveOn()) openHandover(); else if(S.over) endGame(); else askEndEarly(); };
+  $('btn-aar').onclick=()=>{ if (eveOn()) openHandover(); else if (S.left) openLeft(); else if(S.over) endGame(); else askEndEarly(); };
   $('btn-expo').onclick=()=>{ if ($('modal').hidden) openPower(); };
   $('btn-bench').onclick=()=>{ player.wide=false;
     if (S.over){ eveGo('pharm'); return; }
@@ -309,6 +309,13 @@ function bindKeys(){
   window.addEventListener('blur',()=>{ for (const k in player.keys) player.keys[k]=false; });
   // 對話框點一下就換下一句（給讀得快的人；讀得慢的人就讓它自己走）
   $('speech').onclick=()=>{ nextSpeech(); renderSpeech(); dirty.speech=false; };
+  // 按住右鍵拖曳：左右轉視角，上下抬頭低頭。放開就停在那裡
+  const st=$('stage'); let drag=null;
+  st.addEventListener('contextmenu',e=>e.preventDefault());
+  st.addEventListener('pointerdown',e=>{ if (e.button!==2 || e.pointerType==='touch' || !$('modal').hidden) return; drag={id:e.pointerId,x:e.clientX,y:e.clientY}; if (st.setPointerCapture) st.setPointerCapture(e.pointerId); st.classList.add('look'); M.look=true; });
+  st.addEventListener('pointermove',e=>{ if (!drag || e.pointerId!==drag.id) return; player.yaw-=(e.clientX-drag.x)*.0055; player.tilt=Math.max(-1,Math.min(1,player.tilt+(e.clientY-drag.y)*.005)); drag.x=e.clientX; drag.y=e.clientY; });
+  const drop=e=>{ if (drag && (!e.pointerId || e.pointerId===drag.id)){ drag=null; M.look=false; st.classList.remove('look'); } };
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>st.addEventListener(n,drop)); window.addEventListener('blur',drop);
   document.querySelectorAll('#dpad button').forEach(b=>{
     const d=b.dataset.d;
     const on=ev=>{ev.preventDefault();player.keys[d]=true;}, off=ev=>{ev.preventDefault();player.keys[d]=false;};

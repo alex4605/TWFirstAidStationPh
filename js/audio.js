@@ -97,7 +97,7 @@ function sndStrike(){
   for (let i=0;i<5;i++) sndBurst({noise:true,fFrom:600,fTo:120,dur:.35,vol:.18,delay:.4+Math.random()*1.4,pan:Math.random()*1.2-.6});
 }
 /** 街上有東西經過：慢慢靠近、從一邊到另一邊、再遠去。車是引擎和輪胎，行軍是腳步。sec 是走完要幾秒 */
-const PASS_LOW={apc:[34,.5],truck:[42,.34],fire:[46,.3],bus:[48,.28],garbage:[44,.3],scooter:[118,.10],bike:0};
+const PASS_LOW={apc:[34,.5],tank:[26,.62],tankn:[26,.62],ifv:[31,.5],ifvn:[31,.5],digger:[38,.36],crane:[44,.3],hmv:[46,.34],hmvg:[46,.34],hamb:[48,.32],hambx:[48,.32],mule:[92,.14],mulec:[92,.14],pickmed:[56,.22],pickmil:[56,.22],truck:[42,.34],fire:[46,.3],bus:[48,.28],garbage:[44,.3],scooter:[118,.10],bike:0};
 function sndPass(k,v,dir,sec){
   const c=SND.ctx; if (!c || c.state!=='running') return; const t=sndT(), base=k.replace(/\d$/,'');
   if (!v){ if (!/squad|ally|dig|patrol|firemen|litter/.test(base)) return;      // 腳步

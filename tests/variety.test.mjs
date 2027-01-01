@@ -215,3 +215,11 @@ test('調劑比例：一般的一班，處方和動手的工作佔多數，選�
   assert.ok(n.rx / n.all > .42, `處方 ${n.rx / n.all}`); assert.ok(n.hand / n.all > .6, `動手 ${n.hand / n.all}`); assert.ok(n.quiz / n.all < .26, `選擇 ${n.quiz / n.all}`);
   for (const k of ['con', 'edu', 'ass', 'crowd', 'lang', 'emt2', 'wld']) assert.ok(kinds.has(k), k);
 });
+
+test('志工去哪裡由站長決定：藥師提意見，缺的藥說得動他；線靠過來的地方說不動；一個早上三次', () => {
+  const g = brief('town'); const out = J(g, 'scoutSpots().filter(w=>!S.go.includes(w))');
+  g.run("scoutLow=()=>[]; scoutAt=(f=>w=>({...f(w),line:1}))(scoutAt)"); assert.equal(g.run(`chiefSays('${out[0]}',true).ok`), false); g.run("scoutAt=(f=>w=>({...f(w),line:0}))(scoutAt); scoutLow=w=>w===W0?[DRUGS[0]]:[]".replace("W0",JSON.stringify(out[0]))); assert.equal(g.run(`chiefSays('${out[0]}',true).ok`), true);
+  const n = g.run('S.go.length'); g.run(`sayScout('${out[0]}')`); assert.ok(g.run(`S.go.includes('${out[0]}')`)); assert.ok(g.run('S.go.length') <= 3 && g.run('S.go.length') >= n); g.run(`sayScout('${out[0]}')`); assert.ok(g.run(`S.go.includes('${out[0]}')`), '同一個地方只說一次');
+  g.run(`sayScout('${out[1]}'); sayScout('${out[2]}'); sayScout('${out[3]}')`); assert.equal(g.run('Object.keys(S.scoutSay).length'), 3); assert.doesNotMatch(g.run('scoutPane()'), /undefined|NaN/); assert.match(g.run('scoutPane()'), /站長/);
+  const no = brief('front'); assert.ok(J(no, 'S.go').every(w => no.run(`scoutAt('${w}').line`) <= 0 || no.run('scoutSpots().every(w=>S.go.includes(w)||scoutAt(w).line>0)')));
+});

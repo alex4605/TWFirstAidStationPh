@@ -293,21 +293,23 @@ function person(col, lying, kit){
   if (lying) kit.barefoot=kit.asleep=true;
   const g=new THREE.Group(), inner=new THREE.Group(); g.add(inner);
   const B=same?same.B:sculptPerson(kit.own?0xffffff:col, kit, lo?0:MOBILE()?1:2), bones=makeRig();
+  // 迷彩：kit.camo 是哪一種花紋；half 只有褲子，上身穿便服
+  const wear=q=>{ if (kit.camo) q.setAttribute('camo',new THREE.BufferAttribute(camoMask(q.attributes.color.array,kit.half?[kit.trouser]:[col,kit.trouser,kit.helmet,kit.pack,kit.cap],kit.camo),1)); return q; };
   const posed=lying?POSE.lie:kit.sit?POSE[kit.sit]||POSE.sit:kit.floor?(kit.child||r(3)===0?POSE.hug:POSE.legs):null;
   if (posed) Object.entries(posed).forEach(([k,v])=>{ if (k==='y') bones[0].position.y=v; else bones[BONE[k]].rotation.set(...v); });
   else { bones[BONE.a1].rotation.set(-.04,0,-REST_Z); bones[BONE.a2].rotation.set(-.04,0,REST_Z); bones[BONE.e1].rotation.x=bones[BONE.e2].rotation.x=REST_E; }
   if (kit.child) bones[BONE.head].scale.setScalar(1.28);        // 小孩頭身比不一樣
   if (lo){                                                      // 不會動：姿勢烘進頂點
     bones[0].updateMatrixWorld(true);
-    const m=new THREE.Mesh(figureGeo({V:B.V,I:[B.I[0].concat(B.I[1])]},0,bones),personMat()); m.castShadow=true; inner.add(m);
+    const m=new THREE.Mesh(wear(figureGeo({V:B.V,I:[B.I[0].concat(B.I[1])]},0,bones)),kit.camo?clothMat(false):personMat()); m.castShadow=true; inner.add(m);
     g.userData.life=lying?1:2;                                  // 躺著的會呼吸（1），坐著站著的上身輕輕晃（2）——由合併後的頂點著色器驅動
   } else {
     const hold=bones.map(b=>b.rotation.clone()), hy=bones[0].position.y; bones.forEach(b=>b.rotation.set(0,0,0)); bones[0].position.y=RIG[0][2];      // 綁定要在站直的姿勢
     inner.add(bones[0]); inner.updateMatrixWorld(true);
-    const skel=new THREE.Skeleton(bones), add=(part,mat)=>{ const m=new THREE.SkinnedMesh(same?same.geo:figureGeo(B,part),mat);
+    const skel=new THREE.Skeleton(bones), add=(part,mat)=>{ const m=new THREE.SkinnedMesh(same?same.geo:wear(figureGeo(B,part)),mat);
       m.castShadow=true; inner.add(m); m.updateMatrixWorld(true); m.bind(skel); return m; };
     if (kit.own){ add(0,personSkinMat()); g.userData.body=add(1,new THREE.MeshStandardMaterial({color:col,vertexColors:true,roughness:.66,skinning:true})); }
-    else { if (!same) B.I[0]=B.I[0].concat(B.I[1]); const m=add(0,personSkinMat()); if (kit.share && !same) SHARED[kit.share+(MOBILE()?'m':'')]={B, geo:m.geometry, hair:kit.hair, style:kit.style}; }
+    else { if (!same) B.I[0]=B.I[0].concat(B.I[1]); const m=add(0,kit.camo?clothMat(true):personSkinMat()); if (kit.share && !same) SHARED[kit.share+(MOBILE()?'m':'')]={B, geo:m.geometry, hair:kit.hair, style:kit.style}; }
     bones.forEach((b,i)=>b.rotation.copy(hold[i])); bones[0].position.y=hy;
     // 眼皮：掛在頭上的一片，平常不畫，眨眼那一下才出現
     const lid=new THREE.Mesh(geo('lids',()=>{ const [x,y,z]=B.lid, h=RIG[BONE.head], P=[], I=[];

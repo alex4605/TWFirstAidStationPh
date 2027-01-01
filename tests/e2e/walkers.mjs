@@ -1,7 +1,7 @@
 /* 在瀏覽器頁面裡執行：時間開到 ×8 跑大半天，看場景裡每一個人是不是都用走的。
    回傳找到的問題：走得比人快、在半路憑空出現或消失、沒有人來窗口。 */
 export const walkers = () => {
-  const out = new Set(), was = new Map(), dt = .05, G = () => [['你', M.player], ...M.npcs.map(n => [n.name, n.g]), ...(M.bodies || []).map((g, i) => ['來窗口的人' + i, g]), ...(M.helperNpcs || []).map((g, i) => ['幫手' + i, g]), ...M.sec.map((g, i) => ['巡邏' + i, g])];
+  const out = new Set(), was = new Map(), dt = .05, G = () => [['你', M.player], ...M.npcs.map(n => [n.name, n.g]), ...(M.bodies || []).map((g, i) => ['來窗口的人' + i, g]), ...(M.helperNpcs || []).map((g, i) => ['幫手' + i, g]), ...comers.flatMap((c, k) => c.men.map((g, i) => ['走進來的人' + k + i, g])), ...M.sec.map((g, i) => ['巡邏' + i, g])];
   const by = k => pushJob(JOBS.find(j => j.kind === k) || RAW_JOBS.find(j => j.kind === k)); let most = 0;
   const walk = navWalk, moved = new Set(); navWalk = (g, ...a) => { if (moved.has(g)) out.add('同一格走了兩次'); moved.add(g); return walk(g, ...a); };
   const yieldTo = giveWay, gave = new Set(); giveWay = (g, ...a) => { if (gave.has(g)) out.add('同一格讓了兩次路'); gave.add(g); return yieldTo(g, ...a); };

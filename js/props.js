@@ -382,7 +382,7 @@ function buildOutside(){
 /** 換成現在選的地點看出去的樣子 */
 function dressOutside(){
   if (!renderer || !M.day) return;
-  for (const k in M.outside) M.outside[k].visible=k===me().place;
+  for (const k in M.outside) M.outside[k].visible=k===me().place; dressRamp();
   if (OUT!==me().place){ OUT=me().place; [[M.day.sky,skyTex],[M.day.fire,fireTex]].forEach(([m,f])=>{ m.map.dispose(); m.map=f(); m.needsUpdate=true; }); M.day.k=-1; }
   renderer.shadowMap.needsUpdate=true;
 }
@@ -400,27 +400,19 @@ function stepDaylight(){
   D.out.color.setRGB(v(1),v(2),v(3)); D.inn.color.copy(D.out.color); D.out.opacity=.42*v(4)*dim; D.inn.opacity=.30*v(4)*dim;
 }
 function buildAmbulance(x,z,ry){
-  const g=holder(x,z,ry), W=0xc3c9c6, m={rough:.35,metal:.2};
-  const side=(pts,w,c,r,mt)=>{ const s=new THREE.Shape(); pts.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));
-    const e=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:w-.10,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:2,steps:1}).translate(0,0,-(w-.10)/2),stdMat(c,r,mt)); e.castShadow=e.receiveShadow=true; return e; };
-  g.put(side([[-2.30,.38],[-2.30,2.20],[-2.10,2.32],[.98,2.32],[1.22,2.16],[1.82,1.18],[2.42,1.02],[2.50,.80],[2.48,.38]],1.86,W,.35,.15),0,0,0);
-  g.put(side([[1.10,1.24],[1.24,2.00],[1.32,2.00],[1.78,1.20]],1.72,0x10161a,.15,.3),.05,.02,0);                                                          // 擋風玻璃
-  [-1,1].forEach(q=>{ g.put(box(.62,.52,.02,0x10161a,{rough:.15,metal:.3}),.72,1.62,q*.935); g.put(box(.90,.46,.02,0x1c2529,{rough:.2,metal:.3}),-1.0,1.74,q*.935);
-    g.put(box(4.28,.17,.015,0xb0352c,{rough:.5}),-.16,1.02,q*.936); g.put(box(4.02,.045,.015,0xb0352c,{rough:.5}),-.29,1.18,q*.936); g.put(box(.02,1.7,.012,0x8f9896),.22,1.30,q*.937);
-    const t=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.30),new THREE.MeshStandardMaterial({map:textTex('救護車　119','#c3c9c6','#a02c24'),roughness:.5})); g.put(t,-1.0,.78,q*.945,[0,q>0?0:Math.PI,0]); });
-  // 車尾：兩扇門、窗、把手、紅色尾燈
-  [-.46,.46].forEach(q=>{ g.put(box(.02,1.72,.88,0xb9c0bd,m),-2.345,1.30,q); g.put(box(.02,.46,.62,0x1c2529,{rough:.2,metal:.3}),-2.36,1.78,q); g.put(box(.03,.16,.04,0x39444a),-2.37,1.12,q*.16); g.put(box(.03,.26,.10,0x8a2620,{rough:.3,emissive:0x3a0c0a}),-2.35,.72,q*1.86); });
-  g.put(box(.30,.10,1.70,0x2a3236,{rough:.8}),-2.42,.42,0); g.put(box(.12,.20,1.80,0x2a3236,{rough:.8}),2.50,.48,0);
-  [-.62,.62].forEach(q=>g.put(box(.04,.16,.30,0xdfe5e0,{rough:.2}),2.52,.84,q));
-  [[-1.42,.82],[1.52,.82],[-1.42,-.82],[1.52,-.82]].forEach(([a,b])=>{ g.put(rod(.36,.22,0x14181a,{seg:18,rough:.9}),a,.36,b,[Math.PI/2,0,0]); g.put(rod(.20,.23,0x8a9296,{seg:12,rough:.35,metal:.6}),a,.36,b,[Math.PI/2,0,0]); });
-  [-1.42,1.52].forEach(a=>[-1,1].forEach(q=>{ const r=new THREE.Mesh(geo('arch',()=>new THREE.CircleGeometry(.46,24,0,Math.PI)),stdMat(0x1a2023,.9)); g.put(r,a,.36,q*.934,[0,q>0?0:Math.PI,0]); }));   // 輪拱
-  [-1,1].forEach(q=>{ g.put(box(.05,.04,.22,0x2a3236),1.30,1.34,q*1.02); g.put(box(.07,.30,.17,0x2a3236,{rough:.6}),1.30,1.46,q*1.12); g.put(box(.012,.24,.13,0x9fb0b4,{rough:.1,metal:.8}),1.26,1.46,q*1.12); });      // 後照鏡
-  // 車頂的警示燈：慢慢一亮一暗
-  M.siren=new THREE.MeshBasicMaterial({color:0xff4a3a,transparent:true}); g.put(new THREE.Mesh(new THREE.BoxGeometry(.24,.13,1.30),M.siren),1.02,2.46,0); g.put(box(.34,.05,1.40,0x2a3236),1.02,2.38,0);
-  // 警示燈照在地上的紅光：跟著燈一亮一暗
+  const g=M.ramp=holder(x,z,ry); NAV.extra.push([x-1.0,z-2.5,x+1.0,z+2.5]);
+  // 車頂的警示燈照在地上的紅光：慢慢一亮一暗
+  M.siren=new THREE.MeshBasicMaterial({color:0xff4a3a,transparent:true}); g.userData.siren=g.put(new THREE.Mesh(new THREE.BoxGeometry(.24,.13,1.30),M.siren),1.02,2.60,0);
   M.sirenGlow=new THREE.MeshBasicMaterial({map:poolTex(),color:0xff3a28,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
-  const gl=new THREE.Mesh(new THREE.PlaneGeometry(9,9),M.sirenGlow); gl.rotation.x=-Math.PI/2; gl.position.set(x,.036,z); gl.renderOrder=2; gl.userData.nav=0; scene.add(gl);
+  const gl=g.userData.glow=new THREE.Mesh(new THREE.PlaneGeometry(9,9),M.sirenGlow); gl.rotation.x=-Math.PI/2; gl.position.set(x,.036,z); gl.renderOrder=2; gl.userData.nav=0; scene.add(gl);
   aoDecal(x,z,2.8,5.6);
+}
+/** 停在坡道底下的是哪一台，看離前線多遠：後線是救護車，往前是悍馬救護車，再往前把紅十字塗掉，最前面只剩皮卡和沙灘車 */
+const rampKind=()=>{ const t=postNow().t; return t<1?'amb':t<2?'hamb':t<3?'hambx':byDay(['pickmed','mule']); };
+function dressRamp(){
+  const g=M.ramp, k=rampKind(), t=Math.max(0,postNow().t); if (!g || g.userData.k===k+t) return; g.userData.k=k+t;
+  if (g.userData.car){ g.remove(g.userData.car); g.userData.car.geometry.dispose(); g.userData.car.material.dispose(); }
+  const m=g.userData.car=carBake(L=>VEH[k](0,L),{camo:CAMO_CAR.test(k),dirt:DIRT[t],hit:t>1?4+t:0,seed:t+5}); m.receiveShadow=true; g.add(m); g.userData.siren.visible=g.userData.glow.visible=k==='amb'&&!S.peace;
 }
 
 /* ---------- 隔離帳篷 ----------

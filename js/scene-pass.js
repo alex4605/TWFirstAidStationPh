@@ -5,38 +5,63 @@
 
 /* 穿什麼：[衣服顏色, 躺著, 配件] */
 const PASS_MAN={
-  army:[0x4c5640,false,{helmet:0x47503c,vest:0x3b4434,trouser:0x4a523e,boot:true,pack:0x3d4534}],
-  bare:[0x4c5640,false,{helmet:0x47503c,vest:0x3b4434,trouser:0x4a523e,boot:true}],
-  ally1:[0x8a7c60,false,{helmet:0x8c8064,vest:0x6f6549,trouser:0x857759,boot:true,pack:0x75694c}],
-  ally2:[0x556048,false,{helmet:0x3a4838,vest:0x46523e,trouser:0x4f5a44,boot:true,pack:0x37452f}],
+  // 國軍：數位迷彩，背心是深綠的。half：只有褲子是軍服，上身穿自己的衣服
+  army:[0x414b36,false,{helmet:0x3c4632,vest:0x2b3226,trouser:0x3f4934,boot:true,pack:0x343c2b,camo:1}],
+  bare:[0x414b36,false,{helmet:0x3c4632,vest:0x2b3226,trouser:0x3f4934,boot:true,camo:1}],
+  // 盟軍：乾草色的多地形、北約三色，各一種；有人只穿半身，有人整身便服
+  ally1:[0x7d7154,false,{helmet:0x7b7053,vest:0x5d553e,trouser:0x796d51,boot:true,pack:0x6a6148,camo:3}], ally1h:[0x3d444a,false,{cap:0x6a6148,vest:0x5d553e,trouser:0x796d51,boot:true,camo:3,half:true}],
+  ally2:[0x414f36,false,{helmet:0x3d4a33,vest:0x313b2a,trouser:0x3f4c34,boot:true,pack:0x36432d,camo:2}], ally2h:[0x8b8f92,false,{trouser:0x3f4c34,style:'short',boot:true,camo:2,half:true}],
+  plain:[0x5b6670,false,{trouser:0x6f6550,cap:0x2f3438,vest:0x4b4a3e,boot:true,pack:0x3a3f3a}],
   police:[0x3a4f72,false,{cap:0x1d2a44,vest:0x1a2130,band:0xc9ccc4,trouser:0x1f2838,boot:true}],
   fireman:[0xa8802c,false,{helmet:0xd0b62c,band:0xe6e2c0,vest:0x96722a,trouser:0x8a6c28,boot:true}],
   civdef:[0x7a8488,false,{vest:0xd0701f,band:0xe8e2b4,cap:0xb0521c,trouser:0x343c42}],
   man:[0x6a7d8a,false,{trouser:0x353c42,style:'short'}], woman:[0x9a6d62,false,{trouser:0x3c4650,style:'bob'}], old:[0x8d8674,false,{trouser:0x4a463e,style:'thin',hair:0x8f8a84}],
+  man2:[0x8a8f78,false,{trouser:0x2f3438,style:'short',cap:0x3a4a5a}], man3:[0x4a5a6e,false,{trouser:0x55504a,style:'short'}], boss:[0xb9b8ae,false,{trouser:0x2b3036,style:'thin'}], woman2:[0x6f7f9a,false,{trouser:0x2f3438,style:'tail'}], woman3:[0xa9946a,false,{trouser:0x4a3f3a,style:'bun'}], granny:[0x7a5a6e,false,{trouser:0x3a3a40,style:'bob',hair:0xa09a94}],
+  stu:[0xc3c8c4,false,{trouser:0x2b3550,style:'short',pack:0x2f4a66}], stu2:[0xc3c8c4,false,{trouser:0x2b3550,style:'tail',pack:0x8a4a4a}], farmer:[0x7d8a6a,false,{trouser:0x4a4438,cap:0xb89a5a,boot:true}], worker:[0x5a6a72,false,{vest:0xc08a24,helmet:0xd6c44a,trouser:0x343c42,boot:true}],
+  emt:[0xa9b0ae,false,{vest:0xb0432c,band:0xe6e2c0,trouser:0x2b3036,boot:true,mask:0x9fc4d6}], medic:[0x414b36,false,{helmet:0x3c4632,vest:0x2b3226,trouser:0x3f4934,boot:true,pack:0x343c2b,camo:1}], hurt:[0x414b36,false,{bonnet:0xc9c4b2,trouser:0x3f4934,boot:true,camo:1}], hurt2:[0x6e6a5e,false,{bonnet:0xbdb6a2,trouser:0x3f4934,boot:true,camo:1,half:true}],
+  uav:[0x5a5650,false,{cap:0x2a2f2c,glasses:true,trouser:0x3f4934,boot:true,pack:0x2a2f2c,camo:1,half:true}], uav2:[0x414b36,false,{helmet:0x3c4632,vest:0x2b3226,trouser:0x3f4934,boot:true,camo:1}], mech:[0x4b4a46,false,{cap:0x2a2f2c,camo:1,half:true,trouser:0x3f4934,boot:true,longSleeve:false}], crew:[0x353d2e,false,{helmet:0x23281f,trouser:0x353d2e,boot:true}],
   girl:[0xb08a58,false,{trouser:0x4a5a68,style:'tail'}], kid:[0x4f86a0,false,{child:.62,trouser:0x3b4a5a,pack:0xa04a3c}], bag:[0x5f6f5a,false,{trouser:0x40382f,pack:0x5a4a38}],
 };
 /* 一組人：每一個 [穿什麼, 往後多遠, 往旁邊多遠]；tool 是跟著走的東西；path 走哪裡：x 過路口、z 沿著人行道、in 走進急救站 */
 const ROW2=(k,n,gap,side)=>Array.from({length:n},(_,i)=>[k,Math.floor(i/2)*gap+(i%2)*.7,i%2?side:-side]);
 const PASS_WALK={
-  squad:{m:ROW2('army',8,2.3,1.5), v:1.45, path:'x'}, ally1:{m:ROW2('ally1',6,2.2,1.3), v:1.5, path:'x'}, ally2:{m:[['ally2',0,.9],['ally2',.3,-.9],['ally2',2.6,.5],['ally2',2.7,-.5]], tool:'dolly', v:1.3, path:'x'},
+  squad:{m:ROW2('army',8,2.3,1.5), v:1.45, path:'x'}, ally1:{m:ROW2('ally1',6,2.2,1.3).map((x,i)=>[i===3?'ally1h':i===4?'plain':'ally1',x[1],x[2]]), v:1.5, path:'x'}, ally2:{m:[['ally2',0,.9],['ally2',.3,-.9],['ally2',2.6,.5],['ally2h',2.7,-.5]], tool:'dolly', v:1.3, path:'x'},
   litter:{m:[['bare',0,0],['bare',2.3,0]], tool:'litter', v:2.6, path:'x'}, dig:{m:[['army',0,.6],['bare',1.1,-.6],['bare',2.0,.5]], v:1.1, path:'x'},
   patrol:{m:[['police',0,.45],['police',.3,-.45]], v:1.2, path:'z'}, copbike:{m:[], veh:'bike', man:'police', v:3.2, path:'x'},
   firemen:{m:[['fireman',0,.5],['fireman',1.0,-.4],['fireman',2.2,.3]], v:1.15, path:'x'}, civdef:{m:[['civdef',0,0],['civdef',1.5,.7],['civdef',1.8,-.7]], tool:'cart', v:1.0, path:'z'},
   pair:{m:[['man',0,.4],['woman',.2,-.4]], v:1.05, path:'z'}, couple:{m:[['old',0,.34],['woman',.05,-.34]], v:.75, path:'z'}, one:{m:[['girl',0,0]], v:1.2, path:'z'}, old:{m:[['old',0,0]], v:.8, path:'z'},
   dogwalk:{m:[['man',0,0]], tool:'dog', v:1.05, path:'z'}, bags:{m:[['bag',0,.5],['woman',.9,-.5],['man',2.0,.4],['bag',3.0,-.3]], tool:'case', v:1.25, path:'x'}, kid:{m:[['woman',0,.32],['kid',.1,-.32]], v:1.25, path:'z'},
+  pair2:{m:[['man3',0,.4],['woman2',.25,-.4]], v:1.1, path:'z'}, boss:{m:[['boss',0,0]], v:1.3, path:'z'}, students:{m:[['stu',0,.45],['stu2',.35,-.4],['stu',1.2,.2]], v:1.2, path:'z'}, farmer:{m:[['farmer',0,0]], tool:'barrow', v:.95, path:'z'}, workers:{m:[['worker',0,.5],['worker',.9,-.4]], v:1.15, path:'x'}, shop:{m:[['granny',0,0]], tool:'caddy', v:.8, path:'z'},
+  // 走進急救站的：hold 是跟著走的東西離帶頭的人多遠（站裡轉彎的時候用）
+  oldpair:{m:[['granny',0,.3],['old',.05,-.3]], v:.7, path:'in'}, wheel:{m:[['woman3',0,0]], tool:'chair', hold:-.72, v:.85, path:'in'}, dad:{m:[['man2',0,0],['kid',.15,.5]], v:1.3, path:'in'}, hand:{m:[['worker',0,0],['worker',.5,.5]], v:1.2, path:'in'},
+  gurney:{m:[['emt',0,0],['emt',2.5,0]], tool:'gurney', hold:1.25, v:1.7, path:'in'}, litterin:{m:[['medic',0,0],['bare',2.3,0]], tool:'litter', hold:1.15, v:1.7, path:'in'}, blanket:{m:[['bare',0,.42],['bare',.05,-.42],['bare',1.9,.42],['medic',1.95,-.42]], tool:'sheet', hold:.98, v:1.35, path:'in'},
+  walkw:{m:[['hurt',0,.27],['bare',.04,-.27]], v:.75, path:'in'}, walkw3:{m:[['hurt2',0,.1],['hurt',1.3,-.2],['bare',2.5,.2]], v:.8, path:'in'}, limp2:{m:[['hurt2',0,0]], tool:'stick', v:.6, path:'in'},
+  uavteam:{m:[['uav',0,.45],['uav2',.5,-.45]], tool:'kit', v:1.35, path:'x'}, uavin:{m:[['uav',0,0],['uav2',.9,.3]], v:1.3, path:'in'}, mechin:{m:[['mech',0,0]], v:1.2, path:'in'}, crewin:{m:[['crew',0,.35],['crew',.5,-.35]], v:1.1, path:'in'}, medics:{m:[['medic',0,.5],['medic',1.0,-.4]], v:2.4, path:'x'},
   mailbike:{m:[], veh:'bike', man:'civdef', v:2.8, path:'x'},
   cart:{m:[['woman',0,0]], tool:'pram', v:1.1, path:'z'}, family:{m:[['man',0,.5],['woman',.3,-.5],['kid',.6,0]], v:1.0, path:'z'},
   patient:{m:[['man',0,.27],['old',.05,-.27]], v:.7, path:'in'}, mother:{m:[['woman',0,0],['kid',-.1,.5]], v:1.5, path:'in'}, limp:{m:[['man',0,0]], tool:'stick', v:.6, path:'in'},
 };
-const PASS_CAR={apc:{v:4.2},apc2:{k:'apc',n:2,v:4.2,gap:15},truck:{v:5},truck2:{k:'truck',n:2,v:4.4,gap:12},police:{v:3.6},fire:{v:6.5},amb:{v:7.5},amb2:{k:'amb',n:2,v:7.5,gap:8},van:{v:5.2},car:{v:5.6},carload:{v:4.4},taxi:{v:5.2},bus:{v:4.8},scooter:{v:6},garbage:{v:2.2},bus2:{k:'bus',n:2,v:4.2,gap:14},white:{v:4.6},white3:{k:'white',n:3,v:4.6,gap:8.5}};
+const PASS_CAR={apc:{v:4.2,mil:1},apc2:{k:'apc',n:2,v:4.2,gap:15},truck:{v:5,mil:1},truck2:{k:'truck',n:2,v:4.4,gap:12},police:{v:3.6},fire:{v:6.5},amb:{v:7.5,gate:.7},amb2:{k:'amb',n:2,v:7.5,gap:8},van:{v:5.2},car:{v:5.6,civ:1},carload:{v:4.4},taxi:{v:5.2,gate:.4},bus:{v:4.8},scooter:{v:6},garbage:{v:2.2},bus2:{k:'bus',n:2,v:4.2,gap:14},white:{v:4.6},hatch:{v:5.4,civ:1,gate:.12},suv:{v:5.4,civ:1,gate:.12},mpv:{v:5,civ:1,gate:.2},pickup:{v:5,civ:1},suvload:{v:4.2,civ:1},crane:{v:3.8},digger:{v:1.6},hmv:{v:5.4,mil:1,gate:.15},hmv2:{k:'hmv',n:2,v:5,gap:9,mil:1},hmvg:{v:5.4,mil:1},hamb:{v:6.2,mil:1,gate:.7},hambx:{v:6,mil:1,drop:1},tank:{v:3.2,mil:1},tankn:{v:3,mil:1},tank2:{k:'tank',n:2,v:3,gap:15,mil:1},ifv:{v:3.8,mil:1},ifvn:{v:3.6,mil:1},ifv2:{k:'ifv',n:2,v:3.6,gap:12,mil:1},mule:{v:4.2,mil:1,drop:1},mulec:{v:4.4,mil:1},pickmed:{v:5.6,mil:1,drop:1},pickmil:{v:5.4,mil:1},
+  white3:{k:'white',n:3,v:4.6,gap:8.5}};
 /* 自己會經過的：d 白天、n 夜裡、p 停火的基本款，再加上戰局（move／hold）、剛挨打（hit）、地點。盟軍與傳聞裡的人不會自己出現，要「看一下來往的人」才會遇到 */
 const PASS_COMMON={d:['car','pair','one','scooter','old','patrol','van','civdef','couple','taxi'], n:['pair','one','patrol','truck','civdef','scooter'], p:['car','family','pair','couple','bags','scooter','taxi','kid','dogwalk','garbage'],
   dmove:['truck','carload','bags','bus','bags','truck2','squad','amb','cart','patient'], dhold:['dogwalk','copbike','kid','dig','firemen','old','squad','cart','patient'], nmove:['truck2','squad','amb','apc','bags','patient'], nhold:['squad','patrol','dogwalk','police','one'],
   hit:['fire','amb','amb2','firemen','litter','dig','civdef'], front:['squad','apc','litter','amb','dig'], city:['taxi','bus','police','copbike','scooter'], rural:['van','old','scooter','couple'], town:['van','kid','dogwalk']};
+/* 離前線多遠（postNow 的 0–3），路上常見的是什麼：後面是民車、救護車、救災的車、沒有武裝的悍馬；越往前，戰車和履帶車越多，載人的方式越簡單 */
+const PASS_NEAR=[
+  ['hatch','suv','mpv','pickup','car','hatch','suv','mpv','scooter','pair2','boss','students','farmer','workers','shop','crane','digger','hmv','hmv','hamb','amb','amb','patient','mother','oldpair','wheel','dad','hand'],
+  ['hatch','suv','mpv','pickup','suvload','scooter','pair2','workers','crane','hmv','hmv','hmv2','hmvg','hamb','hamb','amb','truck','patient','mother','wheel','dad','hand','walkw','uavteam'],
+  ['hmvg','hmvg','hmv2','apc','ifv','ifv','ifv2','tank','truck','pickmil','pickmil','hambx','hambx','pickmed','mulec','litterin','walkw','walkw','limp2','uavteam','medics','squad','suvload'],
+  ['tankn','tankn','tank2','ifvn','ifvn','ifv2','hmvg','apc','mule','mule','pickmed','pickmed','pickmil','hambx','walkw','walkw3','limp2','litterin','blanket','uavteam','uavteam','medics','squad'],
+];
+/* 線推進來的那天：撤下來的人和傷兵多；退出去的那天：往前送的車多 */
+const PASS_GO={in:['walkw','walkw3','suvload','carload','bags','limp2'], out:['truck2','tank','ifv2','hmv2','truck2','pickmil']}, CIVIL=new Set(['car','taxi','van','scooter','bus','garbage','dogwalk','old','couple','kid','pair','one','family','cart','copbike','patrol','police','civdef','patient','bags','amb','fire','firemen']), INDOORS=new Set(['kid','bus','taxi','van','dig','old','hatch','suv','mpv','pickup','pair2','boss','students','farmer','workers','shop','crane','digger','mother','wheel','dad','hand','oldpair','uavteam']);
 function passNow(){
-  if (S.peace) return PASS_COMMON.p; const C=PASS_COMMON, t=S.over?'n':'d', night=S.over, hit=S.strikes?C.hit:[], sky=skyNow();
-  let L=[...C[t],...C[t+warMood()],...hit,...hit,...(C[me().place]||[])]; if (night) L=L.filter(k=>!['kid','bus','taxi','van','dig','old'].includes(k));
-  return sky==='rain'?L.filter(k=>!['dogwalk','old','couple','kid'].includes(k)):L;
+  const C=PASS_COMMON, t=S.over?'n':'d', night=S.over, hit=S.strikes?C.hit:[], sky=skyNow(), at=postNow().t;
+  if (S.peace) return [...C.p,'hatch','suv','mpv','pickup','pair2','students','crane','workers'];
+  const go=S.who&&frontGo('in')?PASS_GO.in:S.who&&frontGo('out')?PASS_GO.out:[], N=PASS_NEAR[at];
+  let L=[...C[t],...C[t+warMood()],...(C[me().place]||[])]; if (at>1) L=L.filter((k,i)=>!CIVIL.has(k)||(at<3&&i%4===0)); L=[...L,...N,...(at>1?N:[]),...hit,...hit,...go.filter(k=>at||!/tank|ifv/.test(k))]; if (night) L=L.filter(k=>!INDOORS.has(k));
+  return sky==='rain'?L.filter(k=>!['dogwalk','old','couple','kid','pair2','students','farmer','shop'].includes(k)):L;
 }
 
 const wheelsOn=(L,xs,w,r)=>xs.forEach(x=>[-1,1].forEach(q=>{ const o=rod(r,.22,0x0e1112,{seg:14,rough:.95}); o.position.set(x,r,q*w); o.rotation.x=Math.PI/2; L.push(o); const h=rod(r*.5,.24,0x596062,{seg:10,rough:.5,metal:.4}); h.position.copy(o.position); h.rotation.x=Math.PI/2; L.push(h); }));
@@ -44,56 +69,103 @@ const wheelsOn=(L,xs,w,r)=>xs.forEach(x=>[-1,1].forEach(q=>{ const o=rod(r,.22,0
 const TOOL={
   cart(b,L){ b(1.1,.07,.66,0x5c6a70,1.0,.42,0); b(.05,.9,.6,0x5c6a70,.46,.8,0); b(.5,.36,.5,0x8a7a5e,1.15,.64,0); b(.36,.5,.3,0x3f7a8a,.75,.7,.1); wheelsOn(L,[1.35,.65],.3,.14); },
   dolly(b,L){ b(1.3,.07,.7,0x3e4a44,1.1,.3,0); [.55,.95].forEach((y,i)=>[-.3,.3].forEach((x,k)=>b(.56,.38,.56,(i+k)%2?0xb5b09c:0x6f7a62,1.1+x,y,0))); b(.57,.05,.57,0xa23a30,.8,.97,0); wheelsOn(L,[1.5,.7],.32,.14); },
-  litter(b){ [-.28,.28].forEach(z=>b(2.3,.045,.045,0x6a5a42,-1.15,.86,z)); b(1.8,.03,.54,0x6f7a5a,-1.15,.84,0); },
+  litter(b,L){ litterMan(L,-1.15,.86,0); },
+  sheet(b,L){ pad(L,1.9,.06,.62,0x6a6f5a,-.98,.62,0,{r:.03,rough:1}); pad(L,1.3,.20,.42,0x7a7460,-1.1,.74,0,{r:.09,rough:1}); lens(L,0xb08a6c,-.30,.74,0,.11,.10,.09,DULL); lens(L,0xc9c4b2,-.26,.77,0,.11,.085,.095,DULL); },
+  gurney(b,L){ pad(L,1.95,.08,.58,0xc9ccc8,-1.25,.80,0,{r:.03}); pad(L,1.35,.20,.48,0xb7c4c8,-1.42,.92,0,{r:.09,rough:1}); lens(L,0xb08a6c,-.52,.95,0,.11,.10,.09,DULL); lens(L,0x2a2420,-.48,.98,0,.11,.09,.095,DULL); pad(L,.32,.07,.44,0xe0e2dc,-.50,.87,0,{r:.03}); [-.25,.25].forEach(z=>{ pipe(L,[-.5,.78,z],[-1.9,.18,z],.02,0x8d979a); pipe(L,[-2.0,.78,z],[-.6,.18,z],.02,0x8d979a); pipe(L,[-.5,1.02,z*1.2],[-1.9,1.02,z*1.2],.014,0xb4bab8); }); wheelsOn(L,[-.6,-1.9],.26,.09); pipe(L,[-2.1,.8,.2],[-2.1,1.75,.2],.012,0xb4bab8); pad(L,.05,.20,.13,0xdfe5e0,-2.05,1.68,.2,{r:.03}); },
+  chair(b,L){ pad(L,.44,.05,.44,0x2f4a66,.72,.50,0,{r:.02}); pad(L,.05,.46,.44,0x2f4a66,.50,.76,0,{r:.02}); [-.27,.27].forEach(z=>{ carPut(L,geo('wcW',()=>new THREE.TorusGeometry(.29,.018,5,18)),0x1b2022,{at:[.62,.31,z]}); pipe(L,[.46,.96,z*.8],[.34,.96,z*.8],.016,0x8d979a); pipe(L,[.90,.62,z],[.50,.66,z],.02,0x8d979a); }); wheelsOn(L,[1.02],.24,.07);
+    pad(L,.26,.50,.38,0x7a6a5a,.64,.80,0,{r:.10,rough:1}); pad(L,.46,.16,.36,0x4a5058,.82,.60,0,{r:.07,rough:1}); pad(L,.14,.42,.32,0x4a5058,1.02,.34,0,{r:.05,rough:1}); lens(L,0xb08a6c,.66,1.17,0,.10,.12,.09,DULL); lens(L,0xa09a94,.63,1.22,0,.11,.10,.10,DULL); },
+  kit(b,L){ pad(L,.34,.44,.16,0x2a2f2c,.05,.50,.78,{r:.04}); pad(L,.30,.10,.30,0x3a4038,-.45,1.22,-.70,{r:.03}); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([x,z])=>pipe(L,[-.45,1.26,-.70],[-.45+x*.2,1.28,-.70+z*.2],.012,0x1b2022)); },
+  barrow(b,L){ pad(L,.75,.30,.56,0x3f6a4c,.95,.58,0,{r:.06}); [-.24,.24].forEach(z=>pipe(L,[.28,.84,z],[1.3,.34,z],.02,0x6a5a42)); wheel(L,1.42,.19,.001,.07); for (let i=0;i<5;i++) lens(L,[0x6a8a58,0x8a7a4a][i%2],.72+i*.11,.76,(i%2?.12:-.10),.15,.10,.14,{rough:1}); },
+  caddy(b,L){ pad(L,.26,.54,.34,0x7a3f4a,-.46,.42,.16,{r:.05,rough:.8}); pipe(L,[-.40,.68,.16],[-.12,.92,.20],.014,0x8d979a); wheelsOn(L,[-.5],.0,.08); },
   dog(b){ const c=0x9a7748; b(.5,.2,.2,c,.75,.38,.5); b(.2,.2,.18,c,1.05,.52,.5); b(.12,.09,.1,0x4a3826,1.18,.49,.5); [[.56,.42],[.56,.58],[.92,.42],[.92,.58]].forEach(([x,z])=>b(.06,.3,.06,c,x,.15,z)); const t=b(.24,.05,.05,c,.42,.5,.5); t.rotation.z=-.6; const r=b(.9,.015,.015,0x7a2a2a,.5,.72,.35); r.rotation.z=-.5; },
   case(b,L){ [[-.5,.5,0x6b3b36],[-1.5,-.5,0x34506a],[-2.6,.4,0x59504a]].forEach(([x,z,c])=>{ b(.24,.6,.42,c,x-.1,.4,z+.34); b(.04,.4,.2,0x14181a,x-.02,.86,z+.34); }); },
   pram(b,L){ b(.75,.36,.44,0x3f5a78,.75,.66,0); b(.3,.55,.3,0x8a929a,.75,.95,0); b(.5,.04,.4,0x20262a,.35,.98,0); wheelsOn(L,[1.0,.5],.22,.14); },
   stick(b){ const a=b(.04,1.2,.04,0x8a6a44,.22,.6,.34); a.rotation.z=.12; b(.3,.1,.14,0xb0aca0,.24,.06,.34); },
 };
-function passBake(make,car){ const L=[], b=(w,h,d,c,x,y,z,o)=>{ const m=box(w,h,d,c,{rough:.8,...o}); m.position.set(x,y,z); L.push(m); return m; }; CAR_LOW=car==='low'; make(b,L); CAR_LOW=false;
-  L.forEach(o=>o.updateMatrixWorld(true)); const m=new THREE.Mesh(bakeGeo(L,o=>o.matrixWorld,false,true),(car?carShader:bakedShader)(new THREE.MeshStandardMaterial({vertexColors:true}))); m.castShadow=true; m.userData.nav=0; return m; }
+function passBake(make){ const L=[], b=(w,h,d,c,x,y,z,o)=>{ const m=box(w,h,d,c,{rough:.8,...o}); m.position.set(x,y,z); L.push(m); return m; }; make(b,L);
+  L.forEach(o=>o.updateMatrixWorld(true)); const m=new THREE.Mesh(bakeGeo(L,o=>o.matrixWorld,false,true),bakedShader(new THREE.MeshStandardMaterial({vertexColors:true}))); m.castShadow=true; m.userData.nav=0; return m; }
 
-/** 做一組。回傳 {root, men, v, path, len} */
 /** 街上的人：同一種打扮只捏兩個，其他的共用 */
 const uniform=(w,i)=>{ const [c,l,kit]=PASS_MAN[w]; return person(c,l,{...kit, share:w+i%2}); };
+/* 民車的顏色；越靠近前線，車身蒙的灰越厚，越可能有彈孔 */
+const CIV_COL=[0x5d6f7c,0xa9adac,0x7a3a34,0x3c4650,0x6a7a5c,0x8a7a58,0xc4c6c0,0x40586e], DIRT=[.10,.30,.62,.88], HOLED=[0,.15,.6,.85];
+function dressCar(k,n){
+  const C=PASS_CAR[k]||{}, at=Math.max(0,postNow().t), shot=at&&fxRnd(0,1)<HOLED[at]*(C.mil?.7:1);
+  return carBake(L=>VEH[C.k||k||n](0,L,...(C.civ&&k!=='suvload'?[CIV_COL[Math.floor(fxRnd(0,CIV_COL.length))]]:[])),{camo:CAMO_CAR.test(C.k||k), dirt:DIRT[at]*(k==='amb'||k==='fire'?.7:1), hit:shot?Math.floor(fxRnd(3,5+at*3)):0, seed:Math.floor(fxRnd(1,1e6))});
+}
+/** 做一組。回傳 {root, men, cars, v, path, len} */
 function makePass(k){
-  const root=new THREE.Group(), C=PASS_CAR[k], men=[]; let len=0, v, path='x';
-  if (C){ const first=passBake(VEH[C.k||k],true); for (let i=0;i<(C.n||1);i++){ const m=i?new THREE.Mesh(first.geometry,first.material):first; m.castShadow=true; m.userData.nav=0; m.position.x=-i*(C.gap||0); root.add(m); } v=C.v; len=(C.n||1)>1?C.gap:0;
-    if (k==='scooter') men.push(rider(root,'man')); }
+  const root=new THREE.Group(), C=PASS_CAR[k], men=[], cars=[]; let len=0, v, path='x';
+  if (C){ const first=dressCar(k); for (let i=0;i<(C.n||1);i++){ const m=i?new THREE.Mesh(first.geometry,first.material):first; m.castShadow=true; m.userData.nav=0; m.position.x=-i*(C.gap||0); root.add(m); } cars.push(first); v=C.v; len=(C.n||1)>1?C.gap:0;
+    if (k==='scooter') men.push(rider(root,'man')); if (/^mule/.test(k)){ const r=rider(root,'bare'); r.position.set(.02,.34,-.25); men.push(r); } }
   else { const W=PASS_WALK[k]; v=W.v; path=W.path;
     W.m.forEach(([w,back,side],i)=>{ const m=uniform(w,i); m.position.set(-back,0,side); m.rotation.y=Math.PI/2; root.add(m); men.push(m); len=Math.max(len,back); });
-    if (W.veh){ root.add(passBake(VEH[W.veh],true)); men.push(rider(root,W.man)); }
+    if (W.veh){ const c=carBake(L=>VEH[W.veh](0,L)); root.add(c); cars.push(c); men.push(rider(root,W.man)); }
     if (W.tool) root.add(passBake(TOOL[W.tool])); }
   // 夜裡的民車：車頭燈貼了膠帶，只留一條縫。軍車不開燈
-  const lit=[]; if (C && !/apc|truck/.test(k)) for (let i=0;i<(C.n||1);i++) { const x=({bus:4.9,fire:3.8,garbage:3.7,scooter:.75}[C.k||k]||2.15)-i*(C.gap||0);
-    const p=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2.0),new THREE.MeshBasicMaterial({map:spillTex(),color:0xffdca0,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); p.rotation.set(-Math.PI/2,0,-Math.PI/2+Math.PI); p.position.set(x+1.9,.05,0);
-    const e=new THREE.Mesh(new THREE.BoxGeometry(.06,.07,k==='scooter'?.16:1.5),new THREE.MeshBasicMaterial({color:0xffe2b0})); e.position.set(x,.72,0); root.add(p,e); lit.push(p,e); }
-  root.visible=false; M.street.g.add(root); return {k, root, lit, men, v, path, len};
+  const lit=[]; if (C && !C.mil) for (let i=0;i<(C.n||1);i++) { const x=({bus:4.9,fire:3.8,garbage:3.7,scooter:.75,crane:3.3,digger:1.2}[C.k||k]||2.15)-i*(C.gap||0);
+    const p=new THREE.Mesh(geo('spill',()=>new THREE.PlaneGeometry(4.6,2.0)),MC.spill||(MC.spill=new THREE.MeshBasicMaterial({map:spillTex(),color:0xffdca0,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}))); p.rotation.set(-Math.PI/2,0,-Math.PI/2+Math.PI); p.position.set(x+1.9,.05,0);
+    const e=new THREE.Mesh(geo('slit'+(k==='scooter'),()=>new THREE.BoxGeometry(.06,.07,k==='scooter'?.16:1.5)),basicMat(0xffe2b0,1)); e.position.set(x,.72,0); root.add(p,e); lit.push(p,e); }
+  root.visible=false; M.street.g.add(root); return {k, root, lit, men, cars, v, path, len, at:postNow().t, used:0};
 }
 function rider(root,w){ const [c,l,kit]=PASS_MAN[w], m=person(c,l,{...kit,sit:true,lo:true}); m.position.set(-.34,.24,0); m.rotation.y=Math.PI/2; root.add(m); m.userData.still=true; return m; }
+/** 做好的留著重複用；離前線的距離變了要重做，太多就把最久沒出來的丟掉。民車每一種留兩台不同顏色的 */
+const PASS_KEEP=22; let passUsed=0;
+function passGet(k){
+  const pool=M.pass||(M.pass={}), on=M.passOn, id=PASS_CAR[k]&&PASS_CAR[k].civ?k+'#'+Math.floor(fxRnd(0,2)):k, old=pool[id];
+  if (old && on.includes(old)) return null; if (old && PASS_CAR[k] && old.at!==postNow().t) passDrop(id);
+  const o=pool[id]||(pool[id]=makePass(k)); o.used=++passUsed;
+  const L=Object.keys(pool); if (L.length>PASS_KEEP){ const x=L.filter(n=>pool[n]!==o&&!on.includes(pool[n])).sort((a,b)=>pool[a].used-pool[b].used)[0]; if (x) passDrop(x); }
+  return o;
+}
+function passDrop(id){ const o=M.pass[id]; delete M.pass[id]; M.street.g.remove(o.root); o.root.children.forEach(m=>{ if (m.userData.nav===0){ m.geometry.dispose(); m.material.dispose(); } }); }
 
+/* 開進來的車：從路口轉進來，停在門口，放人下來，再倒車出去。橫桿升起來的那一段在 stepBoom */
+const LANE=.62;
 /** 放一組出來走一趟。不給名字就挑一組常見的。畫面關著的時候什麼都不做 */
 function passBy(k){
   const W=renderer&&M.street; if (!W || !W.g.visible) return;
-  const pool=M.pass||(M.pass={}), on=M.passOn||(M.passOn=[]);
+  const on=M.passOn||(M.passOn=[]);
   if (!k){ const L=passNow(); k=L[Math.floor(fxRnd(0,L.length))]; if (on.some(o=>o.k===k)) return; }
-  const o=pool[k]||(pool[k]=makePass(k)); if (on.includes(o)) return;
-  const C2=PASS_CAR[k], dir=fxRnd(0,1)<.5?1:-1, q=fxRnd(0,1)<.5?1:-1, walk=!PASS_CAR[k]&&k!=='copbike', far=walk?15:27;
+  const o=passGet(k); if (!o) return;
+  const C2=PASS_CAR[k], P=postNow(), dir=fxRnd(0,1)<.5?1:-1, q=fxRnd(0,1)<.5?1:-1, walk=!C2&&!(PASS_WALK[k]||{}).veh, far=walk?15:27, zc=(CROSS[0]+CROSS[1])/2;
+  o.hold=0; o.back=false; o.sp=o.v; o.drop=null;
   // 走路的從近一點的地方開始，不用等太久
-  if (o.path==='x'){ const z=UP.z+(walk?(dir>0?-13.6:-17.4):(CROSS[0]+CROSS[1])/2-dir*1.5); o.pts=[[UP.x-dir*far,z],[UP.x+dir*(far+o.len+4),z]]; }
+  if (C2 && C2.gate && ['check','hard'].includes(P.k) && !on.some(x=>x.drop) && fxRnd(0,1)<C2.gate){ const z=UP.z+zc-dir*1.5, x=UP.x+LANE; o.drop=k==='amb'||k==='hamb'?'gurney':['patient','mother','oldpair','dad'][Math.floor(fxRnd(0,4))];
+    o.pts=[[UP.x-dir*far,z],[x-dir*3.6,z],[x-dir*.9,z+1.6],[x,UP.z-10.6],[x,UP.z-3.9,6.5],[x,UP.z-11.5,0,1],[x-dir*.8,z+1.0,0,1],[x-dir*4.2,z,.6,1],[UP.x+dir*(far+4),z]]; }
+  else if (o.path==='x'){ const z=UP.z+(walk?(dir>0?-13.6:-17.4):zc-dir*1.5); o.pts=[[UP.x-dir*far,z],[UP.x+dir*(far+o.len+4),z]];
+    if (C2 && C2.drop && P.t>1 && !on.some(x=>x.drop)){ o.drop=k==='mule'?'litterin':['litterin','walkw','blanket'][Math.floor(fxRnd(0,3))]; o.pts.splice(1,0,[UP.x-dir*1.4,z,5]); } }
   else if (o.path==='z'){ const x=UP.x+q*4.75; o.pts=dir>0?[[x,UP.z-22],[x,UP.z+9+o.len]]:[[x,UP.z+6],[x,UP.z-34]]; }
-  else o.pts=[[UP.x+q*4.7,UP.z-20],[UP.x+q*4.7,UP.z-5],[UP.x+q*2.9,UP.z+1],[UP.x+q*.9,UP.z+8.7]];
-  o.i=1; o.x=o.pts[0][0]; o.z=o.pts[0][1]; o.ry=Math.atan2(-(o.pts[1][1]-o.z),o.pts[1][0]-o.x); o.root.visible=true; o.lit.forEach(m=>{ m.visible=S.over; }); on.push(o); sndPass(k,C2?C2.v:0,Math.sign(o.pts[1][0]-o.pts[0][0])||q,Math.hypot(o.pts[1][0]-o.x,o.pts[1][1]-o.z)/o.v);
+  else o.pts=[[UP.x+q*4.7,UP.z-20],[UP.x+q*4.7,UP.z-5],[UP.x+q*2.9,UP.z+1],[UP.x+q*.9,UP.z+8.7+Math.min(2,o.len)]];
+  passGo(o); const d=Math.hypot(o.pts[1][0]-o.x,o.pts[1][1]-o.z); sndPass(k,C2?C2.v:0,Math.sign(o.pts[1][0]-o.pts[0][0])||q,(o.drop?d+12:d)/o.v);
 }
-function passClear(){ (M.passOn||[]).forEach(o=>{ o.root.visible=false; }); M.passOn=[]; M.passT=2.5; }
+function passGo(o){ o.i=1; o.x=o.pts[0][0]; o.z=o.pts[0][1]; o.ry=Math.atan2(-(o.pts[1][1]-o.z),o.pts[1][0]-o.x); o.root.visible=true; o.lit.forEach(m=>{ m.visible=S.over; }); M.passOn.push(o); }
+/** 車停下來，有人下車走進急救站 */
+function passOut(o){
+  const k=o.drop; o.drop='out'; const p=passGet(k); if (!p) return; const near=Math.abs(o.z-(UP.z-3.9))<1; p.hold=0; p.sp=p.v; p.back=false; p.drop=null;
+  p.pts=near?[[UP.x+LANE+1.3,UP.z-7.6],[UP.x+2.5,UP.z-5.4],[UP.x+2.5,UP.z],[UP.x+.9,UP.z+8.7+Math.min(2,p.len)]]:[[o.x+(o.x>UP.x?1:-1)*1.2,UP.z-12.7],[UP.x+4.7,UP.z-11.6],[UP.x+4.7,UP.z-5],[UP.x+2.9,UP.z+1],[UP.x+.9,UP.z+8.7+Math.min(2,p.len)]]; passGo(p);
+}
+function passClear(){ (M.passOn||[]).forEach(o=>{ o.root.visible=false; }); M.passOn=[]; M.passT=1.5; }
+/* 多久來一組、最多同時幾組：後面車多，前面稀稀落落，線在動的時候又多起來 */
+const passGap=()=>{ const t=postNow().t, go=S.who&&!S.peace&&(frontGo('in')||frontGo('out'))?.65:1; return fxRnd(3.5,7.5)*(1+.18*Math.max(0,t))*go*(S.over?1.4:1); };
 function stepPass(dt){
   const on=M.passOn||(M.passOn=[]); M.passT=(M.passT==null?2:M.passT)-dt;
-  if (M.passT<=0){ M.passT=fxRnd(6,13); if (on.length<2) passBy(); }
-  for (let i=on.length-1;i>=0;i--){ const o=on[i], [tx,tz]=o.pts[o.i], dx=tx-o.x, dz=tz-o.z, d=Math.hypot(dx,dz), s=o.v*dt;
-    if (d<=s){ o.x=tx; o.z=tz; if (++o.i>=o.pts.length){ o.root.visible=false; on.splice(i,1); continue; } }
-    else { o.x+=dx/d*s; o.z+=dz/d*s; const want=Math.atan2(-dz,dx), t=Math.atan2(Math.sin(want-o.ry),Math.cos(want-o.ry)); o.ry+=t*Math.min(1,dt*4); }
-    o.root.position.set(o.x,PASS_CAR[o.k]&&!CALM?Math.abs(Math.sin(o.x*1.7))*.02:0,o.z); o.root.rotation.y=o.ry;
+  if (M.passT<=0){ M.passT=passGap(); if (on.length<(MOBILE()?2:3)) passBy(); }
+  for (let i=on.length-1;i>=0;i--){ const o=on[i], car=!!PASS_CAR[o.k];
+    if (o.hold>0){ o.hold-=dt; o.sp=0; if (o.drop && o.drop!=='out' && o.hold<3.5) passOut(o); if (!car) o.men.forEach((m,j)=>animate(m,dt,{})); continue; }
+    const [tx,tz,stop,rev]=o.pts[o.i], dx=tx-o.x, dz=tz-o.z, d=Math.hypot(dx,dz);
+    // 車會減速：要停的地方之前、轉彎、有人（你）站在前面
+    if (car){ const f=rev?-1:1, hx=Math.cos(o.ry)*f, hz=-Math.sin(o.ry)*f, ax=player.pos[0]-o.x, az=player.pos[1]-o.z, on1=ax*hx+az*hz, block=on1>0&&on1<5.2&&Math.abs(ax*hz-az*hx)<1.5, turn=o.pts.length>4&&(o.i>1)&&o.i<8;
+      const want=block?0:Math.min(o.v*(rev?.32:turn?.5:1), stop?Math.max(.5,d*1.1):99); o.sp+=Math.max(-7*dt,Math.min(3.2*dt,want-o.sp)); if (block && o.sp<.15) o.sp=0; }
+    const s=(car?o.sp:o.v)*dt; if (s<=0) continue;
+    if (d<=s){ o.x=tx; o.z=tz; if (stop) o.hold=stop; if (++o.i>=o.pts.length){ o.root.visible=false; on.splice(i,1); continue; } }
+    else { o.x+=dx/d*s; o.z+=dz/d*s; const want=Math.atan2(-dz,dx)+(rev?Math.PI:0), t=Math.atan2(Math.sin(want-o.ry),Math.cos(want-o.ry)); o.ry+=t*Math.min(1,dt*(car?2.6:4)); }
+    o.cars.forEach(m=>{ m.material.userData.roll.value+=s*(rev?-1:1); });
+    o.root.position.set(o.x,car&&!CALM?Math.abs(Math.sin(o.x*1.7+o.z))*.02:0,o.z); o.root.rotation.y=o.ry;
     o.men.forEach((m,j)=>{ if (!m.userData.still) passStep(m,o.v,dt,j,o.k); }); }
+  stepBoom(dt,on);
 }
+/** 橫桿：有車要進出才升起來 */
+function stepBoom(dt,on){ const B=M.street.dress&&M.street.dress.userData.boom; if (!B) return; const up=on.some(o=>o.pts.length>4&&PASS_CAR[o.k]&&o.i>=2&&o.i<8&&o.z>UP.z-15.2); B.rotation.z+=((up?-1.25:0)*B.userData.q-B.rotation.z)*Math.min(1,dt*2.6); }
 /** 人是跟著整組移動的，自己的座標不變：把走了多遠告訴動作那邊，腳才會跟著走 */
-function passStep(m,v,dt,j,k){ const L=m.userData.limbs; if (!L) return; L.lp=[m.position.x-v*dt,m.position.z]; animate(m,dt,{look:Math.sin(L.t*.5+j)*.35, slump:k==='firemen'||k==='limp'?.6:0, carry:k==='litter'||k==='mother'&&!j}); }
+function passStep(m,v,dt,j,k){ const L=m.userData.limbs; if (!L) return; L.lp=[m.position.x-v*dt,m.position.z]; animate(m,dt,{look:Math.sin(L.t*.5+j)*.35, slump:/^(firemen|limp|walkw)/.test(k)?.6:0, carry:/^(litter|blanket|gurney)/.test(k)||k==='mother'&&!j||k==='wheel'}); }

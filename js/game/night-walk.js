@@ -47,6 +47,7 @@ function startEve(){
 /** 20:00：先問要不要走走。不想走的人，直接安排今晚 */
 function openEve(){
   clockOut(); S.modalQ.length=0;
+  if (!S.endAsked){ S.endAsked=true; const k=farewellNow(); if (k){ askFarewell(k,openEve); return; } }      // 有時候會有人來找你談
   const q=pending().length, car=eveCar();
   openModal(`<h1>20:00</h1><p class="kicker">白班結束　·　${dayName(DAY)}　·　夜班沒有藥師</p>
     <p class="mlede">${S.peace?'停火四個小時了。路上還沒有清乾淨，要天亮才能走，你今晚還是睡在這裡。':'天黑以後外面不能走，你今晚睡在這裡。燈關掉一半，還有幾件事可以在睡前做完。'}</p>

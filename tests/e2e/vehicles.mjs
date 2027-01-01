@@ -3,12 +3,12 @@
 export const vehicles = () => {
   const bad = [], box = new THREE.Box3(), tri = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
   const finite = g => g.attributes.position.array.every(Number.isFinite) && g.attributes.normal.array.every(Number.isFinite);
-  for (const k of Object.keys(VEH)) for (const low of [true, 'low']) {
-    const m = passBake((b, l) => VEH[k](b, l, k === 'car' ? 0x5d6f7c : undefined), low), g = m.geometry, n = tri(g); g.computeBoundingBox(); box.copy(g.boundingBox);
+  for (const k of Object.keys(VEH)) for (const low of [false, true]) {
+    const m = carBake(l => VEH[k](0, l, k === 'car' ? 0x5d6f7c : undefined), { low, dirt: low ? .6 : 0, hit: low ? 0 : 6 }), g = m.geometry, n = tri(g); g.computeBoundingBox(); box.copy(g.boundingBox);
     if (!finite(g)) bad.push(`${k} 有算不出來的座標`);
     if (Math.abs(box.min.y) > .06) bad.push(`${k} 沒有著地：${box.min.y.toFixed(2)}`);
     if (box.max.z - box.min.z > 3.1 || box.max.x - box.min.x > 10.2 || box.max.y > 3.5) bad.push(`${k} 太大：${box.getSize(new THREE.Vector3()).toArray().map(v => v.toFixed(1))}`);
-    if (n > (low === 'low' ? 4500 : 8000)) bad.push(`${k} 面數太多：${n}`); g.dispose();
+    if (n > (low ? 4500 : 8000)) bad.push(`${k} 面數太多：${n}`); g.dispose();
   }
   for (const k of Object.keys(POST)) for (const a of Object.keys(ANTI)) {
     const D = new THREE.Group(), L = [], top = buildPost(D, L, { t: { hesco: 2, dug: 3 }[k] || 0, k, anti: [a] }); addBaked(D, L); let n = 0;
