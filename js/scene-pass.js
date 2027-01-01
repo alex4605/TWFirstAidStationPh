@@ -24,10 +24,11 @@ const PASS_WALK={
   firemen:{m:[['fireman',0,.5],['fireman',1.0,-.4],['fireman',2.2,.3]], v:1.15, path:'x'}, civdef:{m:[['civdef',0,0],['civdef',1.5,.7],['civdef',1.8,-.7]], tool:'cart', v:1.0, path:'z'},
   pair:{m:[['man',0,.4],['woman',.2,-.4]], v:1.05, path:'z'}, couple:{m:[['old',0,.34],['woman',.05,-.34]], v:.75, path:'z'}, one:{m:[['girl',0,0]], v:1.2, path:'z'}, old:{m:[['old',0,0]], v:.8, path:'z'},
   dogwalk:{m:[['man',0,0]], tool:'dog', v:1.05, path:'z'}, bags:{m:[['bag',0,.5],['woman',.9,-.5],['man',2.0,.4],['bag',3.0,-.3]], tool:'case', v:1.25, path:'x'}, kid:{m:[['woman',0,.32],['kid',.1,-.32]], v:1.25, path:'z'},
+  mailbike:{m:[], veh:'bike', man:'civdef', v:2.8, path:'x'},
   cart:{m:[['woman',0,0]], tool:'pram', v:1.1, path:'z'}, family:{m:[['man',0,.5],['woman',.3,-.5],['kid',.6,0]], v:1.0, path:'z'},
   patient:{m:[['man',0,.27],['old',.05,-.27]], v:.7, path:'in'}, mother:{m:[['woman',0,0],['kid',-.1,.5]], v:1.5, path:'in'}, limp:{m:[['man',0,0]], tool:'stick', v:.6, path:'in'},
 };
-const PASS_CAR={apc:{v:4.2},apc2:{k:'apc',n:2,v:4.2,gap:15},truck:{v:5},truck2:{k:'truck',n:2,v:4.4,gap:12},police:{v:3.6},fire:{v:6.5},amb:{v:7.5},amb2:{k:'amb',n:2,v:7.5,gap:8},van:{v:5.2},car:{v:5.6},carload:{v:4.4},taxi:{v:5.2},bus:{v:4.8},scooter:{v:6}};
+const PASS_CAR={apc:{v:4.2},apc2:{k:'apc',n:2,v:4.2,gap:15},truck:{v:5},truck2:{k:'truck',n:2,v:4.4,gap:12},police:{v:3.6},fire:{v:6.5},amb:{v:7.5},amb2:{k:'amb',n:2,v:7.5,gap:8},van:{v:5.2},car:{v:5.6},carload:{v:4.4},taxi:{v:5.2},bus:{v:4.8},scooter:{v:6},garbage:{v:2.2},bus2:{k:'bus',n:2,v:4.2,gap:14},white:{v:4.6},white3:{k:'white',n:3,v:4.6,gap:8.5}};
 const PASS_COMMON={d:['car','pair','one','scooter','old','patrol','van','civdef','couple','taxi'], n:['pair','one','patrol','truck','civdef','scooter'], p:['car','family','pair','couple','bags','scooter','taxi']};
 
 /* ---------- 車 ----------
@@ -46,6 +47,8 @@ const VEH={
   van(b,L){ b(4.5,.3,1.7,0x23292a,0,.6,0); b(1.5,1.35,1.72,0xb9beb9,1.5,1.3,0); const a=b(.1,.6,1.5,0x141b1e,2.27,1.6,0); a.rotation.z=.12; b(2.9,.5,1.75,0x4f6f86,-.8,1.0,0); [-1,1].forEach(q=>b(.6,.45,.02,0x141b1e,1.5,1.6,q*.87)); [[-1.7,-.4],[-.9,.35],[-.2,-.3],[-1.4,.45]].forEach(([x,z],i)=>b(.62,.42,.6,[0x6a8a58,0x8a7a5a,0x6a8a58,0x94624a][i],x,1.42,z)); wheelsOn(L,[1.4,-1.4],.8,.34); },
   bus(b,L){ const c=0x3f7a86; b(9.6,2.5,2.4,c,0,1.75,0); b(9.7,.5,2.42,0xc8ccc6,0,.95,0); b(.05,1.3,2.1,0x141b1e,4.82,2.1,0); b(.06,.3,1.5,0xd9a24a,4.83,2.85,0,{emissive:0xc07a20,ei:.6}); [-1,1].forEach(q=>{ for (let i=0;i<7;i++){ b(1.05,.9,.03,0x1a2428,-3.9+i*1.25,2.25,q*1.2); if (i%3) b(.3,.34,.04,[0xb08a6c,0x9a7a60][i%2],-3.9+i*1.25,2.05,q*1.195); } }); wheelsOn(L,[3.2,-2.8],1.1,.5); },
   scooter(b,L){ b(1.0,.22,.28,0x8a3a30,-.1,.48,0); b(.55,.3,.34,0x8a3a30,-.4,.68,0); b(.12,.75,.3,0x8a3a30,.48,.72,0); b(.06,.06,.66,0x20262a,.42,1.1,0); b(.5,.42,.42,0x46604a,-.78,1.0,0); wheelsOn(L,[.62,-.58],.02,.26); },
+  garbage(b,L){ b(7.0,.3,2.2,0x23292a,0,.9,0); b(1.7,1.7,2.3,0xd0b83a,2.7,1.85,0); b(.1,.7,1.9,0x141b1e,3.58,2.2,0); b(4.6,1.9,2.3,0xc4a82e,-.8,2.0,0); const a=b(1.2,1.7,2.2,0x9a8426,-3.3,1.8,0); a.rotation.z=.3; [-1,1].forEach(q=>b(4.4,.4,.02,0x3f7a4c,-.8,1.7,q*1.16)); b(.3,.2,1.2,0xa8521c,2.7,2.8,0,{emissive:0xb0561a,ei:.9}); wheelsOn(L,[2.7,-1.3,-2.4],1.05,.5); },
+  white(b,L){ b(4.6,1.5,1.95,0xdfe3e0,-.3,1.35,0); b(1.3,.8,1.9,0xdfe3e0,2.1,.95,0); const a=b(.8,.75,1.8,0x141b1e,1.9,1.65,0); a.rotation.z=.4; [-1,1].forEach(q=>{ b(2.6,.5,.02,0x1c2529,-.6,1.75,q*.985); b(1.2,.3,.02,0x3c7fae,-.8,1.15,q*.985); }); b(1.1,.02,1.1,0x3c7fae,-.8,2.12,0); wheelsOn(L,[1.7,-1.6],.88,.38); },
   bike(b,L){ b(.95,.05,.05,0x39464a,0,.66,0); const a=b(.6,.05,.05,0x39464a,-.1,.5,0); a.rotation.z=.8; b(.05,.55,.05,0x39464a,.5,.72,0); b(.05,.05,.5,0x20262a,.48,1.0,0); b(.34,.26,.36,0x7d8484,.78,.84,0); wheelsOn(L,[.58,-.55],.0,.33); },
 };
 /* 跟著走的東西：位置相對於第一個人 */
@@ -80,12 +83,12 @@ function passBy(k){
   const pool=M.pass||(M.pass={}), on=M.passOn||(M.passOn=[]);
   if (!k){ const L=PASS_COMMON[S.peace?'p':S.over?'n':'d']; k=L[Math.floor(fxRnd(0,L.length))]; if (on.some(o=>o.k===k)) return; }
   const o=pool[k]||(pool[k]=makePass(k)); if (on.includes(o)) return;
-  const dir=fxRnd(0,1)<.5?1:-1, q=fxRnd(0,1)<.5?1:-1, walk=!PASS_CAR[k]&&k!=='copbike', far=walk?15:27;
+  const C2=PASS_CAR[k], dir=fxRnd(0,1)<.5?1:-1, q=fxRnd(0,1)<.5?1:-1, walk=!PASS_CAR[k]&&k!=='copbike', far=walk?15:27;
   // 走路的從近一點的地方開始，不用等太久
   if (o.path==='x'){ const z=UP.z+(walk?(dir>0?-13.6:-17.4):(CROSS[0]+CROSS[1])/2-dir*1.5); o.pts=[[UP.x-dir*far,z],[UP.x+dir*(far+o.len+4),z]]; }
   else if (o.path==='z'){ const x=UP.x+q*4.75; o.pts=dir>0?[[x,UP.z-22],[x,UP.z+9+o.len]]:[[x,UP.z+6],[x,UP.z-34]]; }
   else o.pts=[[UP.x+q*4.7,UP.z-20],[UP.x+q*4.7,UP.z-5],[UP.x+q*2.9,UP.z+1],[UP.x+q*.9,UP.z+8.7]];
-  o.i=1; o.x=o.pts[0][0]; o.z=o.pts[0][1]; o.ry=Math.atan2(-(o.pts[1][1]-o.z),o.pts[1][0]-o.x); o.root.visible=true; on.push(o);
+  o.i=1; o.x=o.pts[0][0]; o.z=o.pts[0][1]; o.ry=Math.atan2(-(o.pts[1][1]-o.z),o.pts[1][0]-o.x); o.root.visible=true; on.push(o); sndPass(k,C2?C2.v:0,Math.sign(o.pts[1][0]-o.pts[0][0])||q,Math.hypot(o.pts[1][0]-o.x,o.pts[1][1]-o.z)/o.v);
 }
 function passClear(){ (M.passOn||[]).forEach(o=>{ o.root.visible=false; }); M.passOn=[]; M.passT=2.5; }
 const _pw=new THREE.Vector3();

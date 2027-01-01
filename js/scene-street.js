@@ -35,7 +35,7 @@ function buildStreet(place){
   // 電線桿
   const P=[-4,-11,-21,-33,-45]; P.forEach((z,i)=>{ const ry=place==='front'&&i%2?.16:0; put(.20,7.4,.20,0x4a4a46,4.0,3.7,z,0,ry); put(1.7,.10,.10,0x4a4a46,4.0,7.0,z,0,ry); if (i<4) [-.7,.7].forEach(k=>put(.025,.025,z-P[i+1],0x0e1214,4.0+k,6.95,(z+P[i+1])/2)); });
   // 停著的車：積了灰，一台少了輪子
-  [['car',-3.35,-1.3,0x4d5f68],['van',-3.5,-25,0],['car',3.1,-29,0x6a4a46],['scooter',3.5,1.6,0],['scooter',3.62,.9,0]].forEach(([k,x,z,c],i)=>{ const m=passBake((b,l)=>VEH[k](b,l,...(c?[c]:[]))); m.position.set(cx+x,0,cz+z); m.rotation.y=k==='scooter'?.25+i*.1:Math.PI/2*(i%2?1:-1)+.03; g.add(m); });
+  [['car',-3.45,-4.4,0x4d5f68],['van',-3.5,-25,0],['car',3.1,-29,0x6a4a46],['scooter',3.5,1.6,0],['scooter',3.62,.9,0]].forEach(([k,x,z,c],i)=>{ const m=passBake((b,l)=>VEH[k](b,l,...(c?[c]:[]))); m.position.set(cx+x,0,cz+z); m.rotation.y=k==='scooter'?.25+i*.1:Math.PI/2*(i%2?1:-1)+.03; g.add(m); });
   g.add(streetBake(L));
   // 天邊：跟車道口看出去的同一張
   const sky=new THREE.Mesh(new THREE.PlaneGeometry(120,60),new THREE.MeshBasicMaterial({map:skyTex(),fog:false})); sky.position.set(cx,23,cz-58); g.add(sky);
@@ -47,7 +47,12 @@ function buildStreet(place){
   const guards=['army','police'].map(k=>{ const b=new THREE.Group(); [[-1.9,-7.5,.5],[2.1,-7.3,-.4]].forEach(([x,z,ry])=>{ const m=person(...PASS_MAN[k]); m.position.set(cx+x,0,cz+z); m.rotation.y=ry; b.add(m); }); g.add(b); return b; });
   // 白天在騎樓下排隊等看診的人
   const line=[0,1,2,3,4].map(i=>{ const m=person([0x6f7f86,0x8a6a55,0x55705c,0x7a6a86,0x9a8a60][i],false,{trouser:0x30383c,skin:SKIN[i%4],...(i===2?{style:'bob'}:{})}); m.position.set(cx+3.9-(i%2)*.12,0,cz+7.3-i*.95); m.rotation.y=(i%2?-.3:.2); g.add(m); return m; });
-  scene.add(g); return {g, sky, fire, lamps, drone, guards, line, wins, place, dress:null, key:'', t:0, flash:0};
+  // 雨：一批短線，繞著鏡頭落下。撐傘的人是排隊的人
+  const N=MOBILE()?220:420, rp=new Float32Array(N*6), rr=mulberry(5); for (let i=0;i<N;i++){ const x=cx-11+rr()*22, y=rr()*10, z=cz+9-rr()*26; rp.set([x,y,z,x+.03,y+.42,z],i*6); }
+  const rain=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(rp,3)),new THREE.LineBasicMaterial({color:0xaebfca,transparent:true,opacity:.34,fog:false})); rain.frustumCulled=false; rain.userData.nav=0; g.add(rain);
+  const wet=new THREE.Mesh(new THREE.PlaneGeometry(8,34),new THREE.MeshBasicMaterial({map:spillTex(),color:0x8fa6b4,transparent:true,opacity:.20,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); wet.rotation.x=-Math.PI/2; wet.position.set(cx,.04,cz-8); g.add(wet);
+  line.forEach((m,i)=>{ const u=passBake(b=>{ b(.03,.9,.03,0x2a2e30,.2,1.75,.1); [[.9,.05,.9,2.16],[.62,.06,.62,2.22],[.3,.06,.3,2.28]].forEach(([w,h,d,y])=>b(w,h,d,[0x2f4a66,0x6a3a3a,0x3a5a4a,0x4a4a50,0x8a7a3a][i],.2,y,.1)); }); u.visible=false; m.add(u); m.userData.umb=u; });
+  scene.add(g); return {rain, wet, g, sky, fire, lamps, drone, guards, line, wins, place, dress:null, key:'', t:0, flash:0};
 }
 /** 跟著戰局換的擺設 */
 function dressStreet(W,night){
@@ -78,9 +83,13 @@ function lightStreet(W,night){
   const c=W.sky.material.color, mood=warMood(), go=S.who&&!S.peace?(frontGo('in')?1:frontGo('out')?-1:0):0, k=night?0:Math.max(.25,Math.min(1,1-Math.max(0,(8+S.t/60)-16.5)/4));
   if (night) c.setHex(mood==='peace'?0x22324a:0x1b2733); else c.setRGB(.34*k+.04,.38*Math.pow(k,1.3)+.04,.42*Math.pow(k,1.5)+.05);
   W.fireK=S.peace?0:(mood==='move'?.38:.20)*(W.place==='front'?.65:1)*(1+go*.45)*(night?1:.25); W.fire.material.opacity=W.fireK;
-  const f=scene.fog; f.color.setRGB(...(night?[.024,.031,.039]:[.20*k+.02,.225*k+.02,.245*k+.025])); f.density=night?.026:.012; scene.background.copy(f.color);
+  const f=scene.fog; f.color.setRGB(...(night?[.024,.031,.039]:[.20*k+.02,.225*k+.02,.245*k+.025])); f.density=night?.026:.012;
   M.hemi.color.setHex(night?0x5f7c86:0xb9c6cc); M.hemi.groundColor.setHex(night?0x14110d:0x5a564c); M.upHemi=night?1.05:.35+.42*k; M.sun.color.setHex(night?0x93a8ad:0xfff0d8); M.sun.intensity=night?.30:.15+.62*k;
-  W.lamps.forEach(s=>{ s.visible=night; }); W.drone.visible=night&&mood==='hold';
+  const sky=skyNow(), wet=sky==='rain'; W.rain.visible=W.wet.visible=wet; W.line.forEach(m=>{ m.userData.umb.visible=wet; });
+  if (wet){ c.multiplyScalar(.62); f.density*=1.7; M.sun.intensity*=.35; W.fireK*=.5; } if (sky==='fog'){ if (!night) f.color.setRGB(.44,.47,.49); f.density=.085; W.fireK=0; M.sun.intensity*=.3; }
+  W.sky.visible=sky!=='fog'; scene.background.copy(f.color);
+  if ((sky==='clear'||sky==='hot') && !night){ c.setRGB(.26*k+.03,.44*k+.03,.66*k+.04); M.sun.intensity*=1.35; } W.fire.material.opacity=W.fireK;
+  W.lamps.forEach(s=>{ s.visible=night; s.material.opacity=sky==='fog'?.18:wet?.5:1; }); W.drone.visible=night&&mood==='hold';
   const G=night||S.peace?'':guardOf()===GUARD_SAY.army?'army':'police'; W.guards[0].visible=G==='army'; W.guards[1].visible=G==='police';
   const n=night?0:Math.min(5,outside()); W.line.forEach((m,i)=>{ m.visible=i<n; });
 }
@@ -109,6 +118,7 @@ function stepStreet(dt){
   if (!S.over && Math.floor(S.t/5)!==W.at){ W.at=Math.floor(S.t/5); lightStreet(W,false); }
   if (S.over && warMood()==='move' && !CALM){ W.flash=Math.max(0,W.flash-dt*2.6); if (fxRnd(0,1)<dt*.22) W.flash=fxRnd(.5,1); W.fire.material.opacity=Math.min(1,W.fireK+W.flash*.45); }
   if (W.drone.visible) W.drone.position.set(UP.x+Math.sin(W.t*.05)*13,15+Math.sin(W.t*.13)*1.2,UP.z-46);
+  if (W.rain.visible && !CALM){ const p=W.rain.geometry.attributes.position, a=p.array; for (let i=0;i<a.length;i+=6){ let y=a[i+1]-dt*13; if (y<0) y+=10; a[i+1]=y; a[i+4]=y+.42; } p.needsUpdate=true; }
   W.guards.forEach((b,k)=>{ if (b.visible) b.children.forEach((m,i)=>animate(m,dt,{look:Math.sin(W.t*.35+i*2.1)*.8,stand:i?1:0})); });
   W.line.forEach((m,i)=>{ if (m.visible) animate(m,dt,{look:Math.sin(W.t*.2+i*1.7)*.6,stand:i===1?1:i===3?3:0}); });
   stepPass(dt);

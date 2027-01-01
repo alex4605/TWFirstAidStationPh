@@ -51,6 +51,9 @@ function sndInit(){
     const bp2=c.createBiquadFilter(); bp2.type='peaking'; bp2.frequency.value=900; bp2.gain.value=5;
     L.crowdAM=c.createGain(); L.crowdAM.gain.value=.5;
     noiseSrc().connect(bp); bp.connect(bp2); bp2.connect(L.crowdAM); L.crowdAM.connect(L.crowd); }
+  // 雨：高頻的沙沙聲，只有下雨天站在街上才聽得到
+  L.rain=gain(0);
+  { const hp=c.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1500; noiseSrc().connect(hp); hp.connect(L.rain); }
   // 空襲的嗡鳴：兩個差幾赫茲的鋸齒波互相拍頻，左右聲道之間慢慢移動
   L.drone=gain(0);
   { const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=420; lp.connect(L.drone);
@@ -93,6 +96,18 @@ function sndStrike(){
     dur:.05+Math.random()*.16,vol:.08+Math.random()*.16,delay:.25+Math.random()*1.9,pan:Math.random()*1.6-.8});
   for (let i=0;i<5;i++) sndBurst({noise:true,fFrom:600,fTo:120,dur:.35,vol:.18,delay:.4+Math.random()*1.4,pan:Math.random()*1.2-.6});
 }
+/** 街上有東西經過：慢慢靠近、從一邊到另一邊、再遠去。車是引擎和輪胎，行軍是腳步。sec 是走完要幾秒 */
+const PASS_LOW={apc:[34,.5],truck:[42,.34],fire:[46,.3],bus:[48,.28],garbage:[44,.3],scooter:[118,.10],bike:0};
+function sndPass(k,v,dir,sec){
+  const c=SND.ctx; if (!c || c.state!=='running') return; const t=sndT(), base=k.replace(/\d$/,'');
+  if (!v){ if (!/squad|ally|dig|patrol|firemen|litter/.test(base)) return;      // 腳步
+    const n=Math.min(40,Math.floor(sec*1.9)); for (let i=0;i<n;i++){ const u=i/n; sndBurst({fFrom:520,fTo:120,dur:.09,vol:.05*Math.sin(u*Math.PI)*(.7+Math.random()*.6)+.002,delay:i/1.9+Math.random()*.09,pan:dir*(u*1.4-.7),bus:SND.ambBus}); } return; }
+  const g=c.createGain(), mid=t+sec*.5, end=t+sec, [f,low]=PASS_LOW[base]||[62,.14]; g.gain.setValueAtTime(.0008,t); g.gain.exponentialRampToValueAtTime(.5,mid); g.gain.exponentialRampToValueAtTime(.0008,end);
+  let out=g; if (c.createStereoPanner){ const p=c.createStereoPanner(); p.pan.setValueAtTime(-dir*.8,t); p.pan.linearRampToValueAtTime(dir*.8,end); g.connect(p); out=p; } out.connect(SND.ambBus);
+  const n=c.createBufferSource(), lp=c.createBiquadFilter(), ng=c.createGain(); n.buffer=SND.noise; n.loop=true; lp.type='lowpass'; lp.frequency.value=base==='apc'?420:760; ng.gain.value=.16; n.connect(lp); lp.connect(ng); ng.connect(g);
+  const o=c.createOscillator(), ol=c.createBiquadFilter(), og=c.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(f*1.05,t); o.frequency.linearRampToValueAtTime(f*.94,end); ol.type='lowpass'; ol.frequency.value=f*5; og.gain.value=low; o.connect(ol); ol.connect(og); og.connect(g);
+  [n,o].forEach(s=>{ s.start(t); s.stop(end+.05); });
+}
 function sndRelay(){ sndBurst({noise:false,f0:150,f1:90,dur:.09,vol:.35,fFrom:900,fTo:400});
   sndBurst({noise:true,fType:'bandpass',fFrom:2500,fTo:2000,dur:.03,vol:.25}); }
 
@@ -101,11 +116,13 @@ function audioTick(dt, now){
   const L=SND.L, mode=(typeof M!=='undefined' && M.power) ? M.power.mode : 'main';
   const powered = mode==='main' && S.genOn;
   const near=(x,z,r)=>Math.max(0,1-Math.hypot(player.pos[0]-x,player.pos[1]-z)/r);
+  // 在街上：地下室的聲音退得很遠，剩下風
+  const up=upOn(); ramp(L.rain.gain,skyNow()==='rain'?(up?.055:.006):0,.6);
   // 發電機與燈、通風
   if (powered){
-    ramp(L.gen.gain, .035+.13*near(-12,-2.4,20), .4);
+    ramp(L.gen.gain, up?.008:.035+.13*near(-12,-2.4,20), .4);
     L.genOsc[0].frequency.setTargetAtTime(49,sndT(),.6); L.genOsc[1].frequency.setTargetAtTime(98.6,sndT(),.6);
-    ramp(L.buzz.gain,.0045,.3); ramp(L.vent.gain,.022,.5);
+    ramp(L.buzz.gain,up?0:.0045,.3); ramp(L.vent.gain,up?.034+.014*Math.sin(now/2300):.022,.5);
   } else {
     // 斷電：引擎減速、慢慢停
     L.genOsc[0].frequency.setTargetAtTime(14,sndT(),.7); L.genOsc[1].frequency.setTargetAtTime(28,sndT(),.7);
@@ -114,7 +131,7 @@ function audioTick(dt, now){
   // 人聲：每 0.3 秒換一個目標音量，靠近公共空間更清楚；停電後一陣騷動再壓低
   SND.last.cr=(SND.last.cr||0)-dt;
   if (SND.last.cr<=0){ SND.last.cr=.3;
-    const base=.022+.06*near(1.5,3.5,14), stir=(mode==='cut'?2.2:1);
+    const base=up?.006:.022+.06*near(1.5,3.5,14), stir=(mode==='cut'?2.2:1);
     ramp(L.crowdAM.gain,(.35+Math.random()*.65)*stir,.15); ramp(L.crowd.gain,base,.6); }
   // 空襲嗡鳴：依威脅段數
   const st=S.stage||1, dv = st===2?.018 : st===3?.06 : S.buzz>S.t?.026 : 0;       // 只是經過的那幾台，也聽得到

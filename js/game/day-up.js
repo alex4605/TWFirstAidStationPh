@@ -12,13 +12,18 @@ const guardOf=()=>GUARD_SAY[['front','city'].includes(me().place)||(me().place==
 const gateShut=()=>!S.peace && S.stage>=3;
 
 /* ---------- 街上遇到誰 ---------- */
+/** 今天的天氣：颱風、起霧、放晴、很熱，都是傳聞成真才有 */
+const cameToday=id=>!!S.who && cameTrue().some(x=>x.ok && x.e.id===id);
+const skyNow=()=>cameToday('typhoon')?'rain':cameToday('fog')?'fog':cameToday('bomber')?'clear':cameToday('heatwave')?'hot':'';
+/** 在外面每分鐘加多少曝光：下雨、起霧的日子，從天上看不清楚 */
+const upHeat=()=>S.peace?0:['rain','fog'].includes(skyNow())?DAY_HEAT*.35:DAY_HEAT;
 /** 現在可能遇到的：白天夜裡、戰局、地點、第幾天都要對 */
-const meetPool=night=>STREET_MEET.filter(m=>(!m.at||m.at===(night?'n':'d')) && (S.peace?m.st==='peace':m.st?m.st===warStage():true) && (!m.pl||m.pl.split(' ').includes(me().place)) && warDay()>=(m.from||1));
+const meetPool=night=>STREET_MEET.filter(m=>(!m.at||m.at===(night?'n':'d')) && (!m.ev||cameToday(m.ev)) && (S.peace?m.st==='peace':m.st?m.st===warStage():true) && (!m.pl||m.pl.split(' ').includes(me().place)) && warDay()>=(m.from||1));
 /** 下一個。見過的排後面；很少見的，一天只有一次機會 */
 function nextMeet(night){
   const seen=S.met=S.met||[], k='meet'+DAY+(night?'n':'d')+seen.length, L=meetPool(night), rare=L.filter(m=>m.rare&&!seen.includes(m.id));
   const r=rare.length && keyedRand('rare'+DAY+(night?'n':'d'))<.16 && !S.metRare ? keyedPick(rare,k) : null;
-  const plain=L.filter(m=>!m.rare), fresh=plain.filter(m=>!seen.includes(m.id)), m=r||keyedPick(fresh.length?fresh:plain.filter(x=>x.id!==seen[seen.length-1]),k);
+  const plain=L.filter(m=>!m.rare&&!m.ev), ev=L.filter(m=>m.ev&&!seen.includes(m.id)), fresh=plain.filter(m=>!seen.includes(m.id)), m=r||(ev.length?keyedPick(ev,k):null)||keyedPick(fresh.length?fresh:plain.filter(x=>x.id!==seen[seen.length-1]),k);
   if (r) S.metRare=true;
   seen.push(m.id); if (seen.length>90) seen.shift();
   (S.metToday=S.metToday||[]).push(m.id); passBy(m.g);
@@ -30,7 +35,7 @@ function nextMeet(night){
 /** 街上現在看起來怎麼樣 */
 function streetLook(night){
   const go=S.who&&!S.peace?(frontGo('in')?STREET_LOOK.in:frontGo('out')?STREET_LOOK.out:''):'';
-  return STREET_LOOK[night?'n':'d'][warMood()]+(S.strikes?STREET_LOOK.hit:'')+(night?go:'');
+  return STREET_LOOK[night?'n':'d'][warMood()]+(S.strikes?STREET_LOOK.hit:'')+(night?go:'')+(STREET_LOOK.sky[skyNow()]||'');
 }
 
 /* ---------- 白天的車道口 ---------- */
@@ -48,11 +53,11 @@ function dayDown(say1){
 function gateActs(){
   const D=gate(), out=[], add=(id,n,why,min,off)=>out.push({id,n,why,min,off});
   if (D.up){
-    add('sun','靠著牆站一會兒',D.did.sun?'今天已經站過了。':'臉上有太陽。會比較不累。',T.daySun,D.did.sun);
+    add('sun','靠著牆站一會兒',D.did.sun?'今天已經站過了。':({rain:'騎樓下淋不到雨，空氣是涼的。會比較不累。',fog:'什麼都看不到，也沒有人看得到你。會比較不累。'}[skyNow()]||'臉上有太陽。會比較不累。'),T.daySun,D.did.sun);
     add('watch','看一下來往的人','站在騎樓下，看誰從路口經過。',T.dayWatch);
     add('down','回到地下室','',0); return out; }
   if (!S.peace) add('ask','問他外面怎麼樣',D.did.ask?'今天問過了。':'他站在這裡，看得到所有經過的人。',T.dayAsk,D.did.ask);
-  add('climb',D.warned?'還是要上去':'走上地面',S.peace?'今天沒有人擋你。':gateShut()?'上面還在盤旋，誰都不能上去。':`白天在外面，每 10 分鐘曝光多 ${Math.round(DAY_HEAT*10)}。`,T.dayUp,gateShut());
+  add('climb',D.warned?'還是要上去':'走上地面',S.peace?'今天沒有人擋你。':gateShut()?'上面還在盤旋，誰都不能上去。':`白天在外面，每 10 分鐘曝光多 ${Math.round(upHeat()*10)}。${upHeat()<DAY_HEAT?'今天的天氣，上面看不清楚。':''}`,T.dayUp,gateShut());
   add('back','回調劑檯','',null); return out;
 }
 /** 上面的事要花時間：做的時候人留在街上 */
@@ -67,7 +72,7 @@ function gateDo(id){
   if (id==='climb'){
     if (!D.warned && !S.peace){ D.warned=true; tell(G.warn); return; }
     gateWork('走上地面',T.dayUp,()=>{ if (gateShut()){ tell(G.shut); return; }
-      D.up=true; D.min=0; D.called=false; player.pos=[UP.x-.4,UP.z+2.4]; player.yaw=Math.PI; player.face=null; showStreet(true);
+      hush(); D.up=true; D.min=0; D.called=false; player.pos=[UP.x-.4,UP.z+2.4]; player.yaw=Math.PI; player.face=null; showStreet(true);
       D.said={who:S.peace?'':G.n, t:S.peace?streetLook(false):G.go}; D.look=streetLook(false); dirty.detail=dirty.top=true; passBy(); });
     return; }
   if (id==='sun'){ D.did.sun=true; gateWork('靠著牆站一會兒',T.daySun,()=>{ S.fatigue=Math.max(0,S.fatigue-DAY_REST); D.look=null; if (D.up) D.said={who:'',t:byDay(NIGHT_STILL)}; dirty.top=dirty.detail=true; }); return; }

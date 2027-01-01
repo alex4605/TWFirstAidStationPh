@@ -8,7 +8,7 @@ const upOn=()=>dayUp() || (eveOn() && !!S.eve.up);
 const canClimb=()=>!!S.peace || S.stage<3;
 function eveClimb(){
   const E=S.eve; if (!canClimb()) return;
-  E.up=true; E.go=null; player.pos=[UP.x-.4,UP.z+2.4]; player.yaw=Math.PI; player.face=null; showStreet(true);
+  hush(); E.up=true; E.go=null; player.pos=[UP.x-.4,UP.z+2.4]; player.yaw=Math.PI; player.face=null; showStreet(true);
 }
 /** 回到車道口。不在上面就什麼都不做 */
 function eveDown(){

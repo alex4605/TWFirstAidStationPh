@@ -126,7 +126,7 @@ function bgNext(){
 }
 /** 沒有人在等、手上也沒有事：自動接著做空檔工作。剛做完的那一件還攤在面前時不搶，先讓人看完 */
 function autoBg(){
-  if (!AUTO() || S.bgOff || S.bg || S.task || S.skip || S.parked || S.over || !S.running || !$('modal').hidden || onYou()) return;
+  if (!AUTO() || S.bgOff || S.bg || S.task || S.skip || S.parked || S.over || gateOn() || !S.running || !$('modal').hidden || onYou()) return;
   const j=selJob(); if (j && j.status!=='pending') return;
   const k=bgNext(); if (k) startBg(k);
 }
@@ -151,7 +151,7 @@ const BG_SPLIT=1/3;
 const bgSplit=()=>{ if (TURN()) return false; const j=selJob(); return !!j && j.status==='pending'; };
 function tickBg(dt){
   if (!S.bg) return;
-  if (S.task) return;                       // 手上有正事就先放著
+  if (S.task || gateOn()) return;           // 手上有正事、或人在車道口，就先放著
   S.bg.remain -= dt*(bgSplit()?BG_SPLIT:1)*(S.genOn&&!S.dim?1:DIM_BG);
   if (S.bg.remain<=0){ const b=BGJOBS[S.bg.id]; const hw=S.bg.helper; if (S.bgLeft) delete S.bgLeft[S.bg.id]; S.bg=null; b.done(hw); dirty.detail=true; }
   dirty.bg=true;

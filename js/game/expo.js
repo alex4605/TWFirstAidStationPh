@@ -16,7 +16,7 @@ const outside = () => pending().filter(j=>['con','edu','lang','crowd','odd','wld
 /** 現在每分鐘加多少、退多少 */
 function heatParts(){
   const on=S.genOn&&S.fuel>0;
-  return {gen: on ? heatRate()*(S.dim?.22:1) : 0, crowd: Math.max(0,outside()-2)*.04, cool: !on ? .35 : S.dim ? .13 : .05, up: dayUp()&&!S.peace?DAY_HEAT:0};
+  return {gen: on ? heatRate()*(S.dim?.22:1) : 0, crowd: Math.max(0,outside()-2)*.04, cool: !on ? .35 : S.dim ? .13 : .05, up: dayUp()?upHeat():0};
 }
 const heatNet = () => { const h=heatParts(); return h.gen+h.crowd+h.up-h.cool; };
 const addHeat = (k,n) => { const L=S.heat=S.heat||{gen:0,crowd:0,car:0}; L[k]=(L[k]||0)+n; };

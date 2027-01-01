@@ -69,6 +69,7 @@ function clockRate(raw){
   if (!S.running || S.over) return 0;
   if (!TURN()) return S.speed*PACE[SET.pace]*readRate(raw);
   if (S.task) return Math.max(2,S.task.total/(S.task.walk?WALK_SEC:TASK_SEC));
+  if (gateOn()) return 0;                                            // 站在車道口或街上：等你決定要做什麼
   if (S.skip) return FLOW.skip;
   // 有人在等、或剛做完的那一件還攤在面前：雜事先停，讓人看完
   const j=selJob(), hold=onYou() || (!!j && j.status!=='pending');

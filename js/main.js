@@ -227,7 +227,7 @@ function bindQueue(){
     if (cmd==='look') lookUp(selJob());
     if (cmd==='unpark'){ resumeParked(); if (!S.running) setSpeed(S.speed||1); }
     if (cmd==='power') openPower();
-    if (cmd==='gate') goTo('ramp',openGate);
+    if (cmd==='gate'){ goTo('ramp',openGate); if (MOBILE()) setTab('act'); }
     if (cmd==='map') openMap();
     if (cmd==='next'){ S.sel=null; S.bgOff=false; dirty.q=dirty.detail=dirty.stock=true; if (!S.bg && !bgNext()) skipAhead(); }      // 看完結果：空檔工作自己接著做；沒有可以做的就等下一個人
     if (cmd==='desk'){ S.sel=null; dirty.q=dirty.detail=dirty.stock=true; }
@@ -263,7 +263,7 @@ function bindChores(){
     const b=e.target.closest('[data-bg]'); if(!b||b.disabled) return;
     if (b.dataset.bg==='auto') setOption('auto',SET.auto==='on'?'off':'on');
     else if (b.dataset.bg==='stop'){ stopBg(); S.bgOff=true; }          // 自己放下的：這一段空檔就不再自動拿起來
-    else { S.bgOff=false; startBg(b.dataset.bg); }
+    else { closeGate(); S.bgOff=false; startBg(b.dataset.bg); }
     dirty.bg=true; uiClock=0; flushUI();
   });
 }
