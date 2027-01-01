@@ -141,6 +141,7 @@ const noticeTex=([t,s,c])=>canvasTex(192,256,g=>{ g.fillStyle=c; g.fillRect(0,0,
 const SHOP_SIGN=[['早餐 蛋餅 豆漿','#6a3a22'],['五金水電','#2b4a63'],['家庭理髮','#5d2f3f'],['機車修理','#3b3f44'],['便當 自助餐','#6b2c28'],['眼鏡鐘錶','#2d5547'],['影印 文具','#3a4a6a'],['洗衣 修改衣服','#4b4262'],['牛肉麵','#70301f'],['青草茶','#2f5a3a']];
 /** 街上的東西都接得到影子、也都有影子；天空、燈、雨不算 */
 function takeShade(g){ g.traverse(o=>{ if (o.isMesh && o.material.isMeshStandardMaterial && !o.material.transparent){ o.receiveShadow=true; if (o.geometry.type!=='PlaneGeometry') o.castShadow=!o.userData.thin; } }); }
+const _gold=new THREE.Color();
 /** 白天幾點、夜裡：天的顏色、霧、看不看得到火光 */
 function lightStreet(W,night){
   const c=W.sky.material.color, mood=warMood(), go=S.who&&!S.peace?(frontGo('in')?1:frontGo('out')?-1:0):0, k=night?0:Math.max(.25,Math.min(1,1-Math.max(0,(8+S.t/60)-16.5)/4));
@@ -150,8 +151,13 @@ function lightStreet(W,night){
   M.hemi.color.setHex(night?0x5f7c86:0xb9c6cc); M.hemi.groundColor.setHex(night?0x14110d:0x5a564c); M.upHemi=night?1.05:.35+.42*k; M.sun.color.setHex(night?0x93a8ad:0xfff0d8); M.sun.intensity=night?.30:.15+.62*k;
   const sky=skyNow(), wet=sky==='rain'; W.rain.visible=W.wet.visible=wet; W.line.forEach(m=>{ m.userData.umb.visible=wet; });
   if (wet){ c.multiplyScalar(.62); f.density*=1.7; M.sun.intensity*=.35; W.fireK*=.5; } if (sky==='fog'){ if (!night) f.color.setRGB(.44,.47,.49); f.density=.085; W.fireK=0; M.sun.intensity*=.3; }
+  // 太陽從右邊的屋頂走到左邊：早上影子往左、傍晚往右，下班前那一個多小時整條街是橘色的
+  const h=8+S.t/60, a=night?1.2:Math.PI*(.17+.66*Math.min(1,S.t/720)), gold=night||wet||sky==='fog'?0:Math.exp(-Math.pow((h-17.4)/1.15,2))*(sky==='clear'||sky==='hot'||S.peace?1:.6);
+  M.sun.position.set(UP.x+13*Math.cos(a),5+13*Math.sin(a),UP.z-13);
   W.sky.visible=sky!=='fog'; scene.background.copy(f.color);
-  if ((sky==='clear'||sky==='hot') && !night){ c.setRGB(.26*k+.03,.44*k+.03,.66*k+.04); M.sun.intensity*=1.35; } W.fire.material.opacity=W.fireK;
+  if ((sky==='clear'||sky==='hot') && !night){ c.setRGB(.26*k+.03,.44*k+.03,.66*k+.04); M.sun.intensity*=1.35; }
+  if (gold>.02){ _gold.setRGB(.66,.33,.12); c.lerp(_gold,gold*.7); f.color.lerp(_gold,gold*.35); scene.background.copy(f.color); M.sun.color.lerp(_gold.setHex(0xff9a4a),gold*.85); M.sun.intensity*=1+gold*.8; M.hemi.color.lerp(_gold.setHex(0xc9a48c),gold*.5); }
+  W.fire.material.opacity=W.fireK;
   const starry=night&&!wet&&sky!=='fog', moonlit=starry&&mood!=='hold'; W.stars.visible=starry; W.moon.visible=W.halo.visible=moonlit; W.halo.material.opacity=.30; if (moonlit){ c.setHex(0x2a3c55); M.sun.intensity=.42; }      // 僵持的那幾晚沒有月亮（NIGHT_SKY 有寫）
   W.lamps.forEach(s=>{ s.visible=night; s.material.opacity=sky==='fog'?.18:wet?.5:1; }); W.drone.visible=night&&mood==='hold'; W.watch.visible=W.ember.visible=night&&mood==='hold'&&!wet;
   const G=night||S.peace?'':guardOf()===GUARD_SAY.army?'army':'police'; W.guards[0].visible=G==='army'; W.guards[1].visible=G==='police';
@@ -173,7 +179,7 @@ function showStreet(on){
   M.chase=false; M.player.position.set(player.pos[0],0,player.pos[1]); M.player.rotation.y=player.yaw;
   if (M.camS){ M.camS.x=player.pos[0]; M.camS.z=player.pos[1]; M.camS.yaw=player.yaw; M.camS.fly=0; }
   // 影子跟著人走：在街上時，太陽從街的另一頭斜照過來；調劑檯那盞燈的影子先不重畫（render3D）
-  const t=M.sun.target; if (on){ t.position.set(UP.x,0,UP.z-5); M.sun.position.set(UP.x+4.5,17,UP.z-13); } else { t.position.set(0,0,0); M.sun.position.set(6,18,2); }
+  const t=M.sun.target; if (on){ t.position.set(UP.x,0,UP.z-5); } else { t.position.set(0,0,0); M.sun.position.set(6,18,2); }
   [t,M.sun].forEach(o=>{ o.updateMatrix(); o.updateMatrixWorld(true); });
   renderer.shadowMap.needsUpdate=true;
 }
