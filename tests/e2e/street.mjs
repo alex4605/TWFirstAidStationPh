@@ -25,8 +25,9 @@ export const street = ({ seed = 1, mins = 2.5, detail = false } = {}) => {
   me().place = place; postNow = post; showStreet(false); S.pending = S.pending || [];
   // 走進站裡的人：後面的人跟著走，速度不能一快一慢；走得慢的人不能踏小碎步
   listBodies(); const fr = 1 / 60, keep = S.arrive, done = new Set();
-  for (const a of COME_IN) { if (done.has(a.g)) continue; done.add(a.g); while (comers.length) comers.pop().men.forEach(g => { scene.remove(g); M.comers.splice(M.comers.indexOf(g), 1); }); comeIn(a); S.arrive = { ...keep, now: a.id }; const L = new Map(), c = comers[0]; let acc = 0, n = 0, steps = 0, mv = 0;
-    for (let i = 0; i < 60 * 12; i++) { stepComers(fr); poseComers(fr); c.men.forEach(g => { if (!g.visible) return; const p = g.position, l = L.get(g), ph = g.userData.limbs.ph, v = l ? Math.hypot(p.x - l.x, p.z - l.z) / fr : 0; if (l && v > .1) { mv += fr; steps += (ph - l.ph) / Math.PI; if (l.v > .1) { acc += Math.abs(v - l.v) / fr; n++; } } L.set(g, { x: p.x, z: p.z, v, ph }); }); }
+  for (const a of COME_IN) { if (done.has(a.g)) continue; done.add(a.g); while (comers.length) comers.pop().men.forEach(g => { scene.remove(g); M.comers.splice(M.comers.indexOf(g), 1); }); comeIn(a); S.arrive = { ...keep, now: a.id }; const L = new Map(), c = comers[0]; let acc = 0, n = 0, steps = 0, mv = 0, fid = 0, rest = 0;
+    for (let i = 0; i < 60 * 26; i++) { rest = c.here ? rest + fr : 0; listBodies(); stepComers(fr); poseComers(fr); c.men.forEach(g => { if (!g.visible) return; const p = g.position, l = L.get(g), ph = g.userData.limbs.ph, v = l ? Math.hypot(p.x - l.x, p.z - l.z) / fr : 0; if (rest > 3 && v > .1) fid += fr; if (l && v > .1) { mv += fr; steps += (ph - l.ph) / Math.PI; if (l.v > .1) { acc += Math.abs(v - l.v) / fr; n++; } } L.set(g, { x: p.x, z: p.z, v, ph }); }); }
+    if (fid > .5) out.push(`走進站裡的 ${a.g} 站定了還在原地挪來挪去 ${fid.toFixed(1)} 秒`);
     if (n && acc / n > 3) out.push(`走進站裡的 ${a.g} 走得一頓一頓（${(acc / n).toFixed(1)}）`); if (mv && c.W.v < .8 && steps / mv > 1.7) out.push(`走進站裡的 ${a.g} 走得慢卻踏小碎步（每秒 ${(steps / mv).toFixed(1)} 步）`); }
   while (comers.length) { const c = comers.pop(); c.men.forEach(g => { scene.remove(g); M.comers.splice(M.comers.indexOf(g), 1); }); if (c.tool) scene.remove(c.tool); } S.arrive = keep; Math.random = rnd; render3D = draw;
   return detail ? { out, all } : out;

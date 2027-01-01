@@ -218,16 +218,16 @@ function holes(L,mesh,n,seed){
 /** 烤漆和玻璃映著天：越亮面、看過去的角度越斜，映得越多。天的顏色由 lightStreet 給。輪子照開了多遠轉（spin 是軸心） */
 const SHINE={value:new THREE.Color(0,0,0)};
 function carShader(mat,camo){
-  bakedShader(mat); const base=mat.onBeforeCompile, roll=mat.userData.roll={value:0};
-  mat.onBeforeCompile=sh=>{ base(sh); sh.uniforms.uSky=SHINE; sh.uniforms.uRoll=roll; if (camo) camoShader(sh,true);
-    sh.vertexShader='attribute vec3 spin;\nuniform float uRoll;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n float sa=-uRoll*spin.z, ss=sin(sa), sc=cos(sa); objectNormal.xy=vec2(objectNormal.x*sc-objectNormal.y*ss,objectNormal.x*ss+objectNormal.y*sc);').replace('#include <begin_vertex>','#include <begin_vertex>\n { vec2 sp=transformed.xy-spin.xy; transformed.xy=spin.xy+vec2(sp.x*sc-sp.y*ss,sp.x*ss+sp.y*sc); }');
-    sh.fragmentShader='uniform vec3 uSky;\n'+sh.fragmentShader.replace('totalEmissiveRadiance+=vSelf;',`totalEmissiveRadiance+=vSelf;
+  bakedShader(mat); const base=mat.onBeforeCompile, roll=mat.userData.roll={value:0}, stop=mat.userData.stop={value:0};
+  mat.onBeforeCompile=sh=>{ base(sh); sh.uniforms.uSky=SHINE; sh.uniforms.uRoll=roll; sh.uniforms.uStop=stop; if (camo) camoShader(sh,true);
+    sh.vertexShader='attribute vec3 spin;\nuniform float uRoll;\nvarying float vStop;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n float sa=-uRoll*spin.z, ss=sin(sa), sc=cos(sa); objectNormal.xy=vec2(objectNormal.x*sc-objectNormal.y*ss,objectNormal.x*ss+objectNormal.y*sc);').replace('#include <begin_vertex>','#include <begin_vertex>\n vStop=step(spin.y,-.5);\n { vec2 sp=transformed.xy-spin.xy; transformed.xy=spin.xy+vec2(sp.x*sc-sp.y*ss,sp.x*ss+sp.y*sc); }');
+    sh.fragmentShader='uniform vec3 uSky;\nuniform float uStop;\nvarying float vStop;\n'+sh.fragmentShader.replace('totalEmissiveRadiance+=vSelf;',`totalEmissiveRadiance+=vSelf+vec3(.95,.07,.04)*vStop*uStop;
     { vec3 cv=normalize(vViewPosition); float cu=(vec4(reflect(-cv,normal),0.)*viewMatrix).y, cf=pow(1.-clamp(dot(cv,normal),0.,1.),3.), cg=1.-smoothstep(.15,.7,vSurf.x);
       totalEmissiveRadiance+=uSky*cg*(.10+.75*cf)*mix(.18,1.,smoothstep(-.05,.40,cu)); }`); };
   mat.customProgramCacheKey=()=>camo?'baked-car-camo':'baked-car'; return mat;
 }
-/** 軸心寫進頂點。沒有輪子的車也要有這個屬性：沒給的話，有的顯示卡會讀到亂數 */
-function spinAttr(g,L){ const A=new Float32Array(g.attributes.position.count*3); let o=0; L.forEach(m=>{ const n=m.geometry.attributes.position.count, s=m.userData.spin; if (s) for (let i=0;i<n;i++) A.set([s[0],s[1],1/s[1]],(o+i)*3); o+=n; }); g.setAttribute('spin',new THREE.BufferAttribute(A,3)); return g; }
+/** 軸心寫進頂點；煞車燈記成 y=-1（沒有輪子的軸心在地底下）。沒有輪子的車也要有這個屬性：沒給的話，有的顯示卡會讀到亂數 */
+function spinAttr(g,L){ const A=new Float32Array(g.attributes.position.count*3); let o=0; L.forEach(m=>{ const n=m.geometry.attributes.position.count, s=m.userData.brake?[0,-1]:m.userData.spin; if (s) for (let i=0;i<n;i++) A.set([s[0],s[1],s[1]<0?0:1/s[1]],(o+i)*3); o+=n; }); g.setAttribute('spin',new THREE.BufferAttribute(A,3)); return g; }
 /** 車身上三色迷彩的底色（軍綠）：帆布、輪胎、皮卡不上 */
 const CAMO_ON=[0x3a4430,0x37412d,0x3e4833], CAMO_CAR=/^(tank|ifv|apc|hmv|hamb|truck)/;
 /** 蓋一台車。low 簡化；dirt 0 到 1；hit 幾個彈孔 */

@@ -1084,3 +1084,7 @@ test('同一個人今天拿過什麼，寫得出用法、幾點、誰開的、�
   g.run("a.pat.given=[{d:'acet',t:5}]; dirty.detail=true; renderDetail()"); assert.match(g.run("$('detail').innerHTML").split('今日已給')[1], /Acetaminophen/, '舊存檔沒有記是哪一張，照樣看得到藥名');
   g.run("a.pat.given=[{d:'ibu',t:5,n:a.n}]; renderDetail()"); assert.match(g.run("$('detail').innerHTML").split('今日已給')[1], /代替 Acetaminophen/);
 });
+test('一起走進來的人不互相讓路：站定以後不會在原地挪來挪去；不同組的人還是會讓', () => {
+  const g = loadGame({ seed: 'TEAM' }), moved = team => g.run(`(()=>{ const mk=(x,z,t)=>({position:{x,z},rotation:{y:0},userData:{team:t}}), a=mk(3,3,'dad'), b=mk(3.1,3.3,'${team}'); BODIES.length=0; BODIES.push(a,b); for (let i=0;i<60;i++) giveWay(a,1/60,()=>{}); return Math.hypot(a.position.x-3,a.position.z-3); })()`);
+  assert.equal(moved('dad'), 0); assert.ok(moved('other') > .1);
+});

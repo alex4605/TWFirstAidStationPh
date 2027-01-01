@@ -55,7 +55,10 @@ function buildNav(root, moving){
     for (let y=-2;y<=2;y++) for (let x=-2;x<=2;x++){
       const cc=c+x, rr=r+y; if (cc>=0&&rr>=0&&cc<NAV.w&&rr<NAV.h&&NAV.solid[rr*NAV.w+cc]) n=1; }
     NAV.near[r*NAV.w+c]=n; }
+  // 窗口前排隊的位子：不是牆，但不要從排隊的人中間穿過去
+  for (const q of [...LINE,...ASIDE]) for (let y=-3;y<=3;y++) for (let x=-3;x<=3;x++) if (x*x+y*y<12){ const i=navIx(q[0]+x*NAV.cell,q[1]+y*NAV.cell); if (i>=0) NAV.near[i]=QUEUE; }
 }
+const QUEUE=6, inQueue=(x,z)=>{ const i=navIx(x,z); return i>=0&&NAV.near&&NAV.near[i]===QUEUE; };
 
 /** 離這一點最近、站得了人的格子 */
 function navFree(x,z){
@@ -69,7 +72,9 @@ function navFree(x,z){
 /** 兩點之間直直走過去會不會撞到 */
 function navClear(a,b){
   const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/(NAV.cell*.5));
-  for (let k=1;k<n;k++) if (navBlocked(a[0]+(b[0]-a[0])*k/n, a[1]+(b[1]-a[1])*k/n)) return false;
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  for (let k=1;k<n;k++){ const x=a[0]+(b[0]-a[0])*k/n, z=a[1]+(b[1]-a[1])*k/n; if (navBlocked(x,z)) return false;
+    if (len*k/n>.55 && len*(1-k/n)>.55 && inQueue(x,z)) return false; }      // 自己就在隊伍裡、或正要去排隊，不算
   return true;
 }
 /** 在格子上找一條最便宜的路（A*）。G：{w, h, solid 擋路, near 多不想走（0 是隨便走，每一級貴七成）}。回傳經過的格子，走不到是 null。街上也用這一支 */

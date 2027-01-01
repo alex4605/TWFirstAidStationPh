@@ -74,6 +74,7 @@ function stepWalk(o,dt,on){
     else if (!edge&&on.some(c=>c.car&&o.i<10&&carHits(c,lx+hx*.9,lz+hz*.9,.3)&&(!carHits(c,lx,lz,.3)||carHits(c,lx+hx*.5,lz+hz*.5,0)))){ want=0; o.i+=dt; o.wait=Math.max(o.wait,.01); }      // 車就停在面前：等一下，真的不走才繞過去
     else if (!edge) o.wait=0;
     for (const b of SB) if (b.o&&b.o!==o&&want){ const ax=b.x-lx, az=b.z-lz, u=ax*hx+az*hz; if (u>.1&&u<1.5&&Math.abs(ax*hz-az*hx)<.5){ const s=b.vx*hx+b.vz*hz; if (s>.2&&s<o.v) want=Math.min(want,Math.max(.35,s)); } } }      // 前面的人走得慢就跟著
+  o.see=want?null:on.filter(c=>c.car).sort((a,b)=>Math.hypot(a.x-lx,a.z-lz)-Math.hypot(b.x-lx,b.z-lz))[0]||null;      // 停下來等的時候看著那台車
   o.sp+=Math.max(-5*dt,Math.min(2.2*dt,want-o.sp)); if (!want&&o.sp<.05) o.sp=0; o.s+=o.sp*dt; let alive=false;
   o.men.forEach((m,j)=>{
     const [,back,side]=o.form[j], s=o.s-back, [x,z]=swAt(o.R,s), A=swAt(o.R,s-.5), B=swAt(o.R,s+.5), n=Math.hypot(B[0]-A[0],B[1]-A[1])||1, dx=(B[0]-A[0])/n, dz=(B[1]-A[1])/n, u=m.userData;      // 方向看前後半公尺：轉角的外側才不會一下子跳過去
@@ -84,7 +85,7 @@ function stepWalk(o,dt,on){
     t+=push; const k=u.off==null?1:Math.min(1,1.1*dt/(Math.abs(t-to)||1)); u.off=to+(t-to)*k; const nx=x-dz*u.off, nz=z+dx*u.off, px=m.position.x, pz=m.position.z;
     if (u.sv==null){ u.sv=[0,0]; m.rotation.y=Math.atan2(dx,dz); m.position.set(nx,swHigh(nx,nz),nz); }
     else { u.sv=[(nx-px)/dt,(nz-pz)/dt]; m.position.x=nx; m.position.z=nz; m.position.y+=(swHigh(nx,nz)-m.position.y)*Math.min(1,dt*9); turnTo(m,o.sp>.1?Math.atan2(dx*o.sp-dz*(t-to)*k/dt*.6,dz*o.sp+dx*(t-to)*k/dt*.6):Math.atan2(dx,dz),dt*7); }
-    passStep(m,dt,j,o.k); });
+    passStep(m,dt,j,o.k,o.see); });
   if (o.tool){ const a=o.men[0].visible?o.men[0].position:{x:lx,y:swHigh(lx,lz),z:lz}, last=o.men[o.men.length-1], far=o.len>1.5&&last.visible&&o.men[0].visible; o.tool.visible=o.s<o.R.len&&(o.s>=o.len||!o.hide); let ry=o.men[0].rotation.y-Math.PI/2;
     if (far) ry=Math.atan2(-(a.z-last.position.z),a.x-last.position.x); o.tool.position.set(a.x,a.y,a.z); o.tool.rotation.y=ry; }
   return alive;

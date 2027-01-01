@@ -16,7 +16,7 @@ function eyes(L,x,y,z,sy=.085,sz=.19,turn=.34){
 }
 /** 尾燈：貼平的一塊，紅的裡面一格倒車燈 */
 function tails(L,x,y,z,sy=.09,sz=.17){
-  [-1,1].forEach(q=>{ pad(L,.07,sy*1.8,sz*1.7,0x8a1e1a,x,y,q*z,{r:.025,rough:.18,emissive:0x2a0605,rot:[0,q*.22,0]});
+  [-1,1].forEach(q=>{ pad(L,.07,sy*1.8,sz*1.7,0x8a1e1a,x,y,q*z,{r:.025,rough:.18,emissive:0x2a0605,rot:[0,q*.22,0]}).userData.brake=1;
     if (!CAR_LOW) pad(L,.078,sy*.5,sz*1.3,0xc9cbc4,x,y-sy*.34,q*z,{r:.012,rough:.2,rot:[0,q*.22,0]}); });
 }
 /** 轎車這一類：引擎蓋的縫、雨刷、霧燈、天線、排氣管。a 車頭、f 擋風玻璃底、hood 高度 */
