@@ -29,7 +29,15 @@ const PASS_WALK={
   patient:{m:[['man',0,.27],['old',.05,-.27]], v:.7, path:'in'}, mother:{m:[['woman',0,0],['kid',-.1,.5]], v:1.5, path:'in'}, limp:{m:[['man',0,0]], tool:'stick', v:.6, path:'in'},
 };
 const PASS_CAR={apc:{v:4.2},apc2:{k:'apc',n:2,v:4.2,gap:15},truck:{v:5},truck2:{k:'truck',n:2,v:4.4,gap:12},police:{v:3.6},fire:{v:6.5},amb:{v:7.5},amb2:{k:'amb',n:2,v:7.5,gap:8},van:{v:5.2},car:{v:5.6},carload:{v:4.4},taxi:{v:5.2},bus:{v:4.8},scooter:{v:6},garbage:{v:2.2},bus2:{k:'bus',n:2,v:4.2,gap:14},white:{v:4.6},white3:{k:'white',n:3,v:4.6,gap:8.5}};
-const PASS_COMMON={d:['car','pair','one','scooter','old','patrol','van','civdef','couple','taxi'], n:['pair','one','patrol','truck','civdef','scooter'], p:['car','family','pair','couple','bags','scooter','taxi']};
+/* 自己會經過的：d 白天、n 夜裡、p 停火的基本款，再加上戰局（move／hold）、剛挨打（hit）、地點。盟軍與傳聞裡的人不會自己出現，要「看一下來往的人」才會遇到 */
+const PASS_COMMON={d:['car','pair','one','scooter','old','patrol','van','civdef','couple','taxi'], n:['pair','one','patrol','truck','civdef','scooter'], p:['car','family','pair','couple','bags','scooter','taxi','kid','dogwalk','garbage'],
+  dmove:['truck','carload','bags','bus','bags','truck2','squad','amb','cart','patient'], dhold:['dogwalk','copbike','kid','dig','firemen','old','squad','cart','patient'], nmove:['truck2','squad','amb','apc','bags','patient'], nhold:['squad','patrol','dogwalk','police','one'],
+  hit:['fire','amb','amb2','firemen','litter','dig','civdef'], front:['squad','apc','litter','amb','dig'], city:['taxi','bus','police','copbike','scooter'], rural:['van','old','scooter','couple'], town:['van','kid','dogwalk']};
+function passNow(){
+  if (S.peace) return PASS_COMMON.p; const C=PASS_COMMON, t=S.over?'n':'d', night=S.over, hit=S.strikes?C.hit:[], sky=skyNow();
+  let L=[...C[t],...C[t+warMood()],...hit,...hit,...(C[me().place]||[])]; if (night) L=L.filter(k=>!['kid','bus','taxi','van','dig','old'].includes(k));
+  return sky==='rain'?L.filter(k=>!['dogwalk','old','couple','kid'].includes(k)):L;
+}
 
 /* ---------- 車 ----------
    車頭朝 +x，輪子著地在 y=0。 */
@@ -81,7 +89,7 @@ function rider(root,w){ const [c,l,kit]=PASS_MAN[w], m=person(c,l,{...kit,sit:tr
 function passBy(k){
   const W=renderer&&M.street; if (!W || !W.g.visible) return;
   const pool=M.pass||(M.pass={}), on=M.passOn||(M.passOn=[]);
-  if (!k){ const L=PASS_COMMON[S.peace?'p':S.over?'n':'d']; k=L[Math.floor(fxRnd(0,L.length))]; if (on.some(o=>o.k===k)) return; }
+  if (!k){ const L=passNow(); k=L[Math.floor(fxRnd(0,L.length))]; if (on.some(o=>o.k===k)) return; }
   const o=pool[k]||(pool[k]=makePass(k)); if (on.includes(o)) return;
   const C2=PASS_CAR[k], dir=fxRnd(0,1)<.5?1:-1, q=fxRnd(0,1)<.5?1:-1, walk=!PASS_CAR[k]&&k!=='copbike', far=walk?15:27;
   // 走路的從近一點的地方開始，不用等太久

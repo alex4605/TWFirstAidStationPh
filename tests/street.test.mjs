@@ -80,3 +80,11 @@ test('守門的人：常上去的人、剛挨打、下雨，第一句話不一�
   const c = J(g, 'buildCarry()'); c.upDays = 2; const h = loadGame({ seed: 'HI', day: 5, storage: { [g.run('CARRY_KEY(DAY+1)')]: JSON.stringify(c) } }); h.run('S.started=true; openGate(); S.strikes=0'); assert.ok(h.run('guardOf().know.includes(guardHi(guardOf()))')); h.run('S.strikes=1'); assert.ok(h.run('guardHi(guardOf())===guardOf().hit'));
   for (const k of ['army', 'police']) { const x = J(g, `GUARD_SAY.${k}`); for (const f of ['hi', 'warn', 'know']) assert.ok(x[f].length >= 3); for (const f of ['hit', 'rain', 'fog', 'shut', 'go', 'hurry', 'out', 'drone']) assert.ok(x[f].length > 8, k + f); }
 });
+
+test('自己經過的人車跟著戰局、地點、天氣換；盟軍不會自己出現；每一種都有模型', () => {
+  const now = (place, since, x = '') => { const g = day('PN', { place, since }); g.run(x); return J(g, 'passNow()'); }, g = day('PN');
+  for (const [k, L] of Object.entries(J(g, 'PASS_COMMON'))) for (const m of L) { assert.ok(g.run(`'${m}' in PASS_CAR||'${m}' in PASS_WALK`), k + m); assert.ok(!/ally/.test(m)); }
+  const a = now('town', 'd2'), b = now('town', 'd12'), n = now('town', 'd2', 'S.over=true'), h = now('town', 'd2', 'S.strikes=1'), p = now('town', 'd12', 'S.peace=true'), f = now('front', 'd2');
+  assert.ok(a.includes('carload') && !b.includes('carload') && b.includes('dogwalk')); assert.ok(!n.includes('kid') && !n.includes('bus')); assert.ok(h.includes('fire') && !a.includes('fire')); assert.ok(!p.includes('squad')); assert.ok(f.includes('apc') && !a.includes('apc'));
+  assert.ok(!now('town', 'd12', "worldMemo=[{e:WORLD_EVENTS.find(e=>e.id==='typhoon'),said:warDay()-1,due:warDay(),ok:true}]").includes('dogwalk'));
+});
