@@ -10,15 +10,18 @@ const CROSS=[-12,-19];                                          // 橫的那條�
 const streetBake=L=>{ L.forEach(o=>o.updateMatrixWorld(true)); const m=new THREE.Mesh(bakeGeo(L,o=>o.matrixWorld,false,true),bakedShader(new THREE.MeshStandardMaterial({vertexColors:true}))); m.userData.nav=0; return m; };
 /** 一整批東西分成兩塊：看得出影子的，和細到看不出影子的（鐵窗、膠帶、電線、路面標線），後者不重畫影子 */
 const _ss=new THREE.Vector3(), _sb=new THREE.Box3();
-const addBaked=(g,L)=>{ const big=[], thin=[]; L.forEach(o=>{ const a=_sb.setFromObject(o).getSize(_ss).toArray().sort((p,q)=>p-q); (a[1]>=.12&&a[2]>=.45&&_sb.max.y>.12?big:thin).push(o); });
+/* 擋在腳到胸口之間的東西：街上的人要繞過去（street-walk.js） */
+const blocksOf=g=>g.userData.blocks||(g.userData.blocks=[]), blockAdd=(B,b)=>{ if (b.max.y>.24&&b.min.y<1.7) B.push([b.min.x,b.min.z,b.max.x,b.max.z]); };
+const addBaked=(g,L)=>{ const big=[], thin=[], B=blocksOf(g); L.forEach(o=>{ const a=_sb.setFromObject(o).getSize(_ss).toArray().sort((p,q)=>p-q); if (!o.userData.slim) blockAdd(B,_sb); (a[1]>=.12&&a[2]>=.45&&_sb.max.y>.12?big:thin).push(o); });
   [big,thin].forEach((l,i)=>{ if (!l.length) return; const m=streetBake(l); m.userData.thin=!!i; g.add(m); }); };
 const streetPut=L=>(w,h,d,c,x,y,z,ry,rz,o)=>{ const m=box(w,h,d,c,{rough:.95,...o}); m.position.set(UP.x+x,y,UP.z+z); m.rotation.set(0,ry||0,rz||0); L.push(m); return m; };
 function buildStreet(place){
   const R=mulberry(0x51e7+place.length*97), [lo,hi,gap,set]=STREET[place], L=[], g=new THREE.Group(), cx=UP.x, cz=UP.z, put=streetPut(L), wins=[];
   put(110,.1,110,0x1d2224,0,-.05,-30);
-  [-1,1].forEach(q=>{ put(2.2,.16,28,0x2c3233,q*4.4,.03,2); put(2.2,.16,62,0x2c3233,q*4.4,.03,-50); [CROSS[0]+.5,CROSS[1]-.5].forEach(z=>put(40,.14,1,0x2c3233,q*25.4,.03,z)); });      // 路面、人行道
+  [-1,1].forEach(q=>{ put(2.2,.16,28,0x2c3233,q*4.4,.03,2); put(2.2,.16,62,0x2c3233,q*4.4,.03,-50); CROSS.forEach(z=>put(42.1,.14,1.4,0x2c3233,q*24.35,.03,z)); });      // 路面、人行道
   for (let i=0;i<14;i++) if (3-i*4>CROSS[0]||3-i*4<CROSS[1]) put(.14,.02,1.5,0x70735f,0,.02,3-i*4);
-  for (let i=0;i<7;i++) put(.5,.02,1.8,0x6a6d62,-3+i,.02,CROSS[0]+1.5);                                                      // 斑馬線
+  [CROSS[0]+.3,CROSS[1]-.2].forEach(z=>{ for (let i=0;i<7;i++) put(.5,.02,1.7,0x6a6d62,-3+i,.02,z); });
+  [-1,1].forEach(q=>{ for (let i=0;i<5;i++) put(1.9,.02,.5,0x6a6d62,q*4.4,.02,CROSS[0]-1.4-i*1.05); });                  // 斑馬線：過直的那條、過橫的那條
   for (let i=-7;i<8;i++) if (Math.abs(i)>1) put(1.5,.02,.14,0x70735f,i*4,.02,(CROSS[0]+CROSS[1])/2);
   // 兩邊的房子：窗戶先都是黑的，哪幾扇亮著由戰局決定
   const shops=[], R2=mulberry(23);
@@ -40,13 +43,13 @@ function buildStreet(place){
   // 身後：車道口的棚子
   put(3.4,3.0,.4,0x3b4244,-4.0,1.5,9.0); put(3.4,3.0,.4,0x3b4244,4.0,1.5,9.0); put(11.4,1.0,.5,0x30383a,0,3.5,9.0); put(4.6,2.6,.1,0x080b0c,0,1.3,9.3); put(24,9,3,0x2b3234,0,5,11.2);
   [-2.3,2.3].forEach(x=>{ for (let i=0;i<5;i++) put(.1,.5,.42,i%2?0x1c2022:0xa8862c,x,.27+i*.5,8.78); });
-  // 電線桿
-  const P=[-4,-11,-21,-33,-45]; P.forEach((z,i)=>{ const ry=place==='front'&&i%2?.16:0; put(.20,7.4,.20,0x4a4a46,4.0,3.7,z,0,ry); put(1.7,.10,.10,0x4a4a46,4.0,7.0,z,0,ry); if (i<4) [-.7,.7].forEach(k=>put(.025,.025,z-P[i+1],0x0e1214,4.0+k,6.95,(z+P[i+1])/2)); });
+  // 電線桿：靠著路緣，人行道才走得過去
+  const P=[-4,-11,-21,-33,-45]; P.forEach((z,i)=>{ const ry=place==='front'&&i%2?.16:0; put(.20,7.4,.20,0x4a4a46,3.56,3.7,z,0,ry); put(1.7,.10,.10,0x4a4a46,3.56,7.0,z,0,ry); if (i<4) [-.7,.7].forEach(k=>put(.025,.025,z-P[i+1],0x0e1214,3.56+k,6.95,(z+P[i+1])/2)); });
   // 停著的車：積了灰，一台少了輪子
   const row=n=>l=>[0x5a3a36,0x3a4a55,0x6a6a66,0x3f4f42,0x2c3033].slice(0,n).forEach((c,i)=>scooterBody(l,c,{dusty:1,at:[0,0,i*.72]})), dust={dusty:1}, dirt=DIRT[Math.max(0,postNow().t)], shop=place!=='rural';
-  carLot(g,[[-3.45,0,-4.4,-1.54,l=>VEH.car(0,l,0x4d5f68,dust)],[3.5,0,1.6,.55,l=>VEH.scooter(0,l,dust),1],[3.62,0,.9,.65,l=>VEH.scooter(0,l,dust),1],...(shop?[[-4.25,.1,2.2,.28,row(5),1]]:[])],dirt);
-  carLot(g,[[-3.5,0,-25,1.60,l=>VEH.van(0,l,dust),1],[3.1,0,-29,-1.54,l=>VEH.car(0,l,0x6a4a46,dust),1],...(shop&&place!=='front'?[[4.5,.1,-25,2.94,row(3),1]]:[])],dirt);
-  (place==='rural'?[[-6.2,-7],[5.8,-22],[-6.4,-27]]:[[-4.7,-20.6],[4.7,-26.5],[-4.7,-34]]).forEach(([x,z],i)=>{ const trunk=rod(.15,2.7,0x4a3d30,{seg:7,top:.10}); trunk.position.set(cx+x,1.35,cz+z); trunk.rotation.z=.04; L.push(trunk); put(.10,1.1,.10,0x4a3d30,x+.3,2.9,z,0,-.6);
+  carLot(g,[[-3.45,0,-4.4,-1.54,l=>VEH.car(0,l,0x4d5f68,dust)],[3.5,0,1.6,.55,l=>VEH.scooter(0,l,dust),1],[3.62,0,.9,.65,l=>VEH.scooter(0,l,dust),1],...(shop?[[-3.5,0,2.2,.28,row(5),1]]:[])],dirt);
+  carLot(g,[[-3.05,0,-25,1.60,l=>VEH.van(0,l,dust),1],[3.1,0,-29,-1.54,l=>VEH.car(0,l,0x6a4a46,dust),1],...(shop&&place!=='front'?[[2.75,0,-24.6,2.94,row(3),1]]:[])],dirt);
+  (place==='rural'?[[-6.2,-7],[5.8,-22],[-6.4,-27]]:[[-3.75,-21.2],[3.75,-26.6],[-3.75,-34]]).forEach(([x,z],i)=>{ const trunk=rod(.15,2.7,0x4a3d30,{seg:7,top:.10}); trunk.position.set(cx+x,1.35,cz+z); trunk.rotation.z=.04; L.push(trunk); put(.10,1.1,.10,0x4a3d30,x+.3,2.9,z,0,-.6);
     [[0,3.5,0,1.0],[.75,3.2,.3,.72],[-.7,3.3,-.3,.70],[.15,4.25,.1,.66],[.1,3.2,.75,.62]].forEach(([a,y,b,r],k)=>{ const m=new THREE.Mesh(geo('leaf'+(k%2),()=>new THREE.IcosahedronGeometry(1,1)),stdMat([0x33472f,0x3b5235,0x2e402b,0x425a3a,0x374c31][k],.95,0,0,1)); m.position.set(cx+x+a,y,cz+z+b); m.scale.set(r,r*.78,r); m.rotation.y=k*1.3+i; L.push(m); }); });
   { const m=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.43),new THREE.MeshStandardMaterial({map:textTex('↓ 避難 急救站','#8a6a14','#14181a'),roughness:.9,side:THREE.DoubleSide})); m.position.set(cx+2.75,3.75,cz-4.05); g.add(m); put(1.76,.49,.04,0x2a3032,2.75,3.75,-4.08); [-.6,.6].forEach(k=>put(.03,.6,.03,0x2a3032,2.75+k,4.2,-4.08)); put(2.2,.07,.07,0x4a4a46,3.0,4.5,-4.08); }
   // 人孔蓋、水溝蓋
@@ -86,15 +89,15 @@ function dressStreet(W,night){
   const L=[], put=streetPut(L), R=mulberry(0x77+warDay()*13), D=W.dress=new THREE.Group();
   const post=postNow(); W.life.cat.position.set(...buildPost(D,L,post));                                                // 路口擋著什麼：看離前線多遠（scene-post.js）
   if (mood==='move'){      // 沒有人領的行李、推車、噴在路上的箭頭
-    [[3.3,-3.2,0x6b3b36],[3.7,-3.9,0x34506a],[3.4,-5.6,0x7a6a3c],[-4.3,-5.5,0x3a5a4c],[-4.0,-6.3,0x59504a]].forEach(([x,z,c],i)=>{ put(.46,.62,.26,c,x,.42,z,i*.7); put(.05,.34,.05,0x14181a,x,.88,z); });
-    put(.9,.08,1.3,0x5c5f58,-4.3,.42,-3.6,.3); put(.06,.8,.06,0x5c5f58,-4.6,.8,-3.0); put(.6,.34,.5,0x8a7a5e,-4.3,.63,-3.7,.5); put(.16,.02,2.0,0xa8a48c,1.1,.025,-3.5); [-1,1].forEach(q=>{ const a=put(.16,.02,.9,0xa8a48c,1.1+q*.28,.026,-4.2,q*.75); a.castShadow=false; }); }
+    [[3.3,-3.2,0x6b3b36],[3.7,-3.9,0x34506a],[3.4,-5.6,0x7a6a3c],[-3.5,-7.35,0x3a5a4c],[-3.6,-6.95,0x59504a]].forEach(([x,z,c],i)=>{ put(.46,.62,.26,c,x,.42,z,i*.7); put(.05,.34,.05,0x14181a,x,.88,z); });
+    put(.9,.08,1.3,0x5c5f58,-3.45,.42,-.9,.3); put(.06,.8,.06,0x5c5f58,-3.75,.8,-.3); put(.6,.34,.5,0x8a7a5e,-3.45,.63,-1.0,.5); put(.16,.02,2.0,0xa8a48c,1.1,.025,-3.5); [-1,1].forEach(q=>{ const a=put(.16,.02,.9,0xa8a48c,1.1+q*.28,.026,-4.2,q*.75); a.castShadow=false; }); }
   if (mood==='hold'){      // 沙包、汽油桶、種在箱子裡的菜
     [-1,1].forEach(q=>{ if (post.t<2||q>0) bags(L,q*3.65,-6.9,1.9,4); });
     if (post.t<2) camoNet(D,L);
     [[3.9,-2.2,0x6b4a2c],[4.3,-2.9,0x3b4a52]].forEach(([x,z,c])=>{ const o=rod(.28,.86,c,{seg:14,rough:.7}); o.position.set(UP.x+x,.46,UP.z+z); L.push(o); });
-    [0,1].forEach(i=>{ put(1.1,.36,.5,0x8d9a98,-4.4,.28,-4-i*1.3); for (let k=0;k<5;k++) put(.14,.22,.14,0x4f7a45,-4.8+k*.2,.55,-4-i*1.3+(k%2)*.14,k); }); }
+    [0,1].forEach(i=>{ put(.5,.36,1.1,0x8d9a98,-5.2,.28,-9.3-i*1.3); for (let k=0;k<5;k++) put(.14,.22,.14,0x4f7a45,-5.27+(k%2)*.14,.55,-9.7-i*1.3+k*.2,k); }); }
   if (mood==='peace') [[-1,-3,6.2],[1,-6,7.6]].forEach(([q,z,y])=>{ for (let i=0;i<4;i++) put(.05,1.2,.8,[0x9a6a6a,0x8a95a0,0xb0a880,0x6f8f80][i],q*(STREET[W.place][3]-.5),Math.min(y,STREET[W.place][1]-1),z-i*.95); });      // 曬出來的被子
-  for (let i=0;i<old;i++){ const x=(i%2?1:-1)*(3.7+R()*1.1), z=-20.5-i*5; for (let k=0;k<7;k++) put(.3+R()*.8,.2+R()*.5,.3+R()*.8,[0x565b59,0x6a6661,0x474d4f][k%3],x+R()*1.6-.8,.15+R()*.3,z+R()*1.8,R()*3,R()-.5); }      // 日子久了，路邊的瓦礫越來越多
+  for (let i=0;i<old;i++){ const q=i%2?1:-1, x=q*(5.2+R()*.3), z=[-22.4,-23.4,-30,-36,-38][i]; for (let k=0;k<7;k++) put(.3+R()*.8,.2+R()*.5,.3+R()*.8,[0x565b59,0x6a6661,0x474d4f][k%3],x+q*(R()*.7-.3),.15+R()*.3,z+R()*1.8,R()*3,R()-.5); }      // 日子久了，路邊的瓦礫越來越多
   for (let i=0;i<hit;i++){ const x=[1.9,-1.6,.6][i], z=[4.6,-3.6,-6][i]; const c=rod(1.0,.05,0x0c0e0f,{seg:18,rough:1}); c.position.set(UP.x+x,.03,UP.z+z); L.push(c); for (let k=0;k<16;k++){ const a=k/16*6.283, r=1+R()*.5; put(.16+R()*.3,.1+R()*.2,.16+R()*.3,[0x4c5150,0x5f5c57][k%2],x+Math.cos(a)*r,.08,z+Math.sin(a)*r,a,R()*.6); } }      // 今天打在門口的那一下
   const share={move:.018,hold:.035,peace:.34}[mood]*(W.place==='front'&&mood!=='peace'?.5:1);
   if (night) W.wins.forEach(([x,y,z],i)=>{ const r=keyedRand('win'+warDay()+'|'+i); if (r<share) put(.06,1.12,.92,0x8a5a2a,x,y,z,0,0,{emissive:r<share*.3?0xd9b070:0xc98238,ei:mood==='peace'?1.1:.55}); });
@@ -104,7 +107,7 @@ function dressStreet(W,night){
     p.position.set(UP.x+q*x,1.55-i*.05,UP.z+[-.6,-2.1,-1.3][i]); p.rotation.set(0,-q*Math.PI/2,0); p.rotateZ((i-1)*.05); p.userData.nav=0; D.add(p); });
   F.slice(0,3).forEach((f,i)=>{ const q=i%2?1:-1, z=[-9.6,-10.4,-20][i], x=q*3.5; const up=i===2?1.15:0, p=streetPut([])(.07,2.5+up,.07,0x59605f,x,1.25+up/2,z); D.add(p);      // 路牌：附近有什麼
     const s=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.47),new THREE.MeshStandardMaterial({map:textTex(`${q<0?'←':''}${f.n}${q>0?'→':''}`,'#1d4a3c','#e6ece4'),roughness:.8,emissive:0x1d4a3c,emissiveIntensity:.25})); s.position.set(UP.x+x,2.35+up,UP.z+z+.05); D.add(s); });
-  takeShade(D); W.g.add(D);
+  takeShade(D); W.g.add(D); if (W.works) W.works.men.forEach(([m])=>blocksOf(D).push([m.position.x-.2,m.position.z-.2,m.position.x+.2,m.position.z+.2])); swBuild(W);
 }
 /** 沒有人經過的時候：一群鳥、路障上的貓、被風吹著走的紙 */
 function streetLife(g){

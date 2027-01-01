@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { ROOT } from '../lib/game.mjs';
 import { walkers } from './walkers.mjs';
 import { vehicles } from './vehicles.mjs';
+import { street } from './street.mjs';
 import { monkey } from './monkey.mjs';
 
 let chromium;
@@ -275,7 +276,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   if (c.gl && c.name === '桌機') {
     const p2 = await (await browser.newContext(c.opt)).newPage(); await p2.route(/^https?:/, r => r.abort()); await p2.goto(URL_, { waitUntil: 'load' }); await opened(p2);
     await p2.locator('#m-new').click(); await p2.locator('#o-go').click(); await p2.locator('#start').click(); (await p2.evaluate(walkers)).slice(0, 6).forEach(m => errs.push('人物：' + m));
-    (await p2.evaluate(vehicles)).forEach(m => errs.push('街上：' + m)); await p2.close(); }
+    (await p2.evaluate(vehicles)).forEach(m => errs.push('街上：' + m)); (await p2.evaluate(street, {})).forEach(m => errs.push('街上的人車：' + m)); await p2.close(); }
   // 另外開兩頁隨便亂按：不管怎麼按都不能丟錯，也不能弄壞隨時都該成立的事
   if (!c.gl) await Promise.all([7, 12].map(async seed => { const m = await (await browser.newContext(c.opt)).newPage(); m.on('pageerror', e => errs.push('亂按：' + e.message)); await m.route(/^https?:/, r => r.abort());
     await m.goto(URL_.replace('SMOKE1', 'MK' + seed), { waitUntil: 'load' }); await opened(m); await m.locator('#m-new').click(); await m.locator('#o-go').click(); await m.locator('#start').click();

@@ -239,6 +239,6 @@ function carBake(make,{low=false,dirt=0,hit=0,seed=1,camo=false}={}){
 }
 /** 停著的車：同一頭的合成一個網格，一次畫完。list：[x, 高, z, 轉多少, 怎麼蓋, 要不要簡化] */
 function carLot(g,list,dirt=0){
-  const all=[]; list.forEach(([x,y,z,ry,make,low])=>{ const l=[], t=new THREE.Group(); CAR_LOW=!!low; make(l); CAR_LOW=false; l.forEach(o=>{ delete o.userData.spin; t.add(o); }); t.position.set(UP.x+x,y,UP.z+z); t.rotation.y=ry; t.updateMatrixWorld(true); all.push(...l); });
+  const all=[]; list.forEach(([x,y,z,ry,make,low])=>{ const l=[], t=new THREE.Group(); CAR_LOW=!!low; make(l); CAR_LOW=false; l.forEach(o=>{ delete o.userData.spin; t.add(o); }); t.position.set(UP.x+x,y,UP.z+z); t.rotation.y=ry; t.updateMatrixWorld(true); l.forEach(o=>blockAdd(blocksOf(g),_sb.setFromObject(o))); all.push(...l); });
   const m=new THREE.Mesh(spinAttr(bakeGeo(all,o=>o.matrixWorld,false,true),all),carShader(new THREE.MeshStandardMaterial({vertexColors:true}))); grime(m.geometry,dirt); m.castShadow=true; m.userData.nav=0; g.add(m);
 }

@@ -72,13 +72,9 @@ function navClear(a,b){
   for (let k=1;k<n;k++) if (navBlocked(a[0]+(b[0]-a[0])*k/n, a[1]+(b[1]-a[1])*k/n)) return false;
   return true;
 }
-/** 從 a 走到 b 要經過的點（不含 a、最後一點一定是 b）。找不到路就直直走過去：寧可穿過一張椅子，也不要有人卡在原地 */
-function navPath(a,b){
-  const end=[b[0],b[1]];
-  if (!NAV.solid || navClear(a,b)) return [end];
-  const s=navFree(a[0],a[1]), g=navFree(b[0],b[1]);
-  if (s<0||g<0) return [end];
-  const W=NAV.w, N=W*NAV.h, cost=new Float32Array(N).fill(1e9), from=new Int32Array(N).fill(-1), done=new Uint8Array(N);
+/** 在格子上找一條最便宜的路（A*）。G：{w, h, solid 擋路, near 多不想走（0 是隨便走，每一級貴七成）}。回傳經過的格子，走不到是 null。街上也用這一支 */
+function gridPath(G,s,g){
+  const W=G.w, N=W*G.h, cost=new Float32Array(N).fill(1e9), from=new Int32Array(N).fill(-1), done=new Uint8Array(N);
   const gc=g%W, gr=Math.floor(g/W), est=i=>Math.hypot(i%W-gc, Math.floor(i/W)-gr);
   // 二元堆積：[預估總長, 格子]
   const heap=[[est(s),s]]; cost[s]=0;
@@ -91,13 +87,21 @@ function navPath(a,b){
     const c=i%W, r=Math.floor(i/W);
     for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++){
       if (!dr&&!dc) continue;
-      const cc=c+dc, rr=r+dr; if (cc<0||rr<0||cc>=W||rr>=NAV.h) continue;
-      const n=rr*W+cc; if (done[n]||NAV.solid[n]) continue;
-      if (dr&&dc && (NAV.solid[r*W+cc]||NAV.solid[rr*W+c])) continue;      // 不從兩個東西的尖角之間鑽過去
-      const v=cost[i]+(dr&&dc?1.414:1)*(NAV.near[n]?1.7:1);
+      const cc=c+dc, rr=r+dr; if (cc<0||rr<0||cc>=W||rr>=G.h) continue;
+      const n=rr*W+cc; if (done[n]||G.solid[n]) continue;
+      if (dr&&dc && (G.solid[r*W+cc]||G.solid[rr*W+c])) continue;      // 不從兩個東西的尖角之間鑽過去
+      const v=cost[i]+(dr&&dc?1.414:1)*(1+.7*G.near[n]);
       if (v<cost[n]){ cost[n]=v; from[n]=i; heap.push([v+est(n),n]); up(heap.length-1); } } }
-  if (from[g]<0 && g!==s) return [end];
-  const cells=[]; for (let i=g;i>=0;i=from[i]) cells.unshift(navAt(i));
+  if (from[g]<0 && g!==s) return null;
+  const out=[]; for (let i=g;i>=0;i=from[i]) out.push(i); return out.reverse();
+}
+/** 從 a 走到 b 要經過的點（不含 a、最後一點一定是 b）。找不到路就直直走過去：寧可穿過一張椅子，也不要有人卡在原地 */
+function navPath(a,b){
+  const end=[b[0],b[1]];
+  if (!NAV.solid || navClear(a,b)) return [end];
+  const s=navFree(a[0],a[1]), g=navFree(b[0],b[1]), ids=s<0||g<0?null:gridPath(NAV,s,g);
+  if (!ids) return [end];
+  const cells=ids.map(navAt);
   // 把格子拉直：看得到更遠的那一點就直接走過去
   const out=[]; let p=cells[0];
   for (let i=0;i<cells.length-1;){

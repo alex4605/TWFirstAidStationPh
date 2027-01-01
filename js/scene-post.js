@@ -49,7 +49,7 @@ function net(D,mat,x0,x1,z0,z1,y,sag){
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3)); g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(U),2)); g.setIndex(I); g.computeVertexNormals();
   const m=new THREE.Mesh(g,mat); if (mat.userData.depth) m.customDepthMaterial=mat.userData.depth; m.userData.nav=0; D.add(m); return m;
 }
-const mast=(L,x,z,h,lean=0)=>{ pipe(L,at3(x,0,z),at3(x+lean,h,z),.05,0x5d625a); pipe(L,at3(x+lean,h-.1,z),at3(x+Math.sign(x)*1.0,.05,z+.5),.008,0x22282a); };
+const mast=(L,x,z,h,lean=0)=>{ pipe(L,at3(x,0,z),at3(x+lean,h,z),.05,0x5d625a); pipe(L,at3(x+lean,h-.1,z),at3(x+Math.sign(x)*1.0,.05,z+.5),.008,0x22282a); L[L.length-1].userData.slim=1; };      // 拉線很細，街上的人跨得過去
 function camoNet(D,L,z0=-1.6,z1=-8.2){ [-3.95,3.95].forEach(x=>[z0,z1].forEach(z=>mast(L,x,z,4.95))); net(D,camoMat(),-4.3,4.3,z1-.3,z0+.3,4.95,.55); }
 
 /* ---------- 反無人機 ---------- */

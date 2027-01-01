@@ -361,15 +361,16 @@ function animate(g, dt, o){
   const p=g.position, lp=L.lp||(L.lp=[p.x,p.z]), go=Math.hypot(p.x-lp[0], p.z-lp[1])/dt; lp[0]=p.x; lp[1]=p.z;
   // 站著轉身：腳要踏小步跟著轉，不是整個人在地上旋
   const ry=g.rotation.y, dy=L.ry==null?0:Math.abs(Math.atan2(Math.sin(ry-L.ry),Math.cos(ry-L.ry)))/dt; L.ry=ry;
-  const v=Math.max(go, dy>.35?Math.min(.5,dy*.28):0);
-  L.amt+=(Math.min(1,v/1.4)-L.amt)*Math.min(1,dt*8); if (L.amt<.004) L.amt=0;
+  const v=Math.max(go, dy>.35?Math.min(.3,dy*.17):0);
+  L.amt+=(Math.min(1,Math.pow(v/1.4,.6))-L.amt)*Math.min(1,dt*8);      // 走得慢的人步幅小一點、踏得也慢一點：只縮步幅會變成小碎步
+  if (L.amt<.004) L.amt=0;
   L.w=(L.w||0)+((o.work&&L.amt<.2?1:0)-(L.w||0))*Math.min(1,dt*5);
   L.v=(L.v||0)+((o.care?1:0)-(L.v||0))*Math.min(1,dt*3); const V=L.v*L.w;
   L.c=(L.c||0)+((o.carry?1:0)-(L.c||0))*Math.min(1,dt*7);
   if (o.stand && !L.i) L.st=o.stand;                             // 換姿勢要先把手放下來
   L.i=(L.i||0)+((o.stand&&o.stand===L.st&&L.amt<.1&&!o.work&&!o.carry?1:0)-(L.i||0))*Math.min(1,dt*3.2); if (L.i<.01) L.i=0;
   L.look+=(Math.max(-1.05,Math.min(1.05,o.look||0))-L.look)*Math.min(1,dt*4.5);
-  L.ph+=dt*Math.min(v,5)*4.1/Math.max(L.amt,.3);                 // 走得慢是步伐變小，不是腳變慢
+  L.ph+=dt*Math.min(v,5)*4.1/Math.max(L.amt,.3);
   const A=L.amt, W=L.w, C=L.c, s=Math.sin(L.ph), c=Math.cos(L.ph), t=L.t, br=Math.sin(t*1.45), sw=Math.sin(t*.41)*(1-A), sl=o.slump||0;
   // 腿：著地的那一隻等速往後，跟身體前進的速度剛好抵銷，腳才會定在地上；往前盪的那一隻膝蓋彎起來
   L.l1.rotation.x=-strideAt(L.ph)*A; L.l2.rotation.x=-strideAt(L.ph+Math.PI)*A;
