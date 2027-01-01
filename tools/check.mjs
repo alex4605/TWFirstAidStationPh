@@ -1,5 +1,6 @@
 /* 靜態檢查：這個專案特有、一般 linter 不知道的規矩。不需要安裝任何套件。
    用法：node tools/check.mjs */
+import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -46,10 +47,16 @@ for (const f of js) {
   });
 }
 
+/* 3b. 全部接在一起要能通過語法檢查：兩支檔案各自宣告同名的 const／let，後面那一支會整支載不進來，單獨看每一支都沒有錯 */
+try { new vm.Script(js.map(read).join('\n;\n')); }
+catch (e) { const n = /Identifier '(.+?)'/.exec(e.message), at = n ? js.filter(f => new RegExp(`^(?:const|let|class|function)\\s[^\\n]*(?<![\\w$.])${n[1].replace(/\$/g, '\\$')}(?![\\w$])`, 'm').test(read(f))) : []; fail(at.join('、') || 'js/', `所有程式共用一個全域範圍：${e.message}`); }
+
 /* 4. 宣告了卻沒有人用的函式：改到一半忘了接上，或該刪沒刪 */
 const all = js.map(f => code(read(f))).join('\n') + html;
 for (const [name, at] of owner) if ((all.match(new RegExp(`(?<![\\w$])${name.replace(/\$/g, '\\$')}(?![\\w$])`, 'g')) || []).length < 2)
   fail(at, `function ${name} 沒有任何地方用到`);
+for (const f of js) for (const m of code(read(f)).matchAll(/^(?:const|let)\s+([\w$]+)\s*=/gm)) if ((all.match(new RegExp(`(?<![\\w$])${m[1].replace(/\$/g, '\\$')}(?![\\w$])`, 'g')) || []).length < 2)
+  fail(f, `${m[1]} 宣告了，沒有任何地方用到`);
 
 /* 5. 第三方檔案沒有被改過 */
 const THREE = '9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2';

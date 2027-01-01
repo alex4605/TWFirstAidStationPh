@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from '../lib/game.mjs';
 import { walkers } from './walkers.mjs';
+import { vehicles } from './vehicles.mjs';
 
 let chromium;
 try { ({ chromium } = createRequire(import.meta.url)('playwright')); }
@@ -270,7 +271,8 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   // 另外開一頁：時間開到 ×8，每個人也要是走過來、走回去的，不會飛、不會憑空出現
   if (c.gl && c.name === '桌機') {
     const p2 = await (await browser.newContext(c.opt)).newPage(); await p2.route(/^https?:/, r => r.abort()); await p2.goto(URL_, { waitUntil: 'load' });
-    await p2.locator('#m-new').click(); await p2.locator('#o-go').click(); await p2.locator('#start').click(); (await p2.evaluate(walkers)).slice(0, 6).forEach(m => errs.push('人物：' + m)); await p2.close(); }
+    await p2.locator('#m-new').click(); await p2.locator('#o-go').click(); await p2.locator('#start').click(); (await p2.evaluate(walkers)).slice(0, 6).forEach(m => errs.push('人物：' + m));
+    (await p2.evaluate(vehicles)).forEach(m => errs.push('街上：' + m)); await p2.close(); }
   console.log(`${errs.length ? '✖' : '✔'} ${c.name}`); errs.slice(0, 8).forEach(e => console.log('    ' + e));
   bad += errs.length; await browser.close();
 }

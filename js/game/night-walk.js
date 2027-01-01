@@ -65,7 +65,7 @@ function eveGo(id){
   if (!eveOn() || !(id in EVE_AT) || id==='up') return;      // 地面層要從車道口上去
   eveDown();
   S.eve.open=null; S.eve.go={id, pts:navPath(player.pos,eveSpot(id))}; player.face=null; dirty.detail=true;
-  if (id==='ramp' && renderer) setTimeout(prepStreet,250);
+  if (id==='ramp') prepSoon();
 }
 /** 夜裡走近還醒著的同事：每句一晚只聽得到一次 */
 function nightGreet(){ const E=S.eve, n=NIGHT_GREET.length; if (!eveOn() || (E.met=(E.met||0)+1)>n) return ''; return NIGHT_GREET[(DAY*3+E.met)%n]; }
