@@ -26,9 +26,12 @@ function meetFx(fx){
   if (fx.expo && !S.peace){ if (S.eve) S.eve.expo+=fx.expo; else bumpExpo(fx.expo); }
 }
 /** 他在跟你說話：兩種回法。走開、去做別的，就是沒有回 */
-const meetActs=add=>{ (STREET_ASK[S.meetAsk]||[]).forEach((a,i)=>add('say'+i,a[0],'',0)); };
+/** 怎麼回他：每個人都有的那兩種，加上你會別的專長才有的那一種（一定是第三種，日後才對得回來） */
+const knowOf=id=>{ const k=STREET_KNOW[id], h=k&&alsoOf(me()).find(x=>k[0].includes(x)); return h ? {a:k.slice(1), n:ALSO[h].n} : null; };
+const askOf=id=>{ const L=(STREET_ASK[id]||[]).slice(0,2), k=knowOf(id); if (k) L[2]=k.a; return L; };
+const meetActs=add=>{ const id=S.meetAsk; if (id) askOf(id).forEach((a,i)=>add('say'+i,a[0],i===2?`因為你會${knowOf(id).n}。`:'',0)); };
 function meetSay(i){
-  const id=S.meetAsk, a=(STREET_ASK[id]||[])[i]; if (!a) return null; S.meetAsk=null;
+  const id=S.meetAsk, a=id&&askOf(id)[i]; if (!a) return null; S.meetAsk=null;
   (S.metDid=(S.metDid||[]).filter(x=>x[0]!==id)).push([id,i,DAY]); meetFx(a[2]); dirty.top=true;
   return {who:STREET_MEET.find(m=>m.id===id).n, t:a[1]};
 }
@@ -40,7 +43,7 @@ function nextMeet(night){
   if (r) S.metRare=true;
   seen.push(m.id); if (seen.length>90) seen.shift();
   (S.metToday=S.metToday||[]).push(m.id); passBy(m.g);
-  meetFx(m.fx); S.meetAsk=STREET_ASK[m.id]?m.id:null;
+  meetFx(m.fx); S.meetAsk=STREET_ASK[m.id]||knowOf(m.id)?m.id:null;
   if (m.rare) log(`在街上遇到${m.n}。`,'l-key');
   return {who:m.n, t:m.t.join('')};
 }
@@ -54,6 +57,7 @@ function streetLook(night){
 function openGate(){
   if (S.over || !S.started) return;
   const D=gate(); D.open=true; D.said=null; D.talk=(D.talk||0)+1; dirty.detail=true;
+  if (renderer) setTimeout(prepStreet,250);          // 你在跟守門的人說話的時候，先把街準備好，走上去才不會頓一下
 }
 function closeGate(){ if (!S.gate) return; if (S.gate.up) dayDown(); S.gate.open=false; dirty.detail=true; }
 /** 回到地下室。不在上面就什麼都不做 */

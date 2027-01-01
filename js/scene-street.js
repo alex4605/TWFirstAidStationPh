@@ -8,6 +8,10 @@
 const STREET={rural:[2.6,4.2,.55,6.4], town:[7,13,.08,5.6], city:[14,26,0,5.6], front:[3,11,.2,5.8]};
 const CROSS=[-12,-19];                                          // 橫的那條路，從哪裡到哪裡
 const streetBake=L=>{ L.forEach(o=>o.updateMatrixWorld(true)); const m=new THREE.Mesh(bakeGeo(L,o=>o.matrixWorld,false,true),bakedShader(new THREE.MeshStandardMaterial({vertexColors:true}))); m.userData.nav=0; return m; };
+/** 一整批東西分成兩塊：看得出影子的，和細到看不出影子的（鐵窗、膠帶、電線、路面標線），後者不重畫影子 */
+const _ss=new THREE.Vector3(), _sb=new THREE.Box3();
+const addBaked=(g,L)=>{ const big=[], thin=[]; L.forEach(o=>{ const a=_sb.setFromObject(o).getSize(_ss).toArray().sort((p,q)=>p-q); (a[1]>=.12&&a[2]>=.45&&_sb.max.y>.12?big:thin).push(o); });
+  [big,thin].forEach((l,i)=>{ if (!l.length) return; const m=streetBake(l); m.userData.thin=!!i; g.add(m); }); };
 const streetPut=L=>(w,h,d,c,x,y,z,ry,rz,o)=>{ const m=box(w,h,d,c,{rough:.95,...o}); m.position.set(UP.x+x,y,UP.z+z); m.rotation.set(0,ry||0,rz||0); L.push(m); return m; };
 function buildStreet(place){
   const R=mulberry(0x51e7+place.length*97), [lo,hi,gap,set]=STREET[place], L=[], g=new THREE.Group(), cx=UP.x, cz=UP.z, put=streetPut(L), wins=[];
@@ -19,6 +23,7 @@ function buildStreet(place){
   // 兩邊的房子：窗戶先都是黑的，哪幾扇亮著由戰局決定
   const shops=[], R2=mulberry(23);
   const grille=(x,y,z)=>{ for (let i=0;i<5;i++) put(.025,1.2,.025,0x7b8486,x,y,z-.48+i*.24); [-.58,0,.58].forEach(k=>put(.03,.03,1.02,0x7b8486,x,y+k,z)); };        // 鐵窗
+  const tape=(x,y,z)=>[-1,1].forEach(d=>{ const m=put(.012,1.34,.05,0x8f8a78,x,y,z); m.rotation.x=d*.66; });        // 玻璃上貼的米字膠帶
   const plant=(x,z)=>{ put(.30,.26,.30,[0x7a4a34,0x5b6468,0x8a3b30][Math.floor(R2()*3)],x,.24,z); [0,1,2].forEach(i=>put(.10,.44,.34,[0x3e5a36,0x4a6a3c,0x35502f][i],x,.56,z,i*1.05,.25)); };        // 門口的盆栽
   [-1,1].forEach(q=>{ for (let z=6;z>-52;){ if (z<=CROSS[0]+.6&&z>CROSS[1]-1) z=CROSS[1]-1; let w=5+R()*4; if (z>CROSS[0]) w=Math.min(w,z-CROSS[0]-.6);
       const h=lo+R()*(hi-lo), c=[0x343b3d,0x3b3a37,0x2f3638,0x403c38][Math.floor(R()*4)], x=q*(set+3.4);
@@ -26,9 +31,9 @@ function buildStreet(place){
       if (R()<gap){ z-=w; continue; }
       put(6.8,h,w-.25,c,x,h/2,z-w/2); put(6.9,.16,w-.2,shadeHex(c,.7),x,h+.05,z-w/2);
       if (place==='rural') put(5.0,.16,w,0x4a3a34,x-q*1.6,h+.55,z-w/2,0,-q*.35);
-      else if (R()<.6){ put(1.3,1.5,1.3,0x59625f,x-q*1.4,h+.8,z-w*.4); put(.05,1.6,.05,0x1c2224,x-q*2.6,h+.8,z-w*.7); }        // 屋頂的水塔、天線
+      else if (R()<.6){ for (let k=0;k<(w>7?2:1);k++){ const t=rod(.62,1.25,0x8d979a,{seg:12,rough:.35}); t.position.set(cx+x-q*1.5,h+1.15,cz+z-w*.4-k*1.5); L.push(t); put(1.3,.42,1.3,0x3a4244,x-q*1.5,h+.28,z-w*.4-k*1.5); } put(.05,1.6,.05,0x1c2224,x-q*2.6,h+.8,z-w*.7); }        // 屋頂的水塔、天線
       if (place==='front'&&R()<.7) put(3.0,2.2,w*.6,0x2a2e30,x-q*2.2,.5,z-w/2,R()*.5,q*.5);                                 // 垮下來的那一片
-      for (let y=1.7;y<h-.7;y+=3) for (let k=1;k<w-1;k+=1.7){ if (y<3&&place!=='rural') continue; put(.08,1.15,.95,0x12181b,x-q*3.42,y+.3,z-k-.3,0,0,{rough:.3}); wins.push([x-q*3.47,y+.3,z-k-.3]); if (R()<.22) put(.5,.42,.7,0x6d7573,x-q*3.7,y-.55,z-k-.3); else if (z>-24&&R2()<.38) grille(x-q*3.62,y+.28,z-k-.3); }      // 冷氣機
+      for (let y=1.7;y<h-.7;y+=3) for (let k=1;k<w-1;k+=1.7){ if (y<3&&place!=='rural') continue; put(.08,1.15,.95,0x12181b,x-q*3.42,y+.3,z-k-.3,0,0,{rough:.3}); wins.push([x-q*3.47,y+.3,z-k-.3]); if (z>-24&&R2()<.6) tape(x-q*3.47,y+.3,z-k-.3); if (R()<.22) put(.5,.42,.7,0x6d7573,x-q*3.7,y-.55,z-k-.3); else if (z>-24&&R2()<.38) grille(x-q*3.62,y+.28,z-k-.3); }      // 冷氣機
       if (place!=='rural'){ put(.9,.10,w-.6,shadeHex(c,.8),x-q*3.7,2.9,z-w/2); put(.06,2.5,w-1.1,[0x4a5254,0x3c4a50,0x51493f][Math.floor(R()*3)],x-q*3.43,1.3,z-w/2); if (z>-26){ for (let y=.28;y<2.5;y+=.24) put(.02,.025,w-1.15,0x262d30,x-q*3.475,y,z-w/2); put(.05,.07,.5,0x20272a,x-q*3.49,.22,z-w/2); shops.push([x-q*3.78,3.34,z-w/2,q,w]); if (R2()<.5) plant(x-q*3.95,z-.7-R2()*.5); }       // 騎樓的雨遮、拉下來的鐵門
         if (R()<.75) put(.14,1.9,.62,[0x6b2f2a,0x2d5547,0x35506b,0x7a6330][Math.floor(R()*4)],x-q*3.9,4.4,z-w*.3); }          // 直的招牌
       z-=w+(R()<.2?1.4:0); } });
@@ -39,23 +44,30 @@ function buildStreet(place){
   const P=[-4,-11,-21,-33,-45]; P.forEach((z,i)=>{ const ry=place==='front'&&i%2?.16:0; put(.20,7.4,.20,0x4a4a46,4.0,3.7,z,0,ry); put(1.7,.10,.10,0x4a4a46,4.0,7.0,z,0,ry); if (i<4) [-.7,.7].forEach(k=>put(.025,.025,z-P[i+1],0x0e1214,4.0+k,6.95,(z+P[i+1])/2)); });
   // 停著的車：積了灰，一台少了輪子
   [['car',-3.45,-4.4,0x4d5f68],['van',-3.5,-25,0],['car',3.1,-29,0x6a4a46],['scooter',3.5,1.6,0],['scooter',3.62,.9,0]].forEach(([k,x,z,c],i)=>{ const m=passBake((b,l)=>VEH[k](b,l,...(c?[c]:[]))); m.position.set(cx+x,0,cz+z); m.rotation.y=k==='scooter'?.25+i*.1:Math.PI/2*(i%2?1:-1)+.03; g.add(m); });
+  // 路口的紅綠燈：沒有電，一直是暗的；整排沒有人騎的機車；往地下室的避難指示；被剪過的路樹
+  [[-3.75,CROSS[0]+1.0,1],[3.75,CROSS[1]-1.0,-1]].forEach(([x,z,q])=>{ put(.12,4.9,.12,0x525a58,x,2.5,z); put(2.5,.09,.09,0x525a58,x+q*1.2,4.75,z); put(1.15,.40,.24,0x1b2122,x+q*1.9,4.72,z); [0x3a1714,0x3a3016,0x14301f].forEach((c,i)=>put(.25,.25,.03,c,x+q*1.9-.36+i*.36,4.72,z+.13)); });
+  if (place!=='rural'){ const bikes=passBake((b,l)=>{ [0x5a3a36,0x3a4a55,0x6a6a66,0x3f4f42,0x2c3033].forEach((c,i)=>{ const z=i*.72; b(.95,.2,.26,c,-.1,.48,z); b(.5,.26,.3,0x1b1f21,-.36,.72,z); b(.10,.7,.28,c,.48,.72,z); b(.05,.05,.62,0x20262a,.42,1.08,z); wheelsOn(l,[.62,-.58],0,.25); l.slice(-4).forEach(o=>{ o.position.z+=z; }); }); });
+    bikes.position.set(cx-4.25,.1,cz+2.2); bikes.rotation.y=.28; g.add(bikes); if (place!=='front'){ const b2=new THREE.Mesh(bikes.geometry,bikes.material); b2.userData.nav=0; b2.position.set(cx+4.5,.1,cz-25); b2.rotation.y=Math.PI-.2; g.add(b2); } }
+  (place==='rural'?[[-6.2,-7],[5.8,-22],[-6.4,-27]]:[[-4.7,-20.6],[4.7,-26.5],[-4.7,-34]]).forEach(([x,z],i)=>{ const trunk=rod(.15,2.7,0x4a3d30,{seg:7,top:.10}); trunk.position.set(cx+x,1.35,cz+z); trunk.rotation.z=.04; L.push(trunk); put(.10,1.1,.10,0x4a3d30,x+.3,2.9,z,0,-.6);
+    [[0,3.5,0,1.0],[.75,3.2,.3,.72],[-.7,3.3,-.3,.70],[.15,4.25,.1,.66],[.1,3.2,.75,.62]].forEach(([a,y,b,r],k)=>{ const m=new THREE.Mesh(geo('leaf'+(k%2),()=>new THREE.IcosahedronGeometry(1,1)),stdMat([0x33472f,0x3b5235,0x2e402b,0x425a3a,0x374c31][k],.95,0,0,1)); m.position.set(cx+x+a,y,cz+z+b); m.scale.set(r,r*.78,r); m.rotation.y=k*1.3+i; L.push(m); }); });
+  { const m=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.43),new THREE.MeshStandardMaterial({map:textTex('↓ 避難 急救站','#8a6a14','#14181a'),roughness:.9,side:THREE.DoubleSide})); m.position.set(cx+2.75,3.75,cz-4.05); g.add(m); put(1.76,.49,.04,0x2a3032,2.75,3.75,-4.08); [-.6,.6].forEach(k=>put(.03,.6,.03,0x2a3032,2.75+k,4.2,-4.08)); put(2.2,.07,.07,0x4a4a46,3.0,4.5,-4.08); }
   // 人孔蓋、水溝蓋
   [[-.9,-2.6],[1.3,-11.5],[-1.1,-20]].forEach(([x,z])=>{ put(.62,.012,.62,0x2b3133,x,.022,z); put(.62,.014,.05,0x3d4547,x,.024,z); put(.05,.014,.62,0x3d4547,x,.024,z); });
   for (let z=5;z>-24;z-=2.1) if (z>CROSS[0]||z<CROSS[1]) [-3.55,3.55].forEach(x=>put(.26,.012,.7,0x252b2d,x,.022,z));
   // 招牌：店還在，只是關著
   const named=keyedShuffle(SHOP_SIGN,'shop'); shops.sort((a,b)=>b[2]-a[2]).slice(0,7).forEach(([x,y,z,q,w],i)=>{ const [t,c]=named[i%named.length], n=Math.min(w-.8,3.4);
     const m=new THREE.Mesh(new THREE.PlaneGeometry(n,.62),new THREE.MeshStandardMaterial({map:textTex(t,c,'#d9d4c6'),roughness:.9})); m.position.set(cx+x,y,cz+z); m.rotation.y=-q*Math.PI/2; g.add(m); put(.10,.70,n+.1,0x2a3032,x+q*.07,y,z); });
-  g.add(streetBake(L));
+  addBaked(g,L);
   // 天邊：跟車道口看出去的同一張
   const sky=new THREE.Mesh(new THREE.PlaneGeometry(120,60),new THREE.MeshBasicMaterial({map:skyTex(),fog:false})); sky.position.set(cx,23,cz-58); g.add(sky);
   const fire=new THREE.Mesh(sky.geometry,new THREE.MeshBasicMaterial({map:fireTex(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); fire.position.set(cx,23,cz-57.8); g.add(fire);
   const glow=(c,s,x,y,z)=>{ const o=glowSprite(c,s,1); scene.remove(o); o.position.set(cx+x,y,cz+z); g.add(o); return o; };
   const lamps=NET_ST.map((_,i)=>glow(0xffc070,1,-3.7+i*.82,6.6+((i*7)%5)*.62,-50));       // 附近的急救站：一站一盞，照點名的順序從左排到右
   // 僵持的夜裡，沙包後面守夜的人，手裡有一點光
-  const watch=new THREE.Group(), wm=person(...PASS_MAN.bare); wm.position.set(cx+3.35,.1,cz-7.75); wm.rotation.y=-.5; watch.add(wm); g.add(watch); const ember=glow(0xff5a20,.24,3.45,.99,-7.45);
+  const watch=new THREE.Group(), wm=uniform('bare',0); wm.position.set(cx+3.35,.1,cz-7.75); wm.rotation.y=-.5; watch.add(wm); g.add(watch); const ember=glow(0xff5a20,.24,3.45,.99,-7.45);
   const drone=glow(0xff5a48,.5,0,15,-46);
   // 守路口的人：士兵和員警各兩個，只有一組看得到
-  const guards=['army','police'].map(k=>{ const b=new THREE.Group(); [[-1.9,-7.5,.5],[2.1,-7.3,-.4]].forEach(([x,z,ry])=>{ const m=person(...PASS_MAN[k]); m.position.set(cx+x,0,cz+z); m.rotation.y=ry; b.add(m); }); g.add(b); return b; });
+  const guards=['army','police'].map(k=>{ const b=new THREE.Group(); [[-1.9,-7.5,.5],[2.1,-7.3,-.4]].forEach(([x,z,ry],i)=>{ const m=uniform(k,i); m.position.set(cx+x,0,cz+z); m.rotation.y=ry; b.add(m); }); g.add(b); return b; });
   // 白天在騎樓下排隊等看診的人
   const line=[0,1,2,3,4].map(i=>{ const m=person([0x6f7f86,0x8a6a55,0x55705c,0x7a6a86,0x9a8a60][i],false,{trouser:0x30383c,skin:SKIN[i%4],...(i===2?{style:'bob'}:{})}); m.position.set(cx+3.9-(i%2)*.12,0,cz+7.3-i*.95); m.rotation.y=(i%2?-.3:.2); g.add(m); return m; });
   // 雨：一批短線，繞著鏡頭落下。撐傘的人是排隊的人
@@ -84,7 +96,7 @@ function dressStreet(W,night){
   for (let i=0;i<hit;i++){ const x=[1.9,-1.6,.6][i], z=[4.6,-3.6,-6][i]; const c=rod(1.0,.05,0x0c0e0f,{seg:18,rough:1}); c.position.set(UP.x+x,.03,UP.z+z); L.push(c); for (let k=0;k<16;k++){ const a=k/16*6.283, r=1+R()*.5; put(.16+R()*.3,.1+R()*.2,.16+R()*.3,[0x4c5150,0x5f5c57][k%2],x+Math.cos(a)*r,.08,z+Math.sin(a)*r,a,R()*.6); } }      // 今天打在門口的那一下
   const share={move:.018,hold:.035,peace:.34}[mood]*(W.place==='front'&&mood!=='peace'?.5:1);
   if (night) W.wins.forEach(([x,y,z],i)=>{ const r=keyedRand('win'+warDay()+'|'+i); if (r<share) put(.06,1.12,.92,0x8a5a2a,x,y,z,0,0,{emissive:r<share*.3?0xd9b070:0xc98238,ei:mood==='peace'?1.1:.55}); });
-  D.add(streetBake(L));
+  addBaked(D,L);
   F.slice(0,3).forEach((f,i)=>{ const q=i%2?1:-1, z=[-9.6,-10.4,-20][i], x=q*3.5; const up=i===2?1.15:0, p=streetPut([])(.07,2.5+up,.07,0x59605f,x,1.25+up/2,z); D.add(p);      // 路牌：附近有什麼
     const s=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.47),new THREE.MeshStandardMaterial({map:textTex(`${q<0?'←':''}${f.n}${q>0?'→':''}`,'#1d4a3c','#e6ece4'),roughness:.8,emissive:0x1d4a3c,emissiveIntensity:.25})); s.position.set(UP.x+x,2.35+up,UP.z+z+.05); D.add(s); });
   takeShade(D); W.g.add(D);
@@ -115,7 +127,7 @@ function sndFar(delay){ sndBurst({fFrom:170,fTo:42,dur:2.6,vol:.17,delay,pan:fxR
 /* 店名：都是編的，只寫做什麼 */
 const SHOP_SIGN=[['早餐 蛋餅 豆漿','#6a3a22'],['五金水電','#2b4a63'],['家庭理髮','#5d2f3f'],['機車修理','#3b3f44'],['便當 自助餐','#6b2c28'],['眼鏡鐘錶','#2d5547'],['影印 文具','#3a4a6a'],['洗衣 修改衣服','#4b4262'],['牛肉麵','#70301f'],['青草茶','#2f5a3a']];
 /** 街上的東西都接得到影子、也都有影子；天空、燈、雨不算 */
-function takeShade(g){ g.traverse(o=>{ if (o.isMesh && o.material.isMeshStandardMaterial && !o.material.transparent){ o.receiveShadow=true; if (o.geometry.type!=='PlaneGeometry') o.castShadow=true; } }); }
+function takeShade(g){ g.traverse(o=>{ if (o.isMesh && o.material.isMeshStandardMaterial && !o.material.transparent){ o.receiveShadow=true; if (o.geometry.type!=='PlaneGeometry') o.castShadow=!o.userData.thin; } }); }
 /** 白天幾點、夜裡：天的顏色、霧、看不看得到火光 */
 function lightStreet(W,night){
   const c=W.sky.material.color, mood=warMood(), go=S.who&&!S.peace?(frontGo('in')?1:frontGo('out')?-1:0):0, k=night?0:Math.max(.25,Math.min(1,1-Math.max(0,(8+S.t/60)-16.5)/4));
@@ -132,10 +144,14 @@ function lightStreet(W,night){
   const n=night?0:Math.min(5,outside()); W.line.forEach((m,i)=>{ m.visible=i<n; });
 }
 /** 上去和下來。第一次才蓋；鏡頭跟人都直接換過去，不要從一百公尺外跑過來 */
+function prepStreet(){
+  if (!renderer || (M.street && M.street.place===me().place)) return;
+  if (M.street) scene.remove(M.street.g); OUT=me().place; M.street=buildStreet(OUT); M.street.g.visible=false;
+}
 function showStreet(on){
   document.body.classList.toggle('up',on);                     // 小手機：在街上時場景放大，才看得到街
   if (!renderer) return; const night=S.over;
-  if (on && (!M.street || M.street.place!==me().place)){ if (M.street) scene.remove(M.street.g); OUT=me().place; M.street=buildStreet(OUT); }
+  if (on) prepStreet();
   const W=M.street; if (W) W.g.visible=on;
   if (on){ dressStreet(W,night); lightStreet(W,night); passClear();
     const gone=S.who&&warDay()>1?netNow().gone:[]; W.lamps.forEach((s,i)=>s.scale.setScalar(gone.includes(NET_ST[i])?.001:1.05)); }

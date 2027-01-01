@@ -93,6 +93,7 @@ js/
     rx-more.js        處方題庫（二）：第 19 位以後的病人、STAT、藥袋
     nights.js         接續的夜晚：每晚換一組情況（第一晚的在 ending.js）
     street-meet.js    街上會遇到誰、守車道口的人說的話、街景的描述
+    street-know.js    會別的專長，在街上才多出來的回法（非臨床）
     night-talk.js     夜裡走動時，還沒睡的人說的話、車道口看得到的天邊
     world.js          外面的世界：傳聞與結果、站外的決定、附近的設施、送來的箱子
     world-more.js     外面的世界第二批：傳聞、接續的決定、更多附近的設施

@@ -49,3 +49,10 @@ test('全部都選也跑得完一整班，存檔與隔天都還在', () => {
   assert.deepEqual(J(g, 'S.who.also'), all); assert.deepEqual(J(g, 'S.who.past'), ['clinic', 'rep', 'chemo']); assert.ok(J(g, 'Object.values(T)').every(v => v > 0)); assert.ok(!/undefined|NaN/.test(g.dom.get('sheet').innerHTML));
   g.run('goNextDay()'); const h = loadGame({ seed: 'EXTALL', day: 5, storage: Object.fromEntries(g.store) }); assert.deepEqual(J(h, 'S.who.past'), ['clinic', 'rep', 'chemo']); assert.deepEqual(J(h, 'S.who.also'), all);
 });
+
+test('街上的人：會那項專長才多一種回法，不會的人看到的跟以前一樣', () => {
+  const g = who({ also: ['en', 'ja'] }), acts = (h, id) => JSON.parse(h.run(`S.meetAsk='${id}'; var L=[]; meetActs((a,n,why)=>L.push([a,why])); JSON.stringify(L)`)), no = who({});
+  assert.deepEqual(acts(g, 'jp').map(x => x[0]), ['say0', 'say1', 'say2']); assert.match(acts(g, 'jp')[2][1], /日語/); assert.deepEqual(acts(no, 'jp').map(x => x[0]), ['say0', 'say1']); assert.deepEqual(acts(g, 'e-ally').map(x => x[0]), ['say2']); assert.deepEqual(acts(no, 'e-ally'), []);
+  const said = J(g, "(S.meetAsk='e-ally',meetSay(2))"); assert.ok(said.who && said.t.length > 10); assert.deepEqual(J(g, 'S.metDid.at(-1)').slice(0, 2), ['e-ally', 2]); assert.equal(J(no, "[(S.meetAsk='jp',meetSay(2))]")[0], null);
+  for (const [id, k] of Object.entries(J(g, 'STREET_KNOW'))) { assert.ok(g.run(`STREET_MEET.some(m=>m.id==='${id}')`), id); assert.ok(k[0].every(x => g.run(`'${x}' in ALSO`)), id); }
+});

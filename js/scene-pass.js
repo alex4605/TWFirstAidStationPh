@@ -73,12 +73,14 @@ function passBake(make){ const L=[], b=(w,h,d,c,x,y,z,o)=>{ const m=box(w,h,d,c,
   L.forEach(o=>o.updateMatrixWorld(true)); const m=new THREE.Mesh(bakeGeo(L,o=>o.matrixWorld,false,true),bakedShader(new THREE.MeshStandardMaterial({vertexColors:true}))); m.castShadow=true; m.userData.nav=0; return m; }
 
 /** 做一組。回傳 {root, men, v, path, len} */
+/** 街上的人：同一種打扮只捏兩個，其他的共用 */
+const uniform=(w,i)=>{ const [c,l,kit]=PASS_MAN[w]; return person(c,l,{...kit, share:w+i%2}); };
 function makePass(k){
   const root=new THREE.Group(), C=PASS_CAR[k], men=[]; let len=0, v, path='x';
   if (C){ for (let i=0;i<(C.n||1);i++){ const m=passBake(VEH[C.k||k]); m.position.x=-i*(C.gap||0); root.add(m); } v=C.v; len=(C.n||1)>1?C.gap:0;
     if (k==='scooter') men.push(rider(root,'man')); }
   else { const W=PASS_WALK[k]; v=W.v; path=W.path;
-    W.m.forEach(([w,back,side])=>{ const m=person(...PASS_MAN[w]); m.position.set(-back,0,side); m.rotation.y=Math.PI/2; root.add(m); men.push(m); len=Math.max(len,back); });
+    W.m.forEach(([w,back,side],i)=>{ const m=uniform(w,i); m.position.set(-back,0,side); m.rotation.y=Math.PI/2; root.add(m); men.push(m); len=Math.max(len,back); });
     if (W.veh){ root.add(passBake(VEH[W.veh])); men.push(rider(root,W.man)); }
     if (W.tool) root.add(passBake(TOOL[W.tool])); }
   // 夜裡的民車：車頭燈貼了膠帶，只留一條縫。軍車不開燈

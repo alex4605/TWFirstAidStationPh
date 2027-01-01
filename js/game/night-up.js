@@ -26,7 +26,7 @@ function upActs(add){
 Object.assign(EVE_SAID,{
   climb:()=>streetLook(true)+byDay(NIGHT_UP[warMood()]),
   watch:()=>{ S.eve.watch=(S.eve.watch||0)+1; return nextMeet(true); },
-  say0:()=>meetSay(0), say1:()=>meetSay(1),
+  say0:()=>meetSay(0), say1:()=>meetSay(1), say2:()=>meetSay(2),
   sky:()=>byDay(NIGHT_STILL),
   flash:()=>{ const n=S.who&&warDay()>1?netNow():{all:NET_ST.length,gone:[],kept:[]}, on=NET_ST.filter(x=>!n.gone.includes(x)), a=on[DAY%on.length];
     return `過了一下，${a}的方向也閃了三下。你數了數，${n.all} 盞裡有 ${on.length} 盞亮著。${n.gone.length?`${n.gone.slice(0,2).join('、')}的位置是黑的。`:''}${n.kept.length?`${n.kept[0]}本來要關的，今晚還亮著。`:''}`; },
