@@ -199,8 +199,8 @@ function stepGateMen(dt){
   M.gateMen.forEach((m,i)=>{ m.visible=i===k; if (i===k) animate(m,dt,{look:Math.hypot(player.pos[0]-3.3,player.pos[1]+12.3)<4?lookAtXZ(m,player.pos[0],player.pos[1]):0, stand:3}); });
 }
 /** 每一格：遠處一閃一閃、天上慢慢走的紅點、守路口的人看來看去 */
-/** 你走近的時候，他會轉頭看你；不然就看他自己的 */
-const seeYou=(m,own)=>Math.hypot(player.pos[0]-m.position.x,player.pos[1]-m.position.z)<3.6?lookAtXZ(m,player.pos[0],player.pos[1]):own;
+/** 有車開到門口，就看那台車；你走近的時候，他會轉頭看你；不然就看他自己的 */
+const seeYou=(m,own)=>{ const p=m.position, o=(M.passOn||[]).find(o=>o.car&&o.gate&&Math.hypot(o.x-p.x,o.z-p.z)<9); return o?lookAtXZ(m,o.x,o.z):Math.hypot(player.pos[0]-p.x,player.pos[1]-p.z)<3.6?lookAtXZ(m,player.pos[0],player.pos[1]):own; };
 function stepStreet(dt){
   const W=M.street; if (!W || !W.g.visible) return;
   M.hemi.intensity=M.upHemi; W.t+=dt;
