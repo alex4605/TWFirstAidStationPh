@@ -5,13 +5,13 @@
    狀態都在 S.eve。這裡不抽主亂數。躺下去之後的事在 ending.js。 */
 
 const EVE_BED=[-9.2,.3];                                    // 行軍床旁邊站的位置（庫備品區）
-const EVE_AT={bed:'行軍床', pharm:'調劑檯', fridge:'冷藏庫', obs:'留觀區', pub:'公共空間', ramp:'車道口'};
+const EVE_AT={bed:'行軍床', pharm:'調劑檯', fridge:'冷藏庫', obs:'留觀區', pub:'公共空間', ramp:'車道口', up:'地面層'};
 const EVE_LATE=.4, EVE_EASE=3, EVE_LIGHT=14;                  // 超過的每一分鐘、坐下來說過話、開燈點收，各算多少
 const eveOn=()=>!!S.eve && !S.night;                          // 正在走動（還沒躺下去）
 const eveBase=()=>S.fatigue>=EXHAUSTED?T.eveTired:T.eve;
 const eveClock=()=>clock(720+(S.eve?S.eve.min:0));
 /** 比起準時去睡，明早多累（或少累）多少 */
-const eveTired=()=>S.eve ? Math.max(0,S.eve.min-eveBase())*EVE_LATE-(S.eve.did.talk?EVE_EASE:0) : 0;
+const eveTired=()=>S.eve ? Math.max(0,S.eve.min-eveBase())*EVE_LATE-(S.eve.did.talk?EVE_EASE:0)-(S.eve.did.sky?EVE_EASE:0) : 0;
 
 /* ---------- 夜間運補 ---------- */
 /** 今晚的車：照種子決定來不來、幾點到、載什麼。載的是架上最少的常溫品，箱子裡的數字不一定跟單子一樣 */
@@ -56,13 +56,14 @@ function openEve(){
     ()=>{ $('eve-walk').onclick=()=>{ closeModal(false); startEve(); };
       $('eve-bed').onclick=()=>{ closeModal(false); openHandover(); }; });
 }
-const eveSpot=id=>id==='bed'?EVE_BED:spotOf(id);
+const eveSpot=id=>id==='bed'?EVE_BED:spotOf(id==='up'?'ramp':id);
 function eveHere(){
-  const p=player.pos; if (Math.hypot(p[0]-EVE_BED[0],p[1]-EVE_BED[1])<1.9) return 'bed';
+  const p=player.pos; if (S.eve.up) return 'up'; if (Math.hypot(p[0]-EVE_BED[0],p[1]-EVE_BED[1])<1.9) return 'bed';
   return atPlace('fridge') ? 'fridge' : ['pharm','obs','pub','ramp'].find(id=>inZone(p,id))||null;
 }
 function eveGo(id){
-  if (!eveOn() || !(id in EVE_AT)) return;
+  if (!eveOn() || !(id in EVE_AT) || id==='up') return;      // 地面層要從車道口上去
+  eveDown();
   S.eve.open=null; S.eve.go={id, pts:navPath(player.pos,eveSpot(id))}; player.face=null; dirty.detail=true;
 }
 /** 夜裡走近還醒著的同事：每句一晚只聽得到一次 */
@@ -84,7 +85,7 @@ function tickEve(raw){
 /** 這裡現在做得了什麼：[代號, 名稱, 說明, 幾分鐘, 做過了嗎] */
 function eveActs(at){
   const E=S.eve, D=E.did, cost=eveCost(), c=E.car, out=[];
-  const add=(id,n,why,min,done)=>out.push({id,n,why,min,done:!!(done??D[id])});
+  const add=(id,n,why,min,done)=>out.push({id,n,why,min,done:!!(done??D[id]), shut:id==='climb'&&!!done});
   if (at==='pharm'){
     add('pack','分裝備藥包並貼標',cost.pack?'留觀 10 床的常用口服藥，依床號分好。夜班不用從瓶子裡數。':'白天已經做好了，放到護理站就可以。',cost.pack);
     add('orders','寫書面給藥指示','今晚誰不能用什麼、孩子用多少，寫成一張貼在藥局門上。',cost.orders);
@@ -95,12 +96,14 @@ function eveActs(at){
   if (at==='ramp'){
     if (c && c.st==='wait') add('wait','關著燈等車',`${clock(720+c.at)} 前後會到。`,Math.max(1,c.at-E.min));
     if (c && c.st==='here') add('car','點收這台車的東西',`${c.rows.length} 箱。沒有點就簽，帳面會照單子寫。`,0);
-    add('look','站在門邊，往外面看一下','燈都關著。外面看不到你，你看得到外面。',T.eveLook); }
+    add('look','站在門邊，往外面看一下','燈都關著。外面看不到你，你看得到外面。',T.eveLook);
+    add('climb','走上地面',canClimb()?'上面是一條街。待越久，明天早上的曝光越高。':'上面還在盤旋，站長今晚不讓人上去。',T.eveUp,!canClimb()); }
+  if (at==='up') upActs(add);
   return out;
 }
 /** 時間往前走。車到了就說一聲；沒有人去接，過一陣子夜班會照單子簽 */
 function evePass(m){
-  const E=S.eve, c=E.car; E.min+=m;
+  const E=S.eve, c=E.car; E.min+=m; if (E.up && !S.peace) E.expo+=m*UP_HEAT;
   if (c && c.st==='wait' && E.min>=c.at){ c.st='here'; c.came=Math.max(c.at,E.min-m);
     if (E.here!=='ramp') say('吳志工','車到了，在車道口。燈沒有開，你走過去小心一點。',5600); }
   else if (c && c.st==='here' && E.here!=='ramp' && E.min-c.came>=T.eveGone){ eveSign('nurse'); say('周護理師','車子不能等，我先照單子簽了。東西放在庫備區。',5600); }
@@ -111,7 +114,9 @@ function eveDo(id){
   const E=S.eve, a=eveActs(E.here).find(x=>x.id===id); if (!a || a.done) return;
   if (id==='car'){ E.open='car'; E.said=null; dirty.detail=true; return; }
   if (id==='ctrl'){ const L=ctrlToCount(); if (L.length){ E.open='ctrl'; E.ctrl={L, i:0, miss:false}; E.said=null; evePass(a.min); return; } }
-  if (id!=='wait') E.did[id]=true;
+  if (id!=='wait' && id!=='climb') E.did[id]=true;
+  if (id==='cover') E.expo-=UP_COVER;
+  if (id==='climb'){ eveClimb(); E.here='up'; }
   evePass(a.min); sfx('done'); E.said=EVE_SAID[id]();
 }
 const EVE_SAID={

@@ -148,6 +148,7 @@ const T = {
   eve:45, eveTired:35,                     // 20:00 之後還撐得住的時間；累壞的人比較少
   evePack:30, eveOrders:20, eveCtrl:15, eveCtrlTidy:5,   // 分裝備藥包、寫書面指示、清點簽章（紀錄白天歸檔過就快）
   eveCold:3, eveSee:5, eveTalk:6, eveLook:3,              // 夜裡走動：排冷藏的值班表、看一圈留觀、坐下來說話、往外面看
+  eveUp:2, eveSky:5, eveFlash:2, eveCover:6,              // 地面層：走上去、站一會兒、閃手電筒、拉遮光布
   eveDark:3, eveLit:1, eveGone:15,                        // 夜間運補：摸黑點一箱、開燈點一箱、車子最多等多久
 };
 const FREQ = {qd:1,hs:1,bid:2,tid:3,qid:4,q4h:6,q6h:4,q8h:3,q12h:2,q24h:1,stat:1,prn:0};

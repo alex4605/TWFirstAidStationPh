@@ -340,20 +340,21 @@ function stepPlayer(dt){
   if (mx||mz){ const l=Math.hypot(mx,mz); mx/=l; mz/=l;
     player.move=true; player.face=Math.atan2(mx*Math.cos(player.yaw)+mz*Math.sin(player.yaw), mz*Math.cos(player.yaw)-mx*Math.sin(player.yaw));
     const sp=3.9*dt, cs=Math.cos(player.yaw), sn=Math.sin(player.yaw);
-    const nx=Math.max(-13,Math.min(13,player.pos[0]+(mx*cs+mz*sn)*sp)), nz=Math.max(-13.2,Math.min(6.2,player.pos[1]+(mz*cs-mx*sn)*sp));
+    let nx=player.pos[0]+(mx*cs+mz*sn)*sp, nz=player.pos[1]+(mz*cs-mx*sn)*sp;
+    if (upOn()) [nx,nz]=upClamp(nx,nz); else { nx=Math.max(-13,Math.min(13,nx)); nz=Math.max(-13.2,Math.min(6.2,nz)); }
     // 撞到桌子、床、柱子就貼著邊滑過去；本來就站在裡面（被放到床邊之類的）時隨便走，才出得來
     const stuck=navBlocked(player.pos[0],player.pos[1]);
     if (stuck || !navBlocked(nx,player.pos[1])) player.pos[0]=nx;
     if (stuck || !navBlocked(player.pos[0],nz)) player.pos[1]=nz; }
   const ip=inZone(player.pos,'pharm');
   if (ip!==S.atBench){ S.atBench=ip; dirty.detail=true;
-    $('hud-zone').textContent = ip?'你在調劑檯前':'你不在藥局，無法調劑'; }
+    $('hud-zone').textContent = ip?'你在調劑檯前':S.over?'白班結束了':'你不在藥局，無法調劑'; }
   // 走進另一個功能區 → 描述你看見什麼
   const z = ZONES.find(zz=>inZone(player.pos,zz.id));
   const zid = z?z.id:null;
   if (zid!==player.zone){
     player.zone=zid;
-    $('hud-place').firstChild.textContent = z? `${z.name}・${z.k}` : '車道口外';
+    $('hud-place').firstChild.textContent = z? `${z.name}・${z.k}` : upOn() ? '地面層・站外的街' : '車道口外';
     if (zid && ZONE_LOOK[zid] && !S.over){
       const lines=zoneLook(zid);
       const i = (player.seen=player.seen||{}), k=i[zid]=(i[zid]||0);
@@ -400,11 +401,11 @@ function stepCamera(px,pz,dt){
   C.zoom+=((player.wide?1:0)-C.zoom)*ease(4.5);
   const zz=C.zoom*C.zoom*(3-2*C.zoom), mix=(a,b)=>a+(b-a)*zz;
   const cs=Math.cos(C.yaw), sn=Math.sin(C.yaw);
-  const dist=mix(8.5,16.5), ht=mix(5.5,13.5), look=mix(2.3,4.5);
+  const up=upOn(), dist=up?mix(5.2,9):mix(8.5,16.5), ht=up?mix(2.3,4.5):mix(5.5,13.5), look=mix(2.3,4.5);      // 地面層的鏡頭放低，才看得到天邊
   let sx=0,sy=0;
   if (shake>0){ shake=Math.max(0,shake-dt*1.5); if (!CALM){ sx=fxRnd(-.25,.25)*shake; sy=fxRnd(-.2,.2)*shake; } }
   cam.position.set(C.x-sn*dist+sx, ht+sy, C.z-cs*dist);
-  const at=[C.x+sn*look, mix(.05,.2), C.z+cs*look];
+  const at=[C.x+sn*look, up?2.5:mix(.05,.2), C.z+cs*look];
   if (C.fly>0){                                          // 剛離開主選單：鏡頭從選單的位置滑到藥師背後
     C.fly=Math.max(0,C.fly-dt/1.5); const f=C.fly*C.fly*(3-2*C.fly);
     cam.position.set(...cam.position.toArray().map((v,i)=>v+(C.from[i]-v)*f)); at.forEach((v,i)=>{ at[i]=v+(C.at[i]-v)*f; }); }

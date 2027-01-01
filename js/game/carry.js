@@ -74,7 +74,7 @@ function applyCarry(){
   if (S.fuel<FUEL_LOW){ S.fuel+=rint(45,65); S.fuelAid=true; }      // 冰箱要斷電的站先送：夠省著用一天，不夠全開
   S.genOn = S.fuel>0;
   S.fatigue = CARRY.fatigue;
-  S.expo += Math.max(0,Math.min(25,+CARRY.eveExpo||0));              // 昨晚在車道口開過燈（較早的存檔沒有這一格）
+  S.expo = Math.max(0,S.expo+Math.max(UP_MIN,Math.min(25,+CARRY.eveExpo||0)));              // 昨晚開過燈、上過地面，或把遮光布拉好了（較早的存檔沒有這一格）
   // 病人：還在站裡的人，記得你問過什麼、出過什麼事
   PATIENTS.forEach(p=>{ const c=CARRY.patients[p.id]; if (!c) return;
     p.asked=c.asked; p.harm=c.harm; p.events=c.events; });
@@ -94,7 +94,8 @@ function morningAfter(){
   log(`${dayName(DAY)}。藥局照昨天留下的樣子開設。`,'l-key');
   if (CARRY.night) CARRY.night.ev.filter(e=>e.ok==='bad').forEach(e=>log(`昨晚 ${e.t}：${e.title}——${e.txt}`,'l-bad'));
   if (CARRY.helpers.length) log(`昨天的幫手留下來了：${CARRY.helpers.map(x=>x.h.name).join('、')}。`,'l-ok');
-  if (CARRY.eveExpo>0) log('昨晚車道口開過燈，天上的東西記得這裡。今天的曝光會比較高。','l-warn');
+  if (CARRY.eveExpo>=3) log('昨晚車道口有光、有人進出，天上的東西記得這裡。今天的曝光會比較高。','l-warn');
+  else if (CARRY.eveExpo<=-3) log('昨晚把車道口的遮光布拉好了，今天的曝光從比較低的地方開始。','l-ok');
   log('夜裡沒有藥師，用掉的藥沒有人記在帳上。今天的帳面比昨天更不準。','l-warn');
   // 昨天沒處理好的那幾筆：早上醫師會來問
   (CARRY.unresolved||[]).slice(0,2).forEach((u,i)=>{

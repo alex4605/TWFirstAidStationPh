@@ -22,17 +22,17 @@ function renderEve(){
   const E=S.eve, c=E.car, at=E.here, left=eveBase()-E.min, tired=Math.round(fatigueAfter('delegate'));
   if (E.open==='car'){ put('detail',`<div class="pane eve">${eveCarPane(c)}</div>`); return; }
   if (E.open==='ctrl'){ put('detail',`<div class="pane eve">${eveCtrlPane(E.ctrl)}</div>`); return; }
-  const acts=at?eveActs(at):[], todo=id=>eveActs(id).filter(a=>!a.done&&a.id!=='look').length;
+  const acts=at?eveActs(at):[], todo=id=>eveActs(id).filter(a=>!a.done&&!['look','climb'].includes(a.id)).length;
   const said=E.said&&(E.said.t?`<div class="note"><b>${E.said.who}</b><br>${E.said.t}</div>`:`<div class="note">${E.said}</div>`)||'';
   put('detail',`<div class="pane eve"><h2>${E.go?`走到${EVE_AT[E.go.id]}`:at?EVE_AT[at]:'夜裡的急救站'}</h2>
     <div class="sub">${eveClock()}　·　${left>0?`還撐得住 ${left} 分鐘`:'已經超過該睡的時間'}</div>
     ${left<=0?`<div class="note warn">再做下去，每 10 分鐘，明早的疲勞多 ${10*EVE_LATE}。現在去睡滿，明早大約 ${tired}。</div>`:''}${said}
     ${c&&c.st==='here'&&at!=='ramp'?'<div class="note warn">運補的車在車道口等。</div>':''}
-    <div class="acts">${acts.map(a=>`<button class="act" data-eve-do="${a.id}" ${a.done?'disabled':''}><span class="an">${a.n}<span class="aw">${a.why}</span></span><span class="ac">${a.done?'做好了':minTag(a.min)}</span></button>`).join('')}
+    <div class="acts">${acts.map(a=>`<button class="act" data-eve-do="${a.id}" ${a.done?'disabled':''}><span class="an">${a.n}<span class="aw">${a.why}</span></span><span class="ac">${a.shut?'今晚不行':a.done?'做好了':minTag(a.min)}</span></button>`).join('')}
     ${at==='bed'?'<button class="act" data-eve-cmd="bed"><span class="an">躺下來，結束這一天<span class="aw">先決定今晚怎麼過，什麼事要叫你。</span></span><span class="ac">去睡</span></button>':''}</div>
-    <h3>走去</h3><div class="evego">${Object.keys(EVE_AT).filter(id=>id!==at).map(id=>{ const n=id==='bed'?0:todo(id);
+    <h3>${E.up?'回到地下室':'走去'}</h3><div class="evego">${Object.keys(EVE_AT).filter(id=>id!==at&&id!=='up').map(id=>{ const n=id==='bed'?0:todo(id);
       return `<button class="gbtn" data-eve-go="${id}">${EVE_AT[id]}${n?`<small>${n} 件事</small>`:id==='bed'?'<small>去睡</small>':''}</button>`; }).join('')}</div>
-    <p class="sm">走路不花時間，也可以自己用方向鍵走。</p></div>`);
+    ${E.up&&!S.peace?`<p class="sm">在上面每做 10 分鐘的事，明天早上的曝光多 ${10*UP_HEAT}。</p>`:''}<p class="sm">走路不花時間，也可以自己用方向鍵走。</p></div>`);
 }
 function bindEve(){
   $('detail').addEventListener('click',e=>{ if (!eveOn()) return; const b=e.target.closest('button'); if (!b || b.disabled) return; const d=b.dataset;

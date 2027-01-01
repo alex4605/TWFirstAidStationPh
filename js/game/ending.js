@@ -107,6 +107,7 @@ function openHandover(){
     });
 }
 function runNight(mode, wake, nh){
+  eveDown();
   const H=S.handover, E=S.eve?S.eve.did:{}, car=S.eve&&S.eve.car;
   const awake = mode==='awake', has = id => awake || wake.includes(id) && mode!=='delegate';      // 整夜醒著的人不必被叫醒
   let woken=0; const wakeFor=id=>has(id) && !!++woken;            // 真的被叫醒了幾次

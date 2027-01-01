@@ -15,7 +15,7 @@ test('20:00 先問要不要走走；直接睡的人看到原本的交班畫面',
 });
 
 test('每個地方都走得到、走路不花時間；站到那裡才做得了那裡的事', () => {
-  const g = eve(); for (const id of J(g, 'Object.keys(EVE_AT)')) { g.run(`eveGo('${id}')`); for (let i = 0; i < 200 && g.run('!!S.eve.go'); i++) g.run('tickEve(.1)'); assert.equal(g.run('S.eve.here'), id); }
+  const g = eve(); for (const id of J(g, "Object.keys(EVE_AT).filter(k=>k!=='up')")) { g.run(`eveGo('${id}')`); for (let i = 0; i < 200 && g.run('!!S.eve.go'); i++) g.run('tickEve(.1)'); assert.equal(g.run('S.eve.here'), id); }
   assert.equal(g.run('S.eve.min'), 0); at(g, 'pub'); g.run("eveDo('orders')"); assert.equal(g.run('!!S.eve.did.orders'), false);
   at(g, 'pharm'); g.run("eveDo('orders')"); assert.equal(g.run('S.eve.did.orders'), true); assert.equal(g.run('S.eve.min'), g.run('T.eveOrders')); g.run("eveDo('orders')"); assert.equal(g.run('S.eve.min'), g.run('T.eveOrders'), '做過的不會再算一次');
 });
@@ -65,4 +65,16 @@ test('整晚都走走看：面板沒有壞字，走進夜裡不動主亂數', ()
   for (let s = 0; s < 6; s++) { const g = loadGame({ seed: 'NW' + s }), r = playShift(g, { seed: s + 1, skill: .8, who: { from: s % 2 ? 'tutor' : 'mentor', place: ['town', 'front'][s % 2] } }); assert.ok(!r.stuck, 's' + s);
     for (const [id, h] of g.html) if (id === 'detail') assert.ok(!/undefined|NaN|\$\{|\[object/.test(h), h.slice(0, 300)); assert.ok(g.run('!!S.night')); }
   const g = loadGame({ seed: 'RNG' }); g.run("setWho({from:'second',also:'no',place:'town'}); applyWho(); S.t=720; clockOut(); S.r=rng.at(); startEve(); for (const k in EVE_AT){ player.pos=eveSpot(k).slice(); tickEve(.1); eveActs(k).forEach(a=>eveDo(a.id)); }"); assert.equal(g.run('rng.at()===S.r'), true);
+});
+
+test('地面層：從車道口上去，待在上面會增加隔天的曝光，拉好遮光布會壓低；回地下室要回得來', () => {
+  const g = eve('UP'); at(g, 'pub'); g.run("eveDo('climb')"); assert.equal(g.run('!!S.eve.up'), false, '只能從車道口上去');
+  at(g, 'ramp'); g.run("eveDo('climb'); tickEve(.1)"); assert.equal(g.run('S.eve.here'), 'up'); assert.ok(g.run('S.eve.said.length') > 5); const e = g.run('S.eve.expo'); g.run("eveDo('sky')"); assert.ok(g.run('S.eve.expo') > e);
+  const f = g.run('S.eve.expo'); g.run("eveDo('cover')"); assert.ok(g.run('S.eve.expo') < f); g.run("eveDo('flash')"); assert.match(g.run('S.eve.said'), /閃了三下/);
+  assert.deepEqual(J(g, 'upClamp(99,99)'), J(g, '[UP.x+UP.w,UP.z+UP.s]')); g.run("eveGo('bed'); for(let i=0;i<300&&S.eve.go;i++) tickEve(.1)"); assert.equal(g.run('S.eve.here'), 'bed'); assert.equal(g.run('S.eve.up'), false);
+});
+
+test('盤旋的晚上不能上去；在上面直接去睡，人會回到地下室；壓低過的曝光帶到隔天、不會變負的', () => {
+  const g = eve('UP2'); g.run('S.stage=3'); at(g, 'ramp'); g.run("eveDo('climb')"); assert.equal(g.run('!!S.eve.up'), false); g.run("S.stage=1; eveDo('climb'); S.eve.expo=-50; runNight('delegate',[],null)"); assert.ok(g.run('player.pos[1]') > -20);
+  const c = J(g, 'buildCarry()'), h = loadGame({ seed: 'UP2', day: 5, storage: { [g.run('CARRY_KEY(DAY+1)')]: JSON.stringify(c) } }); assert.ok(h.run('CARRY&&S.expo>=0&&S.expo<6'));
 });
