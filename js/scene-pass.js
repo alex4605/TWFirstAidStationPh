@@ -80,10 +80,10 @@ function dressCar(k,n){
 function* passSteps(k){
   const root=new THREE.Group(), C=PASS_CAR[k], men=[], cars=[]; let len=0, v, path='x', tool=null;
   if (C){ const first=yield* dressCar(k); yield; for (let i=0;i<(C.n||1);i++){ const m=i?new THREE.Mesh(first.geometry,first.material):first; m.castShadow=true; m.userData.nav=0; m.position.x=-i*(C.gap||0); root.add(m); } cars.push(first); v=C.v; len=(C.n||1)>1?C.gap:0;
-    if (k==='scooter') men.push(rider(root,'rider')); if (/^mule/.test(k)){ const r=rider(root,'bare'); r.position.set(.02,.34,-.25); men.push(r); } }
+    if (k==='scooter') men.push(rider(root,'rider','moto')); if (/^mule/.test(k)){ const r=rider(root,'bare'); r.position.set(.02,.34,-.25); men.push(r); } }
   else { const W=PASS_WALK[k]; v=W.v; path=W.path;
     for (const [i,[w,back,side]] of W.m.entries()){ const m=uniform(w,i); m.position.set(-back,0,side); m.rotation.y=Math.PI/2; root.add(m); men.push(m); len=Math.max(len,back); yield; }
-    if (W.veh){ const c=yield* carSteps(L=>VEH[W.veh](0,L)); yield; root.add(c); cars.push(c); men.push(rider(root,W.man)); }
+    if (W.veh){ const c=yield* carSteps(L=>VEH[W.veh](0,L)); yield; root.add(c); cars.push(c); men.push(rider(root,W.man,'bike')); }
     if (W.tool==='case') for (let i=0;i<3;i++){ men[i].add(men[i].userData.bag=passBake((b,L)=>TOOL.case(b,L,i))); yield; }
     else if (W.tool){ tool=new THREE.Group(); tool.add(passBake(TOOL[W.tool])); root.add(tool);
       if (W.tool==='dog') tool.userData.legs=[[.90,1],[.90,-1],[.57,-1],[.57,1]].map(([x,q])=>{ const g=passBake((b,L)=>TOOL.dogLeg(b,L,x>.8)); g.position.set(x,.39,.5+q*.06); tool.add(g); return g; }); } }
@@ -97,7 +97,7 @@ function* passSteps(k){
 }
 /** 車頭燈照在地上：左右各一束，四周都淡出，不會看到貼片的邊 */
 const headTex=()=>canvasTex(64,96,c=>{ c.fillStyle='#000'; c.fillRect(0,0,64,96); c.globalCompositeOperation='lighter'; [22,42].forEach(x=>{ c.save(); c.translate(x,30); c.scale(.62,1.25); const g=c.createRadialGradient(0,-8,1,0,0,30); g.addColorStop(0,'#aaa'); g.addColorStop(.4,'#555'); g.addColorStop(1,'#000'); c.fillStyle=g; c.beginPath(); c.arc(0,0,30,0,7); c.fill(); c.restore(); }); });
-function rider(root,w){ const [,c,kit]=outfitOf(w,0), m=person(c,false,{...kit,sit:true,lo:true}); m.position.set(-.34,.24,0); m.rotation.y=Math.PI/2; root.add(m); m.userData.still=true; return m; }
+function rider(root,w,sit=true){ const [,c,kit]=outfitOf(w,0), m=person(c,false,{...kit,sit,lo:true}); m.position.set(sit==='bike'?-.18:-.24,0,0); m.rotation.y=Math.PI/2; root.add(m); m.userData.still=true; return m; }
 /** 做好的留著重複用；離前線的距離變了要重做，太多就把最久沒出來的丟掉。民車每一種留兩台不同顏色的 */
 const PASS_KEEP=22; let passUsed=0;
 const makePass=k=>stepsDone(passSteps(k));
