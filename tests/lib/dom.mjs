@@ -28,67 +28,72 @@ function matches(el, sel) {
 export function makeDom(onHtml) {
   const byId = new Map();
 
-  function element(tag, attrs, root) {
-    let html = '', text = '', kids = [], stale = false;
-    const cls = new Set((attrs.class || '').split(/\s+/).filter(Boolean));
-    const listeners = {};
-    function parse() {
-        stale = false; kids = [];
-        const open = [];                                     // 還沒關上的標籤：新元素同時是它們每一個的後代
-        for (const m of html.matchAll(TAG)) {
-          const tag = m[2].toLowerCase();
-          if (m[1]) {
-            const at = open.findLastIndex(o => o.tag === tag);
-            if (at >= 0) { const o = open[at]; o.el.setText(html.slice(o.from, m.index).replace(/<[^>]*>/g, '')); open.length = at; }
-            continue;
-          }
-          const a = {};
-          for (const x of m[3].matchAll(ATTR)) a[x[1]] = x[2] ?? x[3] ?? x[4] ?? '';
-          const k = element(tag, a, el);
-          if (a.id) byId.set(a.id, k);
-          kids.push(k); open.forEach(o => o.el.adopt(k));
-          if (!VOID.has(tag)) open.push({ tag, el: k, from: m.index + m[0].length });
-        }
-    }
-    const all = () => { if (stale) parse(); return kids; };
-    const el = {
-      attrs, id: attrs.id || '', tagName: tag.toUpperCase(), type: attrs.type || '',
-      dataset: Object.fromEntries(Object.entries(attrs).filter(([k]) => k.startsWith('data-'))
-        .map(([k, v]) => [camel(k.slice(5)), v])),
-      style: {}, children: [], hidden: 'hidden' in attrs, disabled: 'disabled' in attrs,
-      checked: 'checked' in attrs, value: attrs.value || '', scrollTop: 0, scrollHeight: 0,
-      clientWidth: 1280, clientHeight: 720, firstChild: { textContent: '' }, nextSibling: null, listeners,
-      get parentNode() { return root || null; },
-      get innerHTML() { return html; },
-      set innerHTML(v) {
-        html = String(v); onHtml(el.id, html);
-        stale = true; if (html.includes(' id="')) parse();   // 有 id 的馬上建，其餘等到有人來查才建（快很多）
-      },
-      adopt: k => kids.push(k), setText: t => { text = t; },
-      get textContent() { return text; },
-      set textContent(v) { text = String(v); onHtml(el.id, text); },
-      get className() { return [...cls].join(' '); },
-      set className(v) { cls.clear(); String(v).split(/\s+/).filter(Boolean).forEach(c => cls.add(c)); },
-      classList: {
-        add: (...c) => c.forEach(x => cls.add(x)), remove: (...c) => c.forEach(x => cls.delete(x)),
-        contains: c => cls.has(c),
-        toggle: (c, on) => { const v = on === undefined ? !cls.has(c) : !!on; v ? cls.add(c) : cls.delete(c); return v; },
-      },
-      querySelectorAll: s => all().filter(k => matches(k, s)),
-      // 找不到就跟瀏覽器一樣回 null——「面板上沒有那顆按鈕」本身就是一種錯
-      querySelector: s => all().find(k => matches(k, s)) || null,
-      closest: s => (matches(el, s) ? el : null),
-      contains: () => false,
-      addEventListener: (t, f, cap) => { const k = cap === true ? `${t}·先` : t; (listeners[k] = listeners[k] || []).push(f); },   // 捕獲階段的另外記
-      removeEventListener() {},
-      setAttribute(k, v) { attrs[k] = String(v); }, getAttribute: k => (k in attrs ? attrs[k] : null),
-      insertAdjacentHTML(_, h) { onHtml(el.id, h); },
-      appendChild: c => c, insertBefore: c => c, scrollIntoView() {}, remove() {}, focus() {},
-      getBoundingClientRect: () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }),
-      getContext: () => null,
-    };
-    return el;
+  /* 一班會生出幾十萬個元素：方法放在共用的類別上，不要每個元素各生一份 */
+  class ClassList {
+    constructor(c) { this.set = new Set(c ? c.split(/\s+/).filter(Boolean) : []); }
+    add(...c) { c.forEach(x => this.set.add(x)); }
+    remove(...c) { c.forEach(x => this.set.delete(x)); }
+    contains(c) { return this.set.has(c); }
+    toggle(c, on) { const v = on === undefined ? !this.set.has(c) : !!on; v ? this.set.add(c) : this.set.delete(c); return v; }
   }
+  const BOX = { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
+  class El {
+    #html = ''; #text = ''; #kids = []; #stale = false; #raw = null; #data = null; #root;      // raw：還沒有人讀過的文字（[整段, 從, 到]）
+    constructor(tag, attrs, root) {
+      this.#root = root || null; this.attrs = attrs; this.id = attrs.id || ''; this.tagName = tag.toUpperCase(); this.type = attrs.type || '';
+      this.classList = new ClassList(attrs.class); this.style = {}; this.children = []; this.listeners = {};
+      this.hidden = 'hidden' in attrs; this.disabled = 'disabled' in attrs; this.checked = 'checked' in attrs; this.value = attrs.value || '';
+      this.scrollTop = 0; this.scrollHeight = 0; this.clientWidth = 1280; this.clientHeight = 720; this.firstChild = { textContent: '' }; this.nextSibling = null;
+      // 有些程式把方法拿下來單獨用
+      this.querySelectorAll = s => this.#all().filter(k => matches(k, s));
+      this.querySelector = s => this.#all().find(k => matches(k, s)) || null;      // 找不到就跟瀏覽器一樣回 null——「面板上沒有那顆按鈕」本身就是一種錯
+    }
+    #parse() {
+      const html = this.#html; this.#stale = false; this.#kids = [];
+      const open = [];                                       // 還沒關上的標籤：新元素同時是它們每一個的後代
+      for (const m of html.matchAll(TAG)) {
+        const tag = m[2].toLowerCase();
+        if (m[1]) {
+          const at = open.findLastIndex(o => o.tag === tag);
+          if (at >= 0) { const o = open[at]; o.el.#raw = [html, o.from, m.index]; open.length = at; }
+          continue;
+        }
+        const a = {};
+        if (m[3]) for (const x of m[3].matchAll(ATTR)) a[x[1]] = x[2] ?? x[3] ?? x[4] ?? '';
+        const k = new El(tag, a, this);
+        if (a.id) byId.set(a.id, k);
+        this.#kids.push(k); for (const o of open) o.el.#kids.push(k);
+        if (!VOID.has(tag)) open.push({ tag, el: k, from: m.index + m[0].length });
+      }
+    }
+    #all() { if (this.#stale) this.#parse(); return this.#kids; }
+    get dataset() { if (!this.#data) { const d = this.#data = {}, A = this.attrs; for (const k in A) if (k.startsWith('data-')) d[camel(k.slice(5))] = A[k]; } return this.#data; }
+    get parentNode() { return this.#root; }
+    get innerHTML() { return this.#html; }
+    set innerHTML(v) {
+      this.#html = String(v); onHtml(this.id, this.#html);
+      this.#stale = true; if (this.#html.includes(' id="')) this.#parse();      // 有 id 的馬上建，其餘等到有人來查才建（快很多）
+    }
+    get textContent() { const r = this.#raw; if (r) { this.#text = r[0].slice(r[1], r[2]).replace(/<[^>]*>/g, ''); this.#raw = null; } return this.#text; }
+    set textContent(v) { this.#raw = null; this.#text = String(v); onHtml(this.id, this.#text); }
+    get className() { return [...this.classList.set].join(' '); }
+    set className(v) { const c = this.classList.set; c.clear(); String(v).split(/\s+/).filter(Boolean).forEach(x => c.add(x)); }
+    closest(s) { return matches(this, s) ? this : null; }
+    contains() { return false; }
+    addEventListener(t, f, cap) { const k = cap === true ? `${t}·先` : t, L = this.listeners; (L[k] = L[k] || []).push(f); }      // 捕獲階段的另外記
+    removeEventListener() {}
+    setAttribute(k, v) { this.attrs[k] = String(v); }
+    getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+    insertAdjacentHTML(_, h) { onHtml(this.id, h); }
+    appendChild(c) { return c; }
+    insertBefore(c) { return c; }
+    scrollIntoView() {}
+    remove() {}
+    focus() {}
+    getBoundingClientRect() { return { ...BOX }; }
+    getContext() { return null; }
+  }
+  const element = (tag, attrs, root) => new El(tag, attrs, root);
 
   const document = element('document', {}, null);
   Object.assign(document, {

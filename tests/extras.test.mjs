@@ -63,3 +63,8 @@ test('你會的事，在街上用得到：一天裡先讓用得上的人出現�
   assert.ok(hit >= 15, `二十趟裡有 ${hit} 趟遇到`);
   const g = loadGame({ seed: 'STILL' }); for (const t of [30, 300, 600]) { g.run(`S.t=${t}`); assert.ok(g.run('dayStill().length') > 8); assert.ok(!/undefined/.test(g.run('dayStill()'))); }
 });
+
+test('人在街上的時候，不會有人隔空來找你幫忙；回到地下室再來', () => {
+  const g = loadGame({ seed: 'UPF' }); g.run("setWho({from:'second',also:['elec'],place:'town'}); applyWho(); S.started=true; S.gate={...gate(),up:true}; S.pending.length=0; doFavor({favor:'elec'})");
+  assert.equal(g.run('!!S.task'), false); assert.deepEqual(J(g, 'S.pending.map(p=>p.favor)'), ['elec']); g.run("S.gate.up=false; doFavor(S.pending.pop())"); assert.ok(g.run('!!S.task'));
+});

@@ -77,7 +77,7 @@ function startExtras(){
 /** 有人來找你幫忙。手上有事就等一下 */
 function doFavor(c){
   const a=ALSO[c.favor]; if (!a || !a.ask) return;
-  if (S.task || S.parked){ S.pending.push({...c, at:S.t+5}); return; }
+  if (S.task || S.parked || S.gate&&S.gate.up){ S.pending.push({...c, at:S.t+5}); return; }
   say(a.ask[0], a.ask[1], 5200);
   startWork(`幫忙：${a.n}`, T.favor, ()=>{ const f=a.fx||{};
     if (f.fuel) S.fuel=Math.min(300,S.fuel+f.fuel); if (f.expo) S.expo=Math.max(0,S.expo+f.expo); if (f.fatigue) S.fatigue=Math.max(0,Math.min(100,S.fatigue+f.fatigue));

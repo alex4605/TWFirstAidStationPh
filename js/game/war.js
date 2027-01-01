@@ -5,7 +5,8 @@
    一位藥師不會讓戰爭早一點結束。你決定的是：那一天到的時候，這一站還在不在。
    只看種子和第幾天，不抽主亂數，也不看玩家做了什麼：把種子給別人，停火日是同一天。 */
 const WAR_MIN=14, WAR_MAX=28;
-const warRand = k => { let h=2166136261; for (const c of SEED+'|war|'+k) h=Math.imul(h^c.charCodeAt(0),16777619); h=Math.imul(h^h>>>15,2246822507); h=Math.imul(h^h>>>13,3266489909); return ((h^h>>>16)>>>0)/4294967296; };
+const warMemo=new Map();      // 同一把鑰匙永遠是同一個數，一班會問幾萬次
+const warRand = k => { const was=warMemo.get(k); if (was!==undefined) return was; let h=2166136261; for (const c of SEED+'|war|'+k) h=Math.imul(h^c.charCodeAt(0),16777619); h=Math.imul(h^h>>>15,2246822507); h=Math.imul(h^h>>>13,3266489909); const r=((h^h>>>16)>>>0)/4294967296; if (warMemo.size>3000) warMemo.clear(); warMemo.set(k,r); return r; };
 /* ---------- 戰局 ----------
    南部有一到兩個登陸場，北部有一個最大的，主決戰在那裡。這一站在南部。
    運動戰：前線在動，天上以傳統空襲為主，後面跟著無人機。僵持：前線不太動，飛機少了，無人機整天都在，也開始有非傳統武器。

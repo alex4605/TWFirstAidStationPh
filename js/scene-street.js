@@ -120,7 +120,7 @@ function streetLife(g){
 }
 function stepLife(W,dt){
   const L=W.life, sky=skyNow(), dry=sky!=='rain', night=S.over, C=L.cat, t=W.t;
-  C.visible=dry && !S.strikes && warRand('cat'+DAY+(night?'n':'d'))<.55; if (C.visible){ C.userData.head.rotation.y=Math.sin(t*.4)*.7+Math.sin(t*1.7)*.12; C.userData.tail.rotation.y=Math.sin(t*1.3)*.5; }
+  C.visible=dry && !S.strikes && warRand('cat'+DAY+(night?'n':'d'))<.55; if (C.visible){ const hy=Math.hypot(player.pos[0]-C.position.x,player.pos[1]-C.position.z)<4.5?Math.max(-1.3,Math.min(1.3,lookAtXZ(C,player.pos[0],player.pos[1]))):Math.sin(t*.4)*.7+Math.sin(t*1.7)*.12, hd=C.userData.head.rotation; hd.y+=(hy-hd.y)*Math.min(1,dt*3); C.userData.tail.rotation.y=Math.sin(t*1.3)*.5; }
   // 遠方的悶響：線在動的時候比較密。夜裡是先看到光，才聽到聲音
   if (!S.peace && !(night&&warMood()==='move')){ L.boom-=dt; if (L.boom<=0){ L.boom=fxRnd(18,40)*(warMood()==='move'?.7:1.4); sndFar(0); } }
   if (CALM) return;
@@ -190,6 +190,8 @@ function stepGateMen(dt){
   M.gateMen.forEach((m,i)=>{ m.visible=i===k; if (i===k) animate(m,dt,{look:Math.hypot(player.pos[0]-3.3,player.pos[1]+12.3)<4?lookAtXZ(m,player.pos[0],player.pos[1]):0, stand:3}); });
 }
 /** 每一格：遠處一閃一閃、天上慢慢走的紅點、守路口的人看來看去 */
+/** 你走近的時候，他會轉頭看你；不然就看他自己的 */
+const seeYou=(m,own)=>Math.hypot(player.pos[0]-m.position.x,player.pos[1]-m.position.z)<3.6?lookAtXZ(m,player.pos[0],player.pos[1]):own;
 function stepStreet(dt){
   const W=M.street; if (!W || !W.g.visible) return;
   M.hemi.intensity=M.upHemi; W.t+=dt;
@@ -197,8 +199,8 @@ function stepStreet(dt){
   if (S.over && warMood()==='move' && !CALM){ W.flash=Math.max(0,W.flash-dt*2.6); if (fxRnd(0,1)<dt*.22) { W.flash=fxRnd(.5,1); sndFar(fxRnd(1.2,2.6)); } W.fire.material.opacity=Math.min(1,W.fireK+W.flash*.45); }
   if (W.drone.visible) W.drone.position.set(UP.x+Math.sin(W.t*.05)*13,15+Math.sin(W.t*.13)*1.2,UP.z-46);
   if (W.rain.visible && !CALM){ const p=W.rain.geometry.attributes.position, a=p.array; for (let i=0;i<a.length;i+=6){ let y=a[i+1]-dt*13; if (y<0) y+=10; a[i+1]=y; a[i+4]=y+.42; } p.needsUpdate=true; }
-  W.guards.forEach((b,k)=>{ if (b.visible) b.children.forEach((m,i)=>animate(m,dt,{look:Math.sin(W.t*.35+i*2.1)*.8,stand:i?1:0})); });
-  W.line.forEach((m,i)=>{ if (m.visible) animate(m,dt,{look:Math.sin(W.t*.2+i*1.7)*.6,stand:i===1?1:i===3?3:0}); });
-  if (W.watch.visible){ animate(W.wm,dt,{look:Math.sin(W.t*.27)*.9}); W.ember.material.opacity=.35+.65*Math.max(0,Math.sin(W.t*.9))**3; }
+  W.guards.forEach((b,k)=>{ if (b.visible) b.children.forEach((m,i)=>animate(m,dt,{look:seeYou(m,Math.sin(W.t*.35+i*2.1)*.8),stand:i?1:0})); });
+  W.line.forEach((m,i)=>{ if (m.visible) animate(m,dt,{look:seeYou(m,Math.sin(W.t*.2+i*1.7)*.6),stand:i===1?1:i===3?3:0}); });
+  if (W.watch.visible){ animate(W.wm,dt,{look:seeYou(W.wm,Math.sin(W.t*.27)*.9)}); W.ember.material.opacity=.35+.65*Math.max(0,Math.sin(W.t*.9))**3; }
   stepLife(W,dt); stepPass(dt);
 }
