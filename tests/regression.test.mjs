@@ -1088,6 +1088,10 @@ test('一起走進來的人不互相讓路：站定以後不會在原地挪來�
   const g = loadGame({ seed: 'TEAM' }), moved = team => g.run(`(()=>{ const mk=(x,z,t)=>({position:{x,z},rotation:{y:0},userData:{team:t}}), a=mk(3,3,'dad'), b=mk(3.1,3.3,'${team}'); BODIES.length=0; BODIES.push(a,b); for (let i=0;i<60;i++) giveWay(a,1/60,()=>{}); return Math.hypot(a.position.x-3,a.position.z-3); })()`);
   assert.equal(moved('dad'), 0); assert.ok(moved('other') > .1);
 });
+test('站著的人不為每個路過的人側移再移回來：走的人自己繞；真的快碰到了才閃', () => {
+  const g = loadGame({ seed: 'STAND' }), far = (x, go) => g.run(`(()=>{ const mk=(x,z)=>({position:{x,z},rotation:{y:0},userData:{}}), a=mk(3,3), b=mk(${x},3.1); b.userData.go=${go}; BODIES.length=0; BODIES.push(a,b); for (let i=0;i<60;i++) giveWay(a,1/60,()=>{}); return Math.hypot(a.position.x-3,a.position.z-3); })()`);
+  assert.equal(far(3.42, true), 0, '他在走，我站著不動'); assert.ok(far(3.15, true) > .05, '快碰到了要閃'); assert.ok(far(3.42, false) > .02, '兩個都站著：站開一點');
+});
 test('遇到並排走來的人：選定一邊就讓到底，不會左右反覆；空間不夠也不會走出人行道', () => {
   const g = loadGame({ seed: 'DODGE' }), out = JSON.parse(g.run(`(()=>{ const o={v:1}, run=(ws,open)=>{ let to=0; const L=[]; for (let f=2.4;f>-.3;f-=.05){ SB.length=0; ws.forEach(w=>SB.push({x:-w,z:f,vx:0,vz:-1,o:null})); const t=dodge(o,0,to,0,0,0,1,open); to+=Math.max(-.05,Math.min(.05,t-to)); L.push(to); } return L; };
     return JSON.stringify([run([-.3,.3],()=>true), run([0],v=>Math.abs(v)<.35)]); })()`));

@@ -34,10 +34,11 @@ function giveWay(g,dt,step){
   const p=g.position, o=g.userData.off||(g.userData.off=[0,0]); p.x-=o[0]; p.z-=o[1];
   const x0=p.x, z0=p.z; step();
   const going=p.x!==x0||p.z!==z0, sn=Math.sin(g.rotation.y), cs=Math.cos(g.rotation.y), reach=going?1.1:GAP;     // 前方 (sn,cs)，右手邊 (-cs,sn)
-  const open=v=>!navBlocked(p.x-cs*v,p.z+sn*v); let want=0;
+  const open=v=>!navBlocked(p.x-cs*v,p.z+sn*v); let want=0; g.userData.go=going;
   for (const q of BODIES){
     if (q===g || g.userData.team && q.userData.team===g.userData.team) continue;      // 一起來的人不互相讓：他一讓、跟著的人也動，兩個人就在原地挪個沒完
     const dx=q.position.x-p.x, dz=q.position.z-p.z, on=dx*sn+dz*cs, side=dz*sn-dx*cs;
+    if (!going && q.userData.go && dx*dx+dz*dz>.13) continue;      // 我站著、他在走：他會繞過去，快碰到了才閃。兩個都讓，站著的人就會一直側移再移回來
     if (Math.abs(side)>=GAP || on>reach || on<-GAP) continue;
     let v=side>.06?side-GAP:side+GAP; if (!open(v)) v=v>0?side-GAP:side+GAP; if (!open(v)) continue;
     v*=going?Math.min(1,(reach+.1-Math.abs(on))/.5):1; if (Math.abs(v)>Math.abs(want)) want=v; }
