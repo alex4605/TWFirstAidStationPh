@@ -42,6 +42,8 @@ function buildStreet(place){
   const fire=new THREE.Mesh(sky.geometry,new THREE.MeshBasicMaterial({map:fireTex(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); fire.position.set(cx,23,cz-57.8); g.add(fire);
   const glow=(c,s,x,y,z)=>{ const o=glowSprite(c,s,1); scene.remove(o); o.position.set(cx+x,y,cz+z); g.add(o); return o; };
   const lamps=NET_ST.map((_,i)=>glow(0xffc070,1,-3.7+i*.82,6.6+((i*7)%5)*.62,-50));       // 附近的急救站：一站一盞，照點名的順序從左排到右
+  // 僵持的夜裡，沙包後面守夜的人，手裡有一點光
+  const watch=new THREE.Group(), wm=person(...PASS_MAN.bare); wm.position.set(cx+3.35,.1,cz-7.75); wm.rotation.y=-.5; watch.add(wm); g.add(watch); const ember=glow(0xff5a20,.24,3.45,.99,-7.45);
   const drone=glow(0xff5a48,.5,0,15,-46);
   // 守路口的人：士兵和員警各兩個，只有一組看得到
   const guards=['army','police'].map(k=>{ const b=new THREE.Group(); [[-1.9,-7.5,.5],[2.1,-7.3,-.4]].forEach(([x,z,ry])=>{ const m=person(...PASS_MAN[k]); m.position.set(cx+x,0,cz+z); m.rotation.y=ry; b.add(m); }); g.add(b); return b; });
@@ -52,7 +54,7 @@ function buildStreet(place){
   const rain=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(rp,3)),new THREE.LineBasicMaterial({color:0xaebfca,transparent:true,opacity:.34,fog:false})); rain.frustumCulled=false; rain.userData.nav=0; g.add(rain);
   const wet=new THREE.Mesh(new THREE.PlaneGeometry(8,34),new THREE.MeshBasicMaterial({map:spillTex(),color:0x8fa6b4,transparent:true,opacity:.20,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); wet.rotation.x=-Math.PI/2; wet.position.set(cx,.04,cz-8); g.add(wet);
   line.forEach((m,i)=>{ const u=passBake(b=>{ b(.03,.9,.03,0x2a2e30,.2,1.75,.1); [[.9,.05,.9,2.16],[.62,.06,.62,2.22],[.3,.06,.3,2.28]].forEach(([w,h,d,y])=>b(w,h,d,[0x2f4a66,0x6a3a3a,0x3a5a4a,0x4a4a50,0x8a7a3a][i],.2,y,.1)); }); u.visible=false; m.add(u); m.userData.umb=u; });
-  const life=streetLife(g); takeShade(g); scene.add(g); return {life, rain, wet, g, sky, fire, lamps, drone, guards, line, wins, place, dress:null, key:'', t:0, flash:0};
+  const life=streetLife(g); takeShade(g); scene.add(g); return {watch, wm, ember, life, rain, wet, g, sky, fire, lamps, drone, guards, line, wins, place, dress:null, key:'', t:0, flash:0};
 }
 /** 跟著戰局換的擺設 */
 function dressStreet(W,night){
@@ -114,7 +116,7 @@ function lightStreet(W,night){
   if (wet){ c.multiplyScalar(.62); f.density*=1.7; M.sun.intensity*=.35; W.fireK*=.5; } if (sky==='fog'){ if (!night) f.color.setRGB(.44,.47,.49); f.density=.085; W.fireK=0; M.sun.intensity*=.3; }
   W.sky.visible=sky!=='fog'; scene.background.copy(f.color);
   if ((sky==='clear'||sky==='hot') && !night){ c.setRGB(.26*k+.03,.44*k+.03,.66*k+.04); M.sun.intensity*=1.35; } W.fire.material.opacity=W.fireK;
-  W.lamps.forEach(s=>{ s.visible=night; s.material.opacity=sky==='fog'?.18:wet?.5:1; }); W.drone.visible=night&&mood==='hold';
+  W.lamps.forEach(s=>{ s.visible=night; s.material.opacity=sky==='fog'?.18:wet?.5:1; }); W.drone.visible=night&&mood==='hold'; W.watch.visible=W.ember.visible=night&&mood==='hold'&&!wet;
   const G=night||S.peace?'':guardOf()===GUARD_SAY.army?'army':'police'; W.guards[0].visible=G==='army'; W.guards[1].visible=G==='police';
   const n=night?0:Math.min(5,outside()); W.line.forEach((m,i)=>{ m.visible=i<n; });
 }
@@ -150,5 +152,6 @@ function stepStreet(dt){
   if (W.rain.visible && !CALM){ const p=W.rain.geometry.attributes.position, a=p.array; for (let i=0;i<a.length;i+=6){ let y=a[i+1]-dt*13; if (y<0) y+=10; a[i+1]=y; a[i+4]=y+.42; } p.needsUpdate=true; }
   W.guards.forEach((b,k)=>{ if (b.visible) b.children.forEach((m,i)=>animate(m,dt,{look:Math.sin(W.t*.35+i*2.1)*.8,stand:i?1:0})); });
   W.line.forEach((m,i)=>{ if (m.visible) animate(m,dt,{look:Math.sin(W.t*.2+i*1.7)*.6,stand:i===1?1:i===3?3:0}); });
+  if (W.watch.visible){ animate(W.wm,dt,{look:Math.sin(W.t*.27)*.9}); W.ember.material.opacity=.35+.65*Math.max(0,Math.sin(W.t*.9))**3; }
   stepLife(W,dt); stepPass(dt);
 }

@@ -81,7 +81,11 @@ function makePass(k){
     W.m.forEach(([w,back,side])=>{ const m=person(...PASS_MAN[w]); m.position.set(-back,0,side); m.rotation.y=Math.PI/2; root.add(m); men.push(m); len=Math.max(len,back); });
     if (W.veh){ root.add(passBake(VEH[W.veh])); men.push(rider(root,W.man)); }
     if (W.tool) root.add(passBake(TOOL[W.tool])); }
-  root.visible=false; M.street.g.add(root); return {k, root, men, v, path, len};
+  // 夜裡的民車：車頭燈貼了膠帶，只留一條縫。軍車不開燈
+  const lit=[]; if (C && !/apc|truck/.test(k)) for (let i=0;i<(C.n||1);i++) { const x=({bus:4.9,fire:3.8,garbage:3.7,scooter:.75}[C.k||k]||2.15)-i*(C.gap||0);
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2.0),new THREE.MeshBasicMaterial({map:spillTex(),color:0xffdca0,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); p.rotation.set(-Math.PI/2,0,-Math.PI/2+Math.PI); p.position.set(x+1.9,.05,0);
+    const e=new THREE.Mesh(new THREE.BoxGeometry(.06,.07,k==='scooter'?.16:1.5),new THREE.MeshBasicMaterial({color:0xffe2b0})); e.position.set(x,.72,0); root.add(p,e); lit.push(p,e); }
+  root.visible=false; M.street.g.add(root); return {k, root, lit, men, v, path, len};
 }
 function rider(root,w){ const [c,l,kit]=PASS_MAN[w], m=person(c,l,{...kit,sit:true,lo:true}); m.position.set(-.34,.24,0); m.rotation.y=Math.PI/2; root.add(m); m.userData.still=true; return m; }
 
@@ -96,7 +100,7 @@ function passBy(k){
   if (o.path==='x'){ const z=UP.z+(walk?(dir>0?-13.6:-17.4):(CROSS[0]+CROSS[1])/2-dir*1.5); o.pts=[[UP.x-dir*far,z],[UP.x+dir*(far+o.len+4),z]]; }
   else if (o.path==='z'){ const x=UP.x+q*4.75; o.pts=dir>0?[[x,UP.z-22],[x,UP.z+9+o.len]]:[[x,UP.z+6],[x,UP.z-34]]; }
   else o.pts=[[UP.x+q*4.7,UP.z-20],[UP.x+q*4.7,UP.z-5],[UP.x+q*2.9,UP.z+1],[UP.x+q*.9,UP.z+8.7]];
-  o.i=1; o.x=o.pts[0][0]; o.z=o.pts[0][1]; o.ry=Math.atan2(-(o.pts[1][1]-o.z),o.pts[1][0]-o.x); o.root.visible=true; on.push(o); sndPass(k,C2?C2.v:0,Math.sign(o.pts[1][0]-o.pts[0][0])||q,Math.hypot(o.pts[1][0]-o.x,o.pts[1][1]-o.z)/o.v);
+  o.i=1; o.x=o.pts[0][0]; o.z=o.pts[0][1]; o.ry=Math.atan2(-(o.pts[1][1]-o.z),o.pts[1][0]-o.x); o.root.visible=true; o.lit.forEach(m=>{ m.visible=S.over; }); on.push(o); sndPass(k,C2?C2.v:0,Math.sign(o.pts[1][0]-o.pts[0][0])||q,Math.hypot(o.pts[1][0]-o.x,o.pts[1][1]-o.z)/o.v);
 }
 function passClear(){ (M.passOn||[]).forEach(o=>{ o.root.visible=false; }); M.passOn=[]; M.passT=2.5; }
 const _pw=new THREE.Vector3();
