@@ -19,6 +19,16 @@ function pottedPlant(L,pot,leaf,tall){
   const blade=geo('blade',()=>new THREE.ConeGeometry(.055,1,4,1).translate(0,.5,0).scale(1,1,.35));
   for (let i=0;i<9;i++){ const a=i*2.4, tilt=i<3?.16:.38+(i%3)*.17, s=tall*(i<3?1:.84-(i%3)*.1), m=carPut(L,blade,[leaf,shadeHex(leaf,1.2),shadeHex(leaf,.8)][i%3],{rough:.9,at:[0,.24,0],sc:[1,s,1]}); m.rotation.order='YXZ'; m.rotation.set(tilt,a,0); }
 }
+/** 一團葉子（半徑 1）：凹凸不平的底，外面插一圈葉片，邊緣才是碎的，不是一顆球。v 換一種長相；low 給遠的用 */
+const leafGeo=(v,low)=>geo('leaf'+v+!!low,()=>{
+  const R=mulberry(700+v), b=new THREE.IcosahedronGeometry(1,low?0:1).attributes.position, P=[], N=[], seen={}, up=new THREE.Vector3(), d=new THREE.Vector3(), s=new THREE.Vector3(), t=new THREE.Vector3();
+  const tri=(...q)=>q.forEach(([p,n])=>{ P.push(p.x,p.y,p.z); N.push(n.x,n.y,n.z); });
+  const at=i=>{ const p=new THREE.Vector3().fromBufferAttribute(b,i), k=[p.x,p.y,p.z].map(x=>x.toFixed(2)).join(); return [p.clone().multiplyScalar(seen[k]||(seen[k]=.80+R()*.16)),p]; };
+  for (let i=0;i<b.count;i+=3) tri(at(i),at(i+1),at(i+2));
+  for (let i=0, n=low?14:54;i<n;i++){ const y=1-2*(i+.5)/n, a=i*2.39996+R(), q=Math.sqrt(1-y*y); d.set(Math.cos(a)*q,y,Math.sin(a)*q); up.set(R()-.5,R()-.2,R()-.5).normalize(); s.crossVectors(d,up).normalize(); t.crossVectors(s,d).normalize().addScaledVector(d,.55+R()*.5).normalize();
+    const c=d.clone().multiplyScalar(.80), w=.13+R()*.07, l=.30+R()*.16, m=c.clone().addScaledVector(t,l*.5), L=m.clone().addScaledVector(s,w), K=m.clone().addScaledVector(s,-w), e=c.clone().addScaledVector(t,l), n2=d.clone().multiplyScalar(.7).add(new THREE.Vector3(0,.4+R()*.3,0)).normalize();
+    tri([c,n2],[L,n2],[e,n2]); tri([c,n2],[e,n2],[K,n2]); tri([c,n2],[e,n2],[L,n2]); tri([c,n2],[K,n2],[e,n2]); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3)); g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(N),3)); g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(P.length/3*2),2)); return g; });
 /** 坐著的虎斑貓。身體、頭、尾巴分開：頭會看人，尾巴會掃 */
 const CAT={fur:0xa9743c, mark:0x6f4520, cream:0xe8dcc8};
 const catBall=(L,c,at,sc,o)=>carPut(L,Math.max(...sc)>.06?geo('catball',()=>new THREE.SphereGeometry(1,14,10)):geo('catdot',()=>new THREE.SphereGeometry(1,8,5)),c,{rough:.95,at,sc,...o});

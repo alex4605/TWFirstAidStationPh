@@ -33,7 +33,7 @@ function hesco(D,L,list){
   const m=new THREE.Mesh(bakeGeo(H,o=>o.matrixWorld,false,false),M1); m.userData.nav=0; D.add(m);
 }
 /** 插在上面的樹枝：從天上看不要是整整齊齊的一排 */
-function brush(L,x,y,z,s=1){ for (let k=0;k<3;k++) carPut(L,geo('leaf'+k%2,()=>new THREE.IcosahedronGeometry(1,1)),[0x3b5235,0x4a5a34,0x33472f][k],{rough:1,at:at3(x+(k-1)*.30*s,y+(k%2)*.14*s,z+((k*7)%3-1)*.16*s),sc:[.34*s,.22*s,.30*s],rot:[0,k*1.3+x,k*.2]}); }
+function brush(L,x,y,z,s=1){ for (let k=0;k<3;k++) carPut(L,leafGeo(k),[0x3b5235,0x4a5a34,0x33472f][k],{rough:1,at:at3(x+(k-1)*.30*s,y+(k%2)*.14*s,z+((k*7)%3-1)*.16*s),sc:[.34*s,.22*s,.30*s],rot:[0,k*1.3+x,k*.2]}); }
 
 /* ---------- 網子 ---------- */
 const netMat=(k,draw,w,h,rx,ry,fine)=>{ if (MC[k]) return MC[k]; const t=canvasTex(w,h,draw); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,ry);

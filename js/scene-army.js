@@ -30,7 +30,7 @@ function tankBody(L,c,o={}){
   pad(L,6.2,.46,1.55,0x111411,0,.58,0,{r:.06,rough:1}); if (o.net) bushes(L,[[-1.3,2.36,-.4],[2.6,1.5,.7]]); return {H,T};
 }
 /** 插在車上的樹枝 */
-const bushes=(L,at)=>at.forEach(([x,y,z],i)=>{ for (let k=0;k<3;k++) carPut(L,geo('leaf'+CAR_LOW,()=>new THREE.IcosahedronGeometry(1,CAR_LOW?0:1)),[0x3b5235,0x4a5a34,0x33472f][(k+i)%3],{rough:1,at:[x+(k-1)*.24,y+(k%2)*.10,z+((k*7)%3-1)*.14],sc:[.28,.17,.24]}); });
+const bushes=(L,at)=>at.forEach(([x,y,z],i)=>{ for (let k=0;k<3;k++) carPut(L,leafGeo(k,CAR_LOW),[0x3b5235,0x4a5a34,0x33472f][(k+i)%3],{rough:1,at:[x+(k-1)*.24,y+(k%2)*.10,z+((k*7)%3-1)*.14],sc:[.28,.17,.24]}); });
 /* 履帶裝甲車 */
 function trackApc(L,c,o={}){
   const P=OD.p, d=shadeHex(c,.8); track(L,-2.35,2.35,.30,1.10,.38,.92);
