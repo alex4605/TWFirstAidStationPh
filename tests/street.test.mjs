@@ -88,3 +88,19 @@ test('自己經過的人車跟著戰局、地點、天氣換；盟軍不會自�
   assert.ok(a.includes('carload') && !b.includes('carload') && b.includes('dogwalk')); assert.ok(!n.includes('kid') && !n.includes('bus')); assert.ok(h.includes('fire') && !a.includes('fire')); assert.ok(!p.includes('squad')); assert.ok(f.includes('apc') && !a.includes('apc'));
   assert.ok(!now('town', 'd12', "worldMemo=[{e:WORLD_EVENTS.find(e=>e.id==='typhoon'),said:warDay()-1,due:warDay(),ok:true}]").includes('dogwalk'));
 });
+
+test('路口擋著什麼看離前線多遠：後線檢查哨、靠近前線 HESCO 和陣地；反無人機的東西每一種距離都可能有；停火就撤掉', () => {
+  const seen = { rural: new Set(), town: new Set(), city: new Set(), front: new Set() }, anti = { rural: 0, town: 0, city: 0, front: 0 };
+  for (const seed of ['A', 'B', 'C', 'D', 'E', 'F']) for (const place of Object.keys(seen)) {
+    const g = day('POST' + seed, { place });
+    for (let d = 1; d <= 30; d += 2) { const p = J(g, `postNow(${d})`); seen[place].add(p.k); if (p.anti.length) anti[place]++; assert.equal(new Set(p.anti).size, p.anti.length); assert.ok(g.run(`'${p.k}' in STREET_LOOK.post||'${p.k}'==='plain'`)); assert.ok(p.anti.every(k => g.run(`'${k}' in STREET_LOOK.anti&&'${k}' in ANTI`)) && g.run(`'${p.k}' in POST`)); }
+  }
+  const only = (k, L) => [...seen[k]].forEach(x => assert.ok(L.includes(x), k + ' ' + x)); only('rural', ['plain', 'check', 'hard']); only('front', ['hesco', 'dug']);
+  assert.ok(seen.rural.has('check') && seen.town.has('hard') && seen.front.has('dug')); assert.ok(seen.town.has('hesco') || seen.city.has('hesco'), '線推進來的那天，城裡也要堆起來');
+  assert.ok(Object.values(anti).every(x => x > 0) && anti.front > anti.rural, JSON.stringify(anti));
+  const g = day('POSTX', { place: 'front' }); assert.match(g.run('streetLook(false)'), /網子底下|鐵網箱/); assert.equal(g.run('JSON.stringify(postNow())'), g.run('JSON.stringify(postNow())')); g.run('S.peace=true'); assert.equal(g.run('postNow().k'), 'open'); assert.equal(g.run('postLook()'), '');
+});
+
+test('每一組經過的車都有對應的車身（實際蓋出來的檢查在 e2e）', () => {
+  const g = day('CARS'); for (const [k, c] of Object.entries(J(g, 'PASS_CAR'))) assert.equal(g.run(`typeof VEH['${c.k || k}']`), 'function', k);
+});

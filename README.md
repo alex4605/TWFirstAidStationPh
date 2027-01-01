@@ -189,6 +189,8 @@ js/
   figure.js           人物模型（骨架、五官、裝備）與走路、做事的動作
   nav.js              場景裡的人怎麼走路：格子地圖、繞開桌椅病床
   scene-street.js     地面層：車道口上去的那條街，白天夜裡、跟著戰局換
+  scene-cars.js       街上的車：車殼曲面、輪子、車窗、反光
+  scene-post.js       路口擋著什麼：檢查哨、HESCO、陣地、偽裝網、反無人機
   scene-pass.js       街上經過的人和車
   scene-world.js      外面的事留在站裡的東西：救援箱、尋人的牆、沙包、搜救犬
   scene-days.js       日子留下的痕跡：變空的藥架、白板、坡道上的無人機

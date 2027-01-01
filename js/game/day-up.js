@@ -52,14 +52,29 @@ function nextMeet(night){
 /** 街上現在看起來怎麼樣 */
 function streetLook(night){
   const go=S.who&&!S.peace?(frontGo('in')?STREET_LOOK.in:frontGo('out')?STREET_LOOK.out:''):'';
-  return STREET_LOOK[night?'n':'d'][warMood()]+(S.strikes?STREET_LOOK.hit:'')+(night?go:'')+(STREET_LOOK.sky[skyNow()]||'');
+  return STREET_LOOK[night?'n':'d'][warMood()]+postLook()+(S.strikes?STREET_LOOK.hit:'')+(night?go:'')+(STREET_LOOK.sky[skyNow()]||'');
 }
+
+/* ---------- 門口擋著什麼 ----------
+   離前線多遠決定路口怎麼守：0 後線的檢查哨、1 加強的檢查哨、2 HESCO 和掩體、3 整段蓋在網子底下的陣地。
+   地點給基本的一級，戰線推進來的那天多一級，退出去少一級。反無人機的東西每一種距離都可能有，越近越常見。
+   三天換一次擺法；只看種子和第幾天，畫面（js/scene-post.js）和文字看的是同一份。 */
+const POST_AT={rural:0, town:1, city:1, front:3};
+const ANTI_P=[.4,.55,.8,1], ANTI_KIND=['net','jam','ear','gun'];
+function postNow(d=warDay()){
+  if (S.peace) return {t:-1, k:'open', anti:[]};
+  const pl=me().place, go=S.who?(frontGo('in',d)?1:frontGo('out',d)?-1:0):0, t=Math.max(pl==='front'?2:0,Math.min(pl==='rural'?1:3,(POST_AT[pl]||0)+go)), at='post'+Math.floor(d/3);
+  const k=t>1?(t>2?'dug':'hesco'):warRand(at)<.3?'plain':t?'hard':'check';                       // 後線有的時候就只是幾塊水泥
+  const L=warRand(at+'a')<ANTI_P[t]?ANTI_KIND.slice(t>2?1:0).sort((a,b)=>warRand(at+a)-warRand(at+b)).slice(0,t>1?2:1):[];
+  return {t, k, anti:t>2?['net',...L]:L};
+}
+const postLook=()=>{ const p=postNow(); return (STREET_LOOK.post[p.k]||'')+(p.anti.length?STREET_LOOK.anti[p.anti[p.anti.length-1]]:''); };
 
 /* ---------- 白天的車道口 ---------- */
 function openGate(){
   if (S.over || !S.started) return;
   const D=gate(); D.open=true; D.said=null; D.talk=(D.talk||0)+1; dirty.detail=true; if (MOBILE()) setTab('act');
-  if (renderer) setTimeout(prepStreet,250);          // 你在跟守門的人說話的時候，先把街準備好，走上去才不會頓一下
+  prepSoon();          // 你在跟守門的人說話的時候，先把街準備好，走上去才不會頓一下
 }
 function closeGate(){ if (!S.gate) return; if (S.gate.up) dayDown(); S.gate.open=false; dirty.detail=true; }
 /** 回到地下室。不在上面就什麼都不做 */
