@@ -7,7 +7,7 @@ function prng(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 60000, onStep, who } = {}) {
+export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 60000, onStep, who, rest } = {}) {
   const r = prng(seed), pick = a => a[Math.floor(r() * a.length)];
   const D = g.dom, seen = new Set();
   let acts = 0;
@@ -37,6 +37,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
       click(D.get('start')); return;
     }
     if (sh.querySelector('#mp-x')) { const L = live(sh.querySelectorAll('[data-send]')); click(L.length && r() < .6 ? pick(L) : D.get('mp-x')); return; }      // 白天的地圖
+    if (rest && sh.querySelector('#fw-rest1')) { click(D.get('fw-rest1')); return; }      // 有人代班：有時候留下來休息
     const btns = live(sh.querySelectorAll('button')).filter(b => !['nextday', 'again', 'readdoc'].includes(b.id));
     if (btns.length) click(btns[0]); else g.run('closeModal()');
   }
@@ -106,7 +107,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
   for (let i = 0; i < maxFrames; i++) {
     g.frame(ms);
     if (onStep) onStep(g, i);
-    if (g.run('S.over') && g.run('S.night') && D.get('sheet').innerHTML.includes('行動後檢討')) return { frames: i, acts, seen, parked };
+    if (g.run('S.over') && g.run('S.night') && /行動後檢討|休息日結束/.test(D.get('sheet').innerHTML)) return { frames: i, acts, seen, parked };
     if (!D.get('modal').hidden) { modal(); continue; }
     if (g.run('eveOn()')) {                                  // 夜裡：走到哪裡就做那裡的事，有時候早點睡
       g.run('uiClock=-1e9; dirty.detail=true; flushUI()');
@@ -117,6 +118,10 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
       click(bed && r() < .6 ? bed : L.length && r() < .7 ? pick(L) : pick(inDetail('[data-eve-go]').concat(L)), 'detail'); continue;
     }
     if (g.run('S.over')) continue;
+    if (g.run('offDay()&&!gateOn()')) {                      // 休息日：到處走、做點什麼
+      if (g.run('!!S.task||!!S.restAt')) continue;
+      refresh(); const L = inDetail('[data-rest]'); click(pick(L.length && r() < .7 ? L : inDetail('button')), 'detail'); continue;
+    }
     if (g.run('!S.running') && r() < .5) g.run('setSpeed(8)');
     if (g.run('canPark()') && r() < .3) { refresh(); click(inDetail('[data-cmd="park"]')[0], 'detail'); parked++; continue; }      // 有 STAT 在等：先放下手上的事
     if (g.run('!!S.task') || g.run('!!S.skip') || r() < .8) continue;

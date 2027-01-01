@@ -169,7 +169,7 @@ function buildCrew(){
     const sit = i<6;                       // 有椅子的就坐著，站著的是還在等叫號的
     const g=person(CIV[i%CIV.length], false,
       {trouser:[0x2b3236,0x33302a,0x2a2f38][i%3], skin:SKIN[i%SKIN.length],
-       cap: i===2?0x4a4238 : null, pack: i===5?0x4b4238 : null, sit: sit && ['lap','lean','cross'][i%3], lo:true});
+       cap: i===2?0x4a4238 : null, pack: i===5?0x4b4238 : null, sit: sit && ['lap','lean','cross'][i%3], ...seatKit(i*2+1), lo:true});
     g.position.set(x,0,z); g.rotation.y = sit ? (Math.PI*1.1+fxRnd(-.35,.35)) : fxRnd(0,6.2);
     scene.add(g);
     if (sit) chair(x,z,g.rotation.y);

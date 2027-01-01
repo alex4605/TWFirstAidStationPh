@@ -390,7 +390,7 @@ function dressCrowd(small){
   };
   // 背靠牆坐在地上的人（面向 -z，靠著南牆）
   const leaner=(x,z,ry,child)=>{
-    const g=person(nextC(),false,{trouser:TRO[ci%TRO.length],skin:SKIN[ci%4],floor:true,child:child?.6:0,lo:true});
+    const g=person(nextC(),false,{trouser:TRO[ci%TRO.length],skin:SKIN[ci%4],floor:true,child:child?.6:0,...(child?{}:seatKit(ci)),lo:true});
     g.position.set(x,0,z); g.rotation.y=ry; add(g);
   };
   // 家當

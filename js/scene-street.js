@@ -69,9 +69,9 @@ function buildStreet(place){
   const moon=new THREE.Mesh(new THREE.CircleGeometry(1.15,28),new THREE.MeshBasicMaterial({color:0xe6e4d4,fog:false})); moon.position.set(cx-.4,21,cz-56.4); const halo=glow(0x9fb4c8,9,-.4,21,-56.3); g.add(stars,moon);
   const drone=glow(0xff5a48,.5,0,15,-46);
   // 守路口的人：士兵和員警各兩個，只有一組看得到
-  const guards=['army','police'].map(k=>{ const b=new THREE.Group(); [[-1.9,-7.5,.5],[2.1,-7.3,-.4]].forEach(([x,z,ry],i)=>{ const m=uniform(k,i); m.position.set(cx+x,0,cz+z); m.rotation.y=ry; b.add(m); }); g.add(b); return b; });
+  const guards=['guard','police'].map(k=>{ const b=new THREE.Group(); [[-1.9,-7.5,.5],[2.1,-7.3,-.4]].forEach(([x,z,ry],i)=>{ const m=uniform(k,i); m.position.set(cx+x,0,cz+z); m.rotation.y=ry; b.add(m); }); g.add(b); return b; });
   // 白天在騎樓下排隊等看診的人
-  const line=[0,1,2,3,4].map(i=>{ const m=person([0x6f7f86,0x8a6a55,0x55705c,0x7a6a86,0x9a8a60][i],false,{trouser:0x30383c,skin:SKIN[i%4],...(i===2?{style:'bob'}:{})}); m.position.set(cx+3.9-(i%2)*.12,0,cz+7.3-i*.95); m.rotation.y=(i%2?-.3:.2); g.add(m); return m; });
+  const line=[0,1,2,3,4].map(i=>{ const m=person([0x6f7f86,0x8a6a55,0x55705c,0x7a6a86,0x9a8a60][i],false,{trouser:0x30383c,skin:SKIN[i%4],...(i===2?{style:'bob'}:{}),...civKit(i*5+1+Math.floor(fxRnd(0,3)))}); m.position.set(cx+3.9-(i%2)*.12,0,cz+7.3-i*.95); m.rotation.y=(i%2?-.3:.2); g.add(m); return m; });
   // 雨：一批短線，繞著鏡頭落下。撐傘的人是排隊的人
   const N=MOBILE()?220:420, rp=new Float32Array(N*6), rr=mulberry(5); for (let i=0;i<N;i++){ const x=cx-11+rr()*22, y=rr()*10, z=cz+9-rr()*26; rp.set([x,y,z,x+.03,y+.42,z],i*6); }
   const rain=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(rp,3)),new THREE.LineBasicMaterial({color:0xaebfca,transparent:true,opacity:.34,fog:false})); rain.frustumCulled=false; rain.userData.nav=0; g.add(rain);
@@ -187,7 +187,7 @@ function showStreet(on){
   renderer.shadowMap.needsUpdate=true;
 }
 /** 地下室這一頭：白天站在車道口的那個人。走近了會看你 */
-function buildGateMen(){ M.gateMen=['army','police'].map(k=>{ const m=person(...PASS_MAN[k]); m.position.set(3.3,0,-12.3); m.rotation.y=.5; m.visible=false; scene.add(m); return m; }); }
+function buildGateMen(){ M.gateMen=['guard','police'].map(k=>{ const m=uniform(k,0); m.position.set(3.3,0,-12.3); m.rotation.y=.5; m.visible=false; scene.add(m); return m; }); }
 function stepGateMen(dt){
   const k=S.over||S.peace||!S.started||!S.who?-1:guardOf()===GUARD_SAY.army?0:1;
   M.gateMen.forEach((m,i)=>{ m.visible=i===k; if (i===k) animate(m,dt,{look:Math.hypot(player.pos[0]-3.3,player.pos[1]+12.3)<4?lookAtXZ(m,player.pos[0],player.pos[1]):0, stand:3}); });

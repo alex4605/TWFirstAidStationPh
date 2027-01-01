@@ -44,6 +44,7 @@ export function makeDom(onHtml) {
       this.classList = new ClassList(attrs.class); this.style = {}; this.children = []; this.listeners = {};
       this.hidden = 'hidden' in attrs; this.disabled = 'disabled' in attrs; this.checked = 'checked' in attrs; this.value = attrs.value || '';
       this.scrollTop = 0; this.scrollHeight = 0; this.clientWidth = 1280; this.clientHeight = 720; this.firstChild = { textContent: '' }; this.nextSibling = null;
+      this.click = () => {};                              // 程式自己去按的（選檔案）
       // 有些程式把方法拿下來單獨用
       this.querySelectorAll = s => this.#all().filter(k => matches(k, s));
       this.querySelector = s => this.#all().find(k => matches(k, s)) || null;      // 找不到就跟瀏覽器一樣回 null——「面板上沒有那顆按鈕」本身就是一種錯

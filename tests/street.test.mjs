@@ -137,6 +137,16 @@ test('可以走出去不回來：先問一次、走到路口之前可以回頭�
   for (const f of ['here', 'far', 'lost']) for (const far of [0, 1, 2, 3]) assert.doesNotMatch(g.run(`S.who.family='${f}'; S.left.far=${far}; leftText().join('')`), /undefined|NaN/);
 });
 
+test('夜裡也可以走出去不回來：先問、可以回頭，去別的地方或去睡就不走了；最後一頁寫的是晚上的事', () => {
+  const up = () => { const g = day('LN'); g.run("clockOut(); S.stage=1; startEve(); S.eve.here='ramp'; eveDo('climb')"); return g; }, ids = g => J(g, "eveActs('up').map(a=>a.id)");
+  const g = up(), m = g.run('S.eve.min'); assert.ok(ids(g).includes('leave')); g.run("eveDo('leave')"); assert.match(g.run("$('sheet').innerHTML"), /沒有人會怪你/); assert.ok(g.run("$('sheet').innerHTML.includes(eveClock())")); g.run("$('lv-stay').onclick()"); assert.ok(!g.run('S.leave'));
+  g.run("eveDo('leave'); $('lv-go').onclick(); tickLeave(1); renderEve()"); assert.deepEqual(ids(g), ['turn']); assert.doesNotMatch(g.run("$('detail').innerHTML"), /data-eve-go=/); g.run("eveDo('turn')"); assert.ok(g.run('!S.leave&&S.eve.up&&!S.left')); assert.equal(g.run('S.eve.min'), m, '走出去和回頭不花時間');
+  g.run("startLeave(); eveGo('bed')"); assert.ok(!g.run('S.leave||S.eve.up')); const b = up(); b.run('startLeave(); openHandover()'); assert.ok(!b.run('S.leave||S.eve.up'));
+  const h = up(); h.run('startLeave(); for (let i=0;i<400&&S.leave;i++) tickLeave(.1)'); assert.ok(h.run('!!S.left&&!eveOn()&&!S.night')); const t = h.run("$('sheet').innerHTML"); assert.match(t, /你離開了/); assert.doesNotMatch(t, /undefined|NaN|nextday/); assert.ok(h.run('S.left.t') >= 720); assert.equal(h.run('readSave()'), null);
+  for (const f of ['here', 'far', 'lost', '']) for (const far of [0, 1, 2, 3]) { const x = h.run(`S.who.family='${f}'; S.left.far=${far}; leftText().join('')`); assert.doesNotMatch(x, /undefined|NaN|再坐一下/); }
+  const p = up(); p.run('S.peace=true'); assert.ok(!ids(p).includes('leave'), '停火了就不用逃');
+});
+
 test('結束方式：20:00 有人來找你談；答應就到這裡，不答應照常過夜、三天內不再問；舊存檔照樣讀得進來', () => {
   const want = { evac: "postNow=()=>({t:3,k:'dug',anti:[]})", rest: 'S.fatigue=95', family: "S.who.family='lost'", relief: '', move: "netNow=()=>({all:10,gone:['中正站'],kept:[]})" };
   for (const [k, set] of Object.entries(want)) { const g = day('FW' + k, {}, { day: 7 }); g.run(`${set}; for (const q in FAREWELL) FAREWELL[q].p=q==='${k}'?1:0`);

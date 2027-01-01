@@ -30,6 +30,10 @@ const rules = {
   'no-fallthrough': 'error', 'no-unsafe-negation': 'error', 'no-unsafe-finally': 'error', 'no-sparse-arrays': 'error',
   'no-compare-neg-zero': 'error', 'no-loss-of-precision': 'error', 'no-unused-expressions': ['error', { allowShortCircuit: true, allowTernary: true }],
   'no-eval': 'error', 'no-implied-eval': 'error', 'no-new-func': 'error', 'no-script-url': 'error', 'no-debugger': 'error',
+  'no-constant-condition': 'error', 'no-constant-binary-expression': 'error', 'no-cond-assign': ['error', 'except-parens'], 'for-direction': 'error', 'no-redeclare': ['error', { builtinGlobals: false }],
+  'no-unsafe-optional-chaining': 'error', 'no-ex-assign': 'error', 'no-global-assign': 'error', 'no-setter-return': 'error', 'getter-return': 'error', 'no-invalid-regexp': 'error',
+  'no-misleading-character-class': 'error', 'no-empty-character-class': 'error', 'no-irregular-whitespace': ['error', { skipStrings: true, skipTemplates: true, skipComments: true, skipRegExps: true }],
+  'no-useless-backreference': 'error', 'no-obj-calls': 'error', 'no-shadow-restricted-names': 'error', 'no-delete-var': 'error', 'no-octal': 'error', 'no-empty-pattern': 'error', 'no-unused-labels': 'error',
 };
 export default [
   { ignores: ['vendor/**', 'node_modules/**'] },
@@ -39,5 +43,5 @@ export default [
   { files: ['tests/**/*.mjs', 'tools/**/*.mjs', '*.mjs'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: node },
     rules: { ...rules, 'no-template-curly-in-string': 'off', 'no-unused-vars': 'error' } },
   // 這支的程式有一部分是送進瀏覽器頁面裡執行的，看得到遊戲的全域名稱
-  { files: ['tests/e2e/*.mjs'], languageOptions: { globals: { ...browser, ...names } } },
+  { files: ['tests/e2e/*.mjs'], languageOptions: { globals: { ...browser, ...names } }, rules: { 'no-global-assign': 'off' } },
 ];

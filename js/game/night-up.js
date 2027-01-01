@@ -13,7 +13,7 @@ function eveClimb(){
 /** 回到車道口。不在上面就什麼都不做 */
 function eveDown(){
   const E=S.eve; if (!E || !E.up) return;
-  E.up=false; E.go=null; S.meetAsk=null; player.pos=spotOf('ramp').slice(); player.yaw=0; player.face=null; showStreet(false); dirty.detail=true;
+  E.up=false; E.go=null; S.meetAsk=S.leave=null; player.pos=spotOf('ramp').slice(); player.yaw=0; player.face=null; showStreet(false); dirty.detail=true;
 }
 /** 街上走得到的範圍：兩邊是房子，前面是路障，後面是車道口 */
 /** 鏡頭離人多遠：背後就是房子的時候拉近，不要卡進牆裡 */
@@ -22,10 +22,12 @@ const upCar=(x,z)=>{ for (const o of M.passOn||[]) if (PASS_CAR[o.k]&&Math.abs(z
   const a=x-UP.x, b=z-UP.z; return [b>-6.9&&b<-2&&a<-2.35?UP.x-2.35:b>.1&&b<2.5&&a>2.75?UP.x+2.75:x, z]; };      // 路邊停著的車，人走不進去
 const upClamp=(x,z)=>upCar(Math.max(UP.x-UP.w,Math.min(UP.x+UP.w,x)), Math.max(UP.z-UP.n,Math.min(UP.z+UP.s,z)));
 function upActs(add){
+  if (S.leave){ add('turn','回頭','走到路口之前，都還來得及。',0); return; }
   meetActs(add); const n=S.eve.watch||0; add('watch','看一下誰會經過',n>=EVE_WATCH?'街上沒有人了。':'站在騎樓的影子裡，等一下。',T.eveWatch,n>=EVE_WATCH);
   add('sky','站一會兒，什麼都不做','吹一下風。回去會比較好睡。',T.eveSky);
   add('flash','用手電筒往那排燈閃三下','天邊那一排小燈，是附近的急救站。有人看到，就會閃回來。',T.eveFlash);
   add('cover','把車道口的遮光布拉好','從外面看，縫裡漏著光。拉好、壓上磚頭，明天早上的曝光會低一點。',T.eveCover);
+  if (!S.peace) add('leave','走出去，不回來','離開這一站，去找你要找的人。沒有人會怪你。',0);
 }
 Object.assign(EVE_SAID,{
   climb:()=>streetLook(true)+byDay(NIGHT_UP[warMood()]),

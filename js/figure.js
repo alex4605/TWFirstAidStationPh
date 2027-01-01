@@ -167,7 +167,7 @@ function sculptPerson(col, kit, det){
   /* 頭 */
   const H=HEADY, hd={bone:BONE.head};
   // 頭髮或帽子蓋住的頭頂往裡縮：兩層都是多邊形，面數少的時候外層的平面會切進頭皮，頭頂就露出一塊膚色
-  const under=kit.style==='thin'&&kit.cap==null?.94:.90, skull=SKULL.map(([y,x,z,c])=>y>.08?[H+.08+(y-.08)*under,x*under,z*under,0,c]:[H+y,x,z,0,c]);
+  const under=kit.style==='thin'&&kit.cap==null&&!kit.hat?.94:.90, skull=SKULL.map(([y,x,z,c])=>y>.08?[H+.08+(y-.08)*under,x*under,z*under,0,c]:[H+y,x,z,0,c]);
   B.loft(skull, N(9,12,16), skin, {bone:BONE.head,dome:.35});
   const faceZ=(x,y)=>{ const h=skullAt(y); return h[2]+h[1]*Math.sqrt(Math.max(0,1-(x/h[0])**2)); };
   B.loft([[H-.040,.018,.012,0,faceZ(0,-.04)+.004],[H-.028,.019,.016,0,faceZ(0,-.03)+.008],[H-.005,.011,.010,0,faceZ(0,0)+.004],[H+.026,.007,.004,0,faceZ(0,.026)]], N(4,5,6), shadeHex(skin,.94), hd);
@@ -191,8 +191,8 @@ function sculptPerson(col, kit, det){
   /* 頭髮：髮際線隨角度走。額頭高、鬢角到耳前、後面到頸後 */
   const hs=kit.style||'short', sm=(a,b,x)=>{ const u=Math.max(0,Math.min(1,(x-a)/(b-a))); return u*u*(3-2*u); };
   const line=(front,side,back)=>t=>{ const a=Math.abs(t); return a<1.25?front+(side-front)*sm(.55,1.25,a):side+(back-side)*sm(1.55,2.3,a); };
-  if (!kit.ppe && kit.helmet==null && kit.bonnet==null){
-    const flat=kit.cap!=null, rows=N(4,5,7), seg=N(13,14,20), hc=(t,y)=>shadeHex(hair,1+.10*Math.sin(t*9+y*30));           // flat：被帽子壓平；hc：髮絲的深淺
+  if (!kit.ppe && kit.helmet==null && kit.bonnet==null && kit.scarf==null){
+    const flat=kit.cap!=null||!!kit.hat, rows=N(4,5,7), seg=N(13,14,20), hc=(t,y)=>shadeHex(hair,1+.10*Math.sin(t*9+y*30));           // flat：被帽子壓平；hc：髮絲的深淺
     if (hs==='bob') B.shell(.152,line(.070,-.104,-.118),rows,seg,hc,{k:flat?.012:.018,puff:flat?0:.35});
     else B.shell(.152,hs==='thin'?line(.100,.004,-.074):line(.074,-.020,-.095),rows,seg,hc,{k:flat?.0088:hs==='thin'?.010:.013,puff:flat||hs==='thin'?0:.25});
     if (hs==='bun') B.loft([[H+.052,.020,.020,0,-.150],[H+.070,.044,.036,0,-.158],[H+.100,.050,.042,0,-.160],[H+.130,.036,.032,0,-.150],[H+.142,.014,.014,0,-.146]], N(6,8,10), hc, hd);
@@ -243,6 +243,7 @@ function sculptPerson(col, kit, det){
     B.cord([[-.004,1.17,.134],[-.050,1.34,.134],[-.074,1.46,.080],[-.066,1.512,.0],[0,1.528,-.073],[.066,1.512,.0],[.074,1.46,.080],[.050,1.34,.134],[.004,1.17,.134]],.0042,kit.lanyard,BONE.chest);
     B.block(.056,.076,.006, 0,1.125,.130, 0xf2f3ee, {bone:BONE.chest}); B.block(.056,.018,.008, 0,1.155,.130, kit.lanyard, {bone:BONE.chest});
     B.block(.020,.024,.008, -.012,1.122,.130, 0x9a8a78, {bone:BONE.chest}); }
+  gearUp(B,kit,det,col);
   return B;
 }
 
@@ -294,7 +295,7 @@ function person(col, lying, kit){
   const g=new THREE.Group(), inner=new THREE.Group(); g.add(inner);
   const B=same?same.B:sculptPerson(kit.own?0xffffff:col, kit, lo?0:MOBILE()?1:2), bones=makeRig();
   // 迷彩：kit.camo 是哪一種花紋；half 只有褲子，上身穿便服
-  const wear=q=>{ if (kit.camo) q.setAttribute('camo',new THREE.BufferAttribute(camoMask(q.attributes.color.array,kit.half?[kit.trouser]:[col,kit.trouser,kit.helmet,kit.pack,kit.cap],kit.camo),1)); return q; };
+  const wear=q=>{ if (kit.camo) q.setAttribute('camo',new THREE.BufferAttribute(camoMask(q.attributes.color.array,kit.half?[kit.trouser]:[col,kit.trouser,kit.cap,kit.hat&&kit.hat[0]==='sun'?kit.hat[1]:null,...[kit.helmet,kit.pack].filter(h=>h!=null&&h>>16<0x80&&(h>>16)<(h>>8&255)*1.3)],kit.camo),1)); return q; };
   const posed=lying?POSE.lie:kit.sit?POSE[kit.sit]||POSE.sit:kit.floor?(kit.child||r(3)===0?POSE.hug:POSE.legs):null;
   if (posed) Object.entries(posed).forEach(([k,v])=>{ if (k==='y') bones[0].position.y=v; else bones[BONE[k]].rotation.set(...v); });
   else { bones[BONE.a1].rotation.set(-.04,0,-REST_Z); bones[BONE.a2].rotation.set(-.04,0,REST_Z); bones[BONE.e1].rotation.x=bones[BONE.e2].rotation.x=REST_E; }

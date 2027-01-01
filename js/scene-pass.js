@@ -20,6 +20,7 @@ const PASS_MAN={
   stu:[0xc3c8c4,false,{trouser:0x2b3550,style:'short',pack:0x2f4a66}], stu2:[0xc3c8c4,false,{trouser:0x2b3550,style:'tail',pack:0x8a4a4a}], farmer:[0x7d8a6a,false,{trouser:0x4a4438,cap:0xb89a5a,boot:true}], worker:[0x5a6a72,false,{vest:0xc08a24,helmet:0xd6c44a,trouser:0x343c42,boot:true}],
   emt:[0xa9b0ae,false,{vest:0xb0432c,band:0xe6e2c0,trouser:0x2b3036,boot:true,mask:0x9fc4d6}], medic:[0x414b36,false,{helmet:0x3c4632,vest:0x2b3226,trouser:0x3f4934,boot:true,pack:0x343c2b,camo:1}], hurt:[0x414b36,false,{bonnet:0xc9c4b2,trouser:0x3f4934,boot:true,camo:1}], hurt2:[0x6e6a5e,false,{bonnet:0xbdb6a2,trouser:0x3f4934,boot:true,camo:1,half:true}],
   uav:[0x5a5650,false,{cap:0x2a2f2c,glasses:true,trouser:0x3f4934,boot:true,pack:0x2a2f2c,camo:1,half:true}], uav2:[0x414b36,false,{helmet:0x3c4632,vest:0x2b3226,trouser:0x3f4934,boot:true,camo:1}], mech:[0x4b4a46,false,{cap:0x2a2f2c,camo:1,half:true,trouser:0x3f4934,boot:true,longSleeve:false}], crew:[0x353d2e,false,{helmet:0x23281f,trouser:0x353d2e,boot:true}],
+  guard:[0x414b36,false,{helmet:0x3c4632,vest:0x2b3226,trouser:0x3f4934,boot:true,camo:1}], rider:[0x6a7d8a,false,{helmet:0x8a3a34,trouser:0x353c42}],
   girl:[0xb08a58,false,{trouser:0x4a5a68,style:'tail'}], kid:[0x4f86a0,false,{child:.62,trouser:0x3b4a5a,pack:0xa04a3c}], bag:[0x5f6f5a,false,{trouser:0x40382f,pack:0x5a4a38}],
 };
 /* 一組人：每一個 [穿什麼, 往後多遠, 往旁邊多遠]；tool 是跟著走的東西；path 走哪裡：x 過路口、z 沿著人行道、in 走進急救站 */
@@ -85,8 +86,8 @@ const TOOL={
 function passBake(make){ const L=[], b=(w,h,d,c,x,y,z,o)=>{ const m=box(w,h,d,c,{rough:.8,...o}); m.position.set(x,y,z); L.push(m); return m; }; make(b,L);
   L.forEach(o=>o.updateMatrixWorld(true)); const m=new THREE.Mesh(bakeGeo(L,o=>o.matrixWorld,false,true),bakedShader(new THREE.MeshStandardMaterial({vertexColors:true}))); m.castShadow=true; m.userData.nav=0; return m; }
 
-/** 街上的人：同一種打扮只捏兩個，其他的共用 */
-const uniform=(w,i)=>{ const [c,l,kit]=PASS_MAN[w]; return person(c,l,{...kit, share:w+i%2}); };
+/** 街上的人：同一種人有好幾款打扮（js/looks.js），同一款只捏一個，其他的共用 */
+const uniform=(w,i)=>{ const [n,c,kit]=outfitOf(w,i); return person(c,false,{...kit, share:w+n}); };
 /* 民車的顏色；越靠近前線，車身蒙的灰越厚，越可能有彈孔 */
 const CIV_COL=[0x5d6f7c,0xa9adac,0x7a3a34,0x3c4650,0x6a7a5c,0x8a7a58,0xc4c6c0,0x40586e], DIRT=[.10,.30,.62,.88], HOLED=[0,.15,.6,.85];
 function dressCar(k,n){
@@ -97,7 +98,7 @@ function dressCar(k,n){
 function makePass(k){
   const root=new THREE.Group(), C=PASS_CAR[k], men=[], cars=[]; let len=0, v, path='x';
   if (C){ const first=dressCar(k); for (let i=0;i<(C.n||1);i++){ const m=i?new THREE.Mesh(first.geometry,first.material):first; m.castShadow=true; m.userData.nav=0; m.position.x=-i*(C.gap||0); root.add(m); } cars.push(first); v=C.v; len=(C.n||1)>1?C.gap:0;
-    if (k==='scooter') men.push(rider(root,'man')); if (/^mule/.test(k)){ const r=rider(root,'bare'); r.position.set(.02,.34,-.25); men.push(r); } }
+    if (k==='scooter') men.push(rider(root,'rider')); if (/^mule/.test(k)){ const r=rider(root,'bare'); r.position.set(.02,.34,-.25); men.push(r); } }
   else { const W=PASS_WALK[k]; v=W.v; path=W.path;
     W.m.forEach(([w,back,side],i)=>{ const m=uniform(w,i); m.position.set(-back,0,side); m.rotation.y=Math.PI/2; root.add(m); men.push(m); len=Math.max(len,back); });
     if (W.veh){ const c=carBake(L=>VEH[W.veh](0,L)); root.add(c); cars.push(c); men.push(rider(root,W.man)); }
@@ -108,7 +109,7 @@ function makePass(k){
     const e=new THREE.Mesh(geo('slit'+(k==='scooter'),()=>new THREE.BoxGeometry(.06,.07,k==='scooter'?.16:1.5)),basicMat(0xffe2b0,1)); e.position.set(x,.72,0); root.add(p,e); lit.push(p,e); }
   root.visible=false; M.street.g.add(root); return {k, root, lit, men, cars, v, path, len, at:postNow().t, used:0};
 }
-function rider(root,w){ const [c,l,kit]=PASS_MAN[w], m=person(c,l,{...kit,sit:true,lo:true}); m.position.set(-.34,.24,0); m.rotation.y=Math.PI/2; root.add(m); m.userData.still=true; return m; }
+function rider(root,w){ const [,c,kit]=outfitOf(w,0), m=person(c,false,{...kit,sit:true,lo:true}); m.position.set(-.34,.24,0); m.rotation.y=Math.PI/2; root.add(m); m.userData.still=true; return m; }
 /** 做好的留著重複用；離前線的距離變了要重做，太多就把最久沒出來的丟掉。民車每一種留兩台不同顏色的 */
 const PASS_KEEP=22; let passUsed=0;
 function passGet(k){

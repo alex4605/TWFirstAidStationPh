@@ -134,7 +134,7 @@ function startWorld(){
     const {heat,scout,...rest}=fx; if (heat) worldNow({heat}); if (scout) S.noScout=true;       // 天氣和路況一早就是那樣，其他的白天才到
     worldJobs(rest,'ev'+k); S.pending.push({at:15+i*22+keyedRand('evat'+k)*60, wld:{txt,fx:rest}}); });
   [['front',frontFx()],['net',netFx()]].forEach(([k,{rx,...rest}])=>{ if (rx) worldJobs({rx},k); worldNow(rest); });
-  const echo=echoNow(); S.wldEcho=[...((CARRY&&CARRY.wld&&CARRY.wld.echo)||[]), ...(echo?[echo.id]:[])]; if (echo) worldNow({tired:-3});
+  const echo=echoNow(); S.wldEcho=[...((CARRY&&CARRY.wld.echo)||[]), ...(echo?[echo.id]:[])]; if (echo) worldNow({tired:-3});
   worldAsk(); worldQuiz(); worldSudden();
 }
 /** 這件事今天有沒有可能來：接著你之前的決定、今天的消息、戰線、附近的設施 */

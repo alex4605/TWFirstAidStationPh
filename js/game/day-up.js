@@ -93,7 +93,7 @@ function gateActs(){
     add('down','回到地下室','',0); if (!S.peace) add('leave','走出去，不回來','離開這一站，去找你要找的人。沒有人會怪你。',null); return out; }
   if (!S.peace) add('ask','問他外面怎麼樣',D.did.ask?'今天問過了。':'他站在這裡，看得到所有經過的人。',T.dayAsk,D.did.ask);
   add('climb',D.warned?'還是要上去':'走上地面',S.peace?'今天沒有人擋你。':gateShut()?'上面還在盤旋，誰都不能上去。':`白天在外面，每 10 分鐘曝光多 ${Math.round(upHeat()*10)}。${upHeat()<DAY_HEAT?'今天的天氣，上面看不清楚。':''}`,T.dayUp,gateShut());
-  add('back','回調劑檯','',null); return out;
+  add('back',S.off?'回公共空間':'回調劑檯','',null); return out;
 }
 /** 上面的事要花時間：做的時候人留在街上 */
 function gateWork(n,min,then){ const D=gate(); D.busy=true; startWork(n,min,then); D.busy=false; }
@@ -103,7 +103,7 @@ function gateDo(id){
   const tell=t=>{ D.said={who:G.n,t}; dirty.detail=true; };
   if (id.startsWith('say')){ D.said=meetSay(+id[3]); D.look=null; dirty.detail=true; return; }
   S.meetAsk=null;
-  if (id==='back'){ closeGate(); goTo('pharm'); return; }
+  if (id==='back'){ closeGate(); goTo(S.off?'pub':'pharm'); return; }
   if (id==='leave'){ askLeave(); return; } if (id==='turn'){ leaveBack(); return; }
   if (id==='down'){ dayDown(); D.said=null; return; }
   if (id==='ask'){ D.did.ask=true; gateWork('問外面的狀況',T.dayAsk,()=>{ const n=S.who&&warDay()>1?netNow().gone:[]; tell(byDay(GUARD_NEWS[warMood()])+(n.length?`他想了一下，又說：「${n[0]}那邊，這兩天沒有人過來。」`:'')); }); return; }

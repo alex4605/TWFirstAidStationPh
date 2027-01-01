@@ -60,6 +60,7 @@ function openDoc(back){
   ()=>{ $('dclose').onclick=()=>{ if (typeof back==='function') back(); else closeModal(); }; });
 }
 function openBrief(){
+  if (S.off){ openRestDay(); return; }
   const again=DAY>4;                   // 接續的人已經看過說明：先給昨天留下來的，說明收起來
   S.spots=null; S.scoutSay={}; S.go=chiefPlan();
   openModal(`<h1>${again?dayName(DAY)+'早上':'還開著'}</h1>

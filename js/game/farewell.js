@@ -19,7 +19,7 @@ const FAREWELL={
     no:'「我知道。」對方把一包東西塞給你，是你愛吃的那一種餅乾，已經壓碎了。「我住在收容所，走路二十分鐘。你好了就來。」', fx:-14,
     end:['你下去拿背包。大家都知道了，沒有人說什麼，只有人把你的杯子洗乾淨，放進你的背包裡。','站長送你到坡道口。「藥局的門我會鎖好。」他停了一下，「鑰匙你留著也可以。」','你們走得很慢，一路在說這幾天的事。說到一半，兩個人都停下來，發現路邊有一家店開著，在賣熱的湯。','你把識別證收進口袋，沒有丟掉。']},
   relief:{n:'有人來輪替', who:'站長', p:.4, yes:'好，交給你了', stay:'我再待一陣子', when:()=>DAYS_IN()>=2,
-    ask:['站長帶了一個人進來，背著很大的背包，識別證別得很正。「辛苦您了。這位也是藥師，來跟您輪替的。」','「您願不願意先去後面休息一陣子？這裡我們會顧好。您想回來，隨時都可以回來。」'],
+    ask:['站長帶了一個人進來，背著很大的背包，識別證別得很正。「辛苦您了。這位也是藥師，來跟您輪替的。」','「您願不願意先去後面休息一陣子？這裡我們會顧好。不想走，在站裡休息一兩天也可以。」'],
     no:'站長點點頭。新來的藥師把背包放下：「那我今晚先幫你看著，你去睡。明天一早我去下一站。」', fx:-14,
     end:['你帶著新來的藥師走了一圈：哪一格抽屜會卡住、冰箱的門要推兩次、哪一床的人會說自己沒事，其實有事。','交接寫了三頁。寫到最後，你加了一行：「累的時候去坐那張椅子，那張比較好坐。」','車子來的時候，護理師跑出來，把一包分裝袋塞給你。裡面沒有藥，是每個人寫的一張小紙條。','你在車上睡著了。醒來的時候，第一件事是看時間，想到該量冰箱的溫度。然後才想起來，今天有人會去量。']},
   move:{n:'去隔壁站', who:'站長', p:.3, yes:'我過去', stay:'我留在這裡', when:()=>DAYS_IN()>=3&&!!S.who&&warDay()>1&&netNow().gone.length>0,
@@ -30,24 +30,28 @@ const FAREWELL={
 /** 今晚有沒有人來找你談。看種子和第幾天，不抽主亂數 */
 function farewellNow(){
   if (S.peace || S.left) return null; const no=S.endNo||[];
-  return Object.keys(FAREWELL).find(k=>{ const F=FAREWELL[k]; return F.when() && !no.some(x=>x[0]===k&&DAY-x[1]<FAREWELL_GAP) && keyedRand('bye'+DAY+k)<F.p; })||null;
+  return Object.keys(FAREWELL).find(k=>{ const F=FAREWELL[k]; if (S.rest && !['evac','family'].includes(k)) return false;      // 有人代班的這幾天，不再問輪替
+    return F.when() && !no.some(x=>x[0]===k&&DAY-x[1]<FAREWELL_GAP) && keyedRand('bye'+DAY+k)<F.p; })||null;
 }
 /** 問你。then：說「再待一陣子」之後接著做什麼 */
 function askFarewell(k,then){
-  const F=FAREWELL[k];
+  const F=FAREWELL[k], days=k==='relief'?restMax():0, rest=n=>()=>{ (S.endNo=S.endNo||[]).push([k,DAY]); closeModal(false); startRest(n); then(); };
   openModal(`<h1>${F.n}</h1><p class="kicker">20:00　·　${dayName(DAY)}　·　白班結束</p>
     <div class="note"><b>${F.who}</b></div>${F.ask.map(t=>`<p class="mlede">${t}</p>`).join('')}
     <p class="sm">答應了，這一輪就到這裡。不答應就照常過今晚，過幾天可能還會再問你。兩個都可以。</p>
-    <div class="btnrow"><button class="pbtn" id="fw-stay">${F.stay}</button><button class="gbtn" id="fw-go">${F.yes}</button></div>`,
+    ${days?`<div class="note">你也可以不走。<b>請他代班${days>1?'一兩天':'一天'}，你留在站裡休息</b>：白天晚上都不接單，想睡就睡，站裡隨便走。休完再回來值班。</div>`:''}
+    <div class="btnrow"><button class="pbtn" id="fw-stay">${F.stay}</button>${days?'<button class="gbtn" id="fw-rest1">休息一天</button>':''}${days>1?'<button class="gbtn" id="fw-rest2">休息兩天</button>':''}<button class="gbtn" id="fw-go">${F.yes}</button></div>`,
     ()=>{ $('fw-stay').onclick=()=>{ (S.endNo=S.endNo||[]).push([k,DAY]); if (F.fx) S.fatigue=Math.max(0,S.fatigue+F.fx); log(`${F.n}：你說你再待一陣子。`,'l-key'); dirty.top=true;
         openModal(`<h1>${F.n}</h1><p class="mlede">${F.no}</p>${F.fx?'<p class="sm">今晚有人幫你看著一陣子，比較不累。</p>':''}<div class="btnrow"><button class="pbtn" id="fw-on">繼續</button></div>`,()=>{ $('fw-on').onclick=()=>{ closeModal(false); then(); }; }); };
+      if ($('fw-rest1')) $('fw-rest1').onclick=rest(1); if ($('fw-rest2')) $('fw-rest2').onclick=rest(2);
       $('fw-go').onclick=()=>{ closeModal(false); endRun(k); }; });
 }
 /** 這一輪結束。how：FAREWELL 的代號，或 'leave'（自己走出去） */
 function endRun(how){
   const H=S.helpers.filter(r=>r.active&&!r.away);
-  S.left={how, t:S.t, far:Math.max(0,postNow().t), n:S.jobs.filter(j=>j.status==='done').length, who:H[0]?H[0].h.name:'護理師', wait:pending().length};
-  clockOut(); $('btn-aar').textContent='最後一頁'; saveNextDay(); openLeft();
+  const E=eveOn()?S.eve:null; S.leave=null;
+  S.left={how, night:!!E, t:E?720+E.min:S.t, far:Math.max(0,postNow().t), n:S.jobs.filter(j=>j.status==='done').length, who:H[0]?H[0].h.name:'護理師', wait:pending().length};
+  S.eve=null; clockOut(); $('btn-aar').textContent='最後一頁'; saveNextDay(); openLeft();
 }
 /** 最後一頁 */
 function openLeft(){

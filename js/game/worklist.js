@@ -9,6 +9,7 @@ function selJob(){ return S.jobs.find(j=>j.n===S.sel); }
 function toBench(){ dayDown(); if (S.gate) S.gate.open=false; M.chase=true; player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; player.face=null; }
 function pushJob(spec){
   endSkip(); S.bgOff=false; if (S.bg) S.bg.hold=true;  // 有人來了：手上的雜事先停，人處理完了再接下去
+  if (S.off) return null;                            // 休息日：有人代班，不會有工作單送到你手上
   if (!canTake(spec)){ if (spec.kind==='emt') coverScene(spec); return null; }
   const j = {...spec, n:S.nextN++, issued:S.t, status:'pending'};
   // 打亂選項順序（每張工作單一份，不改到題庫本身）
@@ -126,12 +127,12 @@ function bgNext(){
 }
 /** 沒有人在等、手上也沒有事：自動接著做空檔工作。剛做完的那一件還攤在面前時不搶，先讓人看完 */
 function autoBg(){
-  if (!AUTO() || S.bgOff || S.bg || S.task || S.skip || S.parked || S.over || gateOn() || !S.running || !$('modal').hidden || onYou()) return;
+  if (!AUTO() || S.off || S.bgOff || S.bg || S.task || S.skip || S.parked || S.over || gateOn() || !S.running || !$('modal').hidden || onYou()) return;
   const j=selJob(); if (j && j.status!=='pending') return;
   const k=bgNext(); if (k) startBg(k);
 }
 function startBg(id){
-  if (S.over || !bgOpen(id)) return;
+  if (S.over || S.off || !bgOpen(id)) return;
   if (S.bg) stopBg();
   const b=BGJOBS[id];
   let mult=1;
@@ -159,7 +160,7 @@ function tickBg(dt){
 const autoBtn=()=>`<button class="sbtn auto ${AUTO()?'on':''}" data-bg="auto" aria-pressed="${AUTO()}" title="沒有人在等的時候，空檔工作自己接著做">自動：${AUTO()?'開':'關'}</button>`;
 function renderBg(){
   const el=$('bgbar');
-  if (S.over){ put('bgbar',''); return; }              // 下班了：沒有空檔工作可以接
+  if (S.over || S.off){ put('bgbar',''); return; }              // 下班了：沒有空檔工作可以接
   if (!S.bg){
     const p=S.bgPaused && bgOpen(S.bgPaused.id) ? S.bgPaused : null;
     put('bgbar', `<span class="bgl">空檔工作</span>

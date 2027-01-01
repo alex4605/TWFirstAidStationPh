@@ -5,6 +5,7 @@
 const DIARY_MAX=40;
 /** 今天值得記的事，最多兩件：先記大的，再記一件平常的（平常的一天換一種，翻起來才不會每天都一樣） */
 function dayNote(){
+  if (S.off) return restNote();
   const L=[], done=k=>S.jobs.filter(j=>j.kind===k && j.status==='done'), cbr=done('cbr')[0], scav=done('scav')[0], small=[];
   const crowd=done('crowd')[0], ass=done('ass')[0], edu=done('edu')[0], end=t=>/[。？！]$/.test(t)?t:t+'。';
   const hit=S.jobs.filter(j=>j.kind==='rx' && j.caught && j.pat);
