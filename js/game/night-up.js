@@ -18,6 +18,8 @@ function eveDown(){
 /** 街上走得到的範圍：兩邊是房子，前面是路障，後面是車道口 */
 /** 鏡頭離人多遠：背後就是房子的時候拉近，不要卡進牆裡 */
 const upBack=(x,sn,dist,z,cs)=>{ const room=5.2+(sn>0?1:-1)*(x-UP.x), south=cs<-.01?(UP.z+8.5-z)/-cs:dist; return Math.min(dist,south,Math.abs(sn)<.01?dist:room/Math.abs(sn)); };      // 左右是房子，後面是車道口的橫樑
+/** 你和鏡頭之間停著車：鏡頭要升高，從車頂上方看過去 */
+const upBlocked=(x,z,sn,cs,dist)=>(M.passOn||[]).some(c=>{ if (!c.car) return false; for (let d=1;d<dist+.3;d+=.3) if (carHits(c,x-sn*d,z-cs*d,.3)) return true; return false; });
 const upCar=(x,z)=>{ for (const o of M.passOn||[]) if (PASS_CAR[o.k]&&Math.abs(z-o.z)<2.9&&Math.abs(x-o.x)<1.3) x=o.x+(x<o.x?-1.3:1.3);
   const a=x-UP.x, b=z-UP.z; return [(b>-6.9&&b<-.1||b>1.3)&&a<-2.35?UP.x-2.35:b>.1&&b<2.5&&a>2.75?UP.x+2.75:x, z]; };      // 路邊停著的車，人走不進去
 const upClamp=(x,z)=>upCar(Math.max(UP.x-UP.w,Math.min(UP.x+UP.w,x)), Math.max(UP.z-UP.n,Math.min(UP.z+UP.s,z)));

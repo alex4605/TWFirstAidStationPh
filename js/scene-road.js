@@ -61,3 +61,17 @@ function cornerWall(put,x,z,h,c,q){
     if (R()<.35) put(.72,.46,.34,0x6d7573,wx,y-.66,z+.19); }
   for (let y=4.1;y<h-1;y+=3) put(6.84,.07,.04,shadeHex(c,.8),x,y-.35,z+.02);      // 樓層的線
 }
+/** 急救站上面那棟樓朝街的一面：窗戶、窗台、冷氣、落水管；車道口的招牌、限高桿、反光鏡 */
+function stationFront(put,L,g,wins){
+  const c=0x2b3234, hi=shadeHex(c,1.35), lo=shadeHex(c,.72), R=mulberry(77), F=9.68, sign=(t,bg,ink,w,h,x,y,z)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:textTex(t,bg,ink),roughness:.9})); m.position.set(UP.x+x,y,UP.z+z); m.rotation.y=Math.PI; g.add(m); put(w+.08,h+.08,.06,0x20272a,x,y,z+.05); };
+  for (const y of [4.35,6.95]) put(13,.16,.14,hi,0,y,F-.02); for (const x of [-5.5,-2.75,0,2.75,5.5]) put(.26,5.4,.10,shadeHex(c,1.14),x,6.8,F);
+  for (const y of [5.65,8.25]) for (const x of [-4.1,-1.38,1.38,4.1]){
+    put(1.74,1.54,.06,hi,x,y,F); put(1.60,1.40,.06,0x12181b,x,y,F-.02,0,0,{rough:.3}); put(.05,1.40,.06,hi,x,y,F-.05); put(1.84,.08,.24,hi,x,y-.80,F-.10); wins.push([x-.40,y,F-.04,Math.PI/2],[x+.40,y,F-.04,Math.PI/2]);
+    const k=R(); if (k<.45) [-1,1].forEach(q=>[-1,1].forEach(d=>put(.05,1.5,.012,0x8f8a78,x+q*.40,y,F-.06,0,d*.50))); else if (k<.75){ for (let i=0;i<8;i++) put(.025,1.44,.025,0x7b8486,x-.77+i*.22,y,F-.20); [-.7,0,.7].forEach(e=>put(1.62,.03,.03,0x7b8486,x,y+e,F-.20)); }      // 米字膠帶、鐵窗
+    if (R()<.45){ put(.74,.50,.40,0x6d7573,x+.3,y-1.12,F-.20); put(.30,.30,.02,0x3a4143,x+.18,y-1.12,F-.41); } }
+  [-5.25,5.25].forEach(x=>{ put(.10,5.4,.10,0x59605f,x,6.8,F-.08); [5,7.4].forEach(y=>put(.17,.05,.14,0x20272a,x,y,F-.08)); });
+  put(11.5,.10,.62,hi,0,4.05,8.95); put(11.5,.05,.03,lo,0,3.06,8.74); [-5.1,-3.2,3.2,5.1].forEach(x=>put(.05,2.9,.03,lo,x,1.5,8.79)); [-4,4].forEach(x=>put(3.4,.42,.04,lo,x,.21,8.79));      // 雨遮、牆的分割縫、牆腳
+  sign('＋ 急救站　地下二樓','#d9d4c6','#8a1e1a',3.5,.70,0,3.55,8.70); sign('社區停車場','#24506b','#d9d4c6',1.9,.38,-4.1,3.55,8.70); sign('防空避難處所','#b0902c','#14181a',1.5,.34,-3.75,2.25,8.74);
+  for (let i=0;i<10;i++) put(.44,.13,.07,i%2?0x1c2022:0xb08c2c,-1.98+i*.44,2.80,8.60); [-1.8,1.8].forEach(x=>put(.02,.28,.02,0x7b8486,x,3.0,8.60)); sign('限高 2.1 公尺','#b0902c','#14181a',1.1,.24,0,2.60,8.58);
+  pipe(L,[UP.x+3.05,2.55,UP.z+8.78],[UP.x+3.05,2.75,UP.z+8.45],.025,0x8d979a); const face=rod(.30,.03,0xaebac0,{seg:20,rough:.12,metal:.5}), rim=rod(.35,.05,0xb8622a,{seg:20,rough:.7}); [[face,8.37],[rim,8.41]].forEach(([m,z])=>{ m.rotation.set(Math.PI/2-.12,0,.2); m.position.set(UP.x+3.05,2.80,UP.z+z); L.push(m); });      // 車道口的反光鏡
+}

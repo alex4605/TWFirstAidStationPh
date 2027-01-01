@@ -44,6 +44,7 @@ function buildStreet(place){
   // 身後：車道口的棚子
   put(3.4,3.0,.4,0x3b4244,-4.0,1.5,9.0); put(3.4,3.0,.4,0x3b4244,4.0,1.5,9.0); put(11.4,1.0,.5,0x30383a,0,3.5,9.0); put(4.6,2.6,.1,0x080b0c,0,1.3,9.3); put(24,9,3,0x2b3234,0,5,11.2);
   [-2.3,2.3].forEach(x=>{ for (let i=0;i<5;i++) put(.1,.5,.42,i%2?0x1c2022:0xa8862c,x,.27+i*.5,8.78); });
+  stationFront(put,L,g,wins);
   // 電線桿：靠著路緣，人行道才走得過去
   const P=[-4,-11,-21,-33,-45]; P.forEach((z,i)=>{ const ry=place==='front'&&i%2?.16:0; put(.20,7.4,.20,0x4a4a46,3.56,3.7,z,0,ry); put(1.7,.10,.10,0x4a4a46,3.56,7.0,z,0,ry); if (i<4) [-.7,.7].forEach(k=>put(.025,.025,z-P[i+1],0x0e1214,3.56+k,6.95,(z+P[i+1])/2)); });
   // 停著的車：積了灰，一台少了輪子
@@ -61,7 +62,7 @@ function buildStreet(place){
     const m=new THREE.Mesh(new THREE.PlaneGeometry(n,.62),new THREE.MeshStandardMaterial({map:textTex(t,c,'#d9d4c6'),roughness:.9})); m.position.set(cx+x,y,cz+z); m.rotation.y=-q*Math.PI/2; g.add(m); put(.10,.70,n+.1,0x2a3032,x+q*.07,y,z); });
   addBaked(g,L);
   // 天邊：跟車道口看出去的同一張
-  const sky=new THREE.Mesh(new THREE.PlaneGeometry(120,60),new THREE.MeshBasicMaterial({map:skyTex(),fog:false})); sky.position.set(cx,23,cz-58); g.add(sky); [-1,1].forEach(q=>{ const m=new THREE.Mesh(sky.geometry,sky.material); m.position.set(q*58,0,58); m.rotation.y=-q*Math.PI/2; m.scale.x=-1; sky.add(m); });      // 左右兩側也有天空，房子的空隙後面才不會是一片黑
+  const sky=new THREE.Mesh(new THREE.PlaneGeometry(120,60),new THREE.MeshBasicMaterial({map:skyTex(),fog:false})); sky.position.set(cx,23,cz-58); g.add(sky); [-1,1].forEach(q=>{ const m=new THREE.Mesh(sky.geometry,sky.material); m.position.set(q*58,0,58); m.rotation.y=-q*Math.PI/2; m.scale.x=-1; sky.add(m); }); { const m=new THREE.Mesh(sky.geometry,sky.material); m.position.z=73; m.rotation.y=Math.PI; sky.add(m); }      // 左右兩側和急救站那棟樓後面也有天空，空隙後面才不會是一片黑
   const fire=new THREE.Mesh(sky.geometry,new THREE.MeshBasicMaterial({map:fireTex(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); fire.position.set(cx,23,cz-57.8); g.add(fire);
   const glow=(c,s,x,y,z)=>{ const o=glowSprite(c,s,1); scene.remove(o); o.position.set(cx+x,y,cz+z); g.add(o); return o; };
   const lamps=NET_ST.map((_,i)=>glow(0xff8a2c,1,-3.7+i*.82,6.6+((i*7)%5)*.62,-50));       // 附近的急救站：一站一盞，照點名的順序從左排到右
@@ -101,7 +102,7 @@ function dressStreet(W,night){
   for (let i=0;i<old;i++){ const q=i%2?1:-1, x=q*(5.38+R()*.15), z=[-22.4,-23.4,-30,-36,-38][i]; for (let k=0;k<7;k++) put(.25+R()*.5,.2+R()*.5,.3+R()*.8,[0x565b59,0x6a6661,0x474d4f][k%3],x+q*(R()*.4-.05),.15+R()*.3,z+R()*1.8,R()*3,R()-.5); }      // 日子久了，路邊的瓦礫越來越多
   for (let i=0;i<hit;i++){ const x=[1.9,-1.6,.6][i], z=[4.6,-3.6,-6][i]; const c=rod(1.0,.05,0x0c0e0f,{seg:18,rough:1}); c.position.set(UP.x+x,.03,UP.z+z); L.push(c); for (let k=0;k<16;k++){ const a=k/16*6.283, r=1+R()*.5; put(.16+R()*.3,.1+R()*.2,.16+R()*.3,[0x4c5150,0x5f5c57][k%2],x+Math.cos(a)*r,.08,z+Math.sin(a)*r,a,R()*.6); } }      // 今天打在門口的那一下
   const share={move:.018,hold:.035,peace:.34}[mood]*(W.place==='front'&&mood!=='peace'?.5:1);
-  if (night) W.wins.forEach(([x,y,z],i)=>{ const r=keyedRand('win'+warDay()+'|'+i); if (r<share) put(.06,1.12,.92,0x8a5a2a,x,y,z,0,0,{emissive:r<share*.3?0xd9b070:0xc98238,ei:mood==='peace'?1.1:.55}); });
+  if (night) W.wins.forEach(([x,y,z,ry],i)=>{ const r=keyedRand('win'+warDay()+'|'+i); if (r<share) put(.06,1.12,.92,0x8a5a2a,x,y,z,ry||0,0,{emissive:r<share*.3?0xd9b070:0xc98238,ei:mood==='peace'?1.1:.55}); });
   buildWorks(W,D,L,post,night); addBaked(D,L);
   // 鐵門上的公告：照現在的狀況換
   if (W.place!=='rural') keyedShuffle(NOTICE[mood],'note'+Math.floor(warDay()/3)).slice(0,3).forEach((n,i)=>{ const q=[-1,1,1][i], x=STREET[W.place][3]-.09, p=new THREE.Mesh(new THREE.PlaneGeometry(.74,.98),new THREE.MeshStandardMaterial({map:noticeTex(n),roughness:.95}));

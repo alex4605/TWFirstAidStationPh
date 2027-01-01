@@ -1102,3 +1102,7 @@ test('街上的鏡頭不會退進車道口的棚子裡：從能站的最後面�
     assert.ok(back <= 8.6, `站在 ${z}、面向 ${yaw}：鏡頭退到 ${back}`); }
   assert.equal(g.run('upBack(UP.x,0,9,UP.z-6,-1)'), 9);
 });
+test('車停在你背後等你的時候，鏡頭升到車頂上方，不會被車擋住；車開走就降回來', () => {
+  const g = loadGame({ seed: 'CAMCAR' }), d = (z, x = .6) => g.run(`(()=>{ M.passOn=[{car:true,x:UP.x+${x},z:UP.z+${z},ry:-Math.PI/2,hw:1,front:2.3,rear:2.3,gap:0,cars:[0]}]; return upBlocked(UP.x+.6,UP.z-4,0,1,5.2); })()`);
+  assert.equal(d(-20), false, '遠的車不影響'); assert.equal(d(-8.3), true); assert.equal(d(-8.3, 4), false, '停在旁邊的不算'); assert.equal(g.run('M.passOn=[]; upBlocked(UP.x,UP.z,0,1,9)'), false);
+});

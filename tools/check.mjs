@@ -107,7 +107,7 @@ for (const f of PLAIN.map(x => `js/${x}.js`)) { if (!js.includes(f)) { fail(f, '
   eachLine(f, (l, at) => { const m = /\d\s*(?:mg|mcg|μg|mL|ml|cc|IU|毫克|毫升|單位)(?![\w])|(?:每次|一次|吃)\s*[\d一二兩三四半]+\s*[顆錠粒片]|每\s*[\d一二兩三四五六八]+\s*小時(?:一次|吃|給)/.exec(l); if (m) fail(at, `這裡不放劑量與用法（「${m[0].trim()}」）：這個檔案沒有藥師審閱。要寫就放進題庫`); }); }
 
 /* 11. 測試只能變多。真的要合併或拿掉，先跟使用者說，再改這個數字 */
-const tests = walk('tests').filter(f => f.endsWith('.test.mjs')).reduce((a, f) => a + (code(read(f)).match(/(?<![\w.])test\(/g) || []).length, 0), TESTS = 388;
+const tests = walk('tests').filter(f => f.endsWith('.test.mjs')).reduce((a, f) => a + (code(read(f)).match(/(?<![\w.])test\(/g) || []).length, 0), TESTS = 389;
 if (tests < TESTS) fail('tests/', `測試從 ${TESTS} 條變成 ${tests} 條：不可以刪測試來讓檢查變綠`);
 
 if (bad.length) { console.error(`✖ 靜態檢查：${bad.length} 個問題\n` + bad.map(b => '  ' + b).join('\n')); process.exit(1); }

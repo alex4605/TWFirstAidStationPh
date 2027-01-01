@@ -411,7 +411,7 @@ function stepCamera(px,pz,dt){
   C.zoom+=((player.wide?1:0)-C.zoom)*ease(4.5);
   const zz=C.zoom*C.zoom*(3-2*C.zoom), mix=(a,b)=>a+(b-a)*zz;
   const cs=Math.cos(C.yaw), sn=Math.sin(C.yaw);
-  const up=upOn(), far=mix(5.2,9), dist=up?upBack(C.x,sn,far,C.z,cs):mix(8.5,16.5), near=up?1-dist/far:0, ht=up?mix(2.3,4.5)*(1-near*.3):mix(5.5,13.5), look=mix(2.3,4.5)*(1-near);      // 地面層的鏡頭放低，才看得到天邊
+  const up=upOn(), far=mix(5.2,9), dist=up?upBack(C.x,sn,far,C.z,cs):mix(8.5,16.5), near=up?1-dist/far:0, over=C.over=up?(C.over||0)+((upBlocked(C.x,C.z,sn,cs,dist)?1:0)-(C.over||0))*ease(4):0, ht=up?mix(2.3,4.5)*(1-near*.3)+over*1.9:mix(5.5,13.5), look=mix(2.3,4.5)*(1-near);      // 地面層的鏡頭放低，才看得到天邊
   let sx=0,sy=0;
   if (shake>0){ shake=Math.max(0,shake-dt*1.5); if (!CALM){ sx=fxRnd(-.25,.25)*shake; sy=fxRnd(-.2,.2)*shake; } }
   const tl=C.tilt, lift=up?tl*(tl>0?2.2:.9):tl*(tl>0?2.5:3.2);
