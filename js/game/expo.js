@@ -16,10 +16,10 @@ const outside = () => pending().filter(j=>['con','edu','lang','crowd','odd','wld
 /** 現在每分鐘加多少、退多少 */
 function heatParts(){
   const on=S.genOn&&S.fuel>0;
-  return {gen: on ? heatRate()*(S.dim?.22:1) : 0, crowd: Math.max(0,outside()-2)*.04, cool: !on ? .35 : S.dim ? .13 : .05};
+  return {gen: on ? heatRate()*(S.dim?.22:1) : 0, crowd: Math.max(0,outside()-2)*.04, cool: !on ? .35 : S.dim ? .13 : .05, up: dayUp()?upHeat():0};
 }
-const heatNet = () => { const h=heatParts(); return h.gen+h.crowd-h.cool; };
-const addHeat = (k,n) => { (S.heat=S.heat||{gen:0,crowd:0,car:0})[k]+=n; };
+const heatNet = () => { const h=heatParts(); return h.gen+h.crowd+h.up-h.cool; };
+const addHeat = (k,n) => { const L=S.heat=S.heat||{gen:0,crowd:0,car:0}; L[k]=(L[k]||0)+n; };
 /** 車開到門口、志工進出：一次加一點 */
 function bumpExpo(n){ S.expo=Math.min(100,S.expo+n); addHeat('car',n); dirty.top=true; }
 /** 照現在這樣，幾分鐘後到上一級（退的時候是下一級）；沒有要變就是 null */
@@ -33,7 +33,7 @@ function tickThreat(dt){
   if (S.genPause>0){ S.genPause = S.genOn ? 0 : Math.max(0,S.genPause-dt);      // 中途補了油重開，就不算停機了
     if (!S.genPause && !S.genOn && S.fuel>0 && !S.genHit){ S.genOn=true; log('發電機重新啟動，冷藏庫開始降溫。','l-ok'); } }
   const h=heatParts();
-  S.expo=Math.max(0,Math.min(100,S.expo+dt*heatNet())); addHeat('gen',dt*h.gen); addHeat('crowd',dt*h.crowd);
+  S.expo=Math.max(0,Math.min(100,S.expo+dt*heatNet())); addHeat('gen',dt*h.gen); addHeat('crowd',dt*h.crowd); if (h.up) addHeat('up',dt*h.up);
   const lv=v=>v>=EXPO_AT[3]?4:v>=EXPO_AT[2]?3:v>=EXPO_AT[1]?2:1, now=lv(S.expo);
   const st=S.stage===3 && now===2 && S.expo>=EXPO_AT[2]-EXPO_BACK ? 3 : now, up=st>S.stage;
   S.stageMax=Math.max(S.stageMax||1,st); if (st>=3) S.stageHigh=(S.stageHigh||0)+dt;
@@ -42,7 +42,7 @@ function tickThreat(dt){
     if (st===2 && up && powerNow()==='full'){ say('周護理師', S.heardUp?'外面又有聲音了。燈要不要先關幾盞？':'外面有嗡嗡聲，你聽到了嗎？要不要先關幾盞燈？點上面的「曝光」。', 6000); S.heardUp=true; }
     if (st===1){ log('天上安靜下來了。','l-ok'); if (S.dim) say('周護理師','外面安靜了。燈可以開回來了，你也比較不會累。',5000); }
     if (st===3 && up){ log(`低空盤旋、長時間滯空。${S.genOn?'發電機是你最大的熱訊號，也是冰箱的電。':'窗口前的人太多了。'}車子這時候不敢進來。`,'l-warn'); openHide(); }
-    if (st===4) strike();
+    if (st===4){ dayDown(); strike(); }
   }
 }
 /** 盤旋得太低時，車和志工停在外面等。等到退了才進來；天黑還沒退，今天就不來了 */
@@ -87,6 +87,7 @@ function openPower(){
     <table class="aar"><tr><th>來源</th><th>每小時</th><th></th></tr>
       ${row('發電機',perHour(h.gen),now==='off'?'停著':now==='dim'?'省電，只剩冰箱和一盞燈':S.who&&warStage()==='hold'&&!S.peace?'全開。僵持以後無人機整天都在，熱訊號更容易被找到':'全開')}
       ${row('窗口前的人',perHour(h.crowd),`${outside()} 個在等。超過 2 個就看得出來，把人處理完就會退`)}
+      ${h.up?row('你在地面上',perHour(h.up),'白袍在馬路上很顯眼。下來就停'):''}
       ${row('自然消退',perHour(-h.cool),now==='off'?'發電機停著，退得快':'')}
       ${row('<b>合計</b>',`<b>${perHour(net)}</b>`,'車開到門口、志工回來，每次再加 3 到 5；無人機從頭上過，加 1 到 2')}</table>
     <div class="btnrow"><button class="gbtn" id="pw-x" data-esc>回去</button></div>`,
@@ -97,8 +98,8 @@ function openPower(){
 /** 檢討報告：今天的曝光從哪裡來 */
 function expoAar(){
   const H=S.heat; if (!H) return '';
-  const tot=H.gen+H.crowd+H.car||1, pc=v=>Math.round(v/tot*100);
+  const tot=H.gen+H.crowd+H.car+(H.up||0)||1, pc=v=>Math.round(v/tot*100);
   return `<div class="note">最高到第 <b>${S.stageMax||1}</b> 級「${EXPO_N[S.stageMax||1]}」${S.stageHigh?`，有 <b>${Math.round(S.stageHigh)}</b> 分鐘被盯著`:''}。
-    上升的來源：發電機 ${pc(H.gen)}%、窗口前的人龍 ${pc(H.crowd)}%、車和志工進出 ${pc(H.car)}%。${S.turned?`<br>有 <b>${S.turned}</b> 趟車或物資因為上面在盤旋，沒有進來。`:''}
+    上升的來源：發電機 ${pc(H.gen)}%、窗口前的人龍 ${pc(H.crowd)}%、車和志工進出 ${pc(H.car)}%${H.up?`、你走上地面 ${pc(H.up)}%`:''}。${S.turned?`<br>有 <b>${S.turned}</b> 趟車或物資因為上面在盤旋，沒有進來。`:''}
     ${S.strikes?'<br>省電可以讓它停住，停機可以讓它退。人龍處理得快，也是在降低曝光。':''}</div>`;
 }

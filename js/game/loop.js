@@ -69,6 +69,7 @@ function clockRate(raw){
   if (!S.running || S.over) return 0;
   if (!TURN()) return S.speed*PACE[SET.pace]*readRate(raw);
   if (S.task) return Math.max(2,S.task.total/(S.task.walk?WALK_SEC:TASK_SEC));
+  if (gateOn()) return 0;                                            // 站在車道口或街上：等你決定要做什麼
   if (S.skip) return FLOW.skip;
   // 有人在等、或剛做完的那一件還攤在面前：雜事先停，讓人看完
   const j=selJob(), hold=onYou() || (!!j && j.status!=='pending');
@@ -94,19 +95,25 @@ function loop(now){
   const still = S.running && !S.over && (TURN() ? !flowRate : reading.left>0);
   if (still!==reading.shown){ reading.shown=still; $('readtag').hidden=!still; $('readtag').textContent=TURN()?'不計時':'讀單'; }
   tickPickups(S.t-t0);
-  stepPlayer(raw);
+  tickEve(raw); stepPlayer(raw); stepGate();
   /* 對話框蓋住場景時（簡報、事件、AAR），場景只是背景：降到約 10fps 就好，手機會省很多電。
      這段時間的幀率不拿來判斷要不要降畫質。 */
   M.menu=document.body.classList.contains('inmenu');       // 每一格都要更新：開始值班之後，鏡頭要回到藥師背後
   const covered = !$('modal').hidden && !M.menu;           // 主選單的背景要動得順
   /* 對話框或主選單開著時，要緊的是按鈕：上一格背景還沒畫完就不再丟新的；連續兩格都畫得慢，就多歇一會再畫 */
   const behind = !$('modal').hidden;
+  /* 你在看單、在想的時候，畫面上只有人在呼吸：每秒三十格就夠，手機比較不燙。一有動作馬上回到全速 */
+  if (flowRate || M.menu || shake>.01 || debris>0 || upOn() || M.camS&&(M.camS.fly>0||Math.abs(M.camS.zoom-(player.wide?1:0))>.01||Math.abs(M.camS.yaw-player.yaw)>.01) || Object.values(player.keys).some(Boolean)) lastBusy=now;
+  const idle = !behind && now-lastBusy>IDLE_MS;
   if (drew && (!gpuBusy() || now-lastDraw>8000)){ drew=false; const cost=now-lastDraw; slowN = cost>150 ? slowN+1 : 0; rest = slowN>1 ? Math.min(6000,cost*4) : 0; }      // 第一格要編譯材質，本來就慢，不算
   if (!behind || (!drew && now-lastDraw>=Math.max(rest, covered?100:0))){
-    render3D(covered ? Math.min(0.1,(now-lastDraw)/1000) : raw); lastDraw=now; drew=behind; if (behind) gpuMark(); }
+    if (!idle || now-lastDraw>=IDLE_GAP){
+    render3D(covered || idle || wasIdle ? Math.min(0.1,(now-lastDraw)/1000) : raw); lastDraw=now; drew=behind; wasIdle=idle; if (behind) gpuMark(); } }
   flushUI();
-  if (!covered && !(M.menu && rest)) tuneQuality(raw);
+  if (!covered && !idle && !(M.menu && rest)) tuneQuality(raw);
 }
+const IDLE_MS=1200, IDLE_GAP=30;       // 停下來多久才降速；降速之後兩格至少隔幾毫秒
+let lastBusy=0, wasIdle=false;
 let lastDraw=0, rest=0, slowN=0, drew=false;           // rest：背景歇多久再畫（毫秒）；drew：背景畫了一格，還不知道畫完沒
 /* 顯示卡的工作是排隊做的，光看兩格的間隔不知道它畫完了沒：畫完一格插一面旗，旗子到了才算數。舊的 WebGL 沒有旗子，就看間隔 */
 let gpuFlag=null;
@@ -182,7 +189,7 @@ function step(dt){
     if (S.fuel<=0){ S.genOn=false; log('※ 發電機油用罄。','l-bad'); } }
   S.fatigue = Math.min(100,S.fatigue+dt*0.065*stamina()*tiredBy());    // 一整個白班不休息，下午就會累到要自己核對
   tickBg(dt); tickHelperWork(dt); tickChatter(dt); tickPatrol(dt);
-  tickCold(dt); tickThreat(dt); stepWar(); tickRounds(); tickWaiting();
+  tickCold(dt); tickThreat(dt); tickGate(dt); stepWar(); tickRounds(); tickWaiting();
   for (const j of pending()){
     if (j.kind!=='rx') continue;
     const age = S.t-j.issued;
@@ -194,6 +201,6 @@ function step(dt){
   if (S.t>=660 && !S.packReady && !S.eveAsked){ S.eveAsked=true;
     say('周護理師','藥師，夜班的備藥包好了嗎？你不在的時候，我們就只有那幾包。',5200);
     log('周護理師在問夜班備藥包。','l-warn'); }
-  if (S.t>=720 && !S.over) openHandover();
+  if (S.t>=720 && !S.over) openEve();
   dirty.top=dirty.q=true;
 }

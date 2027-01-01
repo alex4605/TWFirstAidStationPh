@@ -6,7 +6,7 @@ function pending(){ return S.jobs.filter(j=>j.status==='pending'); }
 /** 右欄正在看的那一件工作 */
 function selJob(){ return S.jobs.find(j=>j.n===S.sel); }
 /** 人回到調劑檯前面，面向藥架 */
-function toBench(){ M.chase=true; player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; player.face=null; }
+function toBench(){ dayDown(); if (S.gate) S.gate.open=false; M.chase=true; player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; player.face=null; }
 function pushJob(spec){
   endSkip(); S.bgOff=false; if (S.bg) S.bg.hold=true;  // 有人來了：手上的雜事先停，人處理完了再接下去
   if (!canTake(spec)){ if (spec.kind==='emt') coverScene(spec); return null; }
@@ -126,7 +126,7 @@ function bgNext(){
 }
 /** 沒有人在等、手上也沒有事：自動接著做空檔工作。剛做完的那一件還攤在面前時不搶，先讓人看完 */
 function autoBg(){
-  if (!AUTO() || S.bgOff || S.bg || S.task || S.skip || S.parked || S.over || !S.running || !$('modal').hidden || onYou()) return;
+  if (!AUTO() || S.bgOff || S.bg || S.task || S.skip || S.parked || S.over || gateOn() || !S.running || !$('modal').hidden || onYou()) return;
   const j=selJob(); if (j && j.status!=='pending') return;
   const k=bgNext(); if (k) startBg(k);
 }
@@ -151,7 +151,7 @@ const BG_SPLIT=1/3;
 const bgSplit=()=>{ if (TURN()) return false; const j=selJob(); return !!j && j.status==='pending'; };
 function tickBg(dt){
   if (!S.bg) return;
-  if (S.task) return;                       // 手上有正事就先放著
+  if (S.task || gateOn()) return;           // 手上有正事、或人在車道口，就先放著
   S.bg.remain -= dt*(bgSplit()?BG_SPLIT:1)*(S.genOn&&!S.dim?1:DIM_BG);
   if (S.bg.remain<=0){ const b=BGJOBS[S.bg.id]; const hw=S.bg.helper; if (S.bgLeft) delete S.bgLeft[S.bg.id]; S.bg=null; b.done(hw); dirty.detail=true; }
   dirty.bg=true;
@@ -159,6 +159,7 @@ function tickBg(dt){
 const autoBtn=()=>`<button class="sbtn auto ${AUTO()?'on':''}" data-bg="auto" aria-pressed="${AUTO()}" title="沒有人在等的時候，空檔工作自己接著做">自動：${AUTO()?'開':'關'}</button>`;
 function renderBg(){
   const el=$('bgbar');
+  if (S.over){ put('bgbar',''); return; }              // 下班了：沒有空檔工作可以接
   if (!S.bg){
     const p=S.bgPaused && bgOpen(S.bgPaused.id) ? S.bgPaused : null;
     put('bgbar', `<span class="bgl">空檔工作</span>
@@ -183,6 +184,7 @@ function renderBg(){
 /** j：這件事是在處理哪一張工作（幫手看了就不會同時去拿） */
 function startWork(name, min, then, j){
   if (S.over) return;
+  if (S.gate && S.gate.up && !S.gate.busy) dayDown();         // 手上有別的事了：先回地下室
   if (min<=0){ if (then) then(); dirty.detail=true; return; }   // 不佔時間的工作直接完成
   // 手上的事被突發事件打斷：先做插進來的，做完再回到原本那一件（不然原本那件的收尾——例如「回到藥局」——會消失）
   if (S.task){ (S.taskStack=S.taskStack||[]).push(S.task); log(`暫停「${S.task.n}」，先處理「${name}」。`); }

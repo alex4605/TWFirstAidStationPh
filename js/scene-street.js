@@ -1,0 +1,168 @@
+"use strict";
+/* 還開著 STILL OPEN — 地面層：車道口上去的那條街，白天和夜裡
+   蓋在地下室北邊一百公尺外，第一次上去才蓋。分兩塊：房子和路（一個地點蓋一次），
+   和跟著戰局換的擺設（行李箱、沙包、偽裝網、彈坑、亮著的窗戶）。來往的人車在 scene-pass.js。
+   只管畫面；能走到哪裡看 UP（js/game/night-up.js）。 */
+
+/* 每個地點的街：[樓高最低, 最高, 多少機率是空地, 樓離路多遠] */
+const STREET={rural:[2.6,4.2,.55,6.4], town:[7,13,.08,5.6], city:[14,26,0,5.6], front:[3,11,.2,5.8]};
+const CROSS=[-12,-19];                                          // 橫的那條路，從哪裡到哪裡
+const streetBake=L=>{ L.forEach(o=>o.updateMatrixWorld(true)); const m=new THREE.Mesh(bakeGeo(L,o=>o.matrixWorld,false,true),bakedShader(new THREE.MeshStandardMaterial({vertexColors:true}))); m.userData.nav=0; return m; };
+const streetPut=L=>(w,h,d,c,x,y,z,ry,rz,o)=>{ const m=box(w,h,d,c,{rough:.95,...o}); m.position.set(UP.x+x,y,UP.z+z); m.rotation.set(0,ry||0,rz||0); L.push(m); return m; };
+function buildStreet(place){
+  const R=mulberry(0x51e7+place.length*97), [lo,hi,gap,set]=STREET[place], L=[], g=new THREE.Group(), cx=UP.x, cz=UP.z, put=streetPut(L), wins=[];
+  put(110,.1,110,0x1d2224,0,-.05,-30);
+  [-1,1].forEach(q=>{ put(2.2,.16,28,0x2c3233,q*4.4,.03,2); put(2.2,.16,62,0x2c3233,q*4.4,.03,-50); [CROSS[0]+.5,CROSS[1]-.5].forEach(z=>put(40,.14,1,0x2c3233,q*25.4,.03,z)); });      // 路面、人行道
+  for (let i=0;i<14;i++) if (3-i*4>CROSS[0]||3-i*4<CROSS[1]) put(.14,.02,1.5,0x70735f,0,.02,3-i*4);
+  for (let i=0;i<7;i++) put(.5,.02,1.8,0x6a6d62,-3+i,.02,CROSS[0]+1.5);                                                      // 斑馬線
+  for (let i=-7;i<8;i++) if (Math.abs(i)>1) put(1.5,.02,.14,0x70735f,i*4,.02,(CROSS[0]+CROSS[1])/2);
+  // 兩邊的房子：窗戶先都是黑的，哪幾扇亮著由戰局決定
+  const shops=[], R2=mulberry(23);
+  const grille=(x,y,z)=>{ for (let i=0;i<5;i++) put(.025,1.2,.025,0x7b8486,x,y,z-.48+i*.24); [-.58,0,.58].forEach(k=>put(.03,.03,1.02,0x7b8486,x,y+k,z)); };        // 鐵窗
+  const plant=(x,z)=>{ put(.30,.26,.30,[0x7a4a34,0x5b6468,0x8a3b30][Math.floor(R2()*3)],x,.24,z); [0,1,2].forEach(i=>put(.10,.44,.34,[0x3e5a36,0x4a6a3c,0x35502f][i],x,.56,z,i*1.05,.25)); };        // 門口的盆栽
+  [-1,1].forEach(q=>{ for (let z=6;z>-52;){ if (z<=CROSS[0]+.6&&z>CROSS[1]-1) z=CROSS[1]-1; let w=5+R()*4; if (z>CROSS[0]) w=Math.min(w,z-CROSS[0]-.6);
+      const h=lo+R()*(hi-lo), c=[0x343b3d,0x3b3a37,0x2f3638,0x403c38][Math.floor(R()*4)], x=q*(set+3.4);
+      if (w<1.5){ z-=w; continue; }
+      if (R()<gap){ z-=w; continue; }
+      put(6.8,h,w-.25,c,x,h/2,z-w/2); put(6.9,.16,w-.2,shadeHex(c,.7),x,h+.05,z-w/2);
+      if (place==='rural') put(5.0,.16,w,0x4a3a34,x-q*1.6,h+.55,z-w/2,0,-q*.35);
+      else if (R()<.6){ put(1.3,1.5,1.3,0x59625f,x-q*1.4,h+.8,z-w*.4); put(.05,1.6,.05,0x1c2224,x-q*2.6,h+.8,z-w*.7); }        // 屋頂的水塔、天線
+      if (place==='front'&&R()<.7) put(3.0,2.2,w*.6,0x2a2e30,x-q*2.2,.5,z-w/2,R()*.5,q*.5);                                 // 垮下來的那一片
+      for (let y=1.7;y<h-.7;y+=3) for (let k=1;k<w-1;k+=1.7){ if (y<3&&place!=='rural') continue; put(.08,1.15,.95,0x12181b,x-q*3.42,y+.3,z-k-.3,0,0,{rough:.3}); wins.push([x-q*3.47,y+.3,z-k-.3]); if (R()<.22) put(.5,.42,.7,0x6d7573,x-q*3.7,y-.55,z-k-.3); else if (z>-24&&R2()<.38) grille(x-q*3.62,y+.28,z-k-.3); }      // 冷氣機
+      if (place!=='rural'){ put(.9,.10,w-.6,shadeHex(c,.8),x-q*3.7,2.9,z-w/2); put(.06,2.5,w-1.1,[0x4a5254,0x3c4a50,0x51493f][Math.floor(R()*3)],x-q*3.43,1.3,z-w/2); if (z>-26){ for (let y=.28;y<2.5;y+=.24) put(.02,.025,w-1.15,0x262d30,x-q*3.475,y,z-w/2); put(.05,.07,.5,0x20272a,x-q*3.49,.22,z-w/2); shops.push([x-q*3.78,3.34,z-w/2,q,w]); if (R2()<.5) plant(x-q*3.95,z-.7-R2()*.5); }       // 騎樓的雨遮、拉下來的鐵門
+        if (R()<.75) put(.14,1.9,.62,[0x6b2f2a,0x2d5547,0x35506b,0x7a6330][Math.floor(R()*4)],x-q*3.9,4.4,z-w*.3); }          // 直的招牌
+      z-=w+(R()<.2?1.4:0); } });
+  // 身後：車道口的棚子
+  put(3.4,3.0,.4,0x3b4244,-4.0,1.5,9.0); put(3.4,3.0,.4,0x3b4244,4.0,1.5,9.0); put(11.4,1.0,.5,0x30383a,0,3.5,9.0); put(4.6,2.6,.1,0x080b0c,0,1.3,9.3); put(24,9,3,0x2b3234,0,5,11.2);
+  [-2.3,2.3].forEach(x=>{ for (let i=0;i<5;i++) put(.1,.5,.42,i%2?0x1c2022:0xa8862c,x,.27+i*.5,8.78); });
+  // 電線桿
+  const P=[-4,-11,-21,-33,-45]; P.forEach((z,i)=>{ const ry=place==='front'&&i%2?.16:0; put(.20,7.4,.20,0x4a4a46,4.0,3.7,z,0,ry); put(1.7,.10,.10,0x4a4a46,4.0,7.0,z,0,ry); if (i<4) [-.7,.7].forEach(k=>put(.025,.025,z-P[i+1],0x0e1214,4.0+k,6.95,(z+P[i+1])/2)); });
+  // 停著的車：積了灰，一台少了輪子
+  [['car',-3.45,-4.4,0x4d5f68],['van',-3.5,-25,0],['car',3.1,-29,0x6a4a46],['scooter',3.5,1.6,0],['scooter',3.62,.9,0]].forEach(([k,x,z,c],i)=>{ const m=passBake((b,l)=>VEH[k](b,l,...(c?[c]:[]))); m.position.set(cx+x,0,cz+z); m.rotation.y=k==='scooter'?.25+i*.1:Math.PI/2*(i%2?1:-1)+.03; g.add(m); });
+  // 人孔蓋、水溝蓋
+  [[-.9,-2.6],[1.3,-11.5],[-1.1,-20]].forEach(([x,z])=>{ put(.62,.012,.62,0x2b3133,x,.022,z); put(.62,.014,.05,0x3d4547,x,.024,z); put(.05,.014,.62,0x3d4547,x,.024,z); });
+  for (let z=5;z>-24;z-=2.1) if (z>CROSS[0]||z<CROSS[1]) [-3.55,3.55].forEach(x=>put(.26,.012,.7,0x252b2d,x,.022,z));
+  // 招牌：店還在，只是關著
+  const named=keyedShuffle(SHOP_SIGN,'shop'); shops.sort((a,b)=>b[2]-a[2]).slice(0,7).forEach(([x,y,z,q,w],i)=>{ const [t,c]=named[i%named.length], n=Math.min(w-.8,3.4);
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(n,.62),new THREE.MeshStandardMaterial({map:textTex(t,c,'#d9d4c6'),roughness:.9})); m.position.set(cx+x,y,cz+z); m.rotation.y=-q*Math.PI/2; g.add(m); put(.10,.70,n+.1,0x2a3032,x+q*.07,y,z); });
+  g.add(streetBake(L));
+  // 天邊：跟車道口看出去的同一張
+  const sky=new THREE.Mesh(new THREE.PlaneGeometry(120,60),new THREE.MeshBasicMaterial({map:skyTex(),fog:false})); sky.position.set(cx,23,cz-58); g.add(sky);
+  const fire=new THREE.Mesh(sky.geometry,new THREE.MeshBasicMaterial({map:fireTex(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); fire.position.set(cx,23,cz-57.8); g.add(fire);
+  const glow=(c,s,x,y,z)=>{ const o=glowSprite(c,s,1); scene.remove(o); o.position.set(cx+x,y,cz+z); g.add(o); return o; };
+  const lamps=NET_ST.map((_,i)=>glow(0xffc070,1,-3.7+i*.82,6.6+((i*7)%5)*.62,-50));       // 附近的急救站：一站一盞，照點名的順序從左排到右
+  // 僵持的夜裡，沙包後面守夜的人，手裡有一點光
+  const watch=new THREE.Group(), wm=person(...PASS_MAN.bare); wm.position.set(cx+3.35,.1,cz-7.75); wm.rotation.y=-.5; watch.add(wm); g.add(watch); const ember=glow(0xff5a20,.24,3.45,.99,-7.45);
+  const drone=glow(0xff5a48,.5,0,15,-46);
+  // 守路口的人：士兵和員警各兩個，只有一組看得到
+  const guards=['army','police'].map(k=>{ const b=new THREE.Group(); [[-1.9,-7.5,.5],[2.1,-7.3,-.4]].forEach(([x,z,ry])=>{ const m=person(...PASS_MAN[k]); m.position.set(cx+x,0,cz+z); m.rotation.y=ry; b.add(m); }); g.add(b); return b; });
+  // 白天在騎樓下排隊等看診的人
+  const line=[0,1,2,3,4].map(i=>{ const m=person([0x6f7f86,0x8a6a55,0x55705c,0x7a6a86,0x9a8a60][i],false,{trouser:0x30383c,skin:SKIN[i%4],...(i===2?{style:'bob'}:{})}); m.position.set(cx+3.9-(i%2)*.12,0,cz+7.3-i*.95); m.rotation.y=(i%2?-.3:.2); g.add(m); return m; });
+  // 雨：一批短線，繞著鏡頭落下。撐傘的人是排隊的人
+  const N=MOBILE()?220:420, rp=new Float32Array(N*6), rr=mulberry(5); for (let i=0;i<N;i++){ const x=cx-11+rr()*22, y=rr()*10, z=cz+9-rr()*26; rp.set([x,y,z,x+.03,y+.42,z],i*6); }
+  const rain=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(rp,3)),new THREE.LineBasicMaterial({color:0xaebfca,transparent:true,opacity:.34,fog:false})); rain.frustumCulled=false; rain.userData.nav=0; g.add(rain);
+  const wet=new THREE.Mesh(new THREE.PlaneGeometry(8,34),new THREE.MeshBasicMaterial({map:spillTex(),color:0x8fa6b4,transparent:true,opacity:.20,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); wet.rotation.x=-Math.PI/2; wet.position.set(cx,.04,cz-8); g.add(wet);
+  line.forEach((m,i)=>{ const u=passBake(b=>{ b(.03,.9,.03,0x2a2e30,.2,1.75,.1); [[.9,.05,.9,2.16],[.62,.06,.62,2.22],[.3,.06,.3,2.28]].forEach(([w,h,d,y])=>b(w,h,d,[0x2f4a66,0x6a3a3a,0x3a5a4a,0x4a4a50,0x8a7a3a][i],.2,y,.1)); }); u.visible=false; m.add(u); m.userData.umb=u; });
+  const life=streetLife(g); takeShade(g); scene.add(g); return {watch, wm, ember, life, rain, wet, g, sky, fire, lamps, drone, guards, line, wins, place, dress:null, key:'', t:0, flash:0};
+}
+/** 跟著戰局換的擺設 */
+function dressStreet(W,night){
+  const mood=warMood(), hit=Math.min(3,S.strikes||0), F=S.who?nearby():[], old=Math.min(5,Math.floor(warDay()/4)), key=[mood,hit,night,F.map(f=>f.id),old].join(); if (key===W.key) return; W.key=key;
+  if (W.dress){ W.g.remove(W.dress); W.dress.traverse(o=>{ if (o.geometry && o.userData.nav===0) o.geometry.dispose(); }); }
+  const L=[], put=streetPut(L), R=mulberry(0x77+warDay()*13), D=W.dress=new THREE.Group();
+  (mood==='peace'?[-1.7,1.7]:[-1.7,0,1.7]).forEach((x,i)=>put(1.5,.75,.4,0x6f746e,x,.38,-8.6,i*.07-.07));                     // 擋車的水泥塊；停火以後搬開一塊
+  if (mood==='move'){      // 沒有人領的行李、推車、噴在路上的箭頭
+    [[3.3,-3.2,0x6b3b36],[3.7,-3.9,0x34506a],[3.4,-5.6,0x7a6a3c],[-4.3,-5.5,0x3a5a4c],[-4.0,-6.3,0x59504a]].forEach(([x,z,c],i)=>{ put(.46,.62,.26,c,x,.42,z,i*.7); put(.05,.34,.05,0x14181a,x,.88,z); });
+    put(.9,.08,1.3,0x5c5f58,-4.3,.42,-3.6,.3); put(.06,.8,.06,0x5c5f58,-4.6,.8,-3.0); put(.6,.34,.5,0x8a7a5e,-4.3,.63,-3.7,.5); put(.16,.02,2.0,0xa8a48c,1.1,.025,-3.5); [-1,1].forEach(q=>{ const a=put(.16,.02,.9,0xa8a48c,1.1+q*.28,.026,-4.2,q*.75); a.castShadow=false; }); }
+  if (mood==='hold'){      // 沙包、偽裝網、汽油桶、種在箱子裡的菜
+    [-1,1].forEach(q=>{ for (let r=0;r<4;r++) for (let i=0;i<4-(r%2);i++) put(.52,.19,.34,[0x8d7f5e,0x9a8a66,0x7f7354][(i+r)%3],q*(2.9+i*.5+(r%2)*.25),.12+r*.18,-6.9+(i%2)*.04,(i*7+r)%5*.03); });
+    for (let i=0;i<13;i++) put(9.4,.03,.34,[0x3d4a34,0x4a4c34,0x343f30][i%3],0,4.9-Math.sin(i/12*Math.PI)*.5,-1.4-i*.55,(i%3-1)*.05); for (let i=0;i<8;i++) put(.34,.03,6.9,[0x424d38,0x363f2e][i%2],-4+i*1.15,4.72,-4.7,(i%3-1)*.06);
+    [[3.9,-2.2,0x6b4a2c],[4.3,-2.9,0x3b4a52]].forEach(([x,z,c])=>{ const o=rod(.28,.86,c,{seg:14,rough:.7}); o.position.set(UP.x+x,.46,UP.z+z); L.push(o); });
+    [0,1].forEach(i=>{ put(1.1,.36,.5,0x8d9a98,-4.4,.28,-4-i*1.3); for (let k=0;k<5;k++) put(.14,.22,.14,0x4f7a45,-4.8+k*.2,.55,-4-i*1.3+(k%2)*.14,k); }); }
+  if (mood==='peace') [[-1,-3,6.2],[1,-6,7.6]].forEach(([q,z,y])=>{ for (let i=0;i<4;i++) put(.05,1.2,.8,[0x9a6a6a,0x8a95a0,0xb0a880,0x6f8f80][i],q*(STREET[W.place][3]-.5),Math.min(y,STREET[W.place][1]-1),z-i*.95); });      // 曬出來的被子
+  for (let i=0;i<old;i++){ const x=(i%2?1:-1)*(3.7+R()*1.1), z=-20.5-i*5; for (let k=0;k<7;k++) put(.3+R()*.8,.2+R()*.5,.3+R()*.8,[0x565b59,0x6a6661,0x474d4f][k%3],x+R()*1.6-.8,.15+R()*.3,z+R()*1.8,R()*3,R()-.5); }      // 日子久了，路邊的瓦礫越來越多
+  for (let i=0;i<hit;i++){ const x=[1.9,-1.6,.6][i], z=[4.6,-3.6,-6][i]; const c=rod(1.0,.05,0x0c0e0f,{seg:18,rough:1}); c.position.set(UP.x+x,.03,UP.z+z); L.push(c); for (let k=0;k<16;k++){ const a=k/16*6.283, r=1+R()*.5; put(.16+R()*.3,.1+R()*.2,.16+R()*.3,[0x4c5150,0x5f5c57][k%2],x+Math.cos(a)*r,.08,z+Math.sin(a)*r,a,R()*.6); } }      // 今天打在門口的那一下
+  const share={move:.018,hold:.035,peace:.34}[mood]*(W.place==='front'&&mood!=='peace'?.5:1);
+  if (night) W.wins.forEach(([x,y,z],i)=>{ const r=keyedRand('win'+warDay()+'|'+i); if (r<share) put(.06,1.12,.92,0x8a5a2a,x,y,z,0,0,{emissive:r<share*.3?0xd9b070:0xc98238,ei:mood==='peace'?1.1:.55}); });
+  D.add(streetBake(L));
+  F.slice(0,3).forEach((f,i)=>{ const q=i%2?1:-1, z=[-9.6,-10.4,-20][i], x=q*3.5; const up=i===2?1.15:0, p=streetPut([])(.07,2.5+up,.07,0x59605f,x,1.25+up/2,z); D.add(p);      // 路牌：附近有什麼
+    const s=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.47),new THREE.MeshStandardMaterial({map:textTex(`${q<0?'←':''}${f.n}${q>0?'→':''}`,'#1d4a3c','#e6ece4'),roughness:.8,emissive:0x1d4a3c,emissiveIntensity:.25})); s.position.set(UP.x+x,2.35+up,UP.z+z+.05); D.add(s); });
+  takeShade(D); W.g.add(D);
+}
+/** 沒有人經過的時候：一群鳥、路障上的貓、被風吹著走的紙 */
+function streetLife(g){
+  const wing=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,-.10,.42,.02,.04,0,0,.14]),3)), bm=new THREE.MeshBasicMaterial({color:0x14191c,side:THREE.DoubleSide});
+  const flock=new THREE.Group(); for (let i=0;i<9;i++){ const b=new THREE.Group(); b.add(new THREE.Mesh(wing,bm)); const q=new THREE.Mesh(wing,bm); q.scale.x=-1; b.add(q); b.position.set((i%3)*1.1-(i*.37),(i*.61)%1.3,i*.8); b.userData.p=i*.9; flock.add(b); }
+  flock.visible=false; flock.userData.nav=0; g.add(flock);
+  const cat=new THREE.Group(), body=passBake(b=>{ b(.20,.17,.34,0xa9743c,0,.15,0); b(.17,.20,.14,0xa9743c,0,.16,.14); [-.06,.06].forEach(x=>b(.05,.16,.05,0xe8dcc8,x,.07,.18)); }), head=passBake(b=>{ b(.17,.15,.15,0xa9743c,0,0,0); [-.055,.055].forEach(x=>{ b(.05,.06,.03,0x7d5228,x,.10,0); b(.025,.025,.01,0x1a2018,x*.8,.02,.078); }); b(.07,.05,.02,0xe8dcc8,0,-.035,.08); }), tail=passBake(b=>b(.05,.05,.26,0x8a5c30,0,0,-.13));
+  head.position.set(0,.33,.19); tail.position.set(0,.10,-.15); cat.add(body,head,tail); cat.position.set(UP.x+1.05,.86,UP.z-7.45); cat.rotation.y=.35; cat.userData={head,tail,nav:0}; g.add(cat);
+  const bits=[0,1,2,3].map(i=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(.21,.29),new THREE.MeshStandardMaterial({color:i%2?0xc9c3b2:0xd8d6cc,roughness:.95,side:THREE.DoubleSide})); m.position.set(UP.x-2+i*1.3,.05,UP.z-2-i*2.2); m.rotation.x=-Math.PI/2; m.userData={v:0,nav:0}; g.add(m); return m; });
+  return {flock, cat, bits, t:9, boom:14};
+}
+function stepLife(W,dt){
+  const L=W.life, sky=skyNow(), dry=sky!=='rain', night=S.over, C=L.cat, t=W.t;
+  C.visible=dry && !S.strikes && warRand('cat'+DAY+(night?'n':'d'))<.55; if (C.visible){ C.userData.head.rotation.y=Math.sin(t*.4)*.7+Math.sin(t*1.7)*.12; C.userData.tail.rotation.y=Math.sin(t*1.3)*.5; }
+  // 遠方的悶響：線在動的時候比較密。夜裡是先看到光，才聽到聲音
+  if (!S.peace && !(night&&warMood()==='move')){ L.boom-=dt; if (L.boom<=0){ L.boom=fxRnd(18,40)*(warMood()==='move'?.7:1.4); sndFar(0); } }
+  if (CALM) return;
+  if (!L.flock.visible){ L.t-=dt; if (L.t<=0 && !night && dry && sky!=='fog'){ L.flock.visible=true; L.dir=fxRnd(0,1)<.5?1:-1; L.flock.position.set(UP.x-L.dir*16,fxRnd(8,11),UP.z-fxRnd(20,30)); L.flock.rotation.y=L.dir>0?Math.PI/2:-Math.PI/2; } }
+  else { const F=L.flock; F.position.x+=L.dir*dt*5.2; F.position.y+=Math.sin(t*.8)*dt*.5; F.children.forEach(b=>{ const w=Math.sin(t*11+b.userData.p)*.7; b.children[0].rotation.z=w; b.children[1].rotation.z=-w; }); if (Math.abs(F.position.x-UP.x)>18){ F.visible=false; L.t=fxRnd(14,34); } }
+  const wind=Math.max(0,Math.sin(t*.31)+Math.sin(t*.83)*.6-.5);                                 // 一陣一陣的風
+  L.bits.forEach((m,i)=>{ m.visible=dry; const u=m.userData; u.v+=(wind*(1.1+i*.3)-u.v)*Math.min(1,dt*1.5); if (u.v<.02) return; m.position.x+=u.v*dt*(.5+i*.1); m.position.z-=u.v*dt*.8; m.position.y=.05+Math.abs(Math.sin(t*2.2+i))*u.v*.22; m.rotation.x=-Math.PI/2+Math.sin(t*3+i)*u.v*.9; m.rotation.z+=u.v*dt*2;
+    if (m.position.x>UP.x+4.2||m.position.z<UP.z-16){ m.position.set(UP.x-4,.05,UP.z+1-i*2); } });
+}
+function sndFar(delay){ sndBurst({fFrom:170,fTo:42,dur:2.6,vol:.17,delay,pan:fxRnd(-.6,.6),bus:SND.ambBus}); }
+/* 店名：都是編的，只寫做什麼 */
+const SHOP_SIGN=[['早餐 蛋餅 豆漿','#6a3a22'],['五金水電','#2b4a63'],['家庭理髮','#5d2f3f'],['機車修理','#3b3f44'],['便當 自助餐','#6b2c28'],['眼鏡鐘錶','#2d5547'],['影印 文具','#3a4a6a'],['洗衣 修改衣服','#4b4262'],['牛肉麵','#70301f'],['青草茶','#2f5a3a']];
+/** 街上的東西都接得到影子、也都有影子；天空、燈、雨不算 */
+function takeShade(g){ g.traverse(o=>{ if (o.isMesh && o.material.isMeshStandardMaterial && !o.material.transparent){ o.receiveShadow=true; if (o.geometry.type!=='PlaneGeometry') o.castShadow=true; } }); }
+/** 白天幾點、夜裡：天的顏色、霧、看不看得到火光 */
+function lightStreet(W,night){
+  const c=W.sky.material.color, mood=warMood(), go=S.who&&!S.peace?(frontGo('in')?1:frontGo('out')?-1:0):0, k=night?0:Math.max(.25,Math.min(1,1-Math.max(0,(8+S.t/60)-16.5)/4));
+  if (night) c.setHex(mood==='peace'?0x22324a:0x1b2733); else c.setRGB(.34*k+.04,.38*Math.pow(k,1.3)+.04,.42*Math.pow(k,1.5)+.05);
+  W.fireK=S.peace?0:(mood==='move'?.38:.20)*(W.place==='front'?.65:1)*(1+go*.45)*(night?1:.25); W.fire.material.opacity=W.fireK;
+  const f=scene.fog; f.color.setRGB(...(night?[.024,.031,.039]:[.20*k+.02,.225*k+.02,.245*k+.025])); f.density=night?.026:.012;
+  M.hemi.color.setHex(night?0x5f7c86:0xb9c6cc); M.hemi.groundColor.setHex(night?0x14110d:0x5a564c); M.upHemi=night?1.05:.35+.42*k; M.sun.color.setHex(night?0x93a8ad:0xfff0d8); M.sun.intensity=night?.30:.15+.62*k;
+  const sky=skyNow(), wet=sky==='rain'; W.rain.visible=W.wet.visible=wet; W.line.forEach(m=>{ m.userData.umb.visible=wet; });
+  if (wet){ c.multiplyScalar(.62); f.density*=1.7; M.sun.intensity*=.35; W.fireK*=.5; } if (sky==='fog'){ if (!night) f.color.setRGB(.44,.47,.49); f.density=.085; W.fireK=0; M.sun.intensity*=.3; }
+  W.sky.visible=sky!=='fog'; scene.background.copy(f.color);
+  if ((sky==='clear'||sky==='hot') && !night){ c.setRGB(.26*k+.03,.44*k+.03,.66*k+.04); M.sun.intensity*=1.35; } W.fire.material.opacity=W.fireK;
+  W.lamps.forEach(s=>{ s.visible=night; s.material.opacity=sky==='fog'?.18:wet?.5:1; }); W.drone.visible=night&&mood==='hold'; W.watch.visible=W.ember.visible=night&&mood==='hold'&&!wet;
+  const G=night||S.peace?'':guardOf()===GUARD_SAY.army?'army':'police'; W.guards[0].visible=G==='army'; W.guards[1].visible=G==='police';
+  const n=night?0:Math.min(5,outside()); W.line.forEach((m,i)=>{ m.visible=i<n; });
+}
+/** 上去和下來。第一次才蓋；鏡頭跟人都直接換過去，不要從一百公尺外跑過來 */
+function showStreet(on){
+  document.body.classList.toggle('up',on);                     // 小手機：在街上時場景放大，才看得到街
+  if (!renderer) return; const night=S.over;
+  if (on && (!M.street || M.street.place!==me().place)){ if (M.street) scene.remove(M.street.g); OUT=me().place; M.street=buildStreet(OUT); }
+  const W=M.street; if (W) W.g.visible=on;
+  if (on){ dressStreet(W,night); lightStreet(W,night); passClear();
+    const gone=S.who&&warDay()>1?netNow().gone:[]; W.lamps.forEach((s,i)=>s.scale.setScalar(gone.includes(NET_ST[i])?.001:1.05)); }
+  else if (M.upHemi!=null){ M.upHemi=null; M.hazeSet=-1; M.hemi.color.setHex(0x5f7c86); M.hemi.groundColor.setHex(0x14110d); M.sun.color.setHex(0x93a8ad); M.sun.intensity=.30; M.hemi.intensity={main:.50,emg:.22}[M.power.mode]||.08; passClear(); }
+  M.chase=false; M.player.position.set(player.pos[0],0,player.pos[1]); M.player.rotation.y=player.yaw;
+  if (M.camS){ M.camS.x=player.pos[0]; M.camS.z=player.pos[1]; M.camS.yaw=player.yaw; M.camS.fly=0; }
+  // 影子跟著人走：在街上時，太陽從街的另一頭斜照過來；調劑檯那盞燈的影子先不重畫（render3D）
+  const t=M.sun.target; if (on){ t.position.set(UP.x,0,UP.z-5); M.sun.position.set(UP.x+4.5,17,UP.z-13); } else { t.position.set(0,0,0); M.sun.position.set(6,18,2); }
+  [t,M.sun].forEach(o=>{ o.updateMatrix(); o.updateMatrixWorld(true); });
+  renderer.shadowMap.needsUpdate=true;
+}
+/** 地下室這一頭：白天站在車道口的那個人。走近了會看你 */
+function buildGateMen(){ M.gateMen=['army','police'].map(k=>{ const m=person(...PASS_MAN[k]); m.position.set(3.3,0,-12.3); m.rotation.y=.5; m.visible=false; scene.add(m); return m; }); }
+function stepGateMen(dt){
+  const k=S.over||S.peace||!S.started||!S.who?-1:guardOf()===GUARD_SAY.army?0:1;
+  M.gateMen.forEach((m,i)=>{ m.visible=i===k; if (i===k) animate(m,dt,{look:Math.hypot(player.pos[0]-3.3,player.pos[1]+12.3)<4?lookAtXZ(m,player.pos[0],player.pos[1]):0, stand:3}); });
+}
+/** 每一格：遠處一閃一閃、天上慢慢走的紅點、守路口的人看來看去 */
+function stepStreet(dt){
+  const W=M.street; if (!W || !W.g.visible) return;
+  M.hemi.intensity=M.upHemi; W.t+=dt;
+  if (!S.over && Math.floor(S.t/5)!==W.at){ W.at=Math.floor(S.t/5); lightStreet(W,false); }
+  if (S.over && warMood()==='move' && !CALM){ W.flash=Math.max(0,W.flash-dt*2.6); if (fxRnd(0,1)<dt*.22) { W.flash=fxRnd(.5,1); sndFar(fxRnd(1.2,2.6)); } W.fire.material.opacity=Math.min(1,W.fireK+W.flash*.45); }
+  if (W.drone.visible) W.drone.position.set(UP.x+Math.sin(W.t*.05)*13,15+Math.sin(W.t*.13)*1.2,UP.z-46);
+  if (W.rain.visible && !CALM){ const p=W.rain.geometry.attributes.position, a=p.array; for (let i=0;i<a.length;i+=6){ let y=a[i+1]-dt*13; if (y<0) y+=10; a[i+1]=y; a[i+4]=y+.42; } p.needsUpdate=true; }
+  W.guards.forEach((b,k)=>{ if (b.visible) b.children.forEach((m,i)=>animate(m,dt,{look:Math.sin(W.t*.35+i*2.1)*.8,stand:i?1:0})); });
+  W.line.forEach((m,i)=>{ if (m.visible) animate(m,dt,{look:Math.sin(W.t*.2+i*1.7)*.6,stand:i===1?1:i===3?3:0}); });
+  if (W.watch.visible){ animate(W.wm,dt,{look:Math.sin(W.t*.27)*.9}); W.ember.material.opacity=.35+.65*Math.max(0,Math.sin(W.t*.9))**3; }
+  stepLife(W,dt); stepPass(dt);
+}

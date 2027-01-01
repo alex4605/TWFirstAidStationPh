@@ -108,6 +108,8 @@ html.narrow #hud-fridge{padding:4px 7px;left:8px;top:8px;font-size:10.5px;line-h
 html.narrow #hud-fridge b{font-size:13px}
 html.narrow #hud-place{right:8px;top:8px;font-size:10.5px;line-height:1.5;
   max-width:44vw;text-align:right;padding:4px 7px;background:rgba(14,18,20,.72)}      /* 後面常常是場景裡的招牌 */
+html.narrow #btn-gate{right:auto;left:8px;top:72px;min-height:34px}      /* 右下角是方向鍵 */
+html.narrow.low body[data-tab="act"] #btn-gate{display:none}      /* 場景只剩一條的時候放不下，「工作」分頁看得到 */
 html.narrow #speech{left:8px;right:142px;bottom:8px;padding:8px 10px}      /* 右邊留給方向鍵 */
 html.narrow .sp-tx{font-size:13px}
 html.narrow .pane{padding:11px 12px}
@@ -174,3 +176,6 @@ html.narrow:not(.short) body.reading[data-tab="act"] #main{grid-template-rows:96
 html.narrow:not(.short) body.reading[data-tab="act"] :is(#bgbar,.hud,#dpad){display:none}
 html.narrow:not(.short) body.reading[data-tab="act"] #speech{right:8px;zoom:1;max-width:none}
 html.narrow[data-text] .matchpair~.cntfoot button{flex:0 1 auto;min-width:0} html.narrow[data-text="huge"] .matchpair~.cntfoot button{white-space:normal}
+/* 在街上：看得到街比看得到整張面板要緊 */
+html.narrow:not(.short):not(.no3d) body.up #main{grid-template-rows:minmax(200px,38vh) minmax(0,1fr)} html.narrow:not(.short):not(.no3d) body.up #stage{min-height:200px}
+html.narrow:not(.short) body.up :is(#dpad,#hud-fridge){opacity:.55}

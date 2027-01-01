@@ -21,6 +21,7 @@ const queueOdd = (id, at, gone) => { if (!(S.oddSeen||[]).includes(id)) S.pendin
 
 /* ---------- 開站 ----------
    第一天照地點放三樣；之後每天早上多一樣，昨天剩下的還在。 */
+const ODD_DAY=7;
 function startOdd(){
   const fresh=DAY<=4 || !CARRY, pool=Object.keys(OFFLIST).filter(id=>OFFLIST[id].at.includes(me().place) && !oddOf(id) && !(S.oddSeen||[]).includes(id));
   const mix=DECK?dealKeyed(Object.keys(OFFLIST).filter(id=>OFFLIST[id].at.includes(me().place)),1e4,'odd',4).filter(id=>pool.includes(id)):keyedShuffle(pool,'odd'), show=fresh||DAY%2 ? mix.find(canShow) : null;      // 開站那天和單數天，保證有一樣要示範用法的
@@ -34,8 +35,10 @@ function startOdd(){
 function oddFromScav(name, total, kept){
   const id=Object.keys(OFFLIST).find(k=>OFFLIST[k].scav===name); if (!id) return;
   const at=S.t+35+keyedRand('oddsc'+id)*70;
-  if (kept){ addOdd(id, total); queueOdd(id, at); }
-  else if (OFF_CASES[id].use) queueOdd(id, at, true);
+  // 一天只有幾個人會來要清單以外的東西；今天排滿了，留下來的就放在架上，過幾天才有人來要
+  const today=S.jobs.filter(j=>j.kind==='odd').length+S.pending.filter(c=>c.odd).length;
+  if (kept){ addOdd(id, total); if (today<ODD_DAY) queueOdd(id, at); }
+  else if (OFF_CASES[id].use && today<ODD_DAY) queueOdd(id, at, true);
 }
 
 /** 舊存檔裡的品項改用現在的代號與寫法；已經在問的那一題也換成更正過的 */

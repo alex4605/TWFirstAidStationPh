@@ -55,6 +55,7 @@
       <canvas id="scene"></canvas>
       <div class="hud" id="hud-fridge">冷藏庫<b>4.0℃</b><span id="fridge-sub">Insulin 2 · TT 350</span></div>
       <div class="hud" id="hud-place">藥局・調劑作業區 4 坪<br><b id="hud-zone">你在調劑檯前</b><span id="hud-fat"></span></div>
+      <button id="btn-gate" data-cmd="gate" hidden>去車道口</button>
       <div id="speech" hidden title="點一下換下一句"><span class="sp-who" id="sp-who"></span><span class="sp-tx" id="sp-tx"></span><i class="sp-next" aria-hidden="true">›</i></div>
       <div class="hud" id="hud-help">
         <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動　<kbd>Q</kbd><kbd>E</kbd> 轉視角　<kbd>V</kbd> 拉遠／拉近<br>
@@ -132,6 +133,8 @@
 <script src="js/data/world-ask3.js"></script>
 <script src="js/data/echo.js"></script>
 <script src="js/data/front-says.js"></script>
+<script src="js/data/night-talk.js"></script>
+<script src="js/data/street-meet.js"></script>
 <script src="js/data/cases-more.js"></script>
 <script src="js/scenario.js"></script>
 <script src="js/game/state.js"></script>
@@ -165,6 +168,9 @@
 <script src="js/game/diary.js"></script>
 <script src="js/game/story.js"></script>
 <script src="js/game/loop.js"></script>
+<script src="js/game/night-walk.js"></script>
+<script src="js/game/night-up.js"></script>
+<script src="js/game/day-up.js"></script>
 <script src="js/game/ending.js"></script>
 <script src="js/game/aar.js"></script>
 <script src="js/game/carry.js"></script>
@@ -184,6 +190,8 @@
 <script src="js/scene-build.js"></script>
 <script src="js/scene-npc.js"></script>
 <script src="js/scene-strike.js"></script>
+<script src="js/scene-street.js"></script>
+<script src="js/scene-pass.js"></script>
 <script src="js/scene3d.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/ui/rx-paper.js"></script>
@@ -199,6 +207,8 @@
 <script src="js/ui/job-panes.js"></script>
 <script src="js/ui/rx-pane.js"></script>
 <script src="js/ui/shelf.js"></script>
+<script src="js/ui/night-pane.js"></script>
+<script src="js/ui/gate-pane.js"></script>
 <script src="js/ui/render.js"></script>
 <script src="js/ui/review.js"></script>
 <script src="js/ui/map.js"></script>

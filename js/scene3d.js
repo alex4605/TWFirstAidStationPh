@@ -28,7 +28,7 @@ function init3D(){
   buildCrew();
   dressStation(small);
   dressWalls(small);
-  dressCrowd(small); buildLiving(); buildWorld();
+  dressCrowd(small); buildLiving(); buildWorld(); buildGateMen();
   dressMedical(small);
   buildLights(small);
   buildClutter();
@@ -37,7 +37,7 @@ function init3D(){
   buildAir(small);
   buildPlayer();
   initStrikeFx(small);
-  buildNav(scene,new Set([M.player,...M.sec,...M.npcs.map(n=>n.g)]));
+  buildNav(scene,new Set([M.player,...M.sec,...M.gateMen,...M.npcs.map(n=>n.g)]));
   // 背包、紙箱每次擺的角度不同，偶爾會壓到隊員的站位：挪到旁邊最近的空位
   Object.values(POI).forEach(L=>L.forEach(a=>{ if (!navBlocked(a[0],a[1])) return;
     const i=navFree(a[0],a[1]); if (i>=0) [a[0],a[1]]=navAt(i); }));
@@ -61,6 +61,7 @@ function skipDarkLights(){
    合併成一個網格。原本主畫面加兩張陰影貼圖每幀要 500 多次 draw call，
    合併後剩下一小部分。會動的、會改的東西列在 keep 裡，原封不動。
    不動的物件同時關掉 matrixAutoUpdate，每幀不再重算六百多個矩陣。 */
+const SHADOW_MIN=.24;                  // 公尺：比這個小的靜物不投影
 function optimizeStatic(){
   const keep=new Set(), dyn=new Set();
   const K=o=>{ if (o && o.isObject3D) keep.add(o); };
@@ -71,7 +72,7 @@ function optimizeStatic(){
   Object.values(M.glows||{}).forEach(K);
   if (M.emg) [...M.emg.glows,...M.emg.exit].forEach(K);
   [M.baskets,M.labels,M.occ,M.sec,M.lights,...M.occ.map(m=>m.userData.hang)].forEach(a=>(a||[]).forEach(K));
-  [M.sift,M.burst,M.rubble,M.shelfIM,M.clock.g,...M.drones].forEach(K);
+  [M.sift,M.burst,M.rubble,M.shelfIM,M.clock.g,...M.drones,...M.gateMen].forEach(K);
   M.npcs.forEach(n=>K(n.g));
   [M.player,M.clock.g,dust,M.motes,...M.drones,...M.sec,...M.npcs.map(n=>n.g)].forEach(o=>dyn.add(o));
   scene.updateMatrixWorld(true);
@@ -90,12 +91,15 @@ function optimizeStatic(){
     const v=[Math.random()*6.283, o.userData.life, _bb.min.y, Math.max(.05,_bb.max.y-_bb.min.y)];
     o.traverse(c=>{ if (c.isMesh) c.userData.lifeV=v; });
   });
+  /* 巴掌大的零件（眼睛、手指、瓶蓋、紙張）投不出看得見的影子，卻佔了影子貼圖大半的面：不投影 */
+  const _sz=new THREE.Vector3(), tiny=c=>{ _bb.setFromObject(c).getSize(_sz); return Math.max(_sz.x,_sz.y,_sz.z)<SHADOW_MIN; };
   const groups=new Map();
   (function walk(o){
     for (const c of o.children){
       if (keep.has(c)) continue;
       if (c.isMesh && !c.isInstancedMesh && c.visible && !c.children.length &&
           !Array.isArray(c.material) && c.geometry && c.geometry.attributes.position){
+        if (c.castShadow && (c.userData.lifeV || tiny(c))) c.castShadow=false;      // 坐著、躺著的人腳下本來就有一圈暗，影子開關比對過看不出來
         const t=kind(c.material), k=sig(c,t);
         if (!groups.has(k)) groups.set(k,{t,list:[]});
         groups.get(k).list.push(c);
@@ -340,21 +344,22 @@ function stepPlayer(dt){
   if (mx||mz){ const l=Math.hypot(mx,mz); mx/=l; mz/=l;
     player.move=true; player.face=Math.atan2(mx*Math.cos(player.yaw)+mz*Math.sin(player.yaw), mz*Math.cos(player.yaw)-mx*Math.sin(player.yaw));
     const sp=3.9*dt, cs=Math.cos(player.yaw), sn=Math.sin(player.yaw);
-    const nx=Math.max(-13,Math.min(13,player.pos[0]+(mx*cs+mz*sn)*sp)), nz=Math.max(-13.2,Math.min(6.2,player.pos[1]+(mz*cs-mx*sn)*sp));
+    let nx=player.pos[0]+(mx*cs+mz*sn)*sp, nz=player.pos[1]+(mz*cs-mx*sn)*sp;
+    if (upOn()) [nx,nz]=upClamp(nx,nz); else { nx=Math.max(-13,Math.min(13,nx)); nz=Math.max(-13.2,Math.min(6.2,nz)); }
     // 撞到桌子、床、柱子就貼著邊滑過去；本來就站在裡面（被放到床邊之類的）時隨便走，才出得來
     const stuck=navBlocked(player.pos[0],player.pos[1]);
     if (stuck || !navBlocked(nx,player.pos[1])) player.pos[0]=nx;
     if (stuck || !navBlocked(player.pos[0],nz)) player.pos[1]=nz; }
   const ip=inZone(player.pos,'pharm');
   if (ip!==S.atBench){ S.atBench=ip; dirty.detail=true;
-    $('hud-zone').textContent = ip?'你在調劑檯前':'你不在藥局，無法調劑'; }
+    $('hud-zone').textContent = ip?'你在調劑檯前':S.over?'白班結束了':'你不在藥局，無法調劑'; }
   // 走進另一個功能區 → 描述你看見什麼
   const z = ZONES.find(zz=>inZone(player.pos,zz.id));
   const zid = z?z.id:null;
   if (zid!==player.zone){
     player.zone=zid;
-    $('hud-place').firstChild.textContent = z? `${z.name}・${z.k}` : '車道口外';
-    if (zid && ZONE_LOOK[zid]){
+    $('hud-place').firstChild.textContent = z? `${z.name}・${z.k}` : upOn() ? '地面層・站外的街' : '車道口外';
+    if (zid && ZONE_LOOK[zid] && !S.over){
       const lines=zoneLook(zid);
       const i = (player.seen=player.seen||{}), k=i[zid]=(i[zid]||0);
       if (lines[k]) narrate(lines[k]);      // 各說一次；之後再經過就安靜
@@ -376,7 +381,7 @@ function stepPlayer(dt){
     n.cool=Math.max(0,(n.cool||0)-dt*4);
     if (n.cool>0) continue;
     if (Math.hypot(n.g.position.x-player.pos[0], n.g.position.z-player.pos[1]) < 2.3){
-      const said=n.said||(n.said=[]), t=greetLine(n.name,said); if (!t) continue;
+      const said=n.said||(n.said=[]), t=S.over?nightGreet():greetLine(n.name,said); if (!t) continue;
       say(n.name, t, 4800); said.push(t); n.cool=120;
     }
   }
@@ -400,11 +405,11 @@ function stepCamera(px,pz,dt){
   C.zoom+=((player.wide?1:0)-C.zoom)*ease(4.5);
   const zz=C.zoom*C.zoom*(3-2*C.zoom), mix=(a,b)=>a+(b-a)*zz;
   const cs=Math.cos(C.yaw), sn=Math.sin(C.yaw);
-  const dist=mix(8.5,16.5), ht=mix(5.5,13.5), look=mix(2.3,4.5);
+  const up=upOn(), dist=up?mix(5.2,9):mix(8.5,16.5), ht=up?mix(2.3,4.5):mix(5.5,13.5), look=mix(2.3,4.5);      // 地面層的鏡頭放低，才看得到天邊
   let sx=0,sy=0;
   if (shake>0){ shake=Math.max(0,shake-dt*1.5); if (!CALM){ sx=fxRnd(-.25,.25)*shake; sy=fxRnd(-.2,.2)*shake; } }
   cam.position.set(C.x-sn*dist+sx, ht+sy, C.z-cs*dist);
-  const at=[C.x+sn*look, mix(.05,.2), C.z+cs*look];
+  const at=[C.x+sn*look, up?2.5:mix(.05,.2), C.z+cs*look];
   if (C.fly>0){                                          // 剛離開主選單：鏡頭從選單的位置滑到藥師背後
     C.fly=Math.max(0,C.fly-dt/1.5); const f=C.fly*C.fly*(3-2*C.fly);
     cam.position.set(...cam.position.toArray().map((v,i)=>v+(C.from[i]-v)*f)); at.forEach((v,i)=>{ at[i]=v+(C.at[i]-v)*f; }); }
@@ -445,7 +450,7 @@ function stepLights(dt,now){
   // 燈：油快沒了全站不穩；廢棄物區那支燈管自己會閃
   const lowFuel = S.genOn && S.fuel<20;
   const wob = lowFuel && CALM ? .82 : lowFuel ? (.82+Math.sin(now/97)*.08+Math.sin(now/41)*.06+(Math.random()<.02?-.4:0)) : 1;
-  powerLights(now, wob);
+  powerLights(now, wob*(S.eve?.42:1));                      // 20:00 之後關掉一半的燈
   if (S.genOn && M.power.mode==='main' && M.flick && !CALM){
     const f=M.flick.userData; f.next-=dt;
     if (f.next<=0){ f.burst=fxRnd(.25,.9); f.next=fxRnd(6,22); }
@@ -512,7 +517,7 @@ function render3D(dt){
   stepCamera(px,pz,dt);
   fadeOccluders(dt);
   stepGestures(dt);
-  stepLights(dt,now);
+  stepLights(dt,now); stepStreet(dt); stepGateMen(dt);
   if (M.motes){ M.motes.rotation.y+=dt*.05; M.motes.material.opacity=S.genOn?.55:.12; }
   M.lock.material.emissiveIntensity=1.0+Math.sin(now/700)*.35;
   if (dust) dust.rotation.y+=dt*0.012;
@@ -525,7 +530,9 @@ function render3D(dt){
   stepTorches(now);
   // 陰影貼圖：畫質等級決定隔幾幀更新一次（場景靜態，只有人在動）
   M.frame=(M.frame||0)+1;
-  if (renderer.shadowMap.enabled && M.frame%(perf.shadowEvery||1)===0) renderer.shadowMap.needsUpdate=true;
+  if (renderer.shadowMap.enabled && M.frame%(perf.shadowEvery||1)===0){ renderer.shadowMap.needsUpdate=true;
+    // 兩盞會投影的燈輪流重畫；在街上只有太陽
+    const up=upOn(), odd=M.shTick=!M.shTick; M.sun.shadow.autoUpdate=up||odd; M.work.shadow.autoUpdate=!up&&!odd; }
   // 累了，視野邊緣跟著暗下來（55 以上開始，分 10 段，變了才寫 CSS）
   const fb=Math.max(0,Math.min(10,Math.round((S.fatigue-45)/5.5)));
   if (fb!==M.fatB){ M.fatB=fb; const st=$('stage').style;

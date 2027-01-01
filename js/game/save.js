@@ -92,7 +92,7 @@ function restoreSave(s){
     L.length=0; L.push(...all); }
   oddRenew();
   setWho(S.who);                                                        // 時間表跟著身分走；舊存檔沒有身分，就是原本那一套
-  player.yaw=R.yaw; CARRY=R.CARRY; rng.at(s.rng); lastSave=S.t;
+  gateLand(); player.yaw=R.yaw; CARRY=R.CARRY; rng.at(s.rng); lastSave=S.t;
   S.autopause=SET.autopause==='on'; S.running=false;
   if (renderer){ M.lastStrikes=S.strikes; M.fresh=true; }               // 存檔之前的打擊不要再震一次
   SND.last.strikes=S.strikes;

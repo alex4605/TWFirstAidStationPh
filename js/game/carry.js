@@ -24,6 +24,7 @@ function buildCarry(){
     drugs: Object.fromEntries(DRUGS.map(d=>[d.id,[d.have,d.counted?d.have:d.book,d.counted?1:0,d.unverified||0]])),
     odd: (S.odd||[]).filter(x=>x.id in OFFLIST).map(x=>x.old?[x.id,x.q,1]:[x.id,x.q]), oddSeen: S.oddSeen||[],      // 自己調的不留到隔天
     sum: soFar(), diary: diaryAll(), wld:{seen:S.wldSeen||[], did:askDone(), quiz:S.wldQuiz||[], echo:S.wldEcho||[], due:(S.wldDue||[]).filter(x=>x.day>warDay())},
+    eveExpo: S.eve?S.eve.expo:0, met: (S.met||[]).slice(-60), metDid: (S.metDid||[]).slice(-20), upDays: S.upDays||0,
     sup: S.sup, fuel: S.fuel, genOn: S.genOn,
     fatigue: S.night ? S.night.fatigue : Math.min(100,S.fatigue+30),
     night: S.night ? {mode:S.night.mode, ev} : null,
@@ -73,6 +74,7 @@ function applyCarry(){
   if (S.fuel<FUEL_LOW){ S.fuel+=rint(45,65); S.fuelAid=true; }      // 冰箱要斷電的站先送：夠省著用一天，不夠全開
   S.genOn = S.fuel>0;
   S.fatigue = CARRY.fatigue;
+  S.expo = Math.max(0,S.expo+Math.max(UP_MIN,Math.min(25,+CARRY.eveExpo||0)));              // 昨晚開過燈、上過地面，或把遮光布拉好了（較早的存檔沒有這一格）
   // 病人：還在站裡的人，記得你問過什麼、出過什麼事
   PATIENTS.forEach(p=>{ const c=CARRY.patients[p.id]; if (!c) return;
     p.asked=c.asked; p.harm=c.harm; p.events=c.events; });
@@ -92,6 +94,11 @@ function morningAfter(){
   log(`${dayName(DAY)}。藥局照昨天留下的樣子開設。`,'l-key');
   if (CARRY.night) CARRY.night.ev.filter(e=>e.ok==='bad').forEach(e=>log(`昨晚 ${e.t}：${e.title}——${e.txt}`,'l-bad'));
   if (CARRY.helpers.length) log(`昨天的幫手留下來了：${CARRY.helpers.map(x=>x.h.name).join('、')}。`,'l-ok');
+  if (Array.isArray(CARRY.met)) S.met=CARRY.met.filter(id=>STREET_MEET.some(m=>m.id===id));      // 街上遇過的人，先不重複
+  if (CARRY.upDays>0) S.upDays=Math.min(99,CARRY.upDays|0);      // 白天上去過幾天，守門的人記得
+  if (Array.isArray(CARRY.metDid)) S.metDid=CARRY.metDid.filter(x=>Array.isArray(x)&&x.length===3&&!!STREET_ASK[x[0]]);      // 你那天怎麼回他的
+  if (CARRY.eveExpo>=3) log('昨晚車道口有光、有人進出，天上的東西記得這裡。今天的曝光會比較高。','l-warn');
+  else if (CARRY.eveExpo<=-3) log('昨晚把車道口的遮光布拉好了，今天的曝光從比較低的地方開始。','l-ok');
   log('夜裡沒有藥師，用掉的藥沒有人記在帳上。今天的帳面比昨天更不準。','l-warn');
   // 昨天沒處理好的那幾筆：早上醫師會來問
   (CARRY.unresolved||[]).slice(0,2).forEach((u,i)=>{

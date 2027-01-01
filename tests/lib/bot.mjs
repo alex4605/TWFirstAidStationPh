@@ -23,6 +23,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
       sh.querySelectorAll('input').forEach(c => { if (r() < .5) { c.checked = true; if (c.onchange) c.onchange(); } });
       click(pick(opts)); click(D.get('hdone')); return;
     }
+    if (sh.querySelector('#eve-walk')) { click(D.get(r() < .7 ? 'eve-walk' : 'eve-bed')); return; }      // 20:00：走走，或直接睡
     if (opts.length) { click(pick(opts)); if (sh.querySelector('#coldgo')) click(D.get('coldgo')); return; }      // 冷藏庫：先選做法，再確認
     if (sh.querySelector('#o-go')) {                         // 開局三題：who 指定要選哪幾個，沒指定就用畫面上預選的
       for (const [k, v] of Object.entries(who || {})) for (const x of [].concat(v)) click(sh.querySelector(k === 'skills' ? `[data-skill="${x}"]` : `[data-who="${k}"][data-v="${x}"]`));
@@ -104,6 +105,14 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     if (onStep) onStep(g, i);
     if (g.run('S.over') && g.run('S.night') && D.get('sheet').innerHTML.includes('行動後檢討')) return { frames: i, acts, seen, parked };
     if (!D.get('modal').hidden) { modal(); continue; }
+    if (g.run('eveOn()')) {                                  // 夜裡：走到哪裡就做那裡的事，有時候早點睡
+      g.run('uiClock=-1e9; dirty.detail=true; flushUI()');
+      if (g.run('!!S.eve.go')) continue;
+      const same = inDetail('[data-eve-same]');
+      if (same.length) { const ok = g.run('(d=>d.have===ctrlBook(d))(S.eve.ctrl.L[S.eve.ctrl.i])'); const say = g.run('S.eve.ctrl.miss') || r() < skill ? ok : !ok; click(same.find(b => (b.dataset.eveSame === '1') === say), 'detail'); continue; }
+      const L = inDetail('[data-eve-do],[data-eve-row],[data-eve-cmd]'), bed = L.find(b => b.dataset.eveCmd === 'bed');
+      click(bed && r() < .6 ? bed : L.length && r() < .7 ? pick(L) : pick(inDetail('[data-eve-go]').concat(L)), 'detail'); continue;
+    }
     if (g.run('S.over')) continue;
     if (g.run('!S.running') && r() < .5) g.run('setSpeed(8)');
     if (g.run('canPark()') && r() < .3) { refresh(); click(inDetail('[data-cmd="park"]')[0], 'detail'); parked++; continue; }      // 有 STAT 在等：先放下手上的事

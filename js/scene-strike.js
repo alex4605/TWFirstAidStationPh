@@ -135,7 +135,7 @@ function stepStrikeFx(dt){
   else if (M.flashEl.style.opacity!=='0') M.flashEl.style.opacity='0';
   // 空氣裡的粉塵：霧變濃、偏褐，慢慢散
   if (M.haze>0) M.haze=Math.max(0,M.haze-dt/32);
-  if (M.haze===M.hazeSet) return;
+  if (M.haze===M.hazeSet || upOn()) return;            // 在地面層的時候，霧是街上的
   const h=M.hazeSet=M.haze, f=scene.fog.color.setRGB(.024+h*.10,.031+h*.078,.039+h*.050);
   scene.fog.density=.030+h*.026;
   // 看不到東西的地方跟霧同一個顏色，牆頂才不會出現一條硬邊（背景與遮板會再轉一次 sRGB，所以先轉回來）

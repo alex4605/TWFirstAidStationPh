@@ -17,6 +17,8 @@ function say(who,text,ms){
   if (speech.cur && !speech.cur.who) speech.until=0;
   log(`${who}：「${text}」`,'l-say');
 }
+/** 換了地方：還沒講完的環境敘述不要跟著你走 */
+function hush(){ speech.q=speech.q.filter(x=>x.who); if (speech.cur && !speech.cur.who) speech.until=0; }
 function narrate(text,ms){
   speech.q.push({who:'',text,ms:Math.round((ms||4600)*1.45)}); if(speech.q.length>6) speech.q.shift();
   log(text,'l-nar');

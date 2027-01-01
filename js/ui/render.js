@@ -78,7 +78,7 @@ function renderSpeech(){
 /** 發電機那一格：開著寫剩多少油，停了寫為什麼停 */
 const fuelTxt=()=>S.genPause>0?`停機 ${Math.ceil(S.genPause)} 分`:S.genHit?'發電機受損':Math.round(S.fuel)+'L';
 function renderTop(){
-  $('clock').textContent=clock(S.t);
+  $('clock').textContent=S.eve?eveClock():clock(S.t);
   const hfat=$('hud-fat'), fv=Math.round(S.fatigue);
   hfat.textContent=`疲勞 ${fv}`+(S.fatigue>=EXHAUSTED?'・很累':S.fatigue>=TIRED?'・累了':'');
   hfat.className=S.fatigue>=EXHAUSTED?'crit':S.fatigue>=TIRED?'hot':'';
@@ -89,7 +89,7 @@ function renderTop(){
   $('g-queue').textContent=pending().length;
   const d=$('expodots').children;
   for (let i=0;i<4;i++) d[i].className=i<S.stage?('on'+(S.stage===4?' s4':'')):'';
-  { const v=heatNet(), el=$('g-expo'); el.textContent=S.genHit?'':v>.02?'▲':v<-.02?'▼':'＝';      // 正在上升、正在退、大約停住
+  { const v=S.over?0:heatNet(), el=$('g-expo'); el.textContent=S.genHit?'':v>.02?'▲':v<-.02?'▼':'＝';      // 正在上升、正在退、大約停住
     el.className=S.stage>=3?'crit':S.stage===2?'hot':''; }
   const hf=$('hud-fridge').querySelector('b');
   hf.textContent=S.fridge.toFixed(1)+'℃';
@@ -223,7 +223,7 @@ function renderQueue(){
       ${j.status==='pending'?`<span class="age" data-age="${j.n}"></span>`:''}
     </button>`;
   }).join('') + (done.length>3?`<button class="qmore" data-qf="__done">${qFilter.done?'只看最近做完的三件':`還有 ${hide.length} 件做完的，打開來看`}</button>`:'') || `<div style="padding:14px;color:var(--ink-faint)">${
-    qFilter.kind==='all'&&!qFilter.pendOnly?`還沒有人送單子來。${AUTO()?'空檔工作會自己接著做，想先做哪一件，從畫面下方挑。':Object.keys(BGJOBS).some(bgOpen)?'先從畫面下方挑一件空檔工作做，有單子進來會自動放下。':''}`:'這個篩選下沒有項目。'}</div>`);
+    S.over?'白班結束了。沒有人會再送單子來。':qFilter.kind==='all'&&!qFilter.pendOnly?`還沒有人送單子來。${AUTO()?'空檔工作會自己接著做，想先做哪一件，從畫面下方挑。':Object.keys(BGJOBS).some(bgOpen)?'先從畫面下方挑一件空檔工作做，有單子進來會自動放下。':''}`:'這個篩選下沒有項目。'}</div>`);
   if (rebuilt) queueTimes=[...$('joblist').querySelectorAll('[data-age],[data-left]')].map(el=>{
     const left=el.dataset.left!=null, n=+(left?el.dataset.left:el.dataset.age);
     return {el, left, j:S.jobs.find(x=>x.n===n), m:null}; });
@@ -258,7 +258,7 @@ const DETAIL = {rx:renderRx, con:renderCon, edu:renderEdu, emt:renderEmt, cbr:re
   fu:renderFu, walk:renderWalk, wq:renderWq, odd:renderOdd, mix:renderMix, flow:renderFlow, wld:renderWld};
 /* 面板隔 0.2 秒才重畫一次。這段空檔裡，畫面上的按鈕還是上一件工作、上一題的：
    連點兩下會替你回答還沒看到的下一題。所以記住「現在畫著的是哪一件的哪一步」，對不上就不收。 */
-const panelKey=()=>{ if (S.task) return 'task'; const j=selJob(); return j?`${j.n}|${j.step||0}|${j.status}`:''; };
+const panelKey=()=>{ if (eveOn()) return `夜|${S.eve.here}|${S.eve.open}`; if (S.task) return 'task'; if (gateOn()) return `門|${S.gate.up}|${S.gate.min|0}`; const j=selJob(); return j?`${j.n}|${j.step||0}|${j.status}`:''; };
 /* 面板現在該是哪一步；drawnAs 是畫面上那一塊畫的是哪一步 */
 const stageKey=()=>{ const j=selJob(); return panelKey()+(!S.task&&j?(j.counting?'數':'')+(j.labeling?'標':''):''); };
 let panelOf='', panelAt=-1e9, drawnAs='';
@@ -271,7 +271,7 @@ function dropStale(e){
 }
 function renderDetail(){ drawnAs=stageKey(); drawDetail(); renderCoach(); const k=panelKey(), j=selJob();
   document.body.classList.toggle('counting', !S.task && !!j && !!(j.counting||j.labeling));      // 數藥、核對標籤時，矮螢幕把高度讓出來
-  document.body.classList.toggle('reading', !S.over && !!j && j.kind!=='walk' && j.status==='pending');      // 看工作單時，直拿的手機也是
+  document.body.classList.toggle('reading', !S.over && !gateOn() && !!j && j.kind!=='walk' && j.status==='pending');      // 看工作單時，直拿的手機也是
   if (k===panelOf) return;
   const rxDone=j && j.kind==='rx' && j.status!=='pending' && (panelOf==='task' || panelOf.startsWith(j.n+'|')), justDone=j && (panelOf==='task' || panelOf.startsWith(j.n+'|')) && j.status==='done' && j.kind!=='rx';
   panelOf=k; panelAt=performance.now();
@@ -283,6 +283,7 @@ function showResult(){
   requestAnimationFrame(()=>{ const a=d.getBoundingClientRect(), b=t.getBoundingClientRect(); if (b.bottom>a.bottom-8) d.scrollTop+=b.top-a.top-10; });
 }
 function drawDetail(){
+  if (eveOn()){ renderEve(); return; }
   if (S.over){ put('detail',`<div class="pane"><h2>這一班已經結束</h2><div class="sub">20:00　·　${dayName(DAY)}白班</div>
     <div class="note">今天的處方、諮詢與處置都整理在檢討報告裡。按上方的「檢討報告」可以再打開來看，或從那裡接續下一天。</div></div>`); return; }
   if (S.task){
@@ -302,6 +303,7 @@ function drawDetail(){
     }
     return;
   }
+  if (gateOn()){ renderGate(); return; }
   const j=selJob();
   if (!j){ put('detail', idlePane()); return; }
   if (S.parked && S.parked.j===j){ put('detail',`<div class="pane"><h2>先放下的事</h2><div class="sub">${S.parked.n}</div>
