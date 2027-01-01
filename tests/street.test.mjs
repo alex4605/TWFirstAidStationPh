@@ -178,3 +178,9 @@ test('兩台車跟著走不會撞上；互相擋住的時候有一台會先走',
   const g = road(); assert.equal(g.run(`(()=>{ SB.length=0; const a=${car(8)}, b={...${car(2, 0)}}; return carWant(a,5,[a,b]); })()`), 0);
   assert.equal(g.run(`(()=>{ SB.length=0; const a=${car(8)}, b={...${car(2, 0)},for:a}; b.for=a; return carWant(a,5,[a,b]); })()`), 5);
 });
+test('有車要倒出來：後面的車在外面等；後面排了一串也不會變成互相等', () => {
+  const g = road(), pts = '[0,0,0,0,0,0,0].map(()=>[UP.x,UP.z-11]).concat([[UP.x+3.6,UP.z-14],[0,0]])', set = `SB.length=0; const c={...${car(.6, 0)},z:UP.z-11.8,ry:Math.PI/2,gate:true,i:6,pts:${pts}}, a=${car(8.5)}, b=${car(15, 0)}`;
+  assert.equal(g.run(`(()=>{ ${set}; return carWant(a,5,[c,a]); })()`), 0, '停在它掃得到的範圍外面'); assert.equal(g.run(`(()=>{ ${set}; c.i=3; return carWant(a,5,[c,a]); })()`) > 0, true);
+  const clear = far => g.run(`(()=>{ ${set}; a.sp=0; a.x=UP.x+7; b.x=UP.x+12; a.for=${far}; b.for=a; return carClear(c,[c,a,b]); })()`); assert.equal(clear('c'), true, '兩台都在等我'); assert.equal(clear('{men:[]}'), false);
+  assert.ok(g.run(`(()=>{ ${set}; a.jam=19; return carWant(a,5,[c,a]); })()`) > 0, '等太久就不再等');
+});

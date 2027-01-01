@@ -148,7 +148,7 @@ function walkPath(o){
 function carPath(o,k,on){
   const C=PASS_CAR[k]||{}, P=postNow(), zc=(CROSS[0]+CROSS[1])/2, big=on.find(c=>c.car&&(c.hw>1.3||o.hw>1.3));
   const dir=big&&!big.gate?(Math.cos(big.ry)>0?1:-1):fxRnd(0,1)<.5?1:-1;      // 戰車很寬，跟對向會車會擦到：同一個方向走，而且靠路中間
-  const z=UP.z+zc+dir*(1.5-Math.max(0,o.hw-1.15)), from=[UP.x-dir*PASS_FAR,z], to=[UP.x+dir*(PASS_FAR+4),z];      // 靠右走：往右開的在靠近你的這一側
+  const z=UP.z+zc+dir*(1.5-2*Math.max(0,o.hw-1.15)), from=[UP.x-dir*PASS_FAR,z], to=[UP.x+dir*(PASS_FAR+4),z];      // 靠右走：往右開的在靠近你的這一側
   o.turn=o.gate=false;
   if (C.gate && ['check','hard'].includes(P.k) && !on.some(x=>x.drop) && fxRnd(0,1)<C.gate){ const x=UP.x+LANE; o.drop=k==='amb'||k==='hamb'?'gurney':['patient','mother','oldpair','dad'][Math.floor(fxRnd(0,4))];
     o.gate=true; o.pts=[from,[x-dir*3.6,z],[x-dir*.9,z+1.6],[x,UP.z-10.6],[x,UP.z-3.9,6.5],[x,UP.z-11.5,0,1],[x-dir*.8,z+1.0,0,1],[x-dir*4.2,z,.6,1],to]; }
@@ -172,7 +172,7 @@ function passBy(k){
   const dir=carPath(o,k,on); passGo(o); const d=Math.hypot(o.pts[1][0]-o.x,o.pts[1][1]-o.z); sndPass(k,(PASS_CAR[k]||{}).v||0,dir,(o.drop?d+12:d)/o.v);
 }
 const doorUp=()=>[UP.x+.9,UP.z+8.7];
-function passGo(o){ o.i=1; o.rev=false; o.stuck=0; o.for=null; o.x=o.pts[0][0]; o.z=o.pts[0][1]; o.ry=Math.atan2(-(o.pts[1][1]-o.z),o.pts[1][0]-o.x); o.root.visible=true; o.lit.forEach(m=>{ m.visible=S.over; }); M.passOn.push(o); }
+function passGo(o){ o.i=1; o.rev=false; o.stuck=o.jam=0; o.for=null; o.x=o.pts[0][0]; o.z=o.pts[0][1]; o.ry=Math.atan2(-(o.pts[1][1]-o.z),o.pts[1][0]-o.x); o.root.visible=true; o.lit.forEach(m=>{ m.visible=S.over; }); M.passOn.push(o); }
 /** 走路的一組出發。keep：靠右邊走 */
 function walkGo(o){ o.s=0; o.i=0; o.wait=0; o.keep=o.path==='z'?.22:0; o.pts=[]; o.x=o.z=1e6; o.root.position.set(0,0,0); o.root.rotation.y=0; o.root.visible=true; if (o.tool) o.tool.visible=false;
   o.men.forEach(m=>{ const u=m.userData; m.visible=false;      // 第一步才出現，不會在上次離開的地方閃一下
@@ -195,6 +195,7 @@ function stepPass(dt){
     const [tx,tz,stop,rev]=o.pts[o.i], dx=tx-o.x, dz=tz-o.z, d=Math.hypot(dx,dz), gate=o.gate, bend=gate?o.i>1&&o.i<8:o.turn&&o.i>1&&o.i<4; o.rev=!!rev;
     let want=carWant(o,Math.min(o.v*(rev?.32:bend?.5:1), stop?Math.max(.5,d*1.1):99),on);
     if ((gate||o.turn)&&o.stuck<12&&(o.i===1&&d<Math.max(.6,o.sp*o.sp/6)||gate&&o.i===6&&d>1.1)&&!carClear(o,on)){ want=0; o.stuck+=dt; }
+    if (!o.sp&&o.for&&o.for.car) o.jam+=dt; else if (o.sp) o.jam=Math.max(0,o.jam-dt*5); if (o.jam>18) want=Math.min(want,1.2);
     const was=o.sp; o.sp+=Math.max(-7*dt,Math.min(2.6*dt,want-o.sp)); if (want<.12 && o.sp<.15) o.sp=0; brakes(o,(o.sp-was)/dt,dt); askRoom(o,dt);
     const s=o.sp*dt; if (s<=0) continue;
     if (d<=s){ o.x=tx; o.z=tz; if (stop) o.hold=stop; if (++o.i>=o.pts.length){ o.root.visible=false; on.splice(i,1); continue; } }

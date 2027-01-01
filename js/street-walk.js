@@ -65,14 +65,19 @@ function swTraffic(o,on){
   return false;
 }
 const footOn=(R,s)=>{ const [x,z]=swAt(R,s); return swGround(x-UP.x,z-UP.z); };
-/** 前面有人的時候往旁邊讓多少。一次把前面所有的人都算進去，挑代價最小的位置：只看最近的那一個，遇到並排的人會左右反覆 */
+/** 路線交叉的人：照現在的走法會不會撞在一起。兩邊只有後出來的那一組放慢，才不會互相讓 */
+function crossing(o,x,z,dx,dz){
+  return SB.some(b=>{ if (!b.o||b.o===o||b.o.used>o.used) return false; const q=-b.vx*dz+b.vz*dx, v=b.vx*dx+b.vz*dz; if (Math.abs(q)<.4||Math.abs(q)<Math.abs(v)*1.2) return false;
+    const ax=b.x-x, az=b.z-z, f=ax*dx+az*dz, w=-ax*dz+az*dx, t=-w/q; return f>.2&&f<2.8&&t>-.3&&t<2.2&&Math.abs(f+v*t-o.v*t)<.9; });
+}
+/** 前面有人的時候往旁邊讓多少。交叉走過去的人看他等一下會在哪，不看現在在哪，不然會一路跟著他閃。一次把前面所有的人都算進去，挑代價最小的位置：只看最近的那一個，遇到並排的人會左右反覆 */
 function dodge(o,t,to,x,z,dx,dz,open){
   const W=[]; let hit=false, head=0;
-  for (const b of SB){ if (b.o===o) continue; const ax=b.x-x, az=b.z-z, f=ax*dx+az*dz, w=-ax*dz+az*dx, v=b.vx*dx+b.vz*dz; if (f<-.35||f>2.6||Math.abs(w)>1.7||v>o.v*.6&&f>.3) continue;
+  for (const b of SB){ if (b.o===o) continue; const ax=b.x-x, az=b.z-z, f=ax*dx+az*dz, v=b.vx*dx+b.vz*dz, q=-b.vx*dz+b.vz*dx, w=-ax*dz+az*dx+(Math.abs(q)>.45&&Math.abs(q)>Math.abs(v)*1.5?q*Math.min(1.5,Math.max(0,f)/Math.max(.4,o.v-v)):0); if (f<-.35||f>2.6||Math.abs(w)>1.7||v>o.v*.6&&f>.3) continue;
     W.push([w,1/(.35+Math.max(0,f))]); if (v<-.2) head=1; if (Math.abs(w-t)<.56||Math.abs(w-to)<.56) hit=true; }
   if (!hit) return t;
   const cost=v=>W.reduce((n,[w,k])=>n+Math.max(0,.58-Math.abs(v-w))*k*4,Math.abs(v-t)*.3+Math.abs(v-to)*.45-head*v*.12);      // 迎面來的：差不多的話靠右
-  return [t,to,t+.3,t-.3,...W.flatMap(([w])=>[w-.58,w+.58])].map(v=>[cost(v),v]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]).find(open)??t;
+  return [t,to,t+.3,t-.3,...W.flatMap(([w])=>[w-.58,w+.58])].filter(v=>Math.abs(v)<1).map(v=>[cost(v),v]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]).find(open)??t;
 }
 /** 走路的一組：帶頭的人決定快慢，每個人踩著同一條路、各自讓開迎面來的人 */
 function stepWalk(o,dt,on){
@@ -83,12 +88,13 @@ function stepWalk(o,dt,on){
     else if (!edge&&on.some(c=>c.car&&o.i<10&&carHits(c,lx+hx*.9,lz+hz*.9,.3)&&(!carHits(c,lx,lz,.3)||carHits(c,lx+hx*.5,lz+hz*.5,0)))){ want=0; o.i+=dt; o.wait=Math.max(o.wait,.01); }      // 車就停在面前：等一下，真的不走才繞過去
     else if (!edge) o.wait=0;
     for (const b of SB) if (b.o&&b.o!==o&&want){ const ax=b.x-lx, az=b.z-lz, u=ax*hx+az*hz; if (u>.1&&u<1.5&&Math.abs(ax*hz-az*hx)<.5){ const s=b.vx*hx+b.vz*hz; if (s>.2&&s<o.v) want=Math.min(want,Math.max(.35,s)); } } }      // 前面的人走得慢就跟著
+  if (want&&o.s>0&&crossing(o,lx,lz,hx,hz)) want=Math.min(want,o.v*.3);
   o.see=want?null:on.filter(c=>c.car).sort((a,b)=>Math.hypot(a.x-lx,a.z-lz)-Math.hypot(b.x-lx,b.z-lz))[0]||null;      // 停下來等的時候看著那台車
   o.sp+=Math.max(-5*dt,Math.min(2.2*dt,want-o.sp)); if (!want&&o.sp<.05) o.sp=0; o.s+=o.sp*dt; let alive=false;
   o.men.forEach((m,j)=>{
     const [,back,side]=o.form[j], s=o.s-back, [x,z]=swAt(o.R,s), A=swAt(o.R,s-.5), B=swAt(o.R,s+.5), n=Math.hypot(B[0]-A[0],B[1]-A[1])||1, dx=(B[0]-A[0])/n, dz=(B[1]-A[1])/n, u=m.userData;      // 方向看前後半公尺：轉角的外側才不會一下子跳過去
     m.visible=s<o.R.len&&(s>=0||!o.hide); if (s<o.R.len) alive=true; if (!m.visible) return;
-    const way=[[x,z,dx,dz],swAt(o.R,s+.28),B,swAt(o.R,s+.8),swAt(o.R,s+1.15),swAt(o.R,s+1.5),swAt(o.R,s+1.9)], open=v=>way.every(([a,b,c,d])=>swOpen(a-d*v,b+c*v)), to=(u.off==null?0:u.off); let t=side+o.keep; while (Math.abs(t)>.08&&!open(t)) t*=.7;      // 右手邊是 (-dz, dx)
+    const way=[[x,z,dx,dz],swAt(o.R,s+.28),B,swAt(o.R,s+.8),swAt(o.R,s+1.15),swAt(o.R,s+1.5),swAt(o.R,s+1.9)], open=v=>way.every(([a,b,c,d])=>swOpen(a-d*v,b+c*v)), to=(u.off==null?0:u.off); let t=side+o.keep; const curb=v=>{ const e=v+Math.sign(v)*.25; return swHigh(x,z)&&!swHigh(x-dz*e,z+dx*e); }; while (Math.abs(t)>.08&&(!open(t)||curb(t))) t*=.7;      // 並排走也不貼著路緣      // 右手邊是 (-dz, dx)
     t=dodge(o,t,to,x,z,dx,dz,open);
     const k=u.off==null?1:Math.min(1,1.1*dt/(Math.abs(t-to)||1)); u.off=to+(t-to)*k; const nx=x-dz*u.off, nz=z+dx*u.off, px=m.position.x, pz=m.position.z;
     if (u.sv==null){ u.sv=[0,0]; m.rotation.y=Math.atan2(dx,dz); m.position.set(nx,swHigh(nx,nz),nz); }
@@ -111,14 +117,17 @@ function carWant(o,v,on){
   const slack=o.sp<.1?1.3:0, gap=(d,who)=>{ const s=Math.sqrt(5*Math.max(0,d-slack));      // 停下來以後，前面空出一段才再開，不會一點一點往前蹭
     if (s<want){ want=s; o.for=who; } };
   for (const b of SB){ if (b.post||b.o&&b.o.by===o&&b.o.s<1.5) continue;      // 守路口的、排隊的人不是要過馬路；剛從這台車下來的也不算
-    for (let i=0;i<(o.rev?1:o.cars.length);i++){ const [u,w]=carSee(o,b.x,b.z), d=(u+i*o.gap)*f-nose; if (d<-.6||d>16) continue;
-      const vw=b.vx*-Math.sin(o.ry)-b.vz*Math.cos(o.ry), to=vw*Math.sign(w)<-.25&&(!b.o||!b.o.wait), near=Math.abs(w)<o.hw+(b.o&&b.o.wait?0:.5);      // 在路邊等的人是在讓車，不要兩邊互相等
-     
+    for (let i=0;i<(o.rev?1:o.cars.length);i++){ const [u,w]=carSee(o,b.x,b.z), d=(u+i*o.gap)*f-nose; if (d<-.6||d>16||d>.5&&b.o&&b.o.wait&&swHigh(b.x,b.z)) continue;      // 站在人行道上等的人：車不會開上去
+      const vw=b.vx*-Math.sin(o.ry)-b.vz*Math.cos(o.ry), to=vw*Math.sign(w)<-.25&&(!b.o||!b.o.wait), near=Math.abs(w)<o.hw+(!b.o||!b.o.wait?.5:swHigh(b.x,b.z)?0:.25);      // 在路邊等的人是在讓車，不要兩邊互相等
       if (near||to&&Math.abs(w)<o.hw+2.7&&swGround(b.x-UP.x+b.vx*.9,b.z-UP.z+b.vz*.9)) gap(d-1.5,b.o||b); }
     if (!b.o||!b.o.wait) turnSee(o,nose,b.x,b.z,d=>gap(d-1.5,b.o||b)); }
+  if (o.jam>18) return want;      // 互相等到卡死了：慢慢開過去，不要整條路停在那裡
+  for (const c of on) if (c!==o&&c.gate&&c.i>=5&&c.i<8&&!o.gate&&o.i<2&&Math.abs(Math.sin(o.ry))<.3){      // 有車正要倒出來：在它掃得到的範圍外面等
+    const q=Math.cos(o.ry)>0?1:-1, k=c.pts[7][0], e=Math.sign(k-UP.x)===q?UP.x-q*2.4:k-q*(c.rear+.6), d=(e-o.x)*q-nose; if (d>-.5) gap(d,c); }
   for (const c of on){ if (c===o||!c.car||c.for===o) continue;
-    for (let i=0;i<c.cars.length;i++) for (const e of [c.front,0,-c.rear]){ const k=e-i*c.gap, [u,w]=carSee(o,c.x+Math.cos(c.ry)*k,c.z-Math.sin(c.ry)*k), d=u*f-nose; if (d>-1&&d<14&&Math.abs(w)<o.hw+c.hw*(Math.abs(Math.sin(c.ry-o.ry))>.5?1.1:.9)) gap(d-1.6,c); } }
+    for (let i=0;i<c.cars.length;i++) for (const e of [c.front,0,-c.rear]){ const k=e-i*c.gap, [u,w]=carSee(o,c.x+Math.cos(c.ry)*k,c.z-Math.sin(c.ry)*k), d=u*f-nose; if (d>-1&&d<14&&Math.abs(w)<o.hw+c.hw*(Math.abs(Math.sin(c.ry-o.ry))>.5?1.1:.9)) gap(d-(c.drop?3.6:1.6),c); } }      // 前面那台會有人下車，從兩台中間走出來
   return want;
 }
 /** 轉彎或倒車出來之前，看橫的那條路有沒有車 */
-const carClear=(o,on)=>!on.some(c=>{ if (c===o||!c.car||c.gate) return false; const a=c.x-UP.x, to=Math.cos(c.ry)*a<0; return Math.abs(a)<(to?15:7)+c.len; });
+const waitsFor=(c,o)=>{ for (let n=0;c&&n<5;n++,c=c.for){ if (c.for===o) return true; if (!c.car||c.sp>.3) return false; } return false; };      // 順著「誰在等誰」往前找
+const carClear=(o,on)=>!on.some(c=>{ if (c===o||!c.car||c.sp<.3&&waitsFor(c,o)) return false; const a=c.x-UP.x; if (c.gate) return !!o.turn&&c.i>4&&Math.abs(a)<7; const to=Math.cos(c.ry)*a<0; return Math.abs(a)<(to?15:7)+c.len; });
