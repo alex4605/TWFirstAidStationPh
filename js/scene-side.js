@@ -26,8 +26,9 @@ function openShop(put,L,[x,,z,q,w],up,ei,seed){
   const R=mulberry(seed), face=x+q*.27, o=Math.min(w-1.5,3.0), H=2.34*up, col=[0x7a3a34,0x8a7a4a,0x3f5a5a,0x5a6a3a,0x6b4a2c,0x8a8a80];
   put(.03,H,o,0x4a3a28,face,.13+H/2,z,0,0,{emissive:0xc98a48,ei}); put(.10,.15,o+.16,0x5f696b,face-q*.03,.16+H,z); [-1,1].forEach(s=>put(.07,H,.06,0x2a3032,face-q*.02,.13+H/2,z+s*(o/2+.03)));
   for (let y=.62;y<H-.25;y+=.55){ put(.05,.035,o-.1,0x6a5a42,face-q*.03,y,z); for (let k=-o/2+.16;k<o/2-.12;k+=.17+R()*.10) if (R()<.8){ const h=.10+R()*.22; put(.05,h,.10+R()*.05,col[Math.floor(R()*6)],face-q*.035,y+.02+h/2,z+k); } }
-  if (up<1) return; put(.36,.05,1.5,0x6a5a42,face-q*.24,.52,z+.2); [-.6,.6].forEach(k=>put(.30,.40,.05,0x4a3f30,face-q*.24,.31,z+.2+k));
-  for (let k=0;k<4;k++){ const c=[0x8a7a3a,0x5a7a3a,0x9a5a34,0x7a3a34][k]; put(.28,.10,.32,0x7d6846,face-q*.24,.60,z-.34+k*.36); for (let j=0;j<5;j++) lens(L,c,UP.x+face-q*(.17+(j%2)*.13),.67,UP.z+z-.44+k*.36+j*.05,.05,.045,.05,{rough:.7}); }
+  if (up<1) return; const desk=(...a)=>{ put(...a).userData.slim=true; };      // 窄窄一張貼著牆，不擋路
+  desk(.24,.05,1.5,0x6a5a42,face-q*.13,.52,z+.2); [-.6,.6].forEach(k=>desk(.20,.40,.05,0x4a3f30,face-q*.13,.31,z+.2+k));
+  for (let k=0;k<4;k++){ const c=[0x8a7a3a,0x5a7a3a,0x9a5a34,0x7a3a34][k]; desk(.20,.10,.32,0x7d6846,face-q*.13,.60,z-.34+k*.36); for (let j=0;j<5;j++) lens(L,c,UP.x+face-q*(.09+(j%2)*.08),.67,UP.z+z-.44+k*.36+j*.05,.045,.045,.05,{rough:.7}).userData.slim=true; }
 }
 /** 今天哪幾家開：停火以後三四家，打仗的時候白天偶爾一家開半截。公告貼在最靠近站口的那幾扇上，避開 */
 function openShops(put,L,W,mood,night,near){
