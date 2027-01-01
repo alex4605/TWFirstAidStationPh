@@ -16,7 +16,7 @@ const eveTired=()=>S.eve ? Math.max(0,S.eve.min-eveBase())*EVE_LATE-(S.eve.did.t
 /* ---------- 夜間運補 ---------- */
 /** 今晚的車：照種子決定來不來、幾點到、載什麼。載的是架上最少的常溫品，箱子裡的數字不一定跟單子一樣 */
 function eveCar(){
-  if (!S.who || S.peace || S.stage>=3 || keyedRand('evecar'+DAY)>=(placeOf().convoy<0?.35:.55)) return null;
+  if (!S.who || S.rest || S.peace || S.stage>=3 || keyedRand('evecar'+DAY)>=(placeOf().convoy<0?.35:.55)) return null;
   const L=DRUGS.filter(d=>d.st==='rt').map(d=>({d,k:d.have/d.q+keyedRand('evek'+DAY+d.id)*.25})).sort((a,b)=>a.k-b.k).slice(0,4);
   return {at:12+Math.floor(keyedRand('evet'+DAY)*16), st:'wait', lit:false,
     who:['補給士','物流組長','隔壁站的司機'][Math.floor(keyedRand('evew'+DAY)*3)],
@@ -49,11 +49,11 @@ function openEve(){
   clockOut(); S.modalQ.length=0;
   if (!S.endAsked){ S.endAsked=true; const k=farewellNow(); if (k){ askFarewell(k,openEve); return; } }      // 有時候會有人來找你談
   const q=pending().length, car=eveCar();
-  openModal(`<h1>20:00</h1><p class="kicker">白班結束　·　${dayName(DAY)}　·　夜班沒有藥師</p>
-    <p class="mlede">${S.peace?'停火四個小時了。路上還沒有清乾淨，要天亮才能走，你今晚還是睡在這裡。':'天黑以後外面不能走，你今晚睡在這裡。燈關掉一半，還有幾件事可以在睡前做完。'}</p>
-    ${q?`<div class="note">佇列還有 <b>${q} 項</b>沒有處理，夜班會接手。</div>`:''}
+  openModal(`<h1>20:00</h1><p class="kicker">${S.off?'休息日的晚上':'白班結束'}　·　${dayName(DAY)}　·　${S.rest?'今晚有代班藥師':'夜班沒有藥師'}</p>
+    <p class="mlede">${S.peace?'停火四個小時了。路上還沒有清乾淨，要天亮才能走，你今晚還是睡在這裡。':`天黑以後外面不好走，你今晚睡在這裡。${S.rest?'燈關掉一半，調劑檯那邊有人在，你可以到處走走。':'燈關掉一半，還有幾件事可以在睡前做完。'}`}</p>
+    ${q?`<div class="note">佇列還有 <b>${q} 項</b>沒有處理，${S.rest?'代班藥師':'夜班'}會接手。</div>`:''}
     ${car?`<div class="note">站長說，<b>${clock(720+car.at)} 前後會有一台車進來</b>，車燈會關著。</div>`:''}
-    <div class="btnrow"><button class="pbtn" id="eve-walk">在站裡走走</button><button class="gbtn" id="eve-bed">直接安排今晚</button></div>`,
+    <div class="btnrow"><button class="pbtn" id="eve-walk">在站裡走走</button><button class="gbtn" id="eve-bed">${S.rest?'去睡':'直接安排今晚'}</button></div>`,
     ()=>{ $('eve-walk').onclick=()=>{ closeModal(false); startEve(); };
       $('eve-bed').onclick=()=>{ closeModal(false); openHandover(); }; });
 }
@@ -70,16 +70,20 @@ function eveGo(id){
 }
 /** 夜裡走近還醒著的同事：每句一晚只聽得到一次 */
 function nightGreet(){ const E=S.eve, n=NIGHT_GREET.length; if (!eveOn() || (E.met=(E.met||0)+1)>n) return ''; return NIGHT_GREET[(DAY*3+E.met)%n]; }
+/** 沿著路線走 left 公尺。走到了就回傳 true */
+function stepPath(L,left){
+  const p=player.pos;
+  while (L.length && left>0){ const dx=L[0][0]-p[0], dz=L[0][1]-p[1], d=Math.hypot(dx,dz);
+    if (d<=left){ const q=L.shift(); p[0]=q[0]; p[1]=q[1]; left-=d; }
+    else { p[0]+=dx/d*left; p[1]+=dz/d*left; player.yaw=Math.atan2(dx,dz); left=0; } }
+  return !L.length;
+}
 /** 每一幀：照路線走過去。玩家自己按方向鍵就不再帶路 */
 function tickEve(raw){
   if (!eveOn()) return;
   const E=S.eve, k=player.keys;
   if (E.go && ['w','a','s','d'].some(x=>k[x])) E.go=null;
-  if (E.go){ let left=3.4*raw; const p=player.pos, L=E.go.pts;
-    while (L.length && left>0){ const dx=L[0][0]-p[0], dz=L[0][1]-p[1], d=Math.hypot(dx,dz);
-      if (d<=left){ player.pos=L.shift().slice(); p[0]=player.pos[0]; p[1]=player.pos[1]; left-=d; }
-      else { player.pos=[p[0]+dx/d*left, p[1]+dz/d*left]; player.yaw=Math.atan2(dx,dz); left=0; } }
-    if (!L.length){ if (ARRIVE[E.go.id]!=null) player.yaw=ARRIVE[E.go.id]; E.go=null; dirty.detail=true; } }
+  if (E.go && stepPath(E.go.pts,3.4*raw)){ if (ARRIVE[E.go.id]!=null) player.yaw=ARRIVE[E.go.id]; E.go=null; dirty.detail=true; }
   const h=eveHere(); if (h!==E.here){ E.here=h; E.open=null; E.said=null; dirty.detail=true; }
 }
 
@@ -88,11 +92,12 @@ function tickEve(raw){
 function eveActs(at){
   const E=S.eve, D=E.did, cost=eveCost(), c=E.car, out=[];
   const add=(id,n,why,min,done)=>out.push({id,n,why,min,done:!!(done??D[id]), shut:id==='climb'&&!!done});
-  if (at==='pharm'){
+  if (at==='pharm' && S.rest) add('mate','跟代班藥師說兩句','明天的事，他會處理。',T.eveTalk);
+  if (at==='pharm' && !S.rest){
     add('pack','分裝備藥包並貼標',cost.pack?'留觀 10 床的常用口服藥，依床號分好。夜班不用從瓶子裡數。':'白天已經做好了，放到護理站就可以。',cost.pack);
     add('orders','寫書面給藥指示','今晚誰不能用什麼、孩子用多少，寫成一張貼在藥局門上。',cost.orders);
     add('ctrl','清點管制藥品','開櫃子，一樣一樣跟簿冊對，鎖好再簽名。',cost.ctrl); }
-  if (at==='fridge') add('cold','看溫度，排好夜裡誰來看',`現在 ${S.fridge.toFixed(1)}℃。請夜班每小時看一次，你就不用為了這件事起來。`,T.eveCold);
+  if (at==='fridge' && !S.rest) add('cold','看溫度，排好夜裡誰來看',`現在 ${S.fridge.toFixed(1)}℃。請夜班每小時看一次，你就不用為了這件事起來。`,T.eveCold);
   if (at==='obs') add('see','走一圈，看看今天的人','把你擔心的人指給夜班看，跟他們說要注意什麼。',T.eveSee);
   if (at==='pub') add('talk','坐下來，跟還沒睡的人說話','說完話，會比較好睡。',T.eveTalk);
   if (at==='ramp'){
@@ -114,6 +119,7 @@ function evePass(m){
 function eveDo(id){
   if (!eveOn()) return;
   const E=S.eve, a=eveActs(E.here).find(x=>x.id===id); if (!a || a.done) return;
+  if (id==='leave'){ askLeave(); return; } if (id==='turn'){ leaveBack(); return; }
   if (id==='car'){ E.open='car'; E.said=null; dirty.detail=true; return; }
   if (id==='ctrl'){ const L=ctrlToCount(); if (L.length){ E.open='ctrl'; E.ctrl={L, i:0, miss:false}; E.said=null; evePass(a.min); return; } }
   if (!id.startsWith('say')) S.meetAsk=null;
@@ -126,6 +132,7 @@ const EVE_SAID={
   pack:()=>'十個藥包排在護理站的籃子裡，床號朝外。夜班的護理師拿起一包看了看，點點頭。',
   orders:()=>'你把紙貼在藥局門上，退後一步看，再把最重要的那一行描粗。',
   ctrl:()=>'櫃子裡沒有需要數的。你鎖好，在簿冊上簽了名字和時間。',
+  mate:()=>byDay(['他把明天要用的先排好了，問你要不要看。你說不用，你相信他。','「你平常都幾點睡？」他問。你想了一下，說不知道。','他在研究你寫的那本筆記。「這裡畫的是什麼？」你看了看，是一隻貓。']),
   cold:()=>'溫度計旁邊貼了一張表，一小時一格，今晚的名字都填好了。',
   wait:()=>'車子沒有開燈，輪胎壓過門檻的時候，你才知道它到了。',
   see:()=>{ const L=[...new Set(unresolvedFollowUps().map(f=>f.src.pat.nm))].slice(0,2);

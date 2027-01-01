@@ -58,7 +58,7 @@ function planScouts(){
   S.sent=S.go.slice();
 }
 /** 白天再跑一趟：一班一次，太晚、頭頂上有東西就不派 */
-const scoutWhyNot=()=> S.over?'白班結束了' : S.who&&worldStay() ? '今天外面不能走' : S.noScout?'志工去港口了，今天沒有人可以派' : S.sentMore?'今天已經加派過一次' : S.t>SCOUT_LAST?`${clock(SCOUT_LAST)} 之後不再派人，天黑前回不來` : S.stage>=3?'頭頂上有東西在盤旋，現在出去太危險' : '';
+const scoutWhyNot=()=> S.over?'白班結束了' : S.off?'你今天休息，這件事站長會決定' : S.who&&worldStay() ? '今天外面不能走' : S.noScout?'志工去港口了，今天沒有人可以派' : S.sentMore?'今天已經加派過一次' : S.t>SCOUT_LAST?`${clock(SCOUT_LAST)} 之後不再派人，天黑前回不來` : S.stage>=3?'頭頂上有東西在盤旋，現在出去太危險' : '';
 function sendScout(w){
   if (scoutWhyNot() || (S.sent||[]).includes(w)) return;
   const a=scoutAt(w), j={...scoutJob(w,S.t+a.min), out:S.t};

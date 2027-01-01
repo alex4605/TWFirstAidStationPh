@@ -67,6 +67,7 @@ let flowRate=0;                                                       // 這一�
 const onYou=()=>pending().some(j=>!S.helpers.some(r=>(r.job&&r.job.j===j)||(r.edu&&r.edu.j===j)));
 function clockRate(raw){
   if (!S.running || S.over) return 0;
+  if (S.off) return S.task ? Math.max(2,S.task.total/REST_SEC) : 0;      // 休息日：時間只在你做事的時候走
   if (!TURN()) return S.speed*PACE[SET.pace]*readRate(raw);
   if (S.task) return Math.max(2,S.task.total/(S.task.walk?WALK_SEC:TASK_SEC));
   if (gateOn()) return 0;                                            // 站在車道口或街上：等你決定要做什麼
@@ -78,7 +79,7 @@ function clockRate(raw){
 }
 /** 往前走這一格。「動手才走」一格可能是好幾分鐘，切成小段走，中間發生的事才會照順序發生 */
 function advance(min){
-  if (!TURN()){ S.t+=min; step(min); return; }
+  if (!TURN() && !S.off){ S.t+=min; step(min); return; }
   while (min>1e-9 && S.running && !S.over && $('modal').hidden){
     const dt=Math.min(min,.25,Math.max(1e-7,720-S.t),S.task?Math.max(.001,S.task.remain):1), was=S.task;
     S.t+=dt; step(dt); min-=dt;
@@ -89,13 +90,23 @@ function advance(min){
 function loop(now){
   requestAnimationFrame(loop);
   const raw = Math.min(0.1,(now-last)/1000); last=now;
-  autoBg(); flowRate=clockRate(raw);
-  const t0=S.t;
-  if (flowRate){ advance(raw*flowRate); autoSave(); }
-  const still = S.running && !S.over && (TURN() ? !flowRate : reading.left>0);
-  if (still!==reading.shown){ reading.shown=still; $('readtag').hidden=!still; $('readtag').textContent=TURN()?'不計時':'讀單'; }
+  // 分段做：其中一段出錯，其他的照常跑（js/guard.js）
+  const t0=S.t; flowRate=0;
+  const ok=TROUBLE.stop || safely('時間',()=>{ autoBg(); flowRate=clockRate(raw); if (flowRate) advance(raw*flowRate); });
+  if (ok && flowRate && !troubled()) autoSave();
+  safely('走動',()=>frameWalk(raw,t0));
+  safely('畫面',()=>frameDraw(now,raw));
+  safely('面板',flushUI);
+}
+/** 這一格：讀單的提示、來領藥的人、你自己走路 */
+function frameWalk(raw,t0){
+  const still = S.running && !S.over && (TURN()||S.off ? !flowRate : reading.left>0);
+  if (still!==reading.shown){ reading.shown=still; $('readtag').hidden=!still; $('readtag').textContent=TURN()||S.off?'不計時':'讀單'; }
   tickPickups(S.t-t0);
-  tickEve(raw); tickLeave(raw); stepPlayer(raw); stepGate();
+  tickEve(raw); tickRest(raw); tickLeave(raw); stepPlayer(raw); stepGate();
+}
+/** 這一格要不要畫、畫多細 */
+function frameDraw(now,raw){
   /* 對話框蓋住場景時（簡報、事件、AAR），場景只是背景：降到約 10fps 就好，手機會省很多電。
      這段時間的幀率不拿來判斷要不要降畫質。 */
   M.menu=document.body.classList.contains('inmenu');       // 每一格都要更新：開始值班之後，鏡頭要回到藥師背後
@@ -109,7 +120,6 @@ function loop(now){
   if (!behind || (!drew && now-lastDraw>=Math.max(rest, covered?100:0))){
     if (!idle || now-lastDraw>=IDLE_GAP){
     render3D(covered || idle || wasIdle ? Math.min(0.1,(now-lastDraw)/1000) : raw); lastDraw=now; drew=behind; wasIdle=idle; if (behind) gpuMark(); } }
-  flushUI();
   if (!covered && !idle && !(M.menu && rest)) tuneQuality(raw);
 }
 const IDLE_MS=1200, IDLE_GAP=30;       // 停下來多久才降速；降速之後兩格至少隔幾毫秒
@@ -188,7 +198,8 @@ function step(dt){
     dirty.detail=true; }
   if (S.genOn && S.fuel>0){ S.fuel=Math.max(0,S.fuel-dt*(S.dim?.03:.052));
     if (S.fuel<=0){ S.genOn=false; log('※ 發電機油用罄。','l-bad'); } }
-  S.fatigue = Math.min(100,S.fatigue+dt*0.065*stamina()*tiredBy());    // 一整個白班不休息，下午就會累到要自己核對
+  if (S.off){ stepOff(dt); return; }
+  S.fatigue = Math.min(100,S.fatigue+dt*0.065*stamina()*tiredBy()*(S.fresh?FRESH:1));    // 一整個白班不休息，下午就會累到要自己核對
   tickBg(dt); tickHelperWork(dt); tickChatter(dt); tickPatrol(dt); tickArrive(dt);
   tickCold(dt); tickThreat(dt); tickGate(dt); stepWar(); tickRounds(); tickWaiting();
   for (const j of pending()){

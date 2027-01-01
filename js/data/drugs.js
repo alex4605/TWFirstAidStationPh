@@ -152,6 +152,7 @@ const T = {
   dayUp:2, daySun:4, dayWatch:3, dayAsk:1, eveWatch:3,     // 白天的車道口：走上去、靠牆站一會兒、看來往的人、問守門的人；夜裡看來往的人
   eveUp:2, eveSky:5, eveFlash:2, eveCover:6,              // 地面層：走上去、站一會兒、閃手電筒、拉遮光布
   eveDark:3, eveLit:1, eveGone:15,                        // 夜間運補：摸黑點一箱、開燈點一箱、車子最多等多久
+  restNap:90, restRead:45, restWatch:20, restTalk:40, restHelp:30, restKid:45, restEat:30, restWash:30, restCall:15, restLong:60,   // 休息日做的事；最後一個是什麼都不做
 };
 const FREQ = {qd:1,hs:1,bid:2,tid:3,qid:4,q4h:6,q6h:4,q8h:3,q12h:2,q24h:1,stat:1,prn:0};
 /* 「500 mg」「1 g」→ 毫克。複方（250/125mg）是一顆裡兩種成分的總和，處方寫的 375 mg 就是一顆 */

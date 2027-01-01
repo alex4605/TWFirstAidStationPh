@@ -30,6 +30,7 @@ const atPlace = id => id==='fridge'
 const ARRIVE={pharm:Math.PI, fridge:-Math.PI/2, bed:-Math.PI/2};       // 到了要面向哪裡：藥架、冷藏庫的溫度計
 function goTo(id, then){
   if (S.over){ eveGo(id); return; }                    // 下班以後走路不算工作
+  if (offDay()){ restGo(id==='fridge'?'pharm':id); return; }      // 休息日：走路不花時間
   dayDown();
   if (atPlace(id)){ if (then) then(); return; }
   const to=spotOf(id), from=player.pos.slice(), m=walkMins(to);

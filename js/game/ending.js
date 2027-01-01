@@ -14,11 +14,12 @@ const WAKE = [
 const fatigueAfter=(mode,woken=0)=>Math.max(0,Math.min(100,eveTired()+(mode==='awake' ? S.fatigue+42
   : mode==='split' ? Math.max(0,Math.min(S.fatigue-28,S.fatigue*.55)+woken*5) : Math.max(0,Math.min(S.fatigue-34,S.fatigue*.4)))));
 /** 夜間三種過法在紀錄與 AAR 裡的寫法 */
-const NIGHT_N = {awake:'整夜自己守著',split:'分段睡 4 小時並設定叫醒條件',delegate:'完整交代後睡滿'};
+const NIGHT_N = {rest:'有代班藥師，你睡滿',awake:'整夜自己守著',split:'分段睡 4 小時並設定叫醒條件',delegate:'完整交代後睡滿'};
 /** 20:00。手上的事放下來；之後不能再配藥（startWork、startBg 看 S.over），檢討報告上的數字才不會再變 */
 function clockOut(){ dayDown(); S.over=true; S.running=false; S.task=null; S.taskStack=[]; S.parked=null; S.bg=null; dirty.detail=dirty.bg=true; }
 /** 還沒到 20:00 就按「結束白班」：按下去就回不來了，先問一次 */
 function askEndEarly(){
+  if (offDay()){ if (!S.task) askRestEnd(); return; }
   const q=pending().length;
   openModal(`<h1>現在就結束白班？</h1><p class="kicker">現在 ${clock(S.t)}　·　白班到 20:00</p>
     <div class="note warn">結束之後不能再回來。${q?`佇列裡的 <b>${q} 項</b>會算成沒有處理，`:''}之後的處方與事件也都不會發生。</div>
@@ -29,7 +30,8 @@ function askEndEarly(){
 const eveCost=()=>({pack:S.packReady||activeWith('pack')?0:T.evePack, orders:T.eveOrders, ctrl:S.tidy?T.eveCtrlTidy:T.eveCtrl});
 const eveLeft=()=>Math.max(0,eveBase()-(S.eve?S.eve.min:0));
 function openHandover(){
-  clockOut(); S.modalQ.length=0;
+  if (S.leave) eveDown(); clockOut(); S.modalQ.length=0;
+  if (S.rest){ restNight(); return; }                         // 有人代班：躺下來就是早上
   const q=pending().length;
   const nightHelper = S.helpers.find(x=>x.active && x.scope.includes('night'));
   const cost=eveCost(), D=S.eve?S.eve.did:{}, walked=k=>D[k]?'checked disabled data-done="1"':'', need=(m,k)=>D[k]?'<b style="color:var(--ok)">睡前已經做好了</b>':m?`${m} 分鐘`:'<b style="color:var(--ok)">白天已經做好了</b>';

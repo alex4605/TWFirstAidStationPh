@@ -52,19 +52,20 @@ const uiHeld=()=>{ if (!holdAt) return false; const t=performance.now()-holdAt; 
 function flushUI(){
   holdN++; const now=performance.now(); if (now-uiClock<210) return; uiClock=now;
   const held=uiHeld();                             // 手指還按著：有按鈕的面板先不換，放開之後再補畫
-  if (dirty.top){ renderTop(); dirty.top=false; }
-  if (dirty.q&&!held){ renderQueue(); dirty.q=false; }
-  if (dirty.stock&&!held){ renderShelf(); stockShelf(); dirty.stock=false; }
-  if (dirty.helpers){ renderHelpers(); dirty.helpers=false; dirty.bg=true; }    // 「交給 ○○」的按鈕要跟著人走
+  const paint=(k,fn)=>{ safely('面板 '+k,fn); dirty[k]=false; };      // 一塊畫壞了，其他的還是會畫（js/guard.js）
+  if (dirty.top) paint('top',renderTop);
+  if (dirty.q&&!held) paint('q',renderQueue);
+  if (dirty.stock&&!held) paint('stock',()=>{ renderShelf(); stockShelf(); });
+  if (dirty.helpers){ paint('helpers',renderHelpers); dirty.bg=true; }    // 「交給 ○○」的按鈕要跟著人走
   const ae=document.activeElement;
   // 只擋住「正在輸入」的元素；勾選框與單選鈕必須讓它重繪，否則按鈕不會解鎖、後續欄位不會出現。
   // 但面板已經該換到下一步（交付了、換了一件、開始作業）時，就不等游標離開，否則會停在舊的畫面。
   const busy=held||(drawnAs===stageKey()&&ae&&(ae.tagName==='SELECT'||ae.tagName==='TEXTAREA'
     ||(ae.tagName==='INPUT'&&ae.type!=='checkbox'&&ae.type!=='radio'))&&$('detail').contains(ae));
-  if (dirty.detail&&!busy){ renderDetail(); dirty.detail=false; }
-  if (dirty.log){ renderLog(); dirty.log=false; }
-  if (dirty.speech){ renderSpeech(); dirty.speech=false; }
-  if ((dirty.bg||S.bg)&&!held){ renderBg(); dirty.bg=false; }
+  if (dirty.detail&&!busy) paint('detail',renderDetail);
+  if (dirty.log) paint('log',renderLog);
+  if (dirty.speech) paint('speech',renderSpeech);
+  if ((dirty.bg||S.bg)&&!held) paint('bg',renderBg);
   renderNext(); renderTabs();
 }
 function renderSpeech(){
@@ -223,7 +224,7 @@ function renderQueue(){
       ${j.status==='pending'?`<span class="age" data-age="${j.n}"></span>`:''}
     </button>`;
   }).join('') + (done.length>3?`<button class="qmore" data-qf="__done">${qFilter.done?'只看最近做完的三件':`還有 ${hide.length} 件做完的，打開來看`}</button>`:'') || `<div style="padding:14px;color:var(--ink-faint)">${
-    S.over?'白班結束了。沒有人會再送單子來。':qFilter.kind==='all'&&!qFilter.pendOnly?`還沒有人送單子來。${AUTO()?'空檔工作會自己接著做，想先做哪一件，從畫面下方挑。':Object.keys(BGJOBS).some(bgOpen)?'先從畫面下方挑一件空檔工作做，有單子進來會自動放下。':''}`:'這個篩選下沒有項目。'}</div>`);
+    S.over?'白班結束了。沒有人會再送單子來。':S.off?'今天休息。單子都送到代班藥師那裡。':qFilter.kind==='all'&&!qFilter.pendOnly?`還沒有人送單子來。${AUTO()?'空檔工作會自己接著做，想先做哪一件，從畫面下方挑。':Object.keys(BGJOBS).some(bgOpen)?'先從畫面下方挑一件空檔工作做，有單子進來會自動放下。':''}`:'這個篩選下沒有項目。'}</div>`);
   if (rebuilt) queueTimes=[...$('joblist').querySelectorAll('[data-age],[data-left]')].map(el=>{
     const left=el.dataset.left!=null, n=+(left?el.dataset.left:el.dataset.age);
     return {el, left, j:S.jobs.find(x=>x.n===n), m:null}; });
@@ -258,7 +259,7 @@ const DETAIL = {rx:renderRx, con:renderCon, edu:renderEdu, emt:renderEmt, cbr:re
   fu:renderFu, walk:renderWalk, wq:renderWq, odd:renderOdd, mix:renderMix, flow:renderFlow, wld:renderWld};
 /* 面板隔 0.2 秒才重畫一次。這段空檔裡，畫面上的按鈕還是上一件工作、上一題的：
    連點兩下會替你回答還沒看到的下一題。所以記住「現在畫著的是哪一件的哪一步」，對不上就不收。 */
-const panelKey=()=>{ if (eveOn()) return `夜|${S.eve.here}|${S.eve.open}`; if (S.task) return 'task'; if (gateOn()) return `門|${S.gate.up}|${S.gate.min|0}`; const j=selJob(); return j?`${j.n}|${j.step||0}|${j.status}`:''; };
+const panelKey=()=>{ if (eveOn()) return `夜|${S.eve.here}|${S.eve.open}`; if (S.task) return 'task'; if (gateOn()) return `門|${S.gate.up}|${S.gate.min|0}`; if (S.off) return `休|${S.restHere}|${S.restAt?1:0}`; const j=selJob(); return j?`${j.n}|${j.step||0}|${j.status}`:''; };
 /* 面板現在該是哪一步；drawnAs 是畫面上那一塊畫的是哪一步 */
 const stageKey=()=>{ const j=selJob(); return panelKey()+(!S.task&&j?(j.counting?'數':'')+(j.labeling?'標':''):''); };
 let panelOf='', panelAt=-1e9, drawnAs='';
@@ -285,6 +286,7 @@ function showResult(){
 function drawDetail(){
   if (eveOn()){ renderEve(); return; }
   if (S.left){ put('detail',`<div class="pane"><h2>這一輪結束了</h2><div class="sub">${clock(S.left.t)}　·　${dayName(DAY)}</div><div class="note">按上方的「最後一頁」可以再看一次，或從那裡再跑一場。</div></div>`); return; }
+  if (S.over&&S.off){ put('detail',`<div class="pane"><h2>休息日結束了</h2><div class="sub">${dayName(DAY)}</div><div class="note">按上方的「休息日結束」可以再打開最後那一頁，從那裡接到下一天。</div></div>`); return; }
   if (S.over){ put('detail',`<div class="pane"><h2>這一班已經結束</h2><div class="sub">20:00　·　${dayName(DAY)}白班</div>
     <div class="note">今天的處方、諮詢與處置都整理在檢討報告裡。按上方的「檢討報告」可以再打開來看，或從那裡接續下一天。</div></div>`); return; }
   if (S.task){
@@ -305,6 +307,7 @@ function drawDetail(){
     return;
   }
   if (gateOn()){ renderGate(); return; }
+  if (S.off){ renderRest(); return; }
   const j=selJob();
   if (!j){ put('detail', idlePane()); return; }
   if (S.parked && S.parked.j===j){ put('detail',`<div class="pane"><h2>先放下的事</h2><div class="sub">${S.parked.n}</div>

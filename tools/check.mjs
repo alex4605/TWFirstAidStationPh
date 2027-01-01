@@ -29,6 +29,8 @@ for (const [, u] of html.matchAll(/(?:src|href)=["'](https?:\/\/[^"']+)/g))
   if (!/^https:\/\/fonts\.(googleapis|gstatic)\.com/.test(u)) fail('index.html', `不能載入外部資源：${u}`);
 
 /* 3. 每支程式 */
+/* 只管畫面與聲音的檔案：js/ 底下除了這幾支都是。新檔案自動算在內，不用記得來加 */
+const VISUAL = /^js\/(?!(?:core|guard|settings|scenario|main)\.js$)[\w-]+\.js$/;
 const owner = new Map();
 for (const f of js) {
   if (!/^"use strict";/.test(read(f))) fail(f, '第一行要是 "use strict";');
@@ -40,7 +42,7 @@ for (const f of js) {
     const fn = /^(?:async )?function\*?\s+([\w$]+)/.exec(l);
     if (fn) { if (owner.has(fn[1])) fail(at, `function ${fn[1]} 已經在 ${owner.get(fn[1])} 宣告過，後面的會蓋掉前面的`); else owner.set(fn[1], at); }
     // 亂數：劇情吃種子，畫面與聲音不吃種子
-    const visual = /^js\/(scene3d|scene-[\w-]+|audio)\.js$/.test(f), ok = /rng-ok/.test(raw);
+    const visual = VISUAL.test(f), ok = /rng-ok/.test(raw);
     if (!visual && f !== 'js/core.js' && /Math\.random/.test(l)) fail(at, '劇情不能用 Math.random：同一個種子會跑出不同的班。用 rnd／pick／chance，或 fxRnd（純畫面）');
     if ((visual || f.startsWith('js/ui/')) && !ok && /(?<![\w.$])(rng|rnd|rint|pick|chance|shuffle|sample)\(/.test(l))
       fail(at, '畫面、聲音不能抽主亂數：每秒幾幀會改變劇情。用 fxRnd。確定要抽就在行尾註明 // rng-ok：原因');
@@ -76,6 +78,29 @@ catch { /* 不是從 git 取得的副本就略過這一項 */ }
 files.filter(f => /(^|\/)(\.env|.*\.pem|.*\.key|id_rsa)/.test(f)).forEach(f => fail(f, '憑證檔不能放進專案'));
 files.filter(f => !/^vendor\/|\.png$/.test(f) && fs.existsSync(path.join(ROOT, f)))
   .forEach(f => read(f).split('\n').forEach((l, i) => { if (SECRET.test(l)) fail(`${f}:${i + 1}`, '看起來像金鑰。拿掉，並且到發行的網站把它作廢'); }));
+
+/* 8. 程式找的東西真的有：元素的 id、CSS 變數、動畫名稱。打錯字不會有錯誤，只會安靜地沒有作用，或按下去才壞 */
+const css = walk('css').map(read).join('\n'), src = js.map(f => code(read(f))).join('\n'), page = html + src;
+const ids = new Set([...page.matchAll(/\bid=\\?["']([\w-]+)\\?["']/g), ...page.matchAll(/\.id\s*=\s*['"]([\w-]+)['"]/g)].map(m => m[1]));
+const made = [...page.matchAll(/\bid=\\?["']([\w-]*)\$\{/g), ...page.matchAll(/\bid=\\?["']([\w-]*)'\s*\+/g)].map(m => m[1]).filter(Boolean);      // id="wf-${k}" 這種，認前半段
+for (const f of js) eachLine(f, (l, at) => { for (const [, id] of l.matchAll(/\$\('([\w-]+)'\)/g)) if (!ids.has(id) && !made.some(p => id.startsWith(p))) fail(at, `$('${id}')：沒有任何地方做出這個 id`); });
+const vars = new Set([...(css + page).matchAll(/(--[\w-]+)\s*:/g), ...page.matchAll(/setProperty\(['"](--[\w-]+)/g)].map(m => m[1]));
+for (const [, v, d] of (css + page).matchAll(/var\((--[\w-]+)(?![\w$-])\s*(,)?/g)) if (!d && !vars.has(v)) fail('css', `用了沒有定義的變數 ${v}`);
+const frames = new Set([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]));
+for (const n of frames) if (!new RegExp(`animation[^;}]*(?<![\\w-])${n}(?![\\w-])`).test(css + page)) fail('css', `動畫 ${n} 沒有人用`);
+
+/* 9. 每支程式在 README 的檔案結構裡都有一行：下一個人才知道改哪裡 */
+const readme = read('README.md'), told = [...readme.matchAll(/^\s+([\w*-]+)\.js\s/gm)].map(m => new RegExp(`^${m[1].replace(/\*/g, '[\\w-]+')}$`));
+js.filter(f => !told.some(r => r.test(path.basename(f, '.js')))).forEach(f => fail(f, 'README 的「檔案結構」沒有這一支'));
+
+/* 10. 寫外面的事、聊天、街景的檔案裡不能出現劑量：這些檔案不在臨床內容鎖的清單裡，寫進去不會有人審到 */
+const PLAIN = ['data/arrivals', 'data/street-meet', 'data/street-know', 'data/rest-day', 'data/night-talk', 'data/echo', 'data/front-says', 'game/leave', 'game/farewell', 'game/rest', 'game/war-voices', 'game/story', 'ui/rest-pane', 'ui/night-pane', 'ui/gate-pane'];
+for (const f of PLAIN.map(x => `js/${x}.js`)) { if (!js.includes(f)) { fail(f, '檔案改名了：tools/check.mjs 的 PLAIN 也要跟著改'); continue; }
+  eachLine(f, (l, at) => { const m = /\d\s*(?:mg|mcg|μg|mL|ml|cc|IU|毫克|毫升|單位)(?![\w])|(?:每次|一次|吃)\s*[\d一二兩三四半]+\s*[顆錠粒片]|每\s*[\d一二兩三四五六八]+\s*小時(?:一次|吃|給)/.exec(l); if (m) fail(at, `這裡不放劑量與用法（「${m[0].trim()}」）：這個檔案沒有藥師審閱。要寫就放進題庫`); }); }
+
+/* 11. 測試只能變多。真的要合併或拿掉，先跟使用者說，再改這個數字 */
+const tests = walk('tests').filter(f => f.endsWith('.test.mjs')).reduce((a, f) => a + (code(read(f)).match(/(?<![\w.])test\(/g) || []).length, 0), TESTS = 376;
+if (tests < TESTS) fail('tests/', `測試從 ${TESTS} 條變成 ${tests} 條：不可以刪測試來讓檢查變綠`);
 
 if (bad.length) { console.error(`✖ 靜態檢查：${bad.length} 個問題\n` + bad.map(b => '  ' + b).join('\n')); process.exit(1); }
 console.log(`✔ 靜態檢查（${js.length} 支程式）`);

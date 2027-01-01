@@ -40,7 +40,7 @@ function syncSpeed(){
     (S.running?(S.speed===map[id]&&map[id]!==0):id==='sp0')?'true':'false');
 }
 /** 沒事的時候快轉到有人來。S.skip 記著原本的速度；一有工作、對話框，或玩家自己改了速度，就停 */
-function skipAhead(){ if (S.over || S.task || (pending().length && !TURN())) return; const was=S.speed||1; setSpeed(8); S.skip=was; S.skipTo=pending().length?S.t+T.waitUp:0; dirty.detail=true; }
+function skipAhead(){ if (S.over || S.off || S.task || (pending().length && !TURN())) return; const was=S.speed||1; setSpeed(8); S.skip=was; S.skipTo=pending().length?S.t+T.waitUp:0; dirty.detail=true; }
 function endSkip(){ if (!S.skip) return; S.speed=S.skip; S.skip=null; S.skipTo=0; syncSpeed(); dirty.detail=true; }
 function setSpeed(v){ S.skip=null; S.skipTo=0; if(v===0) S.running=false; else { S.speed=v; if(!S.over) S.running=true; } syncSpeed(); }
 /* 版面斷點：由 layoutClass() 實際量出來，不靠 media query——
@@ -323,7 +323,7 @@ function bindKeys(){
     b.addEventListener('pointerleave',off); b.addEventListener('pointercancel',off);
   });
 }
-function bind(){ bindTopbar(); bindShelf(); bindDetail(); bindHold(); bindQueue(); bindChores(); bindEve(); bindGate(); bindKeys(); }
+function bind(){ bindTopbar(); bindShelf(); bindDetail(); bindHold(); bindQueue(); bindChores(); bindEve(); bindGate(); bindRest(); bindKeys(); }
 /** 視窗或宿主容器變動時重算斷點；斷點一變版面就換，3D 也要重新量一次。
     不能寫在 3D 的初始化裡：沒有 WebGL 的手機轉向時一樣要換版面 */
 function watchLayout(){
@@ -344,10 +344,7 @@ function start(){
   // 沒有 WebGL（舊裝置、省電模式、three.js 沒載到）時，站內平面圖看不到，但值班照常進行
   try { init3D(); }
   catch(e){
-    console.error(e); renderer=null;
-    const st=$('stage'); st.classList.add('no3d'); document.documentElement.classList.add('no3d');
-    $('scene').hidden=true;
-    st.insertAdjacentHTML('afterbegin','<div class="no3d-note">這台裝置無法顯示站內 3D 場景。<br>調劑、諮詢與所有決策不受影響。</div>');
+    console.error(e); drop3D('這台裝置無法顯示站內 3D 場景。');
   }
   watchLayout();
   bind(); syncSpeed();
@@ -361,4 +358,8 @@ function start(){
   // 第一格 3D 要編譯所有材質，慢的機器要好幾秒：先讓開場的文字畫出來，再開始算
   requestAnimationFrame(()=>setTimeout(()=>requestAnimationFrame(loop),30));
 }
-start();
+try { start(); }
+catch(e){                                             // 昨天的紀錄讓今天開不了站：收到旁邊，換一場開得起來的。不然每次重新整理都一樣打不開
+  if (CARRY){ try { const k=CARRY_KEY(DAY), x=localStorage.getItem(k); localStorage.removeItem(k); localStorage.setItem(k+'.bad',x); reloadTo(SEED,4,'menu'); } catch(x){ /* 動不了存檔就算了 */ } }
+  throw e;
+}

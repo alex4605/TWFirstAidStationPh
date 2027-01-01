@@ -18,7 +18,7 @@ function spareBody(){
   const g=(M.bodies||(M.bodies=[])).find(b=>!b.visible);
   if (g) return g;
   if (M.bodies.length>=6) return null;                     // 站裡已經夠擠了：等有人走出去
-  const n=person(0xd9a06b,false,{own:true});
+  const n=person(0xd9a06b,false,{...WINDOW_KIT[M.bodies.length%WINDOW_KIT.length],own:true});
   const bx=box(.44,.32,.34,0x8a7a5e,{rough:.9}); bx.position.set(0,1.04,.38); bx.visible=false; n.add(bx); n.userData.carryBox=bx;
   n.visible=false; scene.add(n); M.bodies.push(n); return n;
 }
@@ -61,7 +61,7 @@ function manner(v,j,now,dt){
   turnTo(v.g,yaw,k);
 }
 function stepVisitors(dt,now){
-  const line=S.jobs.filter(j=>j.status==='pending' && WAITING.has(j.kind) && !/無線電/.test(j.who||'')).slice(0,LINE.length);
+  const line=offDay() ? restLine(now) : S.jobs.filter(j=>j.status==='pending' && WAITING.has(j.kind) && !/無線電/.test(j.who||'')).slice(0,LINE.length);
   for (const j of line) if (!visitors.some(v=>v.key===j)) comeOver(j,visitorWho(j),visitorCol(j),j.kind==='scav');
   for (const p of S.pickups) if (!p.seen && comeOver(p,p.who,p.kind==='argue'?0xe6ece9:(ROLECOL[SPEAK_COL[p.who]||'out']||0xa9d3de))) p.seen=true;
   let side=0;
@@ -85,7 +85,7 @@ function stepVisitors(dt,now){
 }
 /** 已授權的幫手。查核完，窗口前的那個人自己走進藥局 */
 function helperFigure(rec){
-  const g=person(rec.h.col), at=visitors.findIndex(v=>v.key.h===rec.h);
+  const g=person(rec.h.col,false,civKit(S.helpers.indexOf(rec)*3+rec.h.name.charCodeAt(0))), at=visitors.findIndex(v=>v.key.h===rec.h);
   if (at>=0){ const v=visitors[at]; g.position.copy(v.g.position); g.rotation.y=v.g.rotation.y; v.g.visible=false; visitors.splice(at,1); }
   else if (rec.carried||M.fresh){ g.position.set(BENCH[0]-2.2,0,BENCH[1]+1.5); g.rotation.y=Math.PI; }      // 昨天就在的人，或剛讀回存檔
   else g.position.set(DOOR[0],0,DOOR[1]);
@@ -138,10 +138,25 @@ function stepPlayerFigure(dt){
     turnTo(g, player.move?player.face : S.task&&S.atBench ? Math.PI : player.face==null?player.yaw:player.face, dt*11);
   }
 }
+/** 代班藥師：休息日在窗口後面做事，晚上在調劑檯 */
+const RELIEF_AT=[[-3.5,-6.9,Math.PI/2],[-6.3,-7.3,Math.PI]];
+function stepRelief(dt,now){
+  const on=!!S.rest; if (!on && !M.relief) return;
+  const g=M.relief||(M.relief=person(0xdfe3dc,false,{coat:true,shirt:0x4f6f86,style:'short',glasses:true,lanyard:0x3f7f5a,trouser:0x30353c,exact:true}));
+  if (!g.parent){ scene.add(g); g.position.set(RELIEF_AT[0][0],0,RELIEF_AT[0][1]); }
+  g.visible=on; if (!on) return; const to=RELIEF_AT[S.over||now%46000<17000?1:0];
+  giveWay(g,dt,()=>{ if (navWalk(g,to,WALK,dt)) turnTo(g,to[2],dt*4); });
+}
+/** 休息日來窗口找代班藥師的人：只有畫面，每隔一陣子換一個 */
+function restLine(now){
+  const L=M.restQ||(M.restQ=[]); if (L.length && now>L[0].till) L.shift();
+  if (L.length<2 && now>(M.restAt||0)){ M.restAt=now+fxRnd(9000,22000); L.push({kind:'con', who:'', role:'', till:now+fxRnd(16000,34000)}); }
+  return L;
+}
 /** 場景裡所有會走動的人，走這一格 */
 function stepFigures(dt,now){
   stepPlayerFigure(dt); listBodies();
   // 隊員：各自有該去的地方、到了有事做
   M.npcs.forEach(n=>{ if (!n.errand) giveWay(n.g,dt,()=>stepNpc(n,dt)); });      // 正在窗口找你的，下面 stepVisitors 會走；這裡再讓一次路，一格就被推兩次
-  stepVisitors(dt,now); stepHelperFigures(dt); stepPatrolFigures(dt); stepComers(dt);
+  stepVisitors(dt,now); stepHelperFigures(dt); stepPatrolFigures(dt); stepComers(dt); stepRelief(dt,now);
 }

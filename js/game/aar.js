@@ -109,8 +109,8 @@ const AAR={
      <td class="verd ${j.score[2]?'v2':(passed(j)?'v0':'v1')}">
        ${j.score[2]?'涉及身分推測':(passed(j)?'完整':'不完整')}
        <br><span class="sm">正確 ${j.score[0]}／不當 ${j.score[1]}</span></td></tr>`).join(''),
-  night:()=>S.night ? fold('夜間（無藥師編制）',`    <div class="note">你的選擇：<b>${NIGHT_N[S.night.mode]}</b>　·
-      叫醒條件：${S.night.wake.length&&S.night.mode!=='delegate'?S.night.wake.map(w=>WAKE.find(x=>x.id===w).n).join('、'):'未設定'}</div>
+  night:()=>S.night ? fold(S.night.mode==='rest'?'夜間（代班藥師）':'夜間（無藥師編制）',`    <div class="note">你的選擇：<b>${NIGHT_N[S.night.mode]}</b>　${S.night.mode==='rest'?'':`·
+      叫醒條件：${S.night.wake.length&&S.night.mode!=='delegate'?S.night.wake.map(w=>WAKE.find(x=>x.id===w).n).join('、'):'未設定'}`}</div>
     ${S.night.ev.map(e=>`<div class="note ${e.ok==='ok'?'ok':e.ok==='mid'?'warn':''}"
       style="${e.ok==='bad'?'border-left-color:var(--bad)':''}"><b>${e.t}　${e.title}</b><br>${e.txt}</div>`).join('')}`) : '',
   cold:()=>S.decisions.filter(d=>d.cold).map(d=>
@@ -160,6 +160,7 @@ const AAR={
     `<tr><td>${d.n}</td><td class="num">${d.q} ${d.u}</td><td class="num" style="color:${d.have<=0?'var(--bad-tx)':d.have/d.q<.3?'var(--warn)':'var(--ink-dim)'}">${d.have} ${d.u}</td></tr>`).join(''),
 };
 function endGame(){
+  if (S.off){ openRestEnd(); return; }                        // 休息日不評分
   clockOut(); $('btn-aar').textContent=S.left?'最後一頁':'檢討報告';
   const rxs = S.jobs.filter(j=>j.kind==='rx');
   const tally = flaggedTally(), flagged = tally.all;
@@ -232,7 +233,7 @@ function endGame(){
     ${coldDec?fold('用電與冷鏈的決定',coldDec):''}
     ${expoAar()?fold('曝光度',expoAar()+meetAar()):''}
     ${fold('庫存結算',aarTable('品項,七日儲備,剩餘',AAR.stock()))}
-    ${!S.handover?'':fold('交班',`<div class="note">備藥包 ${S.handover.pack?'✓':'✗'}　書面給藥指示 ${S.handover.orders?'✓':'✗'}　管制藥品交接 ${S.handover.ctrl?'✓':'✗'}
+    ${!S.handover||S.rest?'':fold('交班',`<div class="note">備藥包 ${S.handover.pack?'✓':'✗'}　書面給藥指示 ${S.handover.orders?'✓':'✗'}　管制藥品交接 ${S.handover.ctrl?'✓':'✗'}
       ${S.handover.note?`<br><br>給夜班的一句話：<br><b>${S.handover.note}</b>`:'<br><br>沒有留下任何書面交代。夜班沒有藥師。'}</div>`)}
     ${fold('本場紀錄',`<div style="max-height:170px;overflow:auto;font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);background:#0e1214;padding:9px;border:1px solid var(--line)">
       ${S.log.map(l=>`${l.t}　${l.m}`).join('<br>')}</div>`)}

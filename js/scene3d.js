@@ -437,6 +437,7 @@ function stepGestures(dt){
     const on=!!(r.job||r.chore) && !g.userData.walk.pts.length;
     animate(g,dt,{work:on, look:on?0:lookMe(g,2.6)}); holdMeds(g); });      // 配藥、分裝、盤點：手上真的有東西
   visitors.forEach(v=>{ if (v.npc) return; const bend=boxPose(v); animate(v.g,dt,{carry:v.carry||bend>0, bend}); });
+  if (M.relief && M.relief.visible) animate(M.relief,dt,{work:M.relief.userData.limbs.amt<.05});
   M.sec.forEach(g=>{ if (g.visible) animate(g,dt); }); poseComers(dt);
 }
 /** 讀數、燈與光暈：都跟著發電機、冷藏庫與油量走 */

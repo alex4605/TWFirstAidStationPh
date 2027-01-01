@@ -63,6 +63,7 @@ export function loadGame({ seed = 'TEST01', day, until, storage = {}, noThree = 
     scriptOf(f).runInContext(sandbox);
     if (f === until) break;
   }
+  if (!until) vm.runInContext('TROUBLE.strict=true', sandbox);      // 遊戲裡會接住錯誤、讓畫面繼續跑（js/guard.js）；測試要看得到，所以照樣往外丟
   const run = code => vm.runInContext(code, sandbox);
   /** 往前一個畫面 */
   const frame = (ms = 100) => {
