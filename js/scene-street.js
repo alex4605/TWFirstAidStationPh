@@ -27,12 +27,13 @@ function buildStreet(place){
   const shops=[], R2=mulberry(23);
   const grille=(x,y,z)=>{ for (let i=0;i<5;i++) put(.025,1.2,.025,0x7b8486,x,y,z-.48+i*.24); [-.58,0,.58].forEach(k=>put(.03,.03,1.02,0x7b8486,x,y+k,z)); };        // 鐵窗
   const tape=(x,y,z)=>[-1,1].forEach(d=>{ const m=put(.012,1.34,.05,0x8f8a78,x,y,z); m.rotation.x=d*.66; });        // 玻璃上貼的米字膠帶
-  const plant=(x,z)=>{ put(.30,.26,.30,[0x7a4a34,0x5b6468,0x8a3b30][Math.floor(R2()*3)],x,.24,z); [0,1,2].forEach(i=>put(.10,.44,.34,[0x3e5a36,0x4a6a3c,0x35502f][i],x,.56,z,i*1.05,.25)); };        // 門口的盆栽
+  const plant=(x,z)=>{ const k=R2(); placeOn(L,cx+x,.11,cz+z,k*6,l=>pottedPlant(l,[0x7a4a34,0x5b6468,0x8a3b30][Math.floor(k*3)],[0x3e5a36,0x4a6a3c,0x35502f][Math.floor(k*9)%3],.42+k*.25)); };        // 門口的盆栽
   [-1,1].forEach(q=>{ for (let z=6;z>-52;){ if (z<=CROSS[0]+.6&&z>CROSS[1]-1) z=CROSS[1]-1; let w=5+R()*4; if (z>CROSS[0]) w=Math.min(w,z-CROSS[0]-.6);
       const h=lo+R()*(hi-lo), c=[0x343b3d,0x3b3a37,0x2f3638,0x403c38][Math.floor(R()*4)], x=q*(set+3.4);
       if (w<1.5){ z-=w; continue; }
       if (R()<gap){ z-=w; continue; }
       put(6.8,h,w-.25,c,x,h/2,z-w/2); put(6.9,.16,w-.2,shadeHex(c,.7),x,h+.05,z-w/2);
+      if (z===CROSS[1]-1) cornerWall(put,x,z-.125,h,c,q);
       if (place==='rural') put(5.0,.16,w,0x4a3a34,x-q*1.6,h+.55,z-w/2,0,-q*.35);
       else if (R()<.6){ for (let k=0;k<(w>7?2:1);k++){ const t=rod(.62,1.25,0x8d979a,{seg:12,rough:.35}); t.position.set(cx+x-q*1.5,h+1.15,cz+z-w*.4-k*1.5); L.push(t); put(1.3,.42,1.3,0x3a4244,x-q*1.5,h+.28,z-w*.4-k*1.5); } put(.05,1.6,.05,0x1c2224,x-q*2.6,h+.8,z-w*.7); }        // 屋頂的水塔、天線
       if (place==='front'&&R()<.7) put(3.0,2.2,w*.6,0x2a2e30,x-q*2.2,.5,z-w/2,R()*.5,q*.5);                                 // 垮下來的那一片
@@ -52,8 +53,8 @@ function buildStreet(place){
   (place==='rural'?[[-6.2,-7],[5.8,-22],[-6.4,-27]]:[[-3.75,-21.2],[3.75,-26.6],[-3.75,-34]]).forEach(([x,z],i)=>{ const trunk=rod(.15,2.7,0x4a3d30,{seg:7,top:.10}); trunk.position.set(cx+x,1.35,cz+z); trunk.rotation.z=.04; L.push(trunk); put(.10,1.1,.10,0x4a3d30,x+.3,2.9,z,0,-.6);
     [[0,3.5,0,1.0],[.75,3.2,.3,.72],[-.7,3.3,-.3,.70],[.15,4.25,.1,.66],[.1,3.2,.75,.62]].forEach(([a,y,b,r],k)=>{ const m=new THREE.Mesh(geo('leaf'+(k%2),()=>new THREE.IcosahedronGeometry(1,1)),stdMat([0x33472f,0x3b5235,0x2e402b,0x425a3a,0x374c31][k],.95,0,0,1)); m.position.set(cx+x+a,y,cz+z+b); m.scale.set(r,r*.78,r); m.rotation.y=k*1.3+i; L.push(m); }); });
   { const m=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.43),new THREE.MeshStandardMaterial({map:textTex('↓ 避難 急救站','#8a6a14','#14181a'),roughness:.9,side:THREE.DoubleSide})); m.position.set(cx+2.75,3.75,cz-4.05); g.add(m); put(1.76,.49,.04,0x2a3032,2.75,3.75,-4.08); [-.6,.6].forEach(k=>put(.03,.6,.03,0x2a3032,2.75+k,4.2,-4.08)); put(2.2,.07,.07,0x4a4a46,3.0,4.5,-4.08); }
-  // 人孔蓋、水溝蓋
-  [[-.9,-2.6],[1.3,-11.5],[-1.1,-20]].forEach(([x,z])=>{ put(.62,.012,.62,0x2b3133,x,.022,z); put(.62,.014,.05,0x3d4547,x,.024,z); put(.05,.014,.62,0x3d4547,x,.024,z); });
+  // 標線、人孔蓋、水溝蓋
+  roadMarks(put,L,place);
   for (let z=5;z>-24;z-=2.1) if (z>CROSS[0]||z<CROSS[1]) [-3.55,3.55].forEach(x=>put(.26,.012,.7,0x252b2d,x,.022,z));
   // 招牌：店還在，只是關著
   const named=keyedShuffle(SHOP_SIGN,'shop'); shops.sort((a,b)=>b[2]-a[2]).slice(0,7).forEach(([x,y,z,q,w],i)=>{ const [t,c]=named[i%named.length], n=Math.min(w-.8,3.4);
@@ -89,7 +90,7 @@ function dressStreet(W,night){
   const L=[], put=streetPut(L), R=mulberry(0x77+warDay()*13), D=W.dress=new THREE.Group();
   const post=postNow(); W.life.cat.position.set(...buildPost(D,L,post));                                                // 路口擋著什麼：看離前線多遠（scene-post.js）
   if (mood==='move'){      // 沒有人領的行李、推車、噴在路上的箭頭
-    [[3.3,-3.2,0x6b3b36],[3.7,-3.9,0x34506a],[3.4,-5.6,0x7a6a3c],[-3.5,-7.35,0x3a5a4c],[-3.6,-6.95,0x59504a]].forEach(([x,z,c],i)=>{ put(.46,.62,.26,c,x,.42,z,i*.7); put(.05,.34,.05,0x14181a,x,.88,z); });
+    [[3.3,-3.2,0x6b3b36],[3.7,-3.9,0x34506a],[3.4,-5.6,0x7a6a3c],[-3.5,-7.35,0x3a5a4c],[-3.6,-6.95,0x59504a]].forEach(([x,z,c],i)=>{ placeOn(L,UP.x+x,.11,UP.z+z,i*.7,l=>suitcase(l,c,[.56,.66,.48][i%3])); });
     put(.9,.08,1.3,0x5c5f58,-3.45,.42,-.9,.3); put(.06,.8,.06,0x5c5f58,-3.75,.8,-.3); put(.6,.34,.5,0x8a7a5e,-3.45,.63,-1.0,.5); put(.16,.02,2.0,0xa8a48c,1.1,.025,-3.5); [-1,1].forEach(q=>{ const a=put(.16,.02,.9,0xa8a48c,1.1+q*.28,.026,-4.2,q*.75); a.castShadow=false; }); }
   if (mood==='hold'){      // 沙包、汽油桶、種在箱子裡的菜
     [-1,1].forEach(q=>{ if (post.t<2||q>0) bags(L,q*3.65,-6.9,1.9,4); });
@@ -114,8 +115,8 @@ function streetLife(g){
   const wing=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,-.10,.42,.02,.04,0,0,.14]),3)), bm=new THREE.MeshBasicMaterial({color:0x14191c,side:THREE.DoubleSide});
   const flock=new THREE.Group(); for (let i=0;i<9;i++){ const b=new THREE.Group(); b.add(new THREE.Mesh(wing,bm)); const q=new THREE.Mesh(wing,bm); q.scale.x=-1; b.add(q); b.position.set((i%3)*1.1-(i*.37),(i*.61)%1.3,i*.8); b.userData.p=i*.9; flock.add(b); }
   flock.visible=false; flock.userData.nav=0; g.add(flock);
-  const cat=new THREE.Group(), body=passBake(b=>{ b(.20,.17,.34,0xa9743c,0,.15,0); b(.17,.20,.14,0xa9743c,0,.16,.14); [-.06,.06].forEach(x=>b(.05,.16,.05,0xe8dcc8,x,.07,.18)); }), head=passBake(b=>{ b(.17,.15,.15,0xa9743c,0,0,0); [-.055,.055].forEach(x=>{ b(.05,.06,.03,0x7d5228,x,.10,0); b(.025,.025,.01,0x1a2018,x*.8,.02,.078); }); b(.07,.05,.02,0xe8dcc8,0,-.035,.08); }), tail=passBake(b=>b(.05,.05,.26,0x8a5c30,0,0,-.13));
-  head.position.set(0,.33,.19); tail.position.set(0,.10,-.15); cat.add(body,head,tail); cat.position.set(UP.x+1.05,.86,UP.z-7.45); cat.rotation.y=.35; cat.userData={head,tail,nav:0}; g.add(cat);
+  const cat=new THREE.Group(), {body,head,tail}=catParts();
+  head.position.set(0,.345,.085); tail.position.set(0,.04,-.14); cat.add(body,head,tail); cat.position.set(UP.x+1.05,.86,UP.z-7.45); cat.rotation.y=.35; cat.userData={head,tail,nav:0}; g.add(cat);
   const bits=[0,1,2,3].map(i=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(.21,.29),new THREE.MeshStandardMaterial({color:i%2?0xc9c3b2:0xd8d6cc,roughness:.95,side:THREE.DoubleSide})); m.position.set(UP.x-2+i*1.3,.05,UP.z-2-i*2.2); m.rotation.x=-Math.PI/2; m.userData={v:0,nav:0}; g.add(m); return m; });
   return {flock, cat, bits, t:9, boom:14};
 }
