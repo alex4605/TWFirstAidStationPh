@@ -11,9 +11,11 @@ const FROM = {
   owner: {g:'社區', n:'社區藥局負責藥師', s:'負責藥師', d:'進貨、盤點、管制簿冊、跟廠商講電話，都是你。針劑好幾年沒碰了。', t:{logi:-1,reqList:-2,count:-6,recount:-3,conPub:-1, ass:2,assLong:2}, x:{vial:2}},
   second:{g:'社區', n:'社區藥局第二藥師', s:'第二藥師', d:'整天站在櫃檯前，一邊配一邊教。訂貨和談判都是老闆在做。', t:{edu:-1,lang:-1,crowd:-2,conPub:-1, logi:1,reqList:2,ask:1}, x:{...timesBy(ORAL,.8),vial:2}},
   clinic:{g:'社區', n:'診所藥師',     d:'流感季一個早上兩百張，手比眼睛快。很少有人跟你討論用藥。', t:{partial:-1, con:1,logi:1}, x:timesBy(ORAL,.55)},
+  tutor: {g:'社區', n:'社區藥局實習指導藥師', s:'實習指導藥師', d:'身邊總跟著一個實習生。你習慣把每一步說出來，也習慣回頭再看一次別人配的藥。自己動手反而慢一點。', t:{brief:-3,edu:-1,conPub:-1,look:-1, recount:2,ass:1,assLong:1}, x:{...timesBy(ORAL,1.1),vial:1.7}},
   ward:  {g:'醫院', n:'住院調劑藥師', d:'單一劑量、針劑、一車一車推上病房。你很少看到吃藥的那個人。', t:{pack:-8,ass:-1,assLong:-2, wq:2,conPub:2,edu:1,crowd:2}, x:{...timesBy(ORAL,.75),vial:.5}},
   opd:   {g:'醫院', n:'門診調劑藥師', d:'號碼一直跳，一天幾百張，口服藥閉著眼睛都拿得到。沒有時間慢慢談。', t:{partial:-1,con:1,ask:1,ass:1,assLong:1}, x:{...timesBy(ORAL,.55),vial:1.4}},
   review:{g:'醫院', n:'諮詢審單藥師', d:'整天看處方、接電話、回答問題。哪裡怪怪的，你一眼就停下來。手上的動作慢一點。', t:{ask:-1,con:-1,conPub:-1,look:-1, count:4,recount:2}, x:timesBy({...ORAL,vial:1},1.35)},
+  mentor:{g:'醫院', n:'醫院藥局實習指導藥師', s:'實習指導藥師', d:'帶過很多屆實習生，從調劑、審單帶到病房。你很會教，也很會問「為什麼」。時間常常花在講解上。', t:{brief:-4,con:-1,ask:-1, crowd:1,wq:1,count:3}, x:timesBy({...ORAL,vial:1},1.15)},
   er:    {g:'醫院', n:'急診藥師',     d:'推急救車、抽藥、跟醫師隔著床喊劑量。坐下來慢慢衛教不是你的日常。', t:{con:-1,ass:-2,assLong:-3,partial:-1, edu:1,conPub:1,count:4,tidy:2}, x:{vial:.45}},
   tcm:   {g:'醫院', n:'中藥藥局藥師', d:'秤、分包、煎煮，還要問清楚他同時在吃什麼西藥。針劑和急救藥離你很遠。', t:{mix:-2,odd:-1,edu:-1, ask:1,con:1,ass:2,assLong:2}, x:{vial:2}},
   chemo: {g:'醫院', n:'化療藥局藥師', d:'在操作檯前穿著隔離衣，一支一支算、一袋一袋配。很安靜，沒有人會對著你吼。', t:{mix:-2,doff:-2,ass:-1, crowd:2,wq:1,lang:1}, x:{...timesBy(ORAL,1.25),vial:.55}},
@@ -279,7 +281,7 @@ function familyTime(c){
 
 /* ---------- 選了會怎樣 ----------
    從上面的表算出來，不另外寫一份說明：數字改了，畫面上講的就跟著改。 */
-const T_NAME={ask:'問開立者',sub:'改用替代品項',partial:'先給第一劑',ret:'退回處方',con:'回覆諮詢',conPub:'回答民眾的諮詢',wq:'回答窗口的提問',edu:'用藥指導',lang:'語言不通的傷患',crowd:'窗口秩序',logi:'物流與徵調',
+const T_NAME={brief:'幫手的作業簡介',ask:'問開立者',sub:'改用替代品項',partial:'先給第一劑',ret:'退回處方',con:'回覆諮詢',conPub:'回答民眾的諮詢',wq:'回答窗口的提問',edu:'用藥指導',lang:'語言不通的傷患',crowd:'窗口秩序',logi:'物流與徵調',
   ass:'支援作業',assLong:'較長的支援作業',look:'查手冊',count:'盤點',recount:'再盤一次',pack:'分裝備藥包',tidy:'紀錄歸檔',iceBg:'預製冰塊',ice:'臨時製冰',doff:'脫防護衣', rest:'短暫休息',
   idnIntl:'辨識外國品項',idnDom:'辨識國內品項',reqList:'要求書面清單',mix:'臨場調製',odd:'判斷非標準品項',wld:'決定站外的事',emtCover:'護理師處理現場'};
 /** 一個選項帶來的差別：[是不是變輕鬆, 文字]。全部疊起來看的時候，also 另外給 */

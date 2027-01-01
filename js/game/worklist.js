@@ -159,6 +159,7 @@ function tickBg(dt){
 const autoBtn=()=>`<button class="sbtn auto ${AUTO()?'on':''}" data-bg="auto" aria-pressed="${AUTO()}" title="沒有人在等的時候，空檔工作自己接著做">自動：${AUTO()?'開':'關'}</button>`;
 function renderBg(){
   const el=$('bgbar');
+  if (S.over){ put('bgbar',''); return; }              // 下班了：沒有空檔工作可以接
   if (!S.bg){
     const p=S.bgPaused && bgOpen(S.bgPaused.id) ? S.bgPaused : null;
     put('bgbar', `<span class="bgl">空檔工作</span>

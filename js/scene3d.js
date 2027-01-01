@@ -354,7 +354,7 @@ function stepPlayer(dt){
   if (zid!==player.zone){
     player.zone=zid;
     $('hud-place').firstChild.textContent = z? `${z.name}・${z.k}` : '車道口外';
-    if (zid && ZONE_LOOK[zid]){
+    if (zid && ZONE_LOOK[zid] && !S.over){
       const lines=zoneLook(zid);
       const i = (player.seen=player.seen||{}), k=i[zid]=(i[zid]||0);
       if (lines[k]) narrate(lines[k]);      // 各說一次；之後再經過就安靜
@@ -376,7 +376,7 @@ function stepPlayer(dt){
     n.cool=Math.max(0,(n.cool||0)-dt*4);
     if (n.cool>0) continue;
     if (Math.hypot(n.g.position.x-player.pos[0], n.g.position.z-player.pos[1]) < 2.3){
-      const said=n.said||(n.said=[]), t=greetLine(n.name,said); if (!t) continue;
+      const said=n.said||(n.said=[]), t=S.over?nightGreet():greetLine(n.name,said); if (!t) continue;
       say(n.name, t, 4800); said.push(t); n.cool=120;
     }
   }
@@ -445,7 +445,7 @@ function stepLights(dt,now){
   // 燈：油快沒了全站不穩；廢棄物區那支燈管自己會閃
   const lowFuel = S.genOn && S.fuel<20;
   const wob = lowFuel && CALM ? .82 : lowFuel ? (.82+Math.sin(now/97)*.08+Math.sin(now/41)*.06+(Math.random()<.02?-.4:0)) : 1;
-  powerLights(now, wob);
+  powerLights(now, wob*(S.eve?.42:1));                      // 20:00 之後關掉一半的燈
   if (S.genOn && M.power.mode==='main' && M.flick && !CALM){
     const f=M.flick.userData; f.next-=dt;
     if (f.next<=0){ f.burst=fxRnd(.25,.9); f.next=fxRnd(6,22); }

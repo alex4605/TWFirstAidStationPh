@@ -41,7 +41,7 @@ const S = {
 for (const k in COMP) S.comp[k] = {good:0,bad:0,ev:[]};
 const clock = m => String(8+Math.floor(m/60)).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');
 function log(m,c){ if (c==='l-bad') sfx('bad');
-  S.log.push({t:clock(S.t),m,c:c||''}); if(S.log.length>300)S.log.shift(); dirty.log=true;}
+  S.log.push({t:S.eve?eveClock():clock(S.t),m,c:c||''}); if(S.log.length>300)S.log.shift(); dirty.log=true;}
 let onMark=null;                                   // 突發事件用：這個決定記了什麼，當場告訴玩家
 /* env：缺東西這類不是你做錯的事，檢討時不拿來當「先顧這一項」的例子 */
 function mark(k,good,txt,env){const e=S.comp[k]; if(!e)return; good?e.good++:e.bad++; if (onMark) onMark(good,txt);

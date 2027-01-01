@@ -121,6 +121,11 @@ function buildStores(small){
   M.genLed=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),
     new THREE.MeshStandardMaterial({color:0x4f9268,emissive:0x4f9268,emissiveIntensity:2}));
   M.genLed.position.set(-12.0,1.32,-1.85); scene.add(M.genLed);
+  // 行軍床：夜裡你睡的地方
+  { const g=holder(-10.55,1.0), m={rough:.6,metal:.3}; g.put(box(1.86,.05,.66,0x55604c,{rough:.95}),0,.36,0);
+    [-.33,.33].forEach(z=>g.put(box(1.9,.035,.035,0x8a9296,m),0,.37,z)); [-.8,0,.8].forEach(x=>[-1,1].forEach(q=>g.put(box(.03,.44,.03,0x8a9296,m),x,.19,q*.17,[q*.75,0,0])));
+    g.put(softMesh(softGeo(.34,.11,.46,3,10,4),0xb9b6a8),-.70,.43,0); g.put(softMesh(softGeo(.52,.10,.58,3,10,4),0x6b6458),.58,.43,0);
+    aoDecal(-10.55,1.0,2.3,1.1); }
   // 行政區白板
   const wb=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.3), new THREE.MeshStandardMaterial({map:dutyBoard(),color:0xa8a8a4,roughness:.6}));
   M.board=TEXDRAW[TEXDRAW.length-1];

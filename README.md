@@ -92,6 +92,7 @@ js/
     rx-bank.js        處方題庫
     rx-more.js        處方題庫（二）：第 19 位以後的病人、STAT、藥袋
     nights.js         接續的夜晚：每晚換一組情況（第一晚的在 ending.js）
+    night-talk.js     夜裡走動時，還沒睡的人說的話、車道口看得到的天邊
     world.js          外面的世界：傳聞與結果、站外的決定、附近的設施、送來的箱子
     world-more.js     外面的世界第二批：傳聞、接續的決定、更多附近的設施
     world-q.js        跟外面發生的事有關的題目與處方
@@ -150,7 +151,8 @@ js/
     since.js          第幾天進站：庫存、帳、架上已經有的搜刮品
     scout.js          搜刮：請志工去哪裡、幾點回來、帶回什麼
     loop.js           主迴圈與畫質自動調整
-    ending.js         20:00 交班、夜間
+    night-walk.js     20:00 之後在站裡走動：睡前的工作、夜間運補、走去哪裡
+    ending.js         交班、躺下去之後的夜間
     aar.js            檢討報告（AAR）
     carry.js          接續下一天
     save.js           值班中的存檔與讀檔
@@ -168,6 +170,7 @@ js/
     scale-tool.js     電子秤分裝：放空盒、歸零、挖到要的重量
     flow-pane.js      檯面工作的面板
     hands-pane.js     檯面工作裡要自己動手的八種
+    night-pane.js     夜裡走動時右邊的面板
     route.js          檯面工作第九種：送藥路線（規則與畫面）
     job-panes.js      右欄的工作面板：諮詢、求援、衛教、支援、語言、物資調撥、幫手報到、重大現場
     rx-pane.js        處方的工作面板

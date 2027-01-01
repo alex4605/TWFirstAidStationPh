@@ -113,9 +113,10 @@ function bindTopbar(){
     narrate(`種子 ${SEED}。這一場的人與事，換一個種子就不一樣了。`);
   };
   $('btn-menu').onclick=openPause;
-  $('btn-aar').onclick=()=>{ if(S.over) endGame(); else askEndEarly(); };
+  $('btn-aar').onclick=()=>{ if (eveOn()) openHandover(); else if(S.over) endGame(); else askEndEarly(); };
   $('btn-expo').onclick=()=>{ if ($('modal').hidden) openPower(); };
   $('btn-bench').onclick=()=>{ player.wide=false;
+    if (S.over){ eveGo('pharm'); return; }
     if (!S.task && !atPlace('pharm')){ goTo('pharm'); return; }   // 走回去要時間
     if (S.task && !atPlace('pharm')) return;
     toBench();
@@ -314,7 +315,7 @@ function bindKeys(){
     b.addEventListener('pointerleave',off); b.addEventListener('pointercancel',off);
   });
 }
-function bind(){ bindTopbar(); bindShelf(); bindDetail(); bindHold(); bindQueue(); bindChores(); bindKeys(); }
+function bind(){ bindTopbar(); bindShelf(); bindDetail(); bindHold(); bindQueue(); bindChores(); bindEve(); bindKeys(); }
 /** 視窗或宿主容器變動時重算斷點；斷點一變版面就換，3D 也要重新量一次。
     不能寫在 3D 的初始化裡：沒有 WebGL 的手機轉向時一樣要換版面 */
 function watchLayout(){

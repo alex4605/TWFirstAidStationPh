@@ -124,7 +124,7 @@ function wallClock(x,y,z){
   M.clock={g,h:hand(.020,.15,.010),m:hand(.013,.215,.014),t:-1};
 }
 function stepClock(){
-  const C=M.clock, t=Math.floor(S.t); if (!C || C.t===t) return; C.t=t;
+  const C=M.clock, t=Math.floor(S.t>=720&&S.eve?720+S.eve.min:S.t); if (!C || C.t===t) return; C.t=t;
   C.m.rotation.z=-(t%60)/60*Math.PI*2; C.h.rotation.z=-((8+t/60)%12)/12*Math.PI*2;
 }
 /* ---------- 庫備品的矮架 ---------- */

@@ -94,7 +94,7 @@ function loop(now){
   const still = S.running && !S.over && (TURN() ? !flowRate : reading.left>0);
   if (still!==reading.shown){ reading.shown=still; $('readtag').hidden=!still; $('readtag').textContent=TURN()?'不計時':'讀單'; }
   tickPickups(S.t-t0);
-  stepPlayer(raw);
+  tickEve(raw); stepPlayer(raw);
   /* 對話框蓋住場景時（簡報、事件、AAR），場景只是背景：降到約 10fps 就好，手機會省很多電。
      這段時間的幀率不拿來判斷要不要降畫質。 */
   M.menu=document.body.classList.contains('inmenu');       // 每一格都要更新：開始值班之後，鏡頭要回到藥師背後
@@ -194,6 +194,6 @@ function step(dt){
   if (S.t>=660 && !S.packReady && !S.eveAsked){ S.eveAsked=true;
     say('周護理師','藥師，夜班的備藥包好了嗎？你不在的時候，我們就只有那幾包。',5200);
     log('周護理師在問夜班備藥包。','l-warn'); }
-  if (S.t>=720 && !S.over) openHandover();
+  if (S.t>=720 && !S.over) openEve();
   dirty.top=dirty.q=true;
 }
