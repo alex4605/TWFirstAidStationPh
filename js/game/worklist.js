@@ -6,7 +6,7 @@ function pending(){ return S.jobs.filter(j=>j.status==='pending'); }
 /** 右欄正在看的那一件工作 */
 function selJob(){ return S.jobs.find(j=>j.n===S.sel); }
 /** 人回到調劑檯前面，面向藥架 */
-function toBench(){ M.chase=true; player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; player.face=null; }
+function toBench(){ dayDown(); if (S.gate) S.gate.open=false; M.chase=true; player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; player.face=null; }
 function pushJob(spec){
   endSkip(); S.bgOff=false; if (S.bg) S.bg.hold=true;  // 有人來了：手上的雜事先停，人處理完了再接下去
   if (!canTake(spec)){ if (spec.kind==='emt') coverScene(spec); return null; }
@@ -184,6 +184,7 @@ function renderBg(){
 /** j：這件事是在處理哪一張工作（幫手看了就不會同時去拿） */
 function startWork(name, min, then, j){
   if (S.over) return;
+  if (S.gate && S.gate.up && !S.gate.busy) dayDown();         // 手上有別的事了：先回地下室
   if (min<=0){ if (then) then(); dirty.detail=true; return; }   // 不佔時間的工作直接完成
   // 手上的事被突發事件打斷：先做插進來的，做完再回到原本那一件（不然原本那件的收尾——例如「回到藥局」——會消失）
   if (S.task){ (S.taskStack=S.taskStack||[]).push(S.task); log(`暫停「${S.task.n}」，先處理「${name}」。`); }

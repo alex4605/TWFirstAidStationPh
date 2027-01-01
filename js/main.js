@@ -200,7 +200,7 @@ function pickNth(n,at){
 /** 換到下一件：急的在前，按一次換一件 */
 function nextJob(){
   const L=pending().slice().sort(byUrgency); if (!L.length) return;
-  S.sel=L[(L.findIndex(j=>j.n===S.sel)+1)%L.length].n; dirty.q=dirty.detail=dirty.stock=true;
+  closeGate(); S.sel=L[(L.findIndex(j=>j.n===S.sel)+1)%L.length].n; dirty.q=dirty.detail=dirty.stock=true;
 }
 /** 佇列、篩選與站內走動 */
 function bindQueue(){
@@ -213,7 +213,7 @@ function bindQueue(){
   });
   document.addEventListener('click',e=>{
     const jb=e.target.closest('[data-j]');
-    if (jb){ S.sel=+jb.dataset.j; dirty.q=dirty.detail=dirty.stock=true;
+    if (jb){ closeGate(); S.sel=+jb.dataset.j; dirty.q=dirty.detail=dirty.stock=true;
       if (MOBILE()) setTab('act');                 // 手機：點了工作就直接帶你到處置面板
       return; }
     const wk=e.target.closest('[data-walk]');
@@ -227,6 +227,7 @@ function bindQueue(){
     if (cmd==='look') lookUp(selJob());
     if (cmd==='unpark'){ resumeParked(); if (!S.running) setSpeed(S.speed||1); }
     if (cmd==='power') openPower();
+    if (cmd==='gate') goTo('ramp',openGate);
     if (cmd==='map') openMap();
     if (cmd==='next'){ S.sel=null; S.bgOff=false; dirty.q=dirty.detail=dirty.stock=true; if (!S.bg && !bgNext()) skipAhead(); }      // 看完結果：空檔工作自己接著做；沒有可以做的就等下一個人
     if (cmd==='desk'){ S.sel=null; dirty.q=dirty.detail=dirty.stock=true; }
@@ -315,7 +316,7 @@ function bindKeys(){
     b.addEventListener('pointerleave',off); b.addEventListener('pointercancel',off);
   });
 }
-function bind(){ bindTopbar(); bindShelf(); bindDetail(); bindHold(); bindQueue(); bindChores(); bindEve(); bindKeys(); }
+function bind(){ bindTopbar(); bindShelf(); bindDetail(); bindHold(); bindQueue(); bindChores(); bindEve(); bindGate(); bindKeys(); }
 /** 視窗或宿主容器變動時重算斷點；斷點一變版面就換，3D 也要重新量一次。
     不能寫在 3D 的初始化裡：沒有 WebGL 的手機轉向時一樣要換版面 */
 function watchLayout(){

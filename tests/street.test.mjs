@@ -1,0 +1,53 @@
+/* 白天的車道口與街上遇到的人：守門的人、曝光的代價、什麼時候被帶下來、遇到誰要跟當時對得上 */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { loadGame } from './lib/game.mjs';
+
+const J = (g, x) => JSON.parse(g.run(`JSON.stringify(${x})`));
+const day = (seed = 'GATE', who = {}, opt = {}) => { const g = loadGame({ seed, ...opt }); g.run(`setWho(${JSON.stringify({ from: 'second', also: 'no', place: 'town', ...who })}); applyWho(); S.started=true; S.running=true; $('modal').hidden=true; S.nextJob=JOBS.length; S.pending=[]; S.t=100; player.pos=spotOf('ramp').slice(); openGate()`); return g; };
+const go = (g, min) => g.run(`for (let i=0;i<${min * 4};i++){ S.t+=.25; step(.25); }`);
+const act = (g, id) => { g.run(`gateDo('${id}')`); for (let i = 0; i < 80 && g.run('!!S.task'); i++) go(g, .25); };
+const climb = g => { act(g, 'climb'); act(g, 'climb'); };
+
+test('白天第一次要上去，會被擋下來告誡；堅持才上得去，在外面曝光上升得比較快', () => {
+  const g = day(); act(g, 'climb'); assert.equal(g.run('S.gate.up'), false); assert.ok(g.run("GUARD_SAY.army.warn+GUARD_SAY.police.warn").includes(g.run('S.gate.said.t')));
+  const in0 = g.run('heatNet()'); act(g, 'climb'); assert.equal(g.run('S.gate.up && upOn()'), true); assert.ok(Math.abs(g.run('heatNet()') - in0 - g.run('DAY_HEAT')) < .05);
+  g.run('renderGate()'); assert.match(g.run("$('detail').innerHTML"), /地面層/); act(g, 'watch'); assert.equal(g.run('S.met.length'), 1); assert.ok(g.run('S.heat.up') > 2);
+  const f = g.run('S.fatigue=50'); act(g, 'sun'); assert.ok(g.run('S.fatigue') < f); const k = g.run('S.fatigue'); act(g, 'sun'); assert.ok(g.run('S.fatigue') >= k, '一天只算一次'); act(g, 'down'); assert.ok(g.run('!S.gate.up && player.pos[1]>-20')); assert.match(g.run('expoAar()'), /走上地面/);
+});
+
+test('待太久、上面有東西、挨打、有別的事要做、下班：都會回到地下室', () => {
+  let g = day('G1'); climb(g); go(g, g.run('DAY_OUT') + 1); assert.equal(g.run('S.gate.up'), false); assert.ok(g.run('player.pos[1]') > -20);
+  g = day('G2'); climb(g); g.run('S.expo=70'); go(g, 1); assert.equal(g.run('S.gate.up'), false); g.run('openGate()'); act(g, 'climb'); assert.equal(g.run('S.gate.up'), false, '盤旋的時候誰都不能上去');
+  for (const x of ['S.expo=90; tickThreat(.01)', "startWork('別的事',2,()=>{})", "goTo('pharm')", 'toBench()', 'clockOut()']) { g = day('G3'); climb(g); assert.equal(g.run('S.gate.up'), true); g.run(x); assert.equal(g.run('S.gate.up'), false, x); assert.ok(g.run('player.pos[1]') > -20, x); }
+});
+
+test('守門的人看地點：城市和前線是士兵，城郊是員警；停火以後沒有人擋，也沒有曝光', () => {
+  const who = pl => day('G4', { place: pl }).run('guardOf()===GUARD_SAY.army'); assert.deepEqual([who('city'), who('front'), who('rural')], [true, true, false]);
+  const g = day('G5'); g.run('S.peace=true'); act(g, 'climb'); assert.equal(g.run('S.gate.up'), true); assert.equal(g.run('heatParts().up'), 0);
+});
+
+test('街上遇到誰：白天夜裡、戰局、地點、第幾天都對得上；先不重複；盟軍兩種都遇得到但很少', () => {
+  const g = loadGame({ seed: 'MEET' }), L = J(g, 'STREET_MEET'); assert.ok(L.length >= 55); assert.equal(new Set(L.map(m => m.id)).size, L.length); assert.equal(L.filter(m => m.rare).length, 2);
+  for (const m of L) { assert.ok(g.run(`'${m.g}' in PASS_CAR||'${m.g}' in PASS_WALK`), m.id + ' 沒有畫面'); assert.equal(m.t.length, 2, m.id); if (m.fx) assert.ok(Object.keys(m.fx).every(k => ['expo', 'tired'].includes(k))); }
+  const hit = {}; let all = 0;
+  for (let i = 0; i < 90; i++) { const since = ['d2', 'd7', 'd12'][i % 3], h = loadGame({ seed: 'MT' + i }); h.run(`setWho({from:'second',also:'no',place:'${['town', 'city', 'rural', 'front'][i % 4]}',since:'${since}'}); applyWho(); S.started=true`);
+    const night = i % 2; h.run(`for(let k=0;k<4;k++) nextMeet(${!!night})`); const ids = J(h, 'S.met'); assert.equal(new Set(ids).size, 4);
+    for (const id of ids) { all++; hit[id] = (hit[id] || 0) + 1; const m = L.find(x => x.id === id); assert.ok(!m.at || m.at === (night ? 'n' : 'd')); assert.ok(!m.st || m.st === h.run('warStage()')); assert.ok(!m.pl || m.pl.includes(h.run('me().place'))); assert.ok(!m.from || h.run('warDay()') >= m.from); } }
+  const rare = (hit.us || 0) + (hit.jp || 0); assert.ok(hit.us && hit.jp, JSON.stringify(hit)); assert.ok(rare / all < .06, rare / all); assert.ok(Object.keys(hit).length > 40);
+});
+
+test('街上的事只是看到的：沒有藥名、沒有劑量；每一種戰局的白天夜裡都有描述', () => {
+  const g = loadGame({ seed: 'TXT' }), all = J(g, '[STREET_MEET,GUARD_SAY,GUARD_NEWS,STREET_LOOK]'), s = JSON.stringify(all); assert.doesNotMatch(s, /\d ?(mg|mL|mcg|錠|顆藥)/); for (const n of J(g, 'DRUGS.map(d=>d.n.split(" ")[0])')) if (/^[A-Z][a-z]{4,}/.test(n)) assert.ok(!s.includes(n), n);
+  for (const k of ['d', 'n']) for (const m of ['move', 'hold', 'peace']) assert.ok(all[3][k][m]); assert.ok(fs.existsSync(new URL('../js/scene-pass.js', import.meta.url)));
+});
+
+test('遇過的人帶到隔天；舊存檔沒有這一格也接得起來；存檔讀回來人不會留在街上', () => {
+  const g = day('CY'); g.run("S.met=['apc','walk2','沒有這個']"); const c = J(g, 'buildCarry()'), load = x => loadGame({ seed: 'CY', day: 5, storage: { [g.run('CARRY_KEY(DAY+1)')]: JSON.stringify(x) } });
+  assert.deepEqual(J(load(c), 'S.met'), ['apc', 'walk2']); delete c.met; assert.ok(load(c).run('!!CARRY')); climb(g); g.run('gateLand()'); assert.ok(g.run('!S.gate.up && player.pos[1]>-20'));
+});
+
+test('一天的量：標準的地點排進來的不超過七十件，處方三十張上下；有問題的處方還是留著', () => {
+  let n = 0, rx = 0; for (let i = 0; i < 12; i++) { const g = loadGame({ seed: 'LOAD' + i }); g.run("setWho({from:'second',also:'no',place:'town'}); applyWho()"); n += g.run('JOBS.length'); rx += g.run("JOBS.filter(j=>j.kind==='rx').length"); assert.ok(g.run("JOBS.filter(j=>j.kind==='rx'&&j.flag).length") >= 3); } assert.ok(n / 12 <= 70, n / 12); assert.ok(rx / 12 >= 25 && rx / 12 <= 32, rx / 12);
+});

@@ -28,7 +28,7 @@ function init3D(){
   buildCrew();
   dressStation(small);
   dressWalls(small);
-  dressCrowd(small); buildLiving(); buildWorld();
+  dressCrowd(small); buildLiving(); buildWorld(); buildGateMen();
   dressMedical(small);
   buildLights(small);
   buildClutter();
@@ -37,7 +37,7 @@ function init3D(){
   buildAir(small);
   buildPlayer();
   initStrikeFx(small);
-  buildNav(scene,new Set([M.player,...M.sec,...M.npcs.map(n=>n.g)]));
+  buildNav(scene,new Set([M.player,...M.sec,...M.gateMen,...M.npcs.map(n=>n.g)]));
   // 背包、紙箱每次擺的角度不同，偶爾會壓到隊員的站位：挪到旁邊最近的空位
   Object.values(POI).forEach(L=>L.forEach(a=>{ if (!navBlocked(a[0],a[1])) return;
     const i=navFree(a[0],a[1]); if (i>=0) [a[0],a[1]]=navAt(i); }));
@@ -71,7 +71,7 @@ function optimizeStatic(){
   Object.values(M.glows||{}).forEach(K);
   if (M.emg) [...M.emg.glows,...M.emg.exit].forEach(K);
   [M.baskets,M.labels,M.occ,M.sec,M.lights,...M.occ.map(m=>m.userData.hang)].forEach(a=>(a||[]).forEach(K));
-  [M.sift,M.burst,M.rubble,M.shelfIM,M.clock.g,...M.drones].forEach(K);
+  [M.sift,M.burst,M.rubble,M.shelfIM,M.clock.g,...M.drones,...M.gateMen].forEach(K);
   M.npcs.forEach(n=>K(n.g));
   [M.player,M.clock.g,dust,M.motes,...M.drones,...M.sec,...M.npcs.map(n=>n.g)].forEach(o=>dyn.add(o));
   scene.updateMatrixWorld(true);
@@ -513,7 +513,7 @@ function render3D(dt){
   stepCamera(px,pz,dt);
   fadeOccluders(dt);
   stepGestures(dt);
-  stepLights(dt,now);
+  stepLights(dt,now); stepStreet(dt); stepGateMen(dt);
   if (M.motes){ M.motes.rotation.y+=dt*.05; M.motes.material.opacity=S.genOn?.55:.12; }
   M.lock.material.emissiveIntensity=1.0+Math.sin(now/700)*.35;
   if (dust) dust.rotation.y+=dt*0.012;

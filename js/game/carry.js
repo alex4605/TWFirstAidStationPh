@@ -24,7 +24,7 @@ function buildCarry(){
     drugs: Object.fromEntries(DRUGS.map(d=>[d.id,[d.have,d.counted?d.have:d.book,d.counted?1:0,d.unverified||0]])),
     odd: (S.odd||[]).filter(x=>x.id in OFFLIST).map(x=>x.old?[x.id,x.q,1]:[x.id,x.q]), oddSeen: S.oddSeen||[],      // 自己調的不留到隔天
     sum: soFar(), diary: diaryAll(), wld:{seen:S.wldSeen||[], did:askDone(), quiz:S.wldQuiz||[], echo:S.wldEcho||[], due:(S.wldDue||[]).filter(x=>x.day>warDay())},
-    eveExpo: S.eve?S.eve.expo:0,
+    eveExpo: S.eve?S.eve.expo:0, met: (S.met||[]).slice(-60),
     sup: S.sup, fuel: S.fuel, genOn: S.genOn,
     fatigue: S.night ? S.night.fatigue : Math.min(100,S.fatigue+30),
     night: S.night ? {mode:S.night.mode, ev} : null,
@@ -94,6 +94,7 @@ function morningAfter(){
   log(`${dayName(DAY)}。藥局照昨天留下的樣子開設。`,'l-key');
   if (CARRY.night) CARRY.night.ev.filter(e=>e.ok==='bad').forEach(e=>log(`昨晚 ${e.t}：${e.title}——${e.txt}`,'l-bad'));
   if (CARRY.helpers.length) log(`昨天的幫手留下來了：${CARRY.helpers.map(x=>x.h.name).join('、')}。`,'l-ok');
+  if (Array.isArray(CARRY.met)) S.met=CARRY.met.filter(id=>STREET_MEET.some(m=>m.id===id));      // 街上遇過的人，先不重複
   if (CARRY.eveExpo>=3) log('昨晚車道口有光、有人進出，天上的東西記得這裡。今天的曝光會比較高。','l-warn');
   else if (CARRY.eveExpo<=-3) log('昨晚把車道口的遮光布拉好了，今天的曝光從比較低的地方開始。','l-ok');
   log('夜裡沒有藥師，用掉的藥沒有人記在帳上。今天的帳面比昨天更不準。','l-warn');

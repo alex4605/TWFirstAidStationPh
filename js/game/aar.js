@@ -230,7 +230,7 @@ function endGame(){
     ${sections}
     ${AAR.night()}
     ${coldDec?fold('用電與冷鏈的決定',coldDec):''}
-    ${expoAar()?fold('曝光度',expoAar()):''}
+    ${expoAar()?fold('曝光度',expoAar()+meetAar()):''}
     ${fold('庫存結算',aarTable('品項,七日儲備,剩餘',AAR.stock()))}
     ${fold('交班',`<div class="note">備藥包 ${S.handover.pack?'✓':'✗'}　書面給藥指示 ${S.handover.orders?'✓':'✗'}　管制藥品交接 ${S.handover.ctrl?'✓':'✗'}
       ${S.handover.note?`<br><br>給夜班的一句話：<br><b>${S.handover.note}</b>`:'<br><br>沒有留下任何書面交代。夜班沒有藥師。'}</div>`)}

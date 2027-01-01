@@ -258,7 +258,7 @@ const DETAIL = {rx:renderRx, con:renderCon, edu:renderEdu, emt:renderEmt, cbr:re
   fu:renderFu, walk:renderWalk, wq:renderWq, odd:renderOdd, mix:renderMix, flow:renderFlow, wld:renderWld};
 /* 面板隔 0.2 秒才重畫一次。這段空檔裡，畫面上的按鈕還是上一件工作、上一題的：
    連點兩下會替你回答還沒看到的下一題。所以記住「現在畫著的是哪一件的哪一步」，對不上就不收。 */
-const panelKey=()=>{ if (eveOn()) return `夜|${S.eve.here}|${S.eve.open}`; if (S.task) return 'task'; const j=selJob(); return j?`${j.n}|${j.step||0}|${j.status}`:''; };
+const panelKey=()=>{ if (eveOn()) return `夜|${S.eve.here}|${S.eve.open}`; if (S.task) return 'task'; if (gateOn()) return `門|${S.gate.up}|${S.gate.min|0}`; const j=selJob(); return j?`${j.n}|${j.step||0}|${j.status}`:''; };
 /* 面板現在該是哪一步；drawnAs 是畫面上那一塊畫的是哪一步 */
 const stageKey=()=>{ const j=selJob(); return panelKey()+(!S.task&&j?(j.counting?'數':'')+(j.labeling?'標':''):''); };
 let panelOf='', panelAt=-1e9, drawnAs='';
@@ -271,7 +271,7 @@ function dropStale(e){
 }
 function renderDetail(){ drawnAs=stageKey(); drawDetail(); renderCoach(); const k=panelKey(), j=selJob();
   document.body.classList.toggle('counting', !S.task && !!j && !!(j.counting||j.labeling));      // 數藥、核對標籤時，矮螢幕把高度讓出來
-  document.body.classList.toggle('reading', !S.over && !!j && j.kind!=='walk' && j.status==='pending');      // 看工作單時，直拿的手機也是
+  document.body.classList.toggle('reading', !S.over && !gateOn() && !!j && j.kind!=='walk' && j.status==='pending');      // 看工作單時，直拿的手機也是
   if (k===panelOf) return;
   const rxDone=j && j.kind==='rx' && j.status!=='pending' && (panelOf==='task' || panelOf.startsWith(j.n+'|')), justDone=j && (panelOf==='task' || panelOf.startsWith(j.n+'|')) && j.status==='done' && j.kind!=='rx';
   panelOf=k; panelAt=performance.now();
@@ -303,6 +303,7 @@ function drawDetail(){
     }
     return;
   }
+  if (gateOn()){ renderGate(); return; }
   const j=selJob();
   if (!j){ put('detail', idlePane()); return; }
   if (S.parked && S.parked.j===j){ put('detail',`<div class="pane"><h2>先放下的事</h2><div class="sub">${S.parked.n}</div>

@@ -94,7 +94,7 @@ function loop(now){
   const still = S.running && !S.over && (TURN() ? !flowRate : reading.left>0);
   if (still!==reading.shown){ reading.shown=still; $('readtag').hidden=!still; $('readtag').textContent=TURN()?'不計時':'讀單'; }
   tickPickups(S.t-t0);
-  tickEve(raw); stepPlayer(raw);
+  tickEve(raw); stepPlayer(raw); stepGate();
   /* 對話框蓋住場景時（簡報、事件、AAR），場景只是背景：降到約 10fps 就好，手機會省很多電。
      這段時間的幀率不拿來判斷要不要降畫質。 */
   M.menu=document.body.classList.contains('inmenu');       // 每一格都要更新：開始值班之後，鏡頭要回到藥師背後
@@ -182,7 +182,7 @@ function step(dt){
     if (S.fuel<=0){ S.genOn=false; log('※ 發電機油用罄。','l-bad'); } }
   S.fatigue = Math.min(100,S.fatigue+dt*0.065*stamina()*tiredBy());    // 一整個白班不休息，下午就會累到要自己核對
   tickBg(dt); tickHelperWork(dt); tickChatter(dt); tickPatrol(dt);
-  tickCold(dt); tickThreat(dt); stepWar(); tickRounds(); tickWaiting();
+  tickCold(dt); tickThreat(dt); tickGate(dt); stepWar(); tickRounds(); tickWaiting();
   for (const j of pending()){
     if (j.kind!=='rx') continue;
     const age = S.t-j.issued;

@@ -114,7 +114,7 @@ function eveDo(id){
   const E=S.eve, a=eveActs(E.here).find(x=>x.id===id); if (!a || a.done) return;
   if (id==='car'){ E.open='car'; E.said=null; dirty.detail=true; return; }
   if (id==='ctrl'){ const L=ctrlToCount(); if (L.length){ E.open='ctrl'; E.ctrl={L, i:0, miss:false}; E.said=null; evePass(a.min); return; } }
-  if (id!=='wait' && id!=='climb') E.did[id]=true;
+  if (!['wait','climb','watch'].includes(id)) E.did[id]=true;
   if (id==='cover') E.expo-=UP_COVER;
   if (id==='climb'){ eveClimb(); E.here='up'; }
   evePass(a.min); sfx('done'); E.said=EVE_SAID[id]();

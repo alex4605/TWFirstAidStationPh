@@ -196,7 +196,8 @@ function swapRx(){
     const k=pool.findIndex(j=>!JOBS.some(b=>b.kind==='rx' && same(j,b))); if (k<0) return;
     JOBS[i]={...pool.splice(k,1)[0], kind:'rx', t:o.t, by:o.by}; });
 }
-/** 還沒來的工作拿掉一件 */
+/** 還沒來的工作拿掉一件；拿掉處方的話，今天的統計跟著改 */
+const dropRx=j=>{ const r=RX_STAT.by[j.by]; if (r) r[j.flag?'bad':'ok']--; RX_STAT.total--; if (j.flag) RX_STAT.bad--; dropJob(j); };
 const dropJob=j=>{ const i=JOBS.indexOf(j); if (i>=S.nextJob) JOBS.splice(i,1); };
 /** 處方多幾張、少幾張（n 是負的）。多的裡面混一張有問題的；有別張處方在等它先發生的，不拿掉 */
 function moreRx(n,k){
@@ -213,15 +214,20 @@ function moreCrowd(n,k){
   if (n<0){ if (have.length>1) dropJob(keyedPick(have,'crowd'+k)); return; }
   laterCards(CROWD_CASES,'crowd',5).filter(c=>!have.some(j=>j.id===c.id)).slice(0,n).forEach((c,i)=>JOBS.push({...c, kind:'crowd', t:freeTime('crowd'+k+i,60,650)}));
 }
-/* 站在調劑檯前的時間要多過回答問題的時間：每一類選擇題一天留幾件，換下來的位置給處方 */
-const QUIZ_MAX={con:2, ass:3, crowd:3, emt2:2, edu:2}, EVT_MAX=2, HANDS_RX=6, RX_FULL=42;
-function moreHands(){
+/* 一天的量：標準的地點大約 70 件，一件一件做得完，也喘得過氣。
+   站在調劑檯前的時間還是要多過回答問題的時間，所以每一類選擇題一天只留一兩件。RX_DAY 是標準地點一天幾張處方，人多的地方多一些 */
+const QUIZ_MAX={con:2, ass:1, crowd:2, emt2:1, edu:1}, EVT_MAX=1, RX_DAY=28;
+const rxToday=()=>Math.round(RX_DAY*(1+(placeOf().rx||0)*.7));
+function dayLoad(){
   const own=j=>j.stat||j.dep||j.lockBy||j.id==='a3'||WORLD_Q.some(q=>q.id===j.id)||RUMOURS.some(r=>r.q===j.q)||EVENING_CARTS.some(c=>c.title===j.title);
-  const cut=(L,max,k)=>keyedShuffle(L.filter(j=>!own(j)),k).slice(0,Math.max(0,L.length-max)).forEach(dropJob), wait=f=>JOBS.filter((j,i)=>i>=S.nextJob&&!j.forYou&&f(j));      // 專程來找你的不算在內
+  const plain=L=>L.sort((a,b)=>+!!(a.day||a.stage)-+!!(b.day||b.stage)), cut=(L,max,k)=>plain(keyedShuffle(L.filter(j=>!own(j)),k)).slice(0,Math.max(0,L.length-max)).forEach(dropJob), wait=f=>JOBS.filter((j,i)=>i>=S.nextJob&&!j.forYou&&f(j));      // 專程來找你的不算在內
   for (const k in QUIZ_MAX) cut(wait(j=>j.kind===k),QUIZ_MAX[k]+(k==='crowd'?Math.min(1,placeOf().crowd||0):0),'less'+k);      // 人多的地方還是人多
   cut(wait(j=>j.kind==='evt'&&EVT_POOL.some(e=>e.id===j.id)&&!['raid','comms'].includes(j.id)),EVT_MAX,'lessevt');
-  const n=Math.max(0,Math.min(HANDS_RX,RX_FULL-JOBS.filter(j=>j.kind==='rx').length));      // 本來就擠滿處方的地方不再加
-  if (n>3) moreRx(n-3,'hands'); if (n) moreRx(Math.min(n,3),'hands2'); swapRx();
+  // 處方：同一袋的、街口爆炸那幾張、有前後關係的都留著；其他的裡面有問題和沒問題的照原本的比例一起少
+  const rx=JOBS.filter(j=>j.kind==='rx'), over=rx.length-rxToday(), free=plain(keyedShuffle(wait(j=>j.kind==='rx'&&!j.bag&&!own(j)),'lessrx'));      // 只有這幾天才有的題目排在後面，先留著
+  if (over>0){ const bad=free.filter(j=>j.flag), ok=free.filter(j=>!j.flag), nb=Math.min(Math.max(0,bad.length-2),Math.round(over*bad.length/Math.max(1,free.length)));
+    [...bad.slice(0,nb),...ok.slice(0,over-nb)].forEach(dropRx); }
+  swapRx();
 }
 function applyWho(){
   if (S.whoDone) return; S.whoDone=true;
@@ -249,7 +255,7 @@ function applyWho(){
   if (S.who) startWorld();             // 外面來的：傳聞的結果、附近的設施、要你決定的事
   if (S.who) startFlow();              // 點收、備出庫、排效期、找批號
   if (S.who) startOdd();                // 清單以外的東西、要你現場調的
-  if (S.who) moreHands();              // 選擇題換掉一些，多配幾張藥
+  if (S.who) dayLoad();               // 一天的量：選擇題和處方都收到做得完的數目
   JOBS.sort((a,b)=>a.t-b.t);
   if (DAY<=4 || !CARRY){ if (p.fuel) S.fuel+=p.fuel; if (BAG[w.bag].ice) S.iceReady=true;
     S.fatigue=Math.max(0,(f.fresh?0:S.fatigue)+meParts(w).reduce((a,p)=>a+(p.tired||0),0));

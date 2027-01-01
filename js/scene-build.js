@@ -233,7 +233,7 @@ function buildLights(small){
   M.amb=new THREE.AmbientLight(0x384b50,.16); scene.add(M.amb);
   M.hemi=new THREE.HemisphereLight(0x5f7c86,0x14110d,.50); scene.add(M.hemi);
   const rim=new THREE.DirectionalLight(0x5f7f88,.22); rim.position.set(-10,6,10); scene.add(rim);
-  const key=new THREE.DirectionalLight(0x93a8ad,.30); key.position.set(6,18,2);
+  const key=M.sun=new THREE.DirectionalLight(0x93a8ad,.30); key.position.set(6,18,2);
   key.castShadow=true; key.shadow.mapSize.set(small?512:1024,small?512:1024); key.shadow.bias=-0.0006;
   key.shadow.camera.left=-18; key.shadow.camera.right=18;
   key.shadow.camera.top=16; key.shadow.camera.bottom=-16; key.shadow.camera.far=44;
