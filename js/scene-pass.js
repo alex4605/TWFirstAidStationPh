@@ -165,7 +165,8 @@ function passBy(k){
   if (!k){ const N=M.passNext||{}; if (N.k&&N.at===postNow().t){ k=N.k; if (N.done) id=N.id; } else { const L=passNow(); k=L[Math.floor(fxRnd(0,L.length))]; } M.passNext=null; if (on.some(o=>o.k===k)) return; }
   const o=passGet(k,id); if (!o) return;
   o.hold=0; o.sp=o.v; o.drop=null; o.by=null; o.hide=false; o.stop=o.dive=0;
-  if (!o.car){ const [from,to,q]=walkPath(o); o.R=swRoute(from,to); walkGo(o); sndPass(k,0,Math.sign(to[0]-from[0])||q,o.R.len/o.v); return; }
+  if (!o.car){ let from,to,q,n=0; do [from,to,q]=walkPath(o); while (n++<5&&SB.some(b=>Math.hypot(b.x-from[0],b.z-from[1])<2.4));      // 起點有人就換一個地方出場
+    o.R=swRoute(from,to); walkGo(o); sndPass(k,0,Math.sign(to[0]-from[0])||q,o.R.len/o.v); return; }
   const dir=carPath(o,k,on); passGo(o); const d=Math.hypot(o.pts[1][0]-o.x,o.pts[1][1]-o.z); sndPass(k,(PASS_CAR[k]||{}).v||0,dir,(o.drop?d+12:d)/o.v);
 }
 const doorUp=()=>[UP.x+.9,UP.z+8.7];

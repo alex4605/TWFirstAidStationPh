@@ -65,6 +65,15 @@ function swTraffic(o,on){
   return false;
 }
 const footOn=(R,s)=>{ const [x,z]=swAt(R,s); return swGround(x-UP.x,z-UP.z); };
+/** 前面有人的時候往旁邊讓多少。一次把前面所有的人都算進去，挑代價最小的位置：只看最近的那一個，遇到並排的人會左右反覆 */
+function dodge(o,t,to,x,z,dx,dz,open){
+  const W=[]; let hit=false, head=0;
+  for (const b of SB){ if (b.o===o) continue; const ax=b.x-x, az=b.z-z, f=ax*dx+az*dz, w=-ax*dz+az*dx, v=b.vx*dx+b.vz*dz; if (f<-.35||f>2.6||Math.abs(w)>1.7||v>o.v*.6&&f>.3) continue;
+    W.push([w,1/(.35+Math.max(0,f))]); if (v<-.2) head=1; if (Math.abs(w-t)<.56||Math.abs(w-to)<.56) hit=true; }
+  if (!hit) return t;
+  const cost=v=>W.reduce((n,[w,k])=>n+Math.max(0,.58-Math.abs(v-w))*k*4,Math.abs(v-t)*.3+Math.abs(v-to)*.45-head*v*.12);      // 迎面來的：差不多的話靠右
+  return [t,to,t+.3,t-.3,...W.flatMap(([w])=>[w-.58,w+.58])].map(v=>[cost(v),v]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]).find(open)??t;
+}
 /** 走路的一組：帶頭的人決定快慢，每個人踩著同一條路、各自讓開迎面來的人 */
 function stepWalk(o,dt,on){
   let want=o.v; const [lx,lz,hx,hz]=swAt(o.R,o.s);
@@ -80,9 +89,8 @@ function stepWalk(o,dt,on){
     const [,back,side]=o.form[j], s=o.s-back, [x,z]=swAt(o.R,s), A=swAt(o.R,s-.5), B=swAt(o.R,s+.5), n=Math.hypot(B[0]-A[0],B[1]-A[1])||1, dx=(B[0]-A[0])/n, dz=(B[1]-A[1])/n, u=m.userData;      // 方向看前後半公尺：轉角的外側才不會一下子跳過去
     m.visible=s<o.R.len&&(s>=0||!o.hide); if (s<o.R.len) alive=true; if (!m.visible) return;
     const way=[[x,z,dx,dz],swAt(o.R,s+.28),B,swAt(o.R,s+.8),swAt(o.R,s+1.15),swAt(o.R,s+1.5),swAt(o.R,s+1.9)], open=v=>way.every(([a,b,c,d])=>swOpen(a-d*v,b+c*v)), to=(u.off==null?0:u.off); let t=side+o.keep; while (Math.abs(t)>.08&&!open(t)) t*=.7;      // 右手邊是 (-dz, dx)
-    let push=0; for (const b of SB){ if (b.o===o) continue; const ax=b.x-x, az=b.z-z, f=ax*dx+az*dz, w=-ax*dz+az*dx; if (f<-.35||f>2.4||Math.abs(w-t)>=.56) continue; if (b.vx*dx+b.vz*dz>o.v*.6&&f>.3) continue;
-      let v=w-t>.06||(b.vx||b.vz)&&Math.abs(w-t)<.25?w-.58:w+.58; if (b.vx*dx+b.vz*dz<-.2) v=w>.35?w-.58:w+.58; if (!open(v)) v=v>w?w-.58:w+.58; if (open(v)&&Math.abs(v-t)>Math.abs(push)) push=v-t; }
-    t+=push; const k=u.off==null?1:Math.min(1,1.1*dt/(Math.abs(t-to)||1)); u.off=to+(t-to)*k; const nx=x-dz*u.off, nz=z+dx*u.off, px=m.position.x, pz=m.position.z;
+    t=dodge(o,t,to,x,z,dx,dz,open);
+    const k=u.off==null?1:Math.min(1,1.1*dt/(Math.abs(t-to)||1)); u.off=to+(t-to)*k; const nx=x-dz*u.off, nz=z+dx*u.off, px=m.position.x, pz=m.position.z;
     if (u.sv==null){ u.sv=[0,0]; m.rotation.y=Math.atan2(dx,dz); m.position.set(nx,swHigh(nx,nz),nz); }
     else { u.sv=[(nx-px)/dt,(nz-pz)/dt]; m.position.x=nx; m.position.z=nz; m.position.y+=(swHigh(nx,nz)-m.position.y)*Math.min(1,dt*9); turnTo(m,o.sp>.1?Math.atan2(dx*o.sp-dz*(t-to)*k/dt*.6,dz*o.sp+dx*(t-to)*k/dt*.6):Math.atan2(dx,dz),dt*7); }
     passStep(m,dt,j,o.k,o.see); });
