@@ -52,7 +52,7 @@ function buildStreet(place){
   const rain=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(rp,3)),new THREE.LineBasicMaterial({color:0xaebfca,transparent:true,opacity:.34,fog:false})); rain.frustumCulled=false; rain.userData.nav=0; g.add(rain);
   const wet=new THREE.Mesh(new THREE.PlaneGeometry(8,34),new THREE.MeshBasicMaterial({map:spillTex(),color:0x8fa6b4,transparent:true,opacity:.20,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); wet.rotation.x=-Math.PI/2; wet.position.set(cx,.04,cz-8); g.add(wet);
   line.forEach((m,i)=>{ const u=passBake(b=>{ b(.03,.9,.03,0x2a2e30,.2,1.75,.1); [[.9,.05,.9,2.16],[.62,.06,.62,2.22],[.3,.06,.3,2.28]].forEach(([w,h,d,y])=>b(w,h,d,[0x2f4a66,0x6a3a3a,0x3a5a4a,0x4a4a50,0x8a7a3a][i],.2,y,.1)); }); u.visible=false; m.add(u); m.userData.umb=u; });
-  takeShade(g); scene.add(g); return {rain, wet, g, sky, fire, lamps, drone, guards, line, wins, place, dress:null, key:'', t:0, flash:0};
+  const life=streetLife(g); takeShade(g); scene.add(g); return {life, rain, wet, g, sky, fire, lamps, drone, guards, line, wins, place, dress:null, key:'', t:0, flash:0};
 }
 /** 跟著戰局換的擺設 */
 function dressStreet(W,night){
@@ -78,6 +78,29 @@ function dressStreet(W,night){
     const s=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.47),new THREE.MeshStandardMaterial({map:textTex(`${q<0?'←':''}${f.n}${q>0?'→':''}`,'#1d4a3c','#e6ece4'),roughness:.8,emissive:0x1d4a3c,emissiveIntensity:.25})); s.position.set(UP.x+x,2.35+up,UP.z+z+.05); D.add(s); });
   takeShade(D); W.g.add(D);
 }
+/** 沒有人經過的時候：一群鳥、路障上的貓、被風吹著走的紙 */
+function streetLife(g){
+  const wing=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,-.10,.42,.02,.04,0,0,.14]),3)), bm=new THREE.MeshBasicMaterial({color:0x14191c,side:THREE.DoubleSide});
+  const flock=new THREE.Group(); for (let i=0;i<9;i++){ const b=new THREE.Group(); b.add(new THREE.Mesh(wing,bm)); const q=new THREE.Mesh(wing,bm); q.scale.x=-1; b.add(q); b.position.set((i%3)*1.1-(i*.37),(i*.61)%1.3,i*.8); b.userData.p=i*.9; flock.add(b); }
+  flock.visible=false; flock.userData.nav=0; g.add(flock);
+  const cat=new THREE.Group(), body=passBake(b=>{ b(.20,.17,.34,0xa9743c,0,.15,0); b(.17,.20,.14,0xa9743c,0,.16,.14); [-.06,.06].forEach(x=>b(.05,.16,.05,0xe8dcc8,x,.07,.18)); }), head=passBake(b=>{ b(.17,.15,.15,0xa9743c,0,0,0); [-.055,.055].forEach(x=>{ b(.05,.06,.03,0x7d5228,x,.10,0); b(.025,.025,.01,0x1a2018,x*.8,.02,.078); }); b(.07,.05,.02,0xe8dcc8,0,-.035,.08); }), tail=passBake(b=>b(.05,.05,.26,0x8a5c30,0,0,-.13));
+  head.position.set(0,.33,.19); tail.position.set(0,.10,-.15); cat.add(body,head,tail); cat.position.set(UP.x+1.05,.86,UP.z-7.45); cat.rotation.y=.35; cat.userData={head,tail,nav:0}; g.add(cat);
+  const bits=[0,1,2,3].map(i=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(.21,.29),new THREE.MeshStandardMaterial({color:i%2?0xc9c3b2:0xd8d6cc,roughness:.95,side:THREE.DoubleSide})); m.position.set(UP.x-2+i*1.3,.05,UP.z-2-i*2.2); m.rotation.x=-Math.PI/2; m.userData={v:0,nav:0}; g.add(m); return m; });
+  return {flock, cat, bits, t:9, boom:14};
+}
+function stepLife(W,dt){
+  const L=W.life, sky=skyNow(), dry=sky!=='rain', night=S.over, C=L.cat, t=W.t;
+  C.visible=dry && !S.strikes && warRand('cat'+DAY+(night?'n':'d'))<.55; if (C.visible){ C.userData.head.rotation.y=Math.sin(t*.4)*.7+Math.sin(t*1.7)*.12; C.userData.tail.rotation.y=Math.sin(t*1.3)*.5; }
+  // 遠方的悶響：線在動的時候比較密。夜裡是先看到光，才聽到聲音
+  if (!S.peace && !(night&&warMood()==='move')){ L.boom-=dt; if (L.boom<=0){ L.boom=fxRnd(18,40)*(warMood()==='move'?.7:1.4); sndFar(0); } }
+  if (CALM) return;
+  if (!L.flock.visible){ L.t-=dt; if (L.t<=0 && !night && dry && sky!=='fog'){ L.flock.visible=true; L.dir=fxRnd(0,1)<.5?1:-1; L.flock.position.set(UP.x-L.dir*16,fxRnd(8,11),UP.z-fxRnd(20,30)); L.flock.rotation.y=L.dir>0?Math.PI/2:-Math.PI/2; } }
+  else { const F=L.flock; F.position.x+=L.dir*dt*5.2; F.position.y+=Math.sin(t*.8)*dt*.5; F.children.forEach(b=>{ const w=Math.sin(t*11+b.userData.p)*.7; b.children[0].rotation.z=w; b.children[1].rotation.z=-w; }); if (Math.abs(F.position.x-UP.x)>18){ F.visible=false; L.t=fxRnd(14,34); } }
+  const wind=Math.max(0,Math.sin(t*.31)+Math.sin(t*.83)*.6-.5);                                 // 一陣一陣的風
+  L.bits.forEach((m,i)=>{ m.visible=dry; const u=m.userData; u.v+=(wind*(1.1+i*.3)-u.v)*Math.min(1,dt*1.5); if (u.v<.02) return; m.position.x+=u.v*dt*(.5+i*.1); m.position.z-=u.v*dt*.8; m.position.y=.05+Math.abs(Math.sin(t*2.2+i))*u.v*.22; m.rotation.x=-Math.PI/2+Math.sin(t*3+i)*u.v*.9; m.rotation.z+=u.v*dt*2;
+    if (m.position.x>UP.x+4.2||m.position.z<UP.z-16){ m.position.set(UP.x-4,.05,UP.z+1-i*2); } });
+}
+function sndFar(delay){ sndBurst({fFrom:170,fTo:42,dur:2.6,vol:.17,delay,pan:fxRnd(-.6,.6),bus:SND.ambBus}); }
 /** 街上的東西都接得到影子、也都有影子；天空、燈、雨不算 */
 function takeShade(g){ g.traverse(o=>{ if (o.isMesh && o.material.isMeshStandardMaterial && !o.material.transparent){ o.receiveShadow=true; if (o.geometry.type!=='PlaneGeometry') o.castShadow=true; } }); }
 /** 白天幾點、夜裡：天的顏色、霧、看不看得到火光 */
@@ -121,10 +144,10 @@ function stepStreet(dt){
   const W=M.street; if (!W || !W.g.visible) return;
   M.hemi.intensity=M.upHemi; W.t+=dt;
   if (!S.over && Math.floor(S.t/5)!==W.at){ W.at=Math.floor(S.t/5); lightStreet(W,false); }
-  if (S.over && warMood()==='move' && !CALM){ W.flash=Math.max(0,W.flash-dt*2.6); if (fxRnd(0,1)<dt*.22) W.flash=fxRnd(.5,1); W.fire.material.opacity=Math.min(1,W.fireK+W.flash*.45); }
+  if (S.over && warMood()==='move' && !CALM){ W.flash=Math.max(0,W.flash-dt*2.6); if (fxRnd(0,1)<dt*.22) { W.flash=fxRnd(.5,1); sndFar(fxRnd(1.2,2.6)); } W.fire.material.opacity=Math.min(1,W.fireK+W.flash*.45); }
   if (W.drone.visible) W.drone.position.set(UP.x+Math.sin(W.t*.05)*13,15+Math.sin(W.t*.13)*1.2,UP.z-46);
   if (W.rain.visible && !CALM){ const p=W.rain.geometry.attributes.position, a=p.array; for (let i=0;i<a.length;i+=6){ let y=a[i+1]-dt*13; if (y<0) y+=10; a[i+1]=y; a[i+4]=y+.42; } p.needsUpdate=true; }
   W.guards.forEach((b,k)=>{ if (b.visible) b.children.forEach((m,i)=>animate(m,dt,{look:Math.sin(W.t*.35+i*2.1)*.8,stand:i?1:0})); });
   W.line.forEach((m,i)=>{ if (m.visible) animate(m,dt,{look:Math.sin(W.t*.2+i*1.7)*.6,stand:i===1?1:i===3?3:0}); });
-  stepPass(dt);
+  stepLife(W,dt); stepPass(dt);
 }
