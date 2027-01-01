@@ -33,14 +33,14 @@ const PASS_WALK={
   pair:{m:[['man',0,.4],['woman',.2,-.4]], v:1.05, path:'z'}, couple:{m:[['old',0,.34],['woman',.05,-.34]], v:.75, path:'z'}, one:{m:[['girl',0,0]], v:1.2, path:'z'}, old:{m:[['old',0,0]], v:.8, path:'z'},
   dogwalk:{m:[['man',0,0]], tool:'dog', v:1.05, path:'z'}, bags:{m:[['bag',0,.5],['woman',.9,-.5],['man',2.0,.4],['bag',3.0,-.3]], tool:'case', v:1.25, path:'x'}, kid:{m:[['woman',0,.32],['kid',.1,-.32]], v:1.25, path:'z'},
   pair2:{m:[['man3',0,.4],['woman2',.25,-.4]], v:1.1, path:'z'}, boss:{m:[['boss',0,0]], v:1.3, path:'z'}, students:{m:[['stu',0,.45],['stu2',.35,-.4],['stu',1.2,.2]], v:1.2, path:'z'}, farmer:{m:[['farmer',0,0]], tool:'barrow', v:.95, path:'z'}, workers:{m:[['worker',0,.5],['worker',.9,-.4]], v:1.15, path:'x'}, shop:{m:[['granny',0,0]], tool:'caddy', v:.8, path:'z'},
-  // 走進急救站的：hold 是跟著走的東西離帶頭的人多遠（站裡轉彎的時候用）
-  oldpair:{m:[['granny',0,.3],['old',.05,-.3]], v:.7, path:'in'}, wheel:{m:[['woman3',0,0]], tool:'chair', hold:-.72, v:.85, path:'in'}, dad:{m:[['man2',0,0],['kid',.15,.5]], v:1.3, path:'in'}, hand:{m:[['worker',0,0],['worker',.5,.5]], v:1.2, path:'in'},
+  // 走進急救站的：hold 是跟著走的東西離帶頭的人多遠（站裡轉彎的時候用），負的是推在前面
+  oldpair:{m:[['granny',0,.3],['old',.05,-.3]], v:.7, path:'in'}, wheel:{m:[['woman3',0,0]], tool:'chair', hold:-1, v:.85, path:'in'}, dad:{m:[['man2',0,0],['kid',.15,.5]], v:1.3, path:'in'}, hand:{m:[['worker',0,0],['worker',.5,.5]], v:1.2, path:'in'},
   gurney:{m:[['emt',0,0],['emt',2.5,0]], tool:'gurney', hold:1.25, v:1.7, path:'in'}, litterin:{m:[['medic',0,0],['bare',2.3,0]], tool:'litter', hold:1.15, v:1.7, path:'in'}, blanket:{m:[['bare',0,.42],['bare',.05,-.42],['bare',1.9,.42],['medic',1.95,-.42]], tool:'sheet', hold:.98, v:1.35, path:'in'},
   walkw:{m:[['hurt',0,.27],['bare',.04,-.27]], v:.75, path:'in'}, walkw3:{m:[['hurt2',0,.1],['hurt',1.3,-.2],['bare',2.5,.2]], v:.8, path:'in'}, limp2:{m:[['hurt2',0,0]], tool:'stick', v:.6, path:'in'},
   uavteam:{m:[['uav',0,.45],['uav2',.5,-.45]], tool:'kit', v:1.35, path:'x'}, uavin:{m:[['uav',0,0],['uav2',.9,.3]], v:1.3, path:'in'}, mechin:{m:[['mech',0,0]], v:1.2, path:'in'}, crewin:{m:[['crew',0,.35],['crew',.5,-.35]], v:1.1, path:'in'}, medics:{m:[['medic',0,.5],['medic',1.0,-.4]], v:2.4, path:'x'},
   mailbike:{m:[], veh:'bike', man:'civdef', v:2.8, path:'x'},
   cart:{m:[['woman',0,0]], tool:'pram', v:1.1, path:'z'}, family:{m:[['man',0,.5],['woman',.3,-.5],['kid',.6,0]], v:1.0, path:'z'},
-  patient:{m:[['man',0,.27],['old',.05,-.27]], v:.7, path:'in'}, mother:{m:[['woman',0,0],['kid',-.1,.5]], v:1.5, path:'in'}, limp:{m:[['man',0,0]], tool:'stick', v:.6, path:'in'},
+  patient:{m:[['man',0,.27],['old',.05,-.27]], v:.7, path:'in'}, mother:{m:[['woman',0,0],['kid',-.1,.5]], tool:'child', v:1.5, path:'in'}, limp:{m:[['man',0,0]], tool:'stick', v:.6, path:'in'},
 };
 const PASS_CAR={apc:{v:4.2,mil:1},apc2:{k:'apc',n:2,v:4.2,gap:15},truck:{v:5,mil:1},truck2:{k:'truck',n:2,v:4.4,gap:12},police:{v:3.6},fire:{v:6.5},amb:{v:7.5,gate:.7},amb2:{k:'amb',n:2,v:7.5,gap:8},van:{v:5.2},car:{v:5.6,civ:1},carload:{v:4.4},taxi:{v:5.2,gate:.4},bus:{v:4.8},scooter:{v:6},garbage:{v:2.2},bus2:{k:'bus',n:2,v:4.2,gap:14},white:{v:4.6},hatch:{v:5.4,civ:1,gate:.12},suv:{v:5.4,civ:1,gate:.12},mpv:{v:5,civ:1,gate:.2},pickup:{v:5,civ:1},suvload:{v:4.2,civ:1},crane:{v:3.8},digger:{v:1.6},hmv:{v:5.4,mil:1,gate:.15},hmv2:{k:'hmv',n:2,v:5,gap:9,mil:1},hmvg:{v:5.4,mil:1},hamb:{v:6.2,mil:1,gate:.7},hambx:{v:6,mil:1,drop:1},tank:{v:3.2,mil:1},tankn:{v:3,mil:1},tank2:{k:'tank',n:2,v:3,gap:15,mil:1},ifv:{v:3.8,mil:1},ifvn:{v:3.6,mil:1},ifv2:{k:'ifv',n:2,v:3.6,gap:12,mil:1},mule:{v:4.2,mil:1,drop:1},mulec:{v:4.4,mil:1},pickmed:{v:5.6,mil:1,drop:1},pickmil:{v:5.4,mil:1},
   white3:{k:'white',n:3,v:4.6,gap:8.5}};
@@ -65,24 +65,6 @@ function passNow(){
   return sky==='rain'?L.filter(k=>!['dogwalk','old','couple','kid','pair2','students','farmer','shop'].includes(k)):L;
 }
 
-const wheelsOn=(L,xs,w,r)=>xs.forEach(x=>[-1,1].forEach(q=>{ const o=rod(r,.22,0x0e1112,{seg:14,rough:.95}); o.position.set(x,r,q*w); o.rotation.x=Math.PI/2; L.push(o); const h=rod(r*.5,.24,0x596062,{seg:10,rough:.5,metal:.4}); h.position.copy(o.position); h.rotation.x=Math.PI/2; L.push(h); }));
-/* 跟著走的東西：位置相對於第一個人 */
-const TOOL={
-  cart(b,L){ b(1.1,.07,.66,0x5c6a70,1.0,.42,0); b(.05,.9,.6,0x5c6a70,.46,.8,0); b(.5,.36,.5,0x8a7a5e,1.15,.64,0); b(.36,.5,.3,0x3f7a8a,.75,.7,.1); wheelsOn(L,[1.35,.65],.3,.14); },
-  dolly(b,L){ b(1.3,.07,.7,0x3e4a44,1.1,.3,0); [.55,.95].forEach((y,i)=>[-.3,.3].forEach((x,k)=>b(.56,.38,.56,(i+k)%2?0xb5b09c:0x6f7a62,1.1+x,y,0))); b(.57,.05,.57,0xa23a30,.8,.97,0); wheelsOn(L,[1.5,.7],.32,.14); },
-  litter(b,L){ litterMan(L,-1.15,.86,0); },
-  sheet(b,L){ pad(L,1.9,.06,.62,0x6a6f5a,-.98,.62,0,{r:.03,rough:1}); pad(L,1.3,.20,.42,0x7a7460,-1.1,.74,0,{r:.09,rough:1}); lens(L,0xb08a6c,-.30,.74,0,.11,.10,.09,DULL); lens(L,0xc9c4b2,-.26,.77,0,.11,.085,.095,DULL); },
-  gurney(b,L){ pad(L,1.95,.08,.58,0xc9ccc8,-1.25,.80,0,{r:.03}); pad(L,1.35,.20,.48,0xb7c4c8,-1.42,.92,0,{r:.09,rough:1}); lens(L,0xb08a6c,-.52,.95,0,.11,.10,.09,DULL); lens(L,0x2a2420,-.48,.98,0,.11,.09,.095,DULL); pad(L,.32,.07,.44,0xe0e2dc,-.50,.87,0,{r:.03}); [-.25,.25].forEach(z=>{ pipe(L,[-.5,.78,z],[-1.9,.18,z],.02,0x8d979a); pipe(L,[-2.0,.78,z],[-.6,.18,z],.02,0x8d979a); pipe(L,[-.5,1.02,z*1.2],[-1.9,1.02,z*1.2],.014,0xb4bab8); }); wheelsOn(L,[-.6,-1.9],.26,.09); pipe(L,[-2.1,.8,.2],[-2.1,1.75,.2],.012,0xb4bab8); pad(L,.05,.20,.13,0xdfe5e0,-2.05,1.68,.2,{r:.03}); },
-  chair(b,L){ pad(L,.44,.05,.44,0x2f4a66,.72,.50,0,{r:.02}); pad(L,.05,.46,.44,0x2f4a66,.50,.76,0,{r:.02}); [-.27,.27].forEach(z=>{ carPut(L,geo('wcW',()=>new THREE.TorusGeometry(.29,.018,5,18)),0x1b2022,{at:[.62,.31,z]}); pipe(L,[.46,.96,z*.8],[.34,.96,z*.8],.016,0x8d979a); pipe(L,[.90,.62,z],[.50,.66,z],.02,0x8d979a); }); wheelsOn(L,[1.02],.24,.07);
-    pad(L,.26,.50,.38,0x7a6a5a,.64,.80,0,{r:.10,rough:1}); pad(L,.46,.16,.36,0x4a5058,.82,.60,0,{r:.07,rough:1}); pad(L,.14,.42,.32,0x4a5058,1.02,.34,0,{r:.05,rough:1}); lens(L,0xb08a6c,.66,1.17,0,.10,.12,.09,DULL); lens(L,0xa09a94,.63,1.22,0,.11,.10,.10,DULL); },
-  kit(b,L){ pad(L,.34,.44,.16,0x2a2f2c,.05,.50,.78,{r:.04}); pad(L,.30,.10,.30,0x3a4038,-.45,1.22,-.70,{r:.03}); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([x,z])=>pipe(L,[-.45,1.26,-.70],[-.45+x*.2,1.28,-.70+z*.2],.012,0x1b2022)); },
-  barrow(b,L){ pad(L,.75,.30,.56,0x3f6a4c,.95,.58,0,{r:.06}); [-.24,.24].forEach(z=>pipe(L,[.28,.84,z],[1.3,.34,z],.02,0x6a5a42)); wheel(L,1.42,.19,.001,.07); for (let i=0;i<5;i++) lens(L,[0x6a8a58,0x8a7a4a][i%2],.72+i*.11,.76,(i%2?.12:-.10),.15,.10,.14,{rough:1}); },
-  caddy(b,L){ pad(L,.26,.54,.34,0x7a3f4a,-.46,.42,.16,{r:.05,rough:.8}); pipe(L,[-.40,.68,.16],[-.12,.92,.20],.014,0x8d979a); wheelsOn(L,[-.5],.0,.08); },
-  dog(b){ const c=0x9a7748; b(.5,.2,.2,c,.75,.38,.5); b(.2,.2,.18,c,1.05,.52,.5); b(.12,.09,.1,0x4a3826,1.18,.49,.5); [[.56,.42],[.56,.58],[.92,.42],[.92,.58]].forEach(([x,z])=>b(.06,.3,.06,c,x,.15,z)); const t=b(.24,.05,.05,c,.42,.5,.5); t.rotation.z=-.6; const r=b(.9,.015,.015,0x7a2a2a,.5,.72,.35); r.rotation.z=-.5; },
-  case(b,L){ [[-.5,.5,0x6b3b36],[-1.5,-.5,0x34506a],[-2.6,.4,0x59504a]].forEach(([x,z,c])=>{ placeOn(L,x-.1,0,z+.34,Math.PI/2,l=>suitcase(l,c)); }); },
-  pram(b,L){ b(.75,.36,.44,0x3f5a78,.75,.66,0); b(.3,.55,.3,0x8a929a,.75,.95,0); b(.5,.04,.4,0x20262a,.35,.98,0); wheelsOn(L,[1.0,.5],.22,.14); },
-  stick(b){ const a=b(.04,1.2,.04,0x8a6a44,.22,.6,.34); a.rotation.z=.12; b(.3,.1,.14,0xb0aca0,.24,.06,.34); },
-};
 function passBake(make){ const L=[], b=(w,h,d,c,x,y,z,o)=>{ const m=box(w,h,d,c,{rough:.8,...o}); m.position.set(x,y,z); L.push(m); return m; }; make(b,L);
   L.forEach(o=>o.updateMatrixWorld(true)); const m=new THREE.Mesh(bakeGeo(L,o=>o.matrixWorld,false,true),bakedShader(new THREE.MeshStandardMaterial({vertexColors:true}))); m.castShadow=true; m.userData.nav=0; return m; }
 
@@ -217,4 +199,4 @@ function brakes(o,acc,dt){
 }
 /** 橫桿：有車要進出才升起來 */
 function stepBoom(dt,on){ const B=M.street.dress&&M.street.dress.userData.boom; if (!B) return; const up=on.some(o=>o.gate&&o.car&&o.i>=2&&o.i<8&&o.z>UP.z-15.2); B.rotation.z+=((up?-1.25:0)*B.userData.q-B.rotation.z)*Math.min(1,dt*2.6); }
-function passStep(m,dt,j,k,see){ const L=m.userData.limbs; if (L) animate(m,dt,{look:see?lookAtXZ(m,see.x,see.z):Math.sin(L.t*.5+j)*.35, slump:/^(firemen|limp|walkw)/.test(k)?.6:0, carry:/^(litter|blanket|gurney)/.test(k)||k==='mother'&&!j||k==='wheel'}); }
+function passStep(m,dt,j,k,see){ const L=m.userData.limbs; if (L) animate(m,dt,{look:see?lookAtXZ(m,see.x,see.z):Math.sin(L.t*.5+j)*.35, slump:/^(firemen|limp|walkw)/.test(k)?.6:0, carry:/^(litter|blanket|gurney)/.test(k)||k==='mother'&&!j||/^(wheel|civdef|cart|farmer)$/.test(k)&&!j}); }

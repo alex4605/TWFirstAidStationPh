@@ -5,7 +5,7 @@
 const comers=[];                                         // {a, men, back, side, tool, hold, trail, out, past}
 function comeIn(a){
   const W=PASS_WALK[a.g], men=W.m.map(([w,back,side],i)=>{ const g=uniform(w,i); g.visible=false; g.userData.team=a.id; g.position.set(DOOR[0],0,DOOR[1]); scene.add(g); return g; });
-  const t=W.tool?passBake(TOOL[W.tool]):null, tool=t&&new THREE.Group(); if (t){ t.position.x=W.hold||0; tool.add(t); tool.visible=false; scene.add(tool); }
+  const t=W.tool?passBake(TOOL[W.tool]):null, tool=t&&new THREE.Group(); if (t){ t.position.x=Math.max(0,W.hold||0); tool.add(t); tool.visible=false; scene.add(tool); }
   comers.push({a, W, men, tool, trail:[[DOOR[0],DOOR[1]]], out:false, past:0, far:Math.max(...W.m.map(m=>m[1]),W.hold||0)});
   (M.comers||(M.comers=[])).push(...men);
 }
