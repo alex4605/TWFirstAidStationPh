@@ -17,6 +17,9 @@ function buildStreet(place){
   for (let i=0;i<7;i++) put(.5,.02,1.8,0x6a6d62,-3+i,.02,CROSS[0]+1.5);                                                      // 斑馬線
   for (let i=-7;i<8;i++) if (Math.abs(i)>1) put(1.5,.02,.14,0x70735f,i*4,.02,(CROSS[0]+CROSS[1])/2);
   // 兩邊的房子：窗戶先都是黑的，哪幾扇亮著由戰局決定
+  const shops=[], R2=mulberry(23);
+  const grille=(x,y,z)=>{ for (let i=0;i<5;i++) put(.025,1.2,.025,0x7b8486,x,y,z-.48+i*.24); [-.58,0,.58].forEach(k=>put(.03,.03,1.02,0x7b8486,x,y+k,z)); };        // 鐵窗
+  const plant=(x,z)=>{ put(.30,.26,.30,[0x7a4a34,0x5b6468,0x8a3b30][Math.floor(R2()*3)],x,.24,z); [0,1,2].forEach(i=>put(.10,.44,.34,[0x3e5a36,0x4a6a3c,0x35502f][i],x,.56,z,i*1.05,.25)); };        // 門口的盆栽
   [-1,1].forEach(q=>{ for (let z=6;z>-52;){ if (z<=CROSS[0]+.6&&z>CROSS[1]-1) z=CROSS[1]-1; let w=5+R()*4; if (z>CROSS[0]) w=Math.min(w,z-CROSS[0]-.6);
       const h=lo+R()*(hi-lo), c=[0x343b3d,0x3b3a37,0x2f3638,0x403c38][Math.floor(R()*4)], x=q*(set+3.4);
       if (w<1.5){ z-=w; continue; }
@@ -25,8 +28,8 @@ function buildStreet(place){
       if (place==='rural') put(5.0,.16,w,0x4a3a34,x-q*1.6,h+.55,z-w/2,0,-q*.35);
       else if (R()<.6){ put(1.3,1.5,1.3,0x59625f,x-q*1.4,h+.8,z-w*.4); put(.05,1.6,.05,0x1c2224,x-q*2.6,h+.8,z-w*.7); }        // 屋頂的水塔、天線
       if (place==='front'&&R()<.7) put(3.0,2.2,w*.6,0x2a2e30,x-q*2.2,.5,z-w/2,R()*.5,q*.5);                                 // 垮下來的那一片
-      for (let y=1.7;y<h-.7;y+=3) for (let k=1;k<w-1;k+=1.7){ if (y<3&&place!=='rural') continue; put(.08,1.15,.95,0x12181b,x-q*3.42,y+.3,z-k-.3,0,0,{rough:.3}); wins.push([x-q*3.47,y+.3,z-k-.3]); if (R()<.22) put(.5,.42,.7,0x6d7573,x-q*3.7,y-.55,z-k-.3); }      // 冷氣機
-      if (place!=='rural'){ put(.9,.10,w-.6,shadeHex(c,.8),x-q*3.7,2.9,z-w/2); put(.06,2.5,w-1.1,[0x4a5254,0x3c4a50,0x51493f][Math.floor(R()*3)],x-q*3.43,1.3,z-w/2);       // 騎樓的雨遮、拉下來的鐵門
+      for (let y=1.7;y<h-.7;y+=3) for (let k=1;k<w-1;k+=1.7){ if (y<3&&place!=='rural') continue; put(.08,1.15,.95,0x12181b,x-q*3.42,y+.3,z-k-.3,0,0,{rough:.3}); wins.push([x-q*3.47,y+.3,z-k-.3]); if (R()<.22) put(.5,.42,.7,0x6d7573,x-q*3.7,y-.55,z-k-.3); else if (z>-24&&R2()<.38) grille(x-q*3.62,y+.28,z-k-.3); }      // 冷氣機
+      if (place!=='rural'){ put(.9,.10,w-.6,shadeHex(c,.8),x-q*3.7,2.9,z-w/2); put(.06,2.5,w-1.1,[0x4a5254,0x3c4a50,0x51493f][Math.floor(R()*3)],x-q*3.43,1.3,z-w/2); if (z>-26){ for (let y=.28;y<2.5;y+=.24) put(.02,.025,w-1.15,0x262d30,x-q*3.475,y,z-w/2); put(.05,.07,.5,0x20272a,x-q*3.49,.22,z-w/2); shops.push([x-q*3.78,3.34,z-w/2,q,w]); if (R2()<.5) plant(x-q*3.95,z-.7-R2()*.5); }       // 騎樓的雨遮、拉下來的鐵門
         if (R()<.75) put(.14,1.9,.62,[0x6b2f2a,0x2d5547,0x35506b,0x7a6330][Math.floor(R()*4)],x-q*3.9,4.4,z-w*.3); }          // 直的招牌
       z-=w+(R()<.2?1.4:0); } });
   // 身後：車道口的棚子
@@ -36,6 +39,12 @@ function buildStreet(place){
   const P=[-4,-11,-21,-33,-45]; P.forEach((z,i)=>{ const ry=place==='front'&&i%2?.16:0; put(.20,7.4,.20,0x4a4a46,4.0,3.7,z,0,ry); put(1.7,.10,.10,0x4a4a46,4.0,7.0,z,0,ry); if (i<4) [-.7,.7].forEach(k=>put(.025,.025,z-P[i+1],0x0e1214,4.0+k,6.95,(z+P[i+1])/2)); });
   // 停著的車：積了灰，一台少了輪子
   [['car',-3.45,-4.4,0x4d5f68],['van',-3.5,-25,0],['car',3.1,-29,0x6a4a46],['scooter',3.5,1.6,0],['scooter',3.62,.9,0]].forEach(([k,x,z,c],i)=>{ const m=passBake((b,l)=>VEH[k](b,l,...(c?[c]:[]))); m.position.set(cx+x,0,cz+z); m.rotation.y=k==='scooter'?.25+i*.1:Math.PI/2*(i%2?1:-1)+.03; g.add(m); });
+  // 人孔蓋、水溝蓋
+  [[-.9,-2.6],[1.3,-11.5],[-1.1,-20]].forEach(([x,z])=>{ put(.62,.012,.62,0x2b3133,x,.022,z); put(.62,.014,.05,0x3d4547,x,.024,z); put(.05,.014,.62,0x3d4547,x,.024,z); });
+  for (let z=5;z>-24;z-=2.1) if (z>CROSS[0]||z<CROSS[1]) [-3.55,3.55].forEach(x=>put(.26,.012,.7,0x252b2d,x,.022,z));
+  // 招牌：店還在，只是關著
+  const named=keyedShuffle(SHOP_SIGN,'shop'); shops.sort((a,b)=>b[2]-a[2]).slice(0,7).forEach(([x,y,z,q,w],i)=>{ const [t,c]=named[i%named.length], n=Math.min(w-.8,3.4);
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(n,.62),new THREE.MeshStandardMaterial({map:textTex(t,c,'#d9d4c6'),roughness:.9})); m.position.set(cx+x,y,cz+z); m.rotation.y=-q*Math.PI/2; g.add(m); put(.10,.70,n+.1,0x2a3032,x+q*.07,y,z); });
   g.add(streetBake(L));
   // 天邊：跟車道口看出去的同一張
   const sky=new THREE.Mesh(new THREE.PlaneGeometry(120,60),new THREE.MeshBasicMaterial({map:skyTex(),fog:false})); sky.position.set(cx,23,cz-58); g.add(sky);
@@ -103,6 +112,8 @@ function stepLife(W,dt){
     if (m.position.x>UP.x+4.2||m.position.z<UP.z-16){ m.position.set(UP.x-4,.05,UP.z+1-i*2); } });
 }
 function sndFar(delay){ sndBurst({fFrom:170,fTo:42,dur:2.6,vol:.17,delay,pan:fxRnd(-.6,.6),bus:SND.ambBus}); }
+/* 店名：都是編的，只寫做什麼 */
+const SHOP_SIGN=[['早餐 蛋餅 豆漿','#6a3a22'],['五金水電','#2b4a63'],['家庭理髮','#5d2f3f'],['機車修理','#3b3f44'],['便當 自助餐','#6b2c28'],['眼鏡鐘錶','#2d5547'],['影印 文具','#3a4a6a'],['洗衣 修改衣服','#4b4262'],['牛肉麵','#70301f'],['青草茶','#2f5a3a']];
 /** 街上的東西都接得到影子、也都有影子；天空、燈、雨不算 */
 function takeShade(g){ g.traverse(o=>{ if (o.isMesh && o.material.isMeshStandardMaterial && !o.material.transparent){ o.receiveShadow=true; if (o.geometry.type!=='PlaneGeometry') o.castShadow=true; } }); }
 /** 白天幾點、夜裡：天的顏色、霧、看不看得到火光 */
@@ -131,9 +142,9 @@ function showStreet(on){
   else if (M.upHemi!=null){ M.upHemi=null; M.hazeSet=-1; M.hemi.color.setHex(0x5f7c86); M.hemi.groundColor.setHex(0x14110d); M.sun.color.setHex(0x93a8ad); M.sun.intensity=.30; M.hemi.intensity={main:.50,emg:.22}[M.power.mode]||.08; passClear(); }
   M.chase=false; M.player.position.set(player.pos[0],0,player.pos[1]); M.player.rotation.y=player.yaw;
   if (M.camS){ M.camS.x=player.pos[0]; M.camS.z=player.pos[1]; M.camS.yaw=player.yaw; M.camS.fly=0; }
-  // 影子跟著人走：在街上時，太陽從街的另一頭斜照過來；調劑檯那盞燈的影子先不用重畫
+  // 影子跟著人走：在街上時，太陽從街的另一頭斜照過來；調劑檯那盞燈的影子先不重畫（render3D）
   const t=M.sun.target; if (on){ t.position.set(UP.x,0,UP.z-5); M.sun.position.set(UP.x+4.5,17,UP.z-13); } else { t.position.set(0,0,0); M.sun.position.set(6,18,2); }
-  [t,M.sun].forEach(o=>{ o.updateMatrix(); o.updateMatrixWorld(true); }); M.work.shadow.autoUpdate=!on;
+  [t,M.sun].forEach(o=>{ o.updateMatrix(); o.updateMatrixWorld(true); });
   renderer.shadowMap.needsUpdate=true;
 }
 /** 地下室這一頭：白天站在車道口的那個人。走近了會看你 */

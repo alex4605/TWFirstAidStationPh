@@ -61,6 +61,7 @@ function skipDarkLights(){
    合併成一個網格。原本主畫面加兩張陰影貼圖每幀要 500 多次 draw call，
    合併後剩下一小部分。會動的、會改的東西列在 keep 裡，原封不動。
    不動的物件同時關掉 matrixAutoUpdate，每幀不再重算六百多個矩陣。 */
+const SHADOW_MIN=.24;                  // 公尺：比這個小的靜物不投影
 function optimizeStatic(){
   const keep=new Set(), dyn=new Set();
   const K=o=>{ if (o && o.isObject3D) keep.add(o); };
@@ -90,12 +91,15 @@ function optimizeStatic(){
     const v=[Math.random()*6.283, o.userData.life, _bb.min.y, Math.max(.05,_bb.max.y-_bb.min.y)];
     o.traverse(c=>{ if (c.isMesh) c.userData.lifeV=v; });
   });
+  /* 巴掌大的零件（眼睛、手指、瓶蓋、紙張）投不出看得見的影子，卻佔了影子貼圖大半的面：不投影 */
+  const _sz=new THREE.Vector3(), tiny=c=>{ _bb.setFromObject(c).getSize(_sz); return Math.max(_sz.x,_sz.y,_sz.z)<SHADOW_MIN; };
   const groups=new Map();
   (function walk(o){
     for (const c of o.children){
       if (keep.has(c)) continue;
       if (c.isMesh && !c.isInstancedMesh && c.visible && !c.children.length &&
           !Array.isArray(c.material) && c.geometry && c.geometry.attributes.position){
+        if (c.castShadow && (c.userData.lifeV || tiny(c))) c.castShadow=false;      // 坐著、躺著的人腳下本來就有一圈暗，影子開關比對過看不出來
         const t=kind(c.material), k=sig(c,t);
         if (!groups.has(k)) groups.set(k,{t,list:[]});
         groups.get(k).list.push(c);
@@ -526,7 +530,9 @@ function render3D(dt){
   stepTorches(now);
   // 陰影貼圖：畫質等級決定隔幾幀更新一次（場景靜態，只有人在動）
   M.frame=(M.frame||0)+1;
-  if (renderer.shadowMap.enabled && M.frame%(perf.shadowEvery||1)===0) renderer.shadowMap.needsUpdate=true;
+  if (renderer.shadowMap.enabled && M.frame%(perf.shadowEvery||1)===0){ renderer.shadowMap.needsUpdate=true;
+    // 兩盞會投影的燈輪流重畫；在街上只有太陽
+    const up=upOn(), odd=M.shTick=!M.shTick; M.sun.shadow.autoUpdate=up||odd; M.work.shadow.autoUpdate=!up&&!odd; }
   // 累了，視野邊緣跟著暗下來（55 以上開始，分 10 段，變了才寫 CSS）
   const fb=Math.max(0,Math.min(10,Math.round((S.fatigue-45)/5.5)));
   if (fb!==M.fatB){ M.fatB=fb; const st=$('stage').style;

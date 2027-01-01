@@ -102,12 +102,18 @@ function loop(now){
   const covered = !$('modal').hidden && !M.menu;           // 主選單的背景要動得順
   /* 對話框或主選單開著時，要緊的是按鈕：上一格背景還沒畫完就不再丟新的；連續兩格都畫得慢，就多歇一會再畫 */
   const behind = !$('modal').hidden;
+  /* 你在看單、在想的時候，畫面上只有人在呼吸：每秒三十格就夠，手機比較不燙。一有動作馬上回到全速 */
+  if (flowRate || M.menu || shake>.01 || debris>0 || upOn() || M.camS&&(M.camS.fly>0||Math.abs(M.camS.zoom-(player.wide?1:0))>.01||Math.abs(M.camS.yaw-player.yaw)>.01) || Object.values(player.keys).some(Boolean)) lastBusy=now;
+  const idle = !behind && now-lastBusy>IDLE_MS;
   if (drew && (!gpuBusy() || now-lastDraw>8000)){ drew=false; const cost=now-lastDraw; slowN = cost>150 ? slowN+1 : 0; rest = slowN>1 ? Math.min(6000,cost*4) : 0; }      // 第一格要編譯材質，本來就慢，不算
   if (!behind || (!drew && now-lastDraw>=Math.max(rest, covered?100:0))){
-    render3D(covered ? Math.min(0.1,(now-lastDraw)/1000) : raw); lastDraw=now; drew=behind; if (behind) gpuMark(); }
+    if (!idle || now-lastDraw>=IDLE_GAP){
+    render3D(covered || idle || wasIdle ? Math.min(0.1,(now-lastDraw)/1000) : raw); lastDraw=now; drew=behind; wasIdle=idle; if (behind) gpuMark(); } }
   flushUI();
-  if (!covered && !(M.menu && rest)) tuneQuality(raw);
+  if (!covered && !idle && !(M.menu && rest)) tuneQuality(raw);
 }
+const IDLE_MS=1200, IDLE_GAP=30;       // 停下來多久才降速；降速之後兩格至少隔幾毫秒
+let lastBusy=0, wasIdle=false;
 let lastDraw=0, rest=0, slowN=0, drew=false;           // rest：背景歇多久再畫（毫秒）；drew：背景畫了一格，還不知道畫完沒
 /* 顯示卡的工作是排隊做的，光看兩格的間隔不知道它畫完了沒：畫完一格插一面旗，旗子到了才算數。舊的 WebGL 沒有旗子，就看間隔 */
 let gpuFlag=null;
