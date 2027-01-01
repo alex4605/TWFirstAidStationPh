@@ -52,7 +52,7 @@ function buildStreet(place){
   const rain=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(rp,3)),new THREE.LineBasicMaterial({color:0xaebfca,transparent:true,opacity:.34,fog:false})); rain.frustumCulled=false; rain.userData.nav=0; g.add(rain);
   const wet=new THREE.Mesh(new THREE.PlaneGeometry(8,34),new THREE.MeshBasicMaterial({map:spillTex(),color:0x8fa6b4,transparent:true,opacity:.20,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); wet.rotation.x=-Math.PI/2; wet.position.set(cx,.04,cz-8); g.add(wet);
   line.forEach((m,i)=>{ const u=passBake(b=>{ b(.03,.9,.03,0x2a2e30,.2,1.75,.1); [[.9,.05,.9,2.16],[.62,.06,.62,2.22],[.3,.06,.3,2.28]].forEach(([w,h,d,y])=>b(w,h,d,[0x2f4a66,0x6a3a3a,0x3a5a4a,0x4a4a50,0x8a7a3a][i],.2,y,.1)); }); u.visible=false; m.add(u); m.userData.umb=u; });
-  scene.add(g); return {rain, wet, g, sky, fire, lamps, drone, guards, line, wins, place, dress:null, key:'', t:0, flash:0};
+  takeShade(g); scene.add(g); return {rain, wet, g, sky, fire, lamps, drone, guards, line, wins, place, dress:null, key:'', t:0, flash:0};
 }
 /** 跟著戰局換的擺設 */
 function dressStreet(W,night){
@@ -76,8 +76,10 @@ function dressStreet(W,night){
   D.add(streetBake(L));
   F.slice(0,3).forEach((f,i)=>{ const q=i%2?1:-1, z=[-9.6,-10.4,-20][i], x=q*3.5; const up=i===2?1.15:0, p=streetPut([])(.07,2.5+up,.07,0x59605f,x,1.25+up/2,z); D.add(p);      // 路牌：附近有什麼
     const s=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.47),new THREE.MeshStandardMaterial({map:textTex(`${q<0?'←':''}${f.n}${q>0?'→':''}`,'#1d4a3c','#e6ece4'),roughness:.8,emissive:0x1d4a3c,emissiveIntensity:.25})); s.position.set(UP.x+x,2.35+up,UP.z+z+.05); D.add(s); });
-  W.g.add(D);
+  takeShade(D); W.g.add(D);
 }
+/** 街上的東西都接得到影子、也都有影子；天空、燈、雨不算 */
+function takeShade(g){ g.traverse(o=>{ if (o.isMesh && o.material.isMeshStandardMaterial && !o.material.transparent){ o.receiveShadow=true; if (o.geometry.type!=='PlaneGeometry') o.castShadow=true; } }); }
 /** 白天幾點、夜裡：天的顏色、霧、看不看得到火光 */
 function lightStreet(W,night){
   const c=W.sky.material.color, mood=warMood(), go=S.who&&!S.peace?(frontGo('in')?1:frontGo('out')?-1:0):0, k=night?0:Math.max(.25,Math.min(1,1-Math.max(0,(8+S.t/60)-16.5)/4));
@@ -103,6 +105,9 @@ function showStreet(on){
   else if (M.upHemi!=null){ M.upHemi=null; M.hazeSet=-1; M.hemi.color.setHex(0x5f7c86); M.hemi.groundColor.setHex(0x14110d); M.sun.color.setHex(0x93a8ad); M.sun.intensity=.30; M.hemi.intensity={main:.50,emg:.22}[M.power.mode]||.08; passClear(); }
   M.chase=false; M.player.position.set(player.pos[0],0,player.pos[1]); M.player.rotation.y=player.yaw;
   if (M.camS){ M.camS.x=player.pos[0]; M.camS.z=player.pos[1]; M.camS.yaw=player.yaw; M.camS.fly=0; }
+  // 影子跟著人走：在街上時，太陽從街的另一頭斜照過來；調劑檯那盞燈的影子先不用重畫
+  const t=M.sun.target; if (on){ t.position.set(UP.x,0,UP.z-5); M.sun.position.set(UP.x+4.5,17,UP.z-13); } else { t.position.set(0,0,0); M.sun.position.set(6,18,2); }
+  [t,M.sun].forEach(o=>{ o.updateMatrix(); o.updateMatrixWorld(true); }); M.work.shadow.autoUpdate=!on;
   renderer.shadowMap.needsUpdate=true;
 }
 /** 地下室這一頭：白天站在車道口的那個人。走近了會看你 */
