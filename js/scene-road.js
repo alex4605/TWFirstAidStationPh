@@ -35,17 +35,18 @@ function oilDrum(L,c,x,z){
 }
 /** 保麗龍箱種的菜：土、兩排葉菜、插著的竹子 */
 function vegBox(L,i){
-  pad(L,.50,.34,1.1,0x9aa39f,0,.17,0,{r:.03,rough:.95}); pad(L,.42,.02,1.02,0x2b211a,0,.335,0,{r:.005,rough:1}); for (let k=0;k<8;k++) carPut(L,leafGeo(k%3,1),[0x4f7a45,0x5d8a4c,0x3f6a3c][(k+i)%3],{rough:.95,at:[k%2?.10:-.10,.40,-.42+Math.floor(k/2)*.27],sc:[.11,.10+(k*3%4)*.02,.11],rot:[0,k,0]});
+  pad(L,.50,.34,1.1,0x9aa39f,0,.17,0,{r:.03,rough:.95}); pad(L,.42,.02,1.02,0x2b211a,0,.335,0,{r:.005,rough:1}); for (let k=0;k<8;k++) carPut(L,leafGeo(k%3,2),[0x4f7a45,0x5d8a4c,0x3f6a3c][(k+i)%3],{rough:.95,at:[k%2?.10:-.10,.40,-.42+Math.floor(k/2)*.27],sc:[.11,.10+(k*3%4)*.02,.11],rot:[0,k,0]});
   if (i) [-.4,.1].forEach(z=>pipe(L,[0,.32,z],[.03,1.05,z+.05],.008,0x8a7a4a));
 }
-/** 一團葉子（半徑 1）：凹凸不平的底，外面插一圈葉片，邊緣才是碎的，不是一顆球。v 換一種長相；low 給遠的用 */
-const leafGeo=(v,far)=>{ const low=far||MOBILE(); return geo('leaf'+v+!!low,()=>{
-  const R=mulberry(700+v), b=new THREE.IcosahedronGeometry(1,low?0:1).attributes.position, P=[], N=[], seen={}, up=new THREE.Vector3(), d=new THREE.Vector3(), s=new THREE.Vector3(), t=new THREE.Vector3();
+/** 一團葉子（半徑 1）：凹凸不平的底，外面插一圈葉片，邊緣才是碎的，不是一顆球。v 換一種長相；far：0 樹冠，1 車上和沙包上的樹枝（一片葉子只用一個三角形），2 遠的、手機 */
+const leafGeo=(v,far=0)=>{ const low=far>1||MOBILE(), thin=far===1&&!low; return geo('leaf'+v+(low?2:far),()=>{
+  const R=mulberry(700+v), b=new THREE.IcosahedronGeometry(thin?.8:1,low||thin?0:1).attributes.position, P=[], N=[], seen={}, up=new THREE.Vector3(), d=new THREE.Vector3(), s=new THREE.Vector3(), t=new THREE.Vector3();
   const tri=(...q)=>q.forEach(([p,n])=>{ P.push(p.x,p.y,p.z); N.push(n.x,n.y,n.z); });
   const at=i=>{ const p=new THREE.Vector3().fromBufferAttribute(b,i), k=[p.x,p.y,p.z].map(x=>x.toFixed(2)).join(); return [p.clone().multiplyScalar(seen[k]||(seen[k]=.80+R()*.16)),p]; };
   for (let i=0;i<b.count;i+=3) tri(at(i),at(i+1),at(i+2));
-  for (let i=0, n=low?14:72;i<n;i++){ const y=1-2*(i+.5)/n, a=i*2.39996+R(), q=Math.sqrt(1-y*y); d.set(Math.cos(a)*q,y,Math.sin(a)*q); up.set(R()-.5,R()-.2,R()-.5).normalize(); s.crossVectors(d,up).normalize(); t.crossVectors(s,d).normalize().addScaledVector(d,.55+R()*.5).normalize();
-    const c=d.clone().multiplyScalar(.84), w=(low?.13:.085)+R()*.05, l=(low?.30:.24)+R()*.13, m=c.clone().addScaledVector(t,l*.5), L=m.clone().addScaledVector(s,w), K=m.clone().addScaledVector(s,-w), e=c.clone().addScaledVector(t,l), n2=d.clone().multiplyScalar(.7).add(new THREE.Vector3(0,.4+R()*.3,0)).normalize();
+  for (let i=0, n=low?11:thin?38:72;i<n;i++){ const y=1-2*(i+.5)/n, a=i*2.39996+R(), q=Math.sqrt(1-y*y); d.set(Math.cos(a)*q,y,Math.sin(a)*q); up.set(R()-.5,R()-.2,R()-.5).normalize(); s.crossVectors(d,up).normalize(); t.crossVectors(s,d).normalize().addScaledVector(d,.55+R()*.5).normalize();
+    const c=d.clone().multiplyScalar(thin?.62:.84), w=(thin?.15:low?.13:.085)+R()*.05, l=(thin?.52:low?.30:.24)+R()*(thin?.3:.13), m=c.clone().addScaledVector(t,l*.5), L=m.clone().addScaledVector(s,w), K=m.clone().addScaledVector(s,-w), e=c.clone().addScaledVector(t,l), n2=d.clone().multiplyScalar(.7).add(new THREE.Vector3(0,.4+R()*.3,0)).normalize();
+    if (thin){ tri([L,n2],[e,n2],[K,n2]); tri([L,n2],[K,n2],[e,n2]); continue; }
     tri([c,n2],[L,n2],[e,n2]); tri([c,n2],[e,n2],[K,n2]); tri([c,n2],[e,n2],[L,n2]); tri([c,n2],[K,n2],[e,n2]); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3)); g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(N),3)); g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(P.length/3*2),2)); return g; }); };
 /** 坐著的虎斑貓。身體、頭、尾巴分開：頭會看人，尾巴會掃 */
