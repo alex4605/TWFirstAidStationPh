@@ -44,7 +44,7 @@ function swRoute(a,b){
   const l=[0]; for (let i=1;i<P.length;i++) l.push(l[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])); return {p:P,l,len:l[l.length-1]};
 }
 /** 走了 s 公尺的時候在哪裡、朝哪裡。還沒出發和走過頭都順著直線延長 */
-function swAt(R,s){ const P=R.p; let i=1; while (i<P.length-1&&R.l[i]<s) i++; const a=P[i-1], b=P[i], d=R.l[i]-R.l[i-1]||1, x=(b[0]-a[0])/d, z=(b[1]-a[1])/d, k=s-R.l[i-1]; return [a[0]+x*k,a[1]+z*k,x,z]; }
+function swAt(R,s){ const P=R.p; let i=1, hi=P.length-1; while (i<hi){ const m=(i+hi)>>1; if (R.l[m]<s) i=m+1; else hi=m; } const a=P[i-1], b=P[i], d=R.l[i]-R.l[i-1]||1, x=(b[0]-a[0])/d, z=(b[1]-a[1])/d, k=s-R.l[i-1]; return [a[0]+x*k,a[1]+z*k,x,z]; }
 
 /* 路上有誰：{g, x, z, vx, vz, o}。每一格重列一次 */
 const SB=[];
@@ -93,7 +93,7 @@ function stepWalk(o,dt,on){
 
 /** 正要轉彎的車：前面看不到，但等一下車身會掃過去的地方也要看 */
 function turnSee(o,nose,x,z,hit){
-  if (o.pts.length<5||o.i<1||o.i>7) return; let a=[o.x,o.z], gone=0;
+  if (!o.gate&&!o.turn||o.i<1||o.i>7) return; let a=[o.x,o.z], gone=0;
   for (let i=o.i;i<o.pts.length-1&&gone<8;i++){ const b=o.pts[i], dx=b[0]-a[0], dz=b[1]-a[1], d=Math.hypot(dx,dz)||1, u=((x-a[0])*dx+(z-a[1])*dz)/d, w=Math.abs((x-a[0])*dz-(z-a[1])*dx)/d;
     if (u>0&&u<d+.5&&w<o.hw+.45&&gone+u>nose-.4) return hit(gone+u-nose); gone+=d; a=b; if (b[2]||!!(o.pts[i+1]||[])[3]!==!!o.rev) return; }
 }
@@ -113,4 +113,4 @@ function carWant(o,v,on){
   return want;
 }
 /** 轉彎或倒車出來之前，看橫的那條路有沒有車 */
-const carClear=(o,on)=>!on.some(c=>{ if (c===o||!c.car||c.pts.length>4) return false; const a=c.x-UP.x, to=Math.cos(c.ry)*a<0; return Math.abs(a)<(to?15:7)+c.len; });
+const carClear=(o,on)=>!on.some(c=>{ if (c===o||!c.car||c.gate) return false; const a=c.x-UP.x, to=Math.cos(c.ry)*a<0; return Math.abs(a)<(to?15:7)+c.len; });

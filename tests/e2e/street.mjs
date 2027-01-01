@@ -6,7 +6,7 @@ export const street = ({ seed = 1, mins = 2.5, detail = false } = {}) => {
   render3D = () => {}; S.running = false; S.t = 200; S.over = false; S.modalQ.length = 0; if (!$('modal').hidden) closeModal();
   for (const [t, pl] of [[0, 'town'], [1, 'city'], [2, 'town'], [3, 'front']]) {
     const R = { 在哪: '離前線 ' + t, 人秒: 0, 車道秒: 0, 走車道: 0, 車撞人: 0, 車撞車: 0, 人撞人: 0, 撞電線桿: 0, 瞬移: 0, 讓人次: 0, 最久卡住: 0 }, seen = new Set(), last = new Map(), still = new Map(), note = [], hit = (k, id, at) => { if (!seen.has(k + id)) { seen.add(k + id); R[k]++; if (at) note.push(k + ' ' + at()); } }, at = (o, p) => `${o.k} ${(p.x - UP.x).toFixed(1)},${(p.z - UP.z).toFixed(1)} 速${o.sp.toFixed(1)} 第${o.i}段`;
-    me().place = pl; postNow = () => ({ t, k: ['check', 'hard', 'hesco', 'dug'][t], anti: [] }); player.pos = [UP.x - 1, UP.z + 2.5]; passClear(); (Object.keys(M.pass || {})).forEach(passDrop); showStreet(true); M.passT = 0;
+    me().place = pl; postNow = () => ({ t, k: ['check', 'hard', 'hesco', 'dug'][t], anti: [] }); player.pos = [UP.x - 1, UP.z + 2.5]; passClear(); (Object.keys(M.pass || {})).forEach(passDrop); showStreet(true); M.passT = 0; let 靠左 = false;
     for (let i = 0; i < mins * 60 / dt; i++) {
       stepPass(dt); const on = M.passOn, cars = on.filter(o => o.car), men = on.filter(o => !o.car).flatMap(o => o.men.filter(m => m.visible).map(m => ({ o, m, x: m.position.x, z: m.position.z })));
       for (const p of men) { const a = Math.abs(p.x - UP.x), z = p.z - UP.z, l = last.get(p.m); R.人秒 += dt;
@@ -16,10 +16,11 @@ export const street = ({ seed = 1, mins = 2.5, detail = false } = {}) => {
         for (const c of cars) if (!(p.o.by === c && p.o.s < 2) && carHits(c, p.x, p.z, .12)) hit('車撞人', c.k + p.o.k + c.used, () => `${at(c, c)}${c.for ? ' 在讓' + (c.for.k || '') : ''} → ${at(p.o, p)}${p.o.by ? ' 剛下車' : ''}`);
         for (const r of men) if (r.o !== p.o && r.o.used < p.o.used && Math.hypot(r.x - p.x, r.z - p.z) < .34) hit('人撞人', r.o.k + p.o.k + r.o.used);
         for (const y of [-4, -11, -21, -33]) if (Math.hypot(p.x - UP.x - 3.56, z - y) < .2) hit('撞電線桿', p.o.k + p.o.used, () => at(p.o, p)); }
+      if (cars.some(c => !c.gate && !c.turn && Math.cos(c.ry) * (c.z - UP.z - (CROSS[0] + CROSS[1]) / 2) < 0)) 靠左 = true;
       for (const c of cars) { const s = c.sp < .05 && !(c.hold > 0) ? (still.get(c) || 0) + dt : 0; if (s && !still.get(c) && c.for && c.for.men) R.讓人次++; still.set(c, s); R.最久卡住 = Math.max(R.最久卡住, s);
         for (const d of cars) if (d.used < c.used) for (const e of [d.front, 0, -d.rear]) if (carHits(c, d.x + Math.cos(d.ry) * e, d.z - Math.sin(d.ry) * e, -.05)) hit('車撞車', c.k + d.k + c.used); }
     }
-    R.例 = note.slice(0, 12); all.push(R); if (R.車撞人 > 1) out.push(`${R.在哪}：車撞到人 ${R.車撞人} 次`); if (R.車撞車 > 1) out.push(`${R.在哪}：車撞到車 ${R.車撞車} 次`); if (R.人撞人 > 2) out.push(`${R.在哪}：人穿過人 ${R.人撞人} 次`);
+    if (靠左) out.push(`${R.在哪}：車靠左邊開`); R.例 = note.slice(0, 12); all.push(R); if (R.車撞人 > 1) out.push(`${R.在哪}：車撞到人 ${R.車撞人} 次`); if (R.車撞車 > 1) out.push(`${R.在哪}：車撞到車 ${R.車撞車} 次`); if (R.人撞人 > 2) out.push(`${R.在哪}：人穿過人 ${R.人撞人} 次`);
     if (R.撞電線桿 > 1) out.push(`${R.在哪}：人穿過電線桿 ${R.撞電線桿} 次`); if (R.瞬移 > 2) out.push(`${R.在哪}：街上的人忽然跳了一段 ${R.瞬移} 次`); if (R.車道秒 > R.人秒 * .06) out.push(`${R.在哪}：人走在車道上 ${Math.round(R.車道秒 / R.人秒 * 100)}%`);
     if (R.最久卡住 > 30) out.push(`${R.在哪}：車停在路上 ${Math.round(R.最久卡住)} 秒不走`); if (R.人秒 < 60) out.push(`${R.在哪}：街上幾乎沒有人`); }
   me().place = place; postNow = post; showStreet(false); S.pending = S.pending || [];

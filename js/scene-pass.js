@@ -145,13 +145,17 @@ function passBy(k){
   if (!o.car){ const X=(d,a)=>d>0?[UP.x+a*10,UP.z+CROSS[0]+.15]:[UP.x+a*14,UP.z+CROSS[1]-.05], end=[UP.x+q*4.6,UP.z-36], a=fxRnd(0,1)<.6?[UP.x+q*4.7,UP.z+8]:X(1,q);      // 從轉角後面走出來
     const [from,to]=o.path==='x'?[X(dir,-dir),X(dir,dir)]:o.path==='z'?(dir>0?[end,a]:[a,end]):[X(fxRnd(0,1)<.5?1:-1,q),doorUp()];
     o.R=swRoute(from,to); walkGo(o); sndPass(k,0,Math.sign(to[0]-from[0])||q,o.R.len/o.v); return; }
-  const big=on.find(c=>c.car&&(c.hw>1.3||o.hw>1.3)); if (big&&big.pts.length<5) dir=Math.cos(big.ry)>0?1:-1;      // 戰車很寬，跟對向會車會擦到：同一個方向走，而且靠路中間
-  const z=UP.z+zc-dir*(1.5-Math.max(0,o.hw-1.15));
+  const big=on.find(c=>c.car&&(c.hw>1.3||o.hw>1.3)); if (big&&!big.gate) dir=Math.cos(big.ry)>0?1:-1;      // 戰車很寬，跟對向會車會擦到：同一個方向走，而且靠路中間
+  const laneZ=d=>UP.z+zc+d*(1.5-Math.max(0,o.hw-1.15)), z=laneZ(dir);      // 靠右走：往右開的在靠近你的這一側
+  o.turn=false; o.gate=false;
   if (C2 && C2.gate && ['check','hard'].includes(P.k) && !on.some(x=>x.drop) && fxRnd(0,1)<C2.gate){ const x=UP.x+LANE; o.drop=k==='amb'||k==='hamb'?'gurney':['patient','mother','oldpair','dad'][Math.floor(fxRnd(0,4))];
-    o.pts=[[UP.x-dir*far,z],[x-dir*3.6,z],[x-dir*.9,z+1.6],[x,UP.z-10.6],[x,UP.z-3.9,6.5],[x,UP.z-11.5,0,1],[x-dir*.8,z+1.0,0,1],[x-dir*4.2,z,.6,1],[UP.x+dir*(far+4),z]]; }
+    o.gate=true; o.pts=[[UP.x-dir*far,z],[x-dir*3.6,z],[x-dir*.9,z+1.6],[x,UP.z-10.6],[x,UP.z-3.9,6.5],[x,UP.z-11.5,0,1],[x-dir*.8,z+1.0,0,1],[x-dir*4.2,z,.6,1],[UP.x+dir*(far+4),z]]; }
+  else if (C2 && P.t<2 && !big && o.cars.length===1 && o.hw<1.15 && !W.works.fix && fxRnd(0,1)<.38){      // 在路口轉彎：往北邊那條街去，或從那邊出來
+    o.turn=true; const nx=UP.x+.95, sx=UP.x-.95, nz=UP.z+CROSS[1]; if (fxRnd(0,1)<.5) o.pts=[[UP.x-dir*far,z],[nx-dir*3.4,z],[nx-dir*1.0,z-(dir>0?1.3:.9)],[nx,nz-1.6],[nx,UP.z-46]];
+    else o.pts=[[sx,UP.z-46],[sx,nz-1.4],[sx+dir*1.0,z-(dir>0?1.3:.9)],[sx+dir*3.6,z],[UP.x+dir*(far+4),z]]; }
   else { o.pts=[[UP.x-dir*far,z],[UP.x+dir*(far+o.len+4),z]];
     if (C2 && C2.drop && P.t>1 && !on.some(x=>x.drop)){ o.drop=k==='mule'?'litterin':['litterin','walkw','blanket'][Math.floor(fxRnd(0,3))]; o.pts.splice(1,0,[UP.x-dir*.5,z,5]); } }
-  on.forEach(c=>{ if (c.car&&Math.cos(c.ry)*dir>0){ const b=(c.x-UP.x)*dir-c.len-c.rear-o.front-9; if (b<(o.pts[0][0]-UP.x)*dir) o.pts[0][0]=UP.x+dir*b; } });      // 前面那台還沒開遠：從更後面來
+  on.forEach(c=>{ if (c.car&&!o.turn&&!c.turn&&Math.cos(c.ry)*dir>0){ const b=(c.x-UP.x)*dir-c.len-c.rear-o.front-9; if (b<(o.pts[0][0]-UP.x)*dir) o.pts[0][0]=UP.x+dir*b; } });      // 前面那台還沒開遠：從更後面來
   passGo(o); const d=Math.hypot(o.pts[1][0]-o.x,o.pts[1][1]-o.z); sndPass(k,C2?C2.v:0,dir,(o.drop?d+12:d)/o.v);
 }
 const doorUp=()=>[UP.x+.9,UP.z+8.7];
@@ -175,9 +179,9 @@ function stepPass(dt){
   swBodies(on,M.street);
   for (let i=on.length-1;i>=0;i--){ const o=on[i]; if (!o.car){ if (!stepWalk(o,dt,on)){ o.root.visible=false; on.splice(i,1); } continue; }
     if (o.hold>0){ o.hold-=dt; o.sp=0; brakes(o,0,dt); if (o.drop && o.drop!=='out' && o.hold<3.5) passOut(o); continue; }
-    const [tx,tz,stop,rev]=o.pts[o.i], dx=tx-o.x, dz=tz-o.z, d=Math.hypot(dx,dz), gate=o.pts.length>4; o.rev=!!rev;
-    let want=carWant(o,Math.min(o.v*(rev?.32:gate&&o.i>1&&o.i<8?.5:1), stop?Math.max(.5,d*1.1):99),on);
-    if (gate&&o.stuck<12&&(o.i===1&&d<Math.max(.6,o.sp*o.sp/6)||o.i===6&&d>1.1)&&!carClear(o,on)){ want=0; o.stuck+=dt; }
+    const [tx,tz,stop,rev]=o.pts[o.i], dx=tx-o.x, dz=tz-o.z, d=Math.hypot(dx,dz), gate=o.gate, bend=gate?o.i>1&&o.i<8:o.turn&&o.i>1&&o.i<4; o.rev=!!rev;
+    let want=carWant(o,Math.min(o.v*(rev?.32:bend?.5:1), stop?Math.max(.5,d*1.1):99),on);
+    if ((gate||o.turn)&&o.stuck<12&&(o.i===1&&d<Math.max(.6,o.sp*o.sp/6)||gate&&o.i===6&&d>1.1)&&!carClear(o,on)){ want=0; o.stuck+=dt; }
     const was=o.sp; o.sp+=Math.max(-7*dt,Math.min(2.6*dt,want-o.sp)); if (want<.12 && o.sp<.15) o.sp=0; brakes(o,(o.sp-was)/dt,dt);
     const s=o.sp*dt; if (s<=0) continue;
     if (d<=s){ o.x=tx; o.z=tz; if (stop) o.hold=stop; if (++o.i>=o.pts.length){ o.root.visible=false; on.splice(i,1); continue; } }
@@ -192,5 +196,5 @@ function brakes(o,acc,dt){
   if (o.cars.length>1||CALM) return; const to=Math.max(-.022,Math.min(.012,acc*.006))*(o.rev?-1:1); o.dive=(o.dive||0)+(to-(o.dive||0))*Math.min(1,dt*7); o.root.rotation.z=o.dive;
 }
 /** 橫桿：有車要進出才升起來 */
-function stepBoom(dt,on){ const B=M.street.dress&&M.street.dress.userData.boom; if (!B) return; const up=on.some(o=>o.pts.length>4&&PASS_CAR[o.k]&&o.i>=2&&o.i<8&&o.z>UP.z-15.2); B.rotation.z+=((up?-1.25:0)*B.userData.q-B.rotation.z)*Math.min(1,dt*2.6); }
+function stepBoom(dt,on){ const B=M.street.dress&&M.street.dress.userData.boom; if (!B) return; const up=on.some(o=>o.gate&&o.car&&o.i>=2&&o.i<8&&o.z>UP.z-15.2); B.rotation.z+=((up?-1.25:0)*B.userData.q-B.rotation.z)*Math.min(1,dt*2.6); }
 function passStep(m,dt,j,k,see){ const L=m.userData.limbs; if (L) animate(m,dt,{look:see?lookAtXZ(m,see.x,see.z):Math.sin(L.t*.5+j)*.35, slump:/^(firemen|limp|walkw)/.test(k)?.6:0, carry:/^(litter|blanket|gurney)/.test(k)||k==='mother'&&!j||k==='wheel'}); }
