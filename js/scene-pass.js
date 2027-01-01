@@ -105,7 +105,7 @@ function* passSteps(k){
     if (W.tool){ tool=new THREE.Group(); tool.add(passBake(TOOL[W.tool])); root.add(tool); } }
   // 夜裡的民車：車頭燈貼了膠帶，只留一條縫。軍車不開燈
   const lit=[]; if (C && !C.mil) for (let i=0;i<(C.n||1);i++) { const x=({bus:4.9,fire:3.8,garbage:3.7,scooter:.75,crane:3.3,digger:1.2}[C.k||k]||2.15)-i*(C.gap||0);
-    const p=new THREE.Mesh(geo('spill',()=>new THREE.PlaneGeometry(3.4,4.6)),MC.spill||(MC.spill=new THREE.MeshBasicMaterial({map:headTex(),color:0xffdca0,transparent:true,opacity:.30,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}))); p.rotation.set(-Math.PI/2,0,-Math.PI/2+Math.PI); p.position.set(x+2.1,.05,0);
+    const p=new THREE.Mesh(geo('spill',()=>new THREE.PlaneGeometry(3.4,4.6)),MC.spill||(MC.spill=new THREE.MeshBasicMaterial({map:headTex(),color:0xffdca0,transparent:true,opacity:.20,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}))); p.rotation.set(-Math.PI/2,0,-Math.PI/2+Math.PI); p.position.set(x+2.1,.05,0);
     const e=new THREE.Mesh(geo('slit'+(k==='scooter'),()=>new THREE.BoxGeometry(.06,.07,k==='scooter'?.16:1.5)),basicMat(0xffe2b0,1)); e.position.set(x,.72,0); root.add(p,e); lit.push(p,e); }
   root.visible=false; M.street.g.add(root); const car=!!cars.length, W=PASS_WALK[k], n=C&&C.n||1, row=car?Array.from({length:n},(_,i)=>root.children[i]):[]; let hw=0, front=0, rear=0;
   if (car){ const g=cars[0].geometry; g.computeBoundingBox(); const b=g.boundingBox; hw=Math.max(b.max.z,-b.min.z); front=b.max.x; rear=-b.min.x; }
