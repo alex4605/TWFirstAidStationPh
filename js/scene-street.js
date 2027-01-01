@@ -62,9 +62,13 @@ function buildStreet(place){
   const sky=new THREE.Mesh(new THREE.PlaneGeometry(120,60),new THREE.MeshBasicMaterial({map:skyTex(),fog:false})); sky.position.set(cx,23,cz-58); g.add(sky);
   const fire=new THREE.Mesh(sky.geometry,new THREE.MeshBasicMaterial({map:fireTex(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); fire.position.set(cx,23,cz-57.8); g.add(fire);
   const glow=(c,s,x,y,z)=>{ const o=glowSprite(c,s,1); scene.remove(o); o.position.set(cx+x,y,cz+z); g.add(o); return o; };
-  const lamps=NET_ST.map((_,i)=>glow(0xffc070,1,-3.7+i*.82,6.6+((i*7)%5)*.62,-50));       // 附近的急救站：一站一盞，照點名的順序從左排到右
+  const lamps=NET_ST.map((_,i)=>glow(0xff8a2c,1,-3.7+i*.82,6.6+((i*7)%5)*.62,-50));       // 附近的急救站：一站一盞，照點名的順序從左排到右
   // 僵持的夜裡，沙包後面守夜的人，手裡有一點光
   const watch=new THREE.Group(), wm=uniform('bare',0); wm.position.set(cx+3.35,.1,cz-7.75); wm.rotation.y=-.5; watch.add(wm); g.add(watch); const ember=glow(0xff5a20,.24,3.45,.99,-7.45);
+  // 晴天的夜裡：停電以後，星星變得很多
+  const ss=new Float32Array(150*3), sr=mulberry(31); for (let i=0;i<150;i++) ss.set([cx-34+sr()*68,11+Math.pow(sr(),.8)*30,cz-56.5],i*3);
+  const stars=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(ss,3)),new THREE.PointsMaterial({color:0xcfdcea,size:.26,transparent:true,opacity:.85,fog:false})); stars.userData.nav=0;
+  const moon=new THREE.Mesh(new THREE.CircleGeometry(1.15,28),new THREE.MeshBasicMaterial({color:0xe6e4d4,fog:false})); moon.position.set(cx-3,21,cz-56.4); const halo=glow(0x9fb4c8,9,-3,21,-56.3); g.add(stars,moon);
   const drone=glow(0xff5a48,.5,0,15,-46);
   // 守路口的人：士兵和員警各兩個，只有一組看得到
   const guards=['army','police'].map(k=>{ const b=new THREE.Group(); [[-1.9,-7.5,.5],[2.1,-7.3,-.4]].forEach(([x,z,ry],i)=>{ const m=uniform(k,i); m.position.set(cx+x,0,cz+z); m.rotation.y=ry; b.add(m); }); g.add(b); return b; });
@@ -75,12 +79,12 @@ function buildStreet(place){
   const rain=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(rp,3)),new THREE.LineBasicMaterial({color:0xaebfca,transparent:true,opacity:.34,fog:false})); rain.frustumCulled=false; rain.userData.nav=0; g.add(rain);
   const wet=new THREE.Mesh(new THREE.PlaneGeometry(8,34),new THREE.MeshBasicMaterial({map:spillTex(),color:0x8fa6b4,transparent:true,opacity:.20,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); wet.rotation.x=-Math.PI/2; wet.position.set(cx,.04,cz-8); g.add(wet);
   line.forEach((m,i)=>{ const u=passBake(b=>{ b(.03,.9,.03,0x2a2e30,.2,1.75,.1); [[.9,.05,.9,2.16],[.62,.06,.62,2.22],[.3,.06,.3,2.28]].forEach(([w,h,d,y])=>b(w,h,d,[0x2f4a66,0x6a3a3a,0x3a5a4a,0x4a4a50,0x8a7a3a][i],.2,y,.1)); }); u.visible=false; m.add(u); m.userData.umb=u; });
-  const life=streetLife(g); takeShade(g); scene.add(g); return {watch, wm, ember, life, rain, wet, g, sky, fire, lamps, drone, guards, line, wins, place, dress:null, key:'', t:0, flash:0};
+  const life=streetLife(g); takeShade(g); scene.add(g); return {stars, moon, halo, watch, wm, ember, life, rain, wet, g, sky, fire, lamps, drone, guards, line, wins, place, dress:null, key:'', t:0, flash:0};
 }
 /** 跟著戰局換的擺設 */
 function dressStreet(W,night){
   const mood=warMood(), hit=Math.min(3,S.strikes||0), F=S.who?nearby():[], old=Math.min(5,Math.floor(warDay()/4)), key=[mood,hit,night,F.map(f=>f.id),old].join(); if (key===W.key) return; W.key=key;
-  if (W.dress){ W.g.remove(W.dress); W.dress.traverse(o=>{ if (o.geometry && o.userData.nav===0) o.geometry.dispose(); }); }
+  if (W.dress){ W.g.remove(W.dress); W.dress.traverse(o=>{ if (o.geometry && o.userData.nav===0){ o.geometry.dispose(); if (o.geometry.type==='PlaneGeometry'){ o.material.map.dispose(); o.material.dispose(); } } }); }
   const L=[], put=streetPut(L), R=mulberry(0x77+warDay()*13), D=W.dress=new THREE.Group();
   (mood==='peace'?[-1.7,1.7]:[-1.7,0,1.7]).forEach((x,i)=>put(1.5,.75,.4,0x6f746e,x,.38,-8.6,i*.07-.07));                     // 擋車的水泥塊；停火以後搬開一塊
   if (mood==='move'){      // 沒有人領的行李、推車、噴在路上的箭頭
@@ -97,6 +101,9 @@ function dressStreet(W,night){
   const share={move:.018,hold:.035,peace:.34}[mood]*(W.place==='front'&&mood!=='peace'?.5:1);
   if (night) W.wins.forEach(([x,y,z],i)=>{ const r=keyedRand('win'+warDay()+'|'+i); if (r<share) put(.06,1.12,.92,0x8a5a2a,x,y,z,0,0,{emissive:r<share*.3?0xd9b070:0xc98238,ei:mood==='peace'?1.1:.55}); });
   addBaked(D,L);
+  // 鐵門上的公告：照現在的狀況換
+  if (W.place!=='rural') keyedShuffle(NOTICE[mood],'note'+Math.floor(warDay()/3)).slice(0,3).forEach((n,i)=>{ const q=[-1,1,1][i], x=STREET[W.place][3]-.09, p=new THREE.Mesh(new THREE.PlaneGeometry(.74,.98),new THREE.MeshStandardMaterial({map:noticeTex(n),roughness:.95}));
+    p.position.set(UP.x+q*x,1.55-i*.05,UP.z+[-.6,-2.1,-1.3][i]); p.rotation.set(0,-q*Math.PI/2,0); p.rotateZ((i-1)*.05); p.userData.nav=0; D.add(p); });
   F.slice(0,3).forEach((f,i)=>{ const q=i%2?1:-1, z=[-9.6,-10.4,-20][i], x=q*3.5; const up=i===2?1.15:0, p=streetPut([])(.07,2.5+up,.07,0x59605f,x,1.25+up/2,z); D.add(p);      // 路牌：附近有什麼
     const s=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.47),new THREE.MeshStandardMaterial({map:textTex(`${q<0?'←':''}${f.n}${q>0?'→':''}`,'#1d4a3c','#e6ece4'),roughness:.8,emissive:0x1d4a3c,emissiveIntensity:.25})); s.position.set(UP.x+x,2.35+up,UP.z+z+.05); D.add(s); });
   takeShade(D); W.g.add(D);
@@ -124,6 +131,12 @@ function stepLife(W,dt){
     if (m.position.x>UP.x+4.2||m.position.z<UP.z-16){ m.position.set(UP.x-4,.05,UP.z+1-i*2); } });
 }
 function sndFar(delay){ sndBurst({fFrom:170,fTo:42,dur:2.6,vol:.17,delay,pan:fxRnd(-.6,.6),bus:SND.ambBus}); }
+/* 鐵門上的公告：[標題, 下面那一行, 紙的顏色] */
+const NOTICE={move:[['撤離路線','沿水圳往南|不要走橋','#d9c9a0'],['尋人','看到請帶他|到急救站','#d8d6cc'],['集合點','國小操場|上午六點','#c9d2c4'],['不要撿','路上的東西|先通報','#d9b0a0']],
+  hold:[['領水時間','每天 18:00|自備容器','#bccbd2'],['尋人','已經登記的|有 41 位','#d8d6cc'],['燈火管制','天黑後請|拉上窗簾','#d9c9a0'],['徵志工','會水電的|請到里辦','#c9d2c4']],
+  peace:[['回家登記','請先到里辦|確認房子','#c9d2c4'],['尋人','找到了|謝謝大家','#d8d6cc'],['清除中','有紅布的地方|先別進','#d9b0a0'],['供電時間','今晚 18:00|到 22:00','#d9c9a0']]};
+const noticeTex=([t,s,c])=>canvasTex(192,256,g=>{ g.fillStyle=c; g.fillRect(0,0,192,256); g.fillStyle='#2a2a26'; g.textAlign='center'; g.font=`700 ${t.length>3?40:54}px "Noto Sans TC",sans-serif`; g.fillText(t,96,70); g.fillRect(20,92,152,4);
+  s.split('|').forEach((x,i)=>{ g.font=`500 ${Math.min(27,Math.floor(170/x.length))}px "Noto Sans TC",sans-serif`; g.fillText(x,96,136+i*38); }); g.fillStyle='rgba(40,40,36,.35)'; [0,1].forEach(i=>g.fillRect(30,218+i*14,132-i*40,4)); g.fillStyle='rgba(120,110,80,.5)'; g.fillRect(0,0,26,12); g.fillRect(166,0,26,12); });
 /* 店名：都是編的，只寫做什麼 */
 const SHOP_SIGN=[['早餐 蛋餅 豆漿','#6a3a22'],['五金水電','#2b4a63'],['家庭理髮','#5d2f3f'],['機車修理','#3b3f44'],['便當 自助餐','#6b2c28'],['眼鏡鐘錶','#2d5547'],['影印 文具','#3a4a6a'],['洗衣 修改衣服','#4b4262'],['牛肉麵','#70301f'],['青草茶','#2f5a3a']];
 /** 街上的東西都接得到影子、也都有影子；天空、燈、雨不算 */
@@ -139,6 +152,7 @@ function lightStreet(W,night){
   if (wet){ c.multiplyScalar(.62); f.density*=1.7; M.sun.intensity*=.35; W.fireK*=.5; } if (sky==='fog'){ if (!night) f.color.setRGB(.44,.47,.49); f.density=.085; W.fireK=0; M.sun.intensity*=.3; }
   W.sky.visible=sky!=='fog'; scene.background.copy(f.color);
   if ((sky==='clear'||sky==='hot') && !night){ c.setRGB(.26*k+.03,.44*k+.03,.66*k+.04); M.sun.intensity*=1.35; } W.fire.material.opacity=W.fireK;
+  const starry=night&&!wet&&sky!=='fog', moonlit=starry&&mood!=='hold'; W.stars.visible=starry; W.moon.visible=W.halo.visible=moonlit; W.halo.material.opacity=.30; if (moonlit){ c.setHex(0x2a3c55); M.sun.intensity=.42; }      // 僵持的那幾晚沒有月亮（NIGHT_SKY 有寫）
   W.lamps.forEach(s=>{ s.visible=night; s.material.opacity=sky==='fog'?.18:wet?.5:1; }); W.drone.visible=night&&mood==='hold'; W.watch.visible=W.ember.visible=night&&mood==='hold'&&!wet;
   const G=night||S.peace?'':guardOf()===GUARD_SAY.army?'army':'police'; W.guards[0].visible=G==='army'; W.guards[1].visible=G==='police';
   const n=night?0:Math.min(5,outside()); W.line.forEach((m,i)=>{ m.visible=i<n; });

@@ -405,7 +405,7 @@ function stepCamera(px,pz,dt){
   C.zoom+=((player.wide?1:0)-C.zoom)*ease(4.5);
   const zz=C.zoom*C.zoom*(3-2*C.zoom), mix=(a,b)=>a+(b-a)*zz;
   const cs=Math.cos(C.yaw), sn=Math.sin(C.yaw);
-  const up=upOn(), dist=up?mix(5.2,9):mix(8.5,16.5), ht=up?mix(2.3,4.5):mix(5.5,13.5), look=mix(2.3,4.5);      // 地面層的鏡頭放低，才看得到天邊
+  const up=upOn(), dist=up?upBack(C.x,sn,mix(5.2,9)):mix(8.5,16.5), ht=up?mix(2.3,4.5):mix(5.5,13.5), look=mix(2.3,4.5);      // 地面層的鏡頭放低，才看得到天邊
   let sx=0,sy=0;
   if (shake>0){ shake=Math.max(0,shake-dt*1.5); if (!CALM){ sx=fxRnd(-.25,.25)*shake; sy=fxRnd(-.2,.2)*shake; } }
   cam.position.set(C.x-sn*dist+sx, ht+sy, C.z-cs*dist);

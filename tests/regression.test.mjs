@@ -1053,3 +1053,9 @@ test('語言不通：已經看過幾句才來了會講的人，也要問得到�
     S.helpers.push({active:true,away:false,h:{name:'通譯',ta:'他',lang:a.tr[0]}}); dirty.detail=true; uiClock=-1e9; flushUI()`);
   assert.ok(g.run('!!a.helperTr')); assert.ok(g.run('a.pts[a.at].t').includes('協助通譯'), '下一句就是請他幫忙'); assert.equal(g.run('a.pts.slice(0,2).map(p=>p.t).join()===seen.join()&&a.pts[a.at+1].t===next'), true);
 });
+
+test('地面層轉向旁邊的時候，鏡頭不能卡進對面的房子裡', () => {
+  const g = open();
+  for (const x of [-3.3, 0, 3.3]) for (let a = 0; a < 6.3; a += .2) for (const d of [5.2, 9]) {
+    const r = g.run(`upBack(UP.x+${x},Math.sin(${a}),${d})`); assert.ok(Math.abs(x - Math.sin(a) * r) <= 5.21, `站在 ${x}、轉 ${a.toFixed(1)}`); assert.ok(r >= 1.8 && r <= d); }
+});
