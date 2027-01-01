@@ -56,7 +56,7 @@ function fireEvent(id){
           log('你留在原地。沒有人來叫你第二次。','l-warn'); S.fatigue=Math.min(100,S.fatigue+8); }}]);
   }
   if (id==='comms'){
-    const dur=rint(45,80); S.commsDown=S.t+dur;
+    const dur=Math.round(rint(45,80)*commsFactor()); S.commsDown=S.t+dur;
     log(`※ 無線電與市話同時中斷，預計 ${dur} 分鐘。這段時間聯絡不上開立者。`,'l-bad');
     narrate('無線電只剩下白噪音。你手上這幾張，得自己決定。');
     evtChoice('通訊中斷', `無線電・預計 ${dur} 分鐘`,

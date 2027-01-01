@@ -16,6 +16,8 @@ function eveDown(){
   E.up=false; E.go=null; S.meetAsk=null; player.pos=spotOf('ramp').slice(); player.yaw=0; player.face=null; showStreet(false); dirty.detail=true;
 }
 /** 街上走得到的範圍：兩邊是房子，前面是路障，後面是車道口 */
+/** 鏡頭離人多遠：背後就是房子的時候拉近，不要卡進牆裡 */
+const upBack=(x,sn,dist)=>{ const room=5.2+(sn>0?1:-1)*(x-UP.x); return Math.abs(sn)<.01?dist:Math.min(dist,room/Math.abs(sn)); };
 const upClamp=(x,z)=>[Math.max(UP.x-UP.w,Math.min(UP.x+UP.w,x)), Math.max(UP.z-UP.n,Math.min(UP.z+UP.s,z))];
 function upActs(add){
   meetActs(add); const n=S.eve.watch||0; add('watch','看一下誰會經過',n>=EVE_WATCH?'街上沒有人了。':'站在騎樓的影子裡，等一下。',T.eveWatch,n>=EVE_WATCH);
@@ -26,7 +28,7 @@ function upActs(add){
 Object.assign(EVE_SAID,{
   climb:()=>streetLook(true)+byDay(NIGHT_UP[warMood()]),
   watch:()=>{ S.eve.watch=(S.eve.watch||0)+1; return nextMeet(true); },
-  say0:()=>meetSay(0), say1:()=>meetSay(1),
+  say0:()=>meetSay(0), say1:()=>meetSay(1), say2:()=>meetSay(2),
   sky:()=>byDay(NIGHT_STILL),
   flash:()=>{ const n=S.who&&warDay()>1?netNow():{all:NET_ST.length,gone:[],kept:[]}, on=NET_ST.filter(x=>!n.gone.includes(x)), a=on[DAY%on.length];
     return `過了一下，${a}的方向也閃了三下。你數了數，${n.all} 盞裡有 ${on.length} 盞亮著。${n.gone.length?`${n.gone.slice(0,2).join('、')}的位置是黑的。`:''}${n.kept.length?`${n.kept[0]}本來要關的，今晚還亮著。`:''}`; },

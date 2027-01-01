@@ -10,7 +10,7 @@ const EXPO_FX=['','沒有影響。','遠處有嗡鳴。大家繃著，你會累�
 /* 照常開，大約下午三點到六點半之間會挨一次。每一天快慢不同 */
 const DIM_TIRED=1.3, DIM_BG=.6;                               // 省電時燈太暗：眼睛累得快、雜事做得慢
 const tiredBy = () => EXPO_TIRED[S.stage]*(S.genOn&&S.fuel>0&&!S.dim ? 1 : DIM_TIRED);
-const heatRate = () => (.17+.07*keyedRand('heat'+SEED+DAY))*placeOf().heat*(S.peace?0:S.who?WAR_STAGE[warStage()].heat*(S.worldHeat||1):1);      // 停火以後天上沒有東西
+const heatRate = () => (.17+.07*keyedRand('heat'+SEED+DAY))*placeOf().heat*ownHeat()*(S.peace?0:S.who?WAR_STAGE[warStage()].heat*(S.worldHeat||1):1);      // 停火以後天上沒有東西
 /** 站在外面等的人：窗口前的、來問的、來領的。兩個以內看不出來 */
 const outside = () => pending().filter(j=>['con','edu','lang','crowd','odd','wld','wq','logi','scav'].includes(j.kind)).length;
 /** 現在每分鐘加多少、退多少 */

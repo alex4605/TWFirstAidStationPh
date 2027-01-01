@@ -62,7 +62,7 @@ test('下班以後按「回調劑檯」不會壞掉', () => {
 });
 
 test('整晚都走走看：面板沒有壞字，走進夜裡不動主亂數', () => {
-  for (let s = 0; s < 6; s++) { const g = loadGame({ seed: 'NW' + s }), r = playShift(g, { seed: s + 1, skill: .8, who: { from: s % 2 ? 'tutor' : 'mentor', place: ['town', 'front'][s % 2] } }); assert.ok(!r.stuck, 's' + s);
+  for (let s = 0; s < 6; s++) { const g = loadGame({ seed: 'NW' + s }), r = playShift(g, { seed: s + 1, skill: .8, who: { from: s % 2 ? 'owner' : 'clin', past: ['er', 'qa'], skills: [s % 2 ? 'tutor' : 'mentor'], also: [['emt1', 'ja', 'elec'], ['cook', 'drone', 'sign'], 'no'][s % 3], place: ['town', 'front'][s % 2] } }); assert.ok(!r.stuck, 's' + s);
     for (const [id, h] of g.html) if (id === 'detail') assert.ok(!/undefined|NaN|\$\{|\[object/.test(h), h.slice(0, 300)); assert.ok(g.run('!!S.night')); }
   const g = loadGame({ seed: 'RNG' }); g.run("setWho({from:'second',also:'no',place:'town'}); applyWho(); S.t=720; clockOut(); S.r=rng.at(); startEve(); for (const k in EVE_AT){ player.pos=eveSpot(k).slice(); tickEve(.1); eveActs(k).forEach(a=>eveDo(a.id)); }"); assert.equal(g.run('rng.at()===S.r'), true);
 });

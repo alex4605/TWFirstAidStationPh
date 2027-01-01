@@ -81,7 +81,7 @@ function optimizeStatic(){
      有貼圖或半透明的，照材質本身分組。 */
   const kind=m=>m.map||m.transparent||m.emissiveMap ? 'own' : m.isMeshStandardMaterial ? 'std' : m.isMeshBasicMaterial ? 'basic' : 'own';
   const sig=(c,t)=>{ const m=c.material;
-    return [t, t==='own'?m.uuid:+!!c.userData.lifeV, +c.castShadow, +c.receiveShadow, c.renderOrder, m.side].join('|'); };
+    return [t, t==='own'?m.uuid:c.userData.lifeV?c.userData.cell:0, +c.castShadow, +c.receiveShadow, c.renderOrder, m.side].join('|'); };
   /* 呼吸與晃動：每一個標了 life 的人或毯子，量出它在世界座標的高度範圍，配一個隨機相位，
      寫進每個頂點（phase, mode, 底部高度, 高度）。合併之後由頂點著色器依時間位移。 */
   const _bb=new THREE.Box3();
@@ -89,7 +89,8 @@ function optimizeStatic(){
     if (!o.userData.life || keep.has(o)) return;
     _bb.setFromObject(o);
     const v=[Math.random()*6.283, o.userData.life, _bb.min.y, Math.max(.05,_bb.max.y-_bb.min.y)];
-    o.traverse(c=>{ if (c.isMesh) c.userData.lifeV=v; });
+    const cell='人'+[_bb.min.x+_bb.max.x,_bb.min.z+_bb.max.z].map(k=>Math.floor(k/12)).join();      // 六公尺一格：避難的人分區合併，鏡頭沒照到的那幾區就不用畫
+    o.traverse(c=>{ if (c.isMesh){ c.userData.lifeV=v; c.userData.cell=cell; } });
   });
   /* 巴掌大的零件（眼睛、手指、瓶蓋、紙張）投不出看得見的影子，卻佔了影子貼圖大半的面：不投影 */
   const _sz=new THREE.Vector3(), tiny=c=>{ _bb.setFromObject(c).getSize(_sz); return Math.max(_sz.x,_sz.y,_sz.z)<SHADOW_MIN; };
@@ -108,11 +109,13 @@ function optimizeStatic(){
     }
   })(scene);
   const depthFirst=new THREE.MeshBasicMaterial({colorWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  let lively=null;
   groups.forEach(({t,list})=>{
-    if (list.length<2) return;
+    const alive=!!list[0].userData.lifeV; if (list.length<2 && !(alive && t==='std')) return;
     const m0=list[0].material, std=t==='std', vc=t!=='own';
     let mat=m0;
-    if (std) mat=bakedShader(new THREE.MeshStandardMaterial({vertexColors:true, side:m0.side}), !!list[0].userData.lifeV);
+    if (std && alive && m0.side===THREE.FrontSide) mat=lively||(lively=bakedShader(new THREE.MeshStandardMaterial({vertexColors:true}), true));
+    else if (std) mat=bakedShader(new THREE.MeshStandardMaterial({vertexColors:true, side:m0.side}), alive);
     else if (vc) mat=new THREE.MeshBasicMaterial({vertexColors:true, side:m0.side});
     const bg=bakeGeo(list,m=>m.matrixWorld,false,std);
     if (!vc) bg.deleteAttribute('color');
@@ -123,7 +126,7 @@ function optimizeStatic(){
     scene.add(mm);
     /* 併成大塊之後，櫃子後面、桌子底下那些看不到的像素也會照樣算完十幾盞燈才被蓋掉。
        先只把深度畫一次（不上色、往後退一點點避免打架），被擋住的像素就直接跳過：每格約省兩成。 */
-    if (vc && !list[0].userData.lifeV && m0.side===THREE.FrontSide){
+    if (vc && !alive && m0.side===THREE.FrontSide){
       const z=new THREE.Mesh(bg,depthFirst); z.renderOrder=-100; scene.add(z); }
   });
   // 凍結不動的物件；會動的那幾棵樹（玩家、隊員、窗口前的人、維安、粉塵）照舊
@@ -405,7 +408,7 @@ function stepCamera(px,pz,dt){
   C.zoom+=((player.wide?1:0)-C.zoom)*ease(4.5);
   const zz=C.zoom*C.zoom*(3-2*C.zoom), mix=(a,b)=>a+(b-a)*zz;
   const cs=Math.cos(C.yaw), sn=Math.sin(C.yaw);
-  const up=upOn(), dist=up?mix(5.2,9):mix(8.5,16.5), ht=up?mix(2.3,4.5):mix(5.5,13.5), look=mix(2.3,4.5);      // 地面層的鏡頭放低，才看得到天邊
+  const up=upOn(), dist=up?upBack(C.x,sn,mix(5.2,9)):mix(8.5,16.5), ht=up?mix(2.3,4.5):mix(5.5,13.5), look=mix(2.3,4.5);      // 地面層的鏡頭放低，才看得到天邊
   let sx=0,sy=0;
   if (shake>0){ shake=Math.max(0,shake-dt*1.5); if (!CALM){ sx=fxRnd(-.25,.25)*shake; sy=fxRnd(-.2,.2)*shake; } }
   cam.position.set(C.x-sn*dist+sx, ht+sy, C.z-cs*dist);

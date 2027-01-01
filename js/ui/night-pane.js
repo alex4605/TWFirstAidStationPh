@@ -22,7 +22,7 @@ function renderEve(){
   const E=S.eve, c=E.car, at=E.here, left=eveBase()-E.min, tired=Math.round(fatigueAfter('delegate'));
   if (E.open==='car'){ put('detail',`<div class="pane eve">${eveCarPane(c)}</div>`); return; }
   if (E.open==='ctrl'){ put('detail',`<div class="pane eve">${eveCtrlPane(E.ctrl)}</div>`); return; }
-  const acts=at?eveActs(at):[], todo=id=>eveActs(id).filter(a=>!a.done&&!['look','climb','watch','say0','say1'].includes(a.id)).length;
+  const acts=at?eveActs(at):[], todo=id=>eveActs(id).filter(a=>!a.done&&!['look','climb','watch','say0','say1','say2'].includes(a.id)).length;
   const said=E.said&&(E.said.t?`<div class="note"><b>${E.said.who}</b><br>${E.said.t}</div>`:`<div class="note">${E.said}</div>`)||'';
   put('detail',`<div class="pane eve"><h2>${E.go?`走到${EVE_AT[E.go.id]}`:at?EVE_AT[at]:'夜裡的急救站'}</h2>
     <div class="sub">${eveClock()}　·　${left>0?`還撐得住 ${left} 分鐘`:'已經超過該睡的時間'}</div>

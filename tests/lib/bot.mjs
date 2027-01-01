@@ -26,7 +26,10 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     if (sh.querySelector('#eve-walk')) { click(D.get(r() < .7 ? 'eve-walk' : 'eve-bed')); return; }      // 20:00：走走，或直接睡
     if (opts.length) { click(pick(opts)); if (sh.querySelector('#coldgo')) click(D.get('coldgo')); return; }      // 冷藏庫：先選做法，再確認
     if (sh.querySelector('#o-go')) {                         // 開局三題：who 指定要選哪幾個，沒指定就用畫面上預選的
-      for (const [k, v] of Object.entries(who || {})) for (const x of [].concat(v)) click(sh.querySelector(k === 'skills' ? `[data-skill="${x}"]` : `[data-who="${k}"][data-v="${x}"]`));
+      for (const [k, v] of Object.entries(who || {})) {
+        const many = ['past', 'skills', 'also'].includes(k), q = x => sh.querySelector(`[data-${many ? 'multi' : 'who'}="${k}"][data-v="${x}"]`);
+        if (many) sh.querySelectorAll(`[data-multi="${k}"]`).filter(b => b.getAttribute('aria-pressed') === 'true').forEach(b => click(b));      // 複選：先把畫面上預選的取消
+        for (const x of [].concat(v)) if (x !== 'no') click(q(x)); }
       click(D.get('o-go')); return;
     }
     if (sh.querySelector('#start')) {                        // 開站前的地圖：有時候換掉一兩個志工要去的地方

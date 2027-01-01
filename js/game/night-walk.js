@@ -65,6 +65,7 @@ function eveGo(id){
   if (!eveOn() || !(id in EVE_AT) || id==='up') return;      // 地面層要從車道口上去
   eveDown();
   S.eve.open=null; S.eve.go={id, pts:navPath(player.pos,eveSpot(id))}; player.face=null; dirty.detail=true;
+  if (id==='ramp' && renderer) setTimeout(prepStreet,250);
 }
 /** 夜裡走近還醒著的同事：每句一晚只聽得到一次 */
 function nightGreet(){ const E=S.eve, n=NIGHT_GREET.length; if (!eveOn() || (E.met=(E.met||0)+1)>n) return ''; return NIGHT_GREET[(DAY*3+E.met)%n]; }
@@ -115,7 +116,7 @@ function eveDo(id){
   if (id==='car'){ E.open='car'; E.said=null; dirty.detail=true; return; }
   if (id==='ctrl'){ const L=ctrlToCount(); if (L.length){ E.open='ctrl'; E.ctrl={L, i:0, miss:false}; E.said=null; evePass(a.min); return; } }
   if (!id.startsWith('say')) S.meetAsk=null;
-  if (!['wait','climb','watch','say0','say1'].includes(id)) E.did[id]=true;
+  if (!['wait','climb','watch','say0','say1','say2'].includes(id)) E.did[id]=true;
   if (id==='cover') E.expo-=UP_COVER;
   if (id==='climb'){ eveClimb(); E.here='up'; }
   evePass(a.min); sfx('done'); E.said=EVE_SAID[id]();

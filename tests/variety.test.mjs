@@ -154,7 +154,7 @@ test('第幾天進站：存檔、隔天都接得上，日子接著往下數，�
 
 test('開局畫面：除了拆細前的兩個，每一個選項都看得到、點得到', () => {
   const g = loadGame({ seed: 'SHOWN' }); g.run('openOrigin()'); const h = g.run("$('sheet').innerHTML");
-  for (const k of J(g, 'Object.keys(ME0)')) for (const v of J(g, `Object.keys(WHO_OF.${k})`)) assert.equal(h.includes(`data-who="${k}" data-v="${v}"`), !['shop', 'hosp', 'res'].includes(v), k + v);
+  for (const k of J(g, 'Object.keys(ME0)')) for (const v of J(g, `Object.keys(WHO_OF.${k})`)) assert.equal(h.includes(`data-${k === 'also' ? 'multi' : 'who'}="${k}" data-v="${v}"`), !g.run(`WHO_OF.${k}.${v}.old`), k + v);
 });
 
 test('背景故事：每一種選擇都接得成一段話，抽一個人不會動到日子和地點，也不動主亂數', () => {
@@ -175,8 +175,8 @@ test('藥品架：清單以外的東西少就攤開；一多就排到最上面�
 test('第二專業：可以複選，專長的題目時間減半、別的題目不變，每一項多一個人來問；存檔與隔天都還在', () => {
   const at = skills => { const g = loadGame({ seed: 'SKILL-1' }); g.run(`setWho({from:'second',also:'no',place:'town',skills:${JSON.stringify(skills)}}); S.at0=rng.at(); applyWho()`); assert.equal(g.run('rng.at()===S.at0'), true); return g; };
   const n = g => g.run("JOBS.filter(j=>['con','edu'].includes(j.kind)).length+S.pending.filter(p=>p.odd).length"), a = at([]), K = J(a, 'Object.keys(SKILL)');
-  assert.equal(a.run('skillsOf(me()).length'), 0); assert.equal(a.run("'skills' in S.who"), false); assert.equal(K.length, 10);
-  for (const k of K) assert.equal(n(at([k])), n(a) + 1, k); assert.equal(n(at(K)), n(a) + 10);
+  assert.equal(a.run('skillsOf(me()).length'), 0); assert.equal(a.run("'skills' in S.who"), false); assert.equal(K.length, 12);
+  for (const k of K) assert.equal(n(at([k])), n(a) + 1, k); assert.equal(n(at(K)), n(a) + 12);
   const g = at(['air', 'dm', 'dm', '亂寫']); assert.deepEqual(J(g, 'S.who.skills'), ['air', 'dm']);
   const c = "{kind:'edu',topic:'吸入器：先示範一次給我看',ask:''}", x = "{kind:'edu',topic:'燙傷的傷口怎麼顧',ask:''}";
   assert.equal(g.run(`skilled(${c},6)`), 3); assert.equal(g.run(`skilled(${x},6)`), 6); assert.equal(a.run(`skilled(${c},6)`), 6); assert.equal(g.run(`skilled(${c},1)`), 1); assert.match(g.run(`skillNote(${c})`), /氣喘衛教師/);

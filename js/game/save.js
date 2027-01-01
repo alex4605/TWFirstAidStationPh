@@ -21,18 +21,20 @@ function staticOf(o,k){ return Object.fromEntries(Object.entries(o).filter(([f])
 /* 狀態之間互相指來指去（工作單指向病人、幫手指向他正在配的那張），直接轉 JSON 會變成好幾份不同的東西。
    這裡把每個物件編號，欄位裡只記編號；同一個物件讀回來還是同一個。 */
 function packState(roots){
-  const ids=new Map(), nodes=[];
+  const ids=new Map(), nodes=[], isArr=Array.isArray, keys=Object.keys, finite=Number.isFinite;      // 上萬個物件都要問一次，先抓成區域變數
   const val=v=>{
-    if (typeof v==='function') throw new Error('存檔裡不能有函式');
-    if (v===undefined) return {u:1};
-    if (typeof v==='number' && !Number.isFinite(v)) return {n:String(v)};
-    return v && typeof v==='object' ? {r:ref(v)} : v; };
+    switch (typeof v){
+      case 'object': return v ? {r:ref(v)} : v;
+      case 'number': return finite(v) ? v : {n:String(v)};
+      case 'undefined': return {u:1};
+      case 'function': throw new Error('存檔裡不能有函式'); }
+    return v; };
   const ref=o=>{
-    if (ids.has(o)) return ids.get(o);
+    const was=ids.get(o); if (was!==undefined) return was;
     const i=nodes.length; ids.set(o,i); nodes.push(null);
     let n;                                                   // 一場有上萬個物件，每兩分鐘存一次：用迴圈，不另外生中間的陣列
-    if (Array.isArray(o)){ n=[]; for (let k=0;k<o.length;k++) n.push(val(o[k])); nodes[i]=n; }
-    else { n={}; for (const k of Object.keys(o)) n[k]=val(o[k]); nodes[i]={o:n}; }
+    if (isArr(o)){ n=[]; for (let k=0;k<o.length;k++) n.push(val(o[k])); nodes[i]=n; }
+    else { n={}; const K=keys(o); for (let k=0;k<K.length;k++) n[K[k]]=val(o[K[k]]); nodes[i]={o:n}; }
     return i; };
   ref(roots);
   return nodes;

@@ -45,7 +45,10 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, `${n}頁沒有橫向溢出`);
     await page.locator('#' + back).click(); expect(await page.locator('#m-new').isVisible(), `從${n}回得到主選單`); }
   await page.locator('#m-new').click(); await snap('你是誰');
-  await page.locator('[data-v="ward"]').click(); expect(/分裝備藥包 20→12 分/.test(await page.locator('#wf-from').innerText()), '換了身分，底下要寫出差別');
+  await page.locator('[data-who="from"][data-v="ward"]').click(); expect(/分裝備藥包 20→12 分/.test(await page.locator('#wf-from').innerText()), '換了身分，底下要寫出差別');
+  await page.locator('[data-multi="past"][data-v="er"]').click(); await page.locator('[data-multi="past"][data-v="opd"]').click(); await page.locator('[data-multi="also"][data-v="ja"]').click();
+  expect(/50%/.test(await page.locator('[data-multi="past"][data-v="er"]').innerText()) && /25%/.test(await page.locator('[data-multi="past"][data-v="opd"]').innerText()), '以前做過的：第一個 50%、第二個 25%');
+  expect(/日語/.test(await page.locator('#wf-also').innerText()), '非藥學專長選得到，底下寫出差別'); await snap('專長複選');
   await page.locator('[data-v="d7"]').click(); await page.locator('.smap [data-v="city"]').click(); expect(/城裡[\s\S]*第七天/.test(await page.locator('#o-story').innerText()), '故事要跟著日子與地點換');
   await page.locator('[data-v="d4"]').click(); await page.locator('.smap [data-v="town"]').click(); await snap('地圖');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, '開局三題沒有橫向溢出');
