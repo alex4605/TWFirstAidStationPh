@@ -194,7 +194,7 @@ function stepPass(dt){
     if (o.hold>0){ o.hold-=dt; o.sp=0; brakes(o,0,dt); if (o.drop && o.drop!=='out' && o.hold<3.5) passOut(o); continue; }
     const [tx,tz,stop,rev]=o.pts[o.i], dx=tx-o.x, dz=tz-o.z, d=Math.hypot(dx,dz), gate=o.gate, bend=gate?o.i>1&&o.i<8:o.turn&&o.i>1&&o.i<4; o.rev=!!rev;
     let want=carWant(o,Math.min(o.v*(rev?.32:bend?.5:1), stop?Math.max(.5,d*1.1):99),on);
-    if ((gate||o.turn)&&o.stuck<12&&(o.i===1&&d<Math.max(.6,o.sp*o.sp/6)||gate&&o.i===6&&d>1.1)&&!carClear(o,on)){ want=0; o.stuck+=dt; }
+    if ((gate||o.turn)&&o.stuck<12&&(o.i===1&&d<Math.max(.6,o.sp*o.sp/6)||gate&&o.i===6&&d>1.1)&&(!carClear(o,on)||o.i===6&&SB.some(b=>b.o&&backPath(o,b.x,b.z)))){ want=0; o.stuck+=dt; }
     if (!o.sp&&o.for&&o.for.car) o.jam+=dt; else if (o.sp) o.jam=Math.max(0,o.jam-dt*5); if (o.jam>18) want=Math.min(want,1.2);
     const was=o.sp; o.sp+=Math.max(-7*dt,Math.min(2.6*dt,want-o.sp)); if (want<.12 && o.sp<.15) o.sp=0; brakes(o,(o.sp-was)/dt,dt); askRoom(o,dt);
     const s=o.sp*dt; if (s<=0) continue;

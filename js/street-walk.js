@@ -57,11 +57,13 @@ function swBodies(on,W){
 const carSee=(c,x,z)=>{ const h=Math.cos(c.ry), k=-Math.sin(c.ry), a=x-c.x, b=z-c.z; return [a*h+b*k, a*k-b*h]; };
 const carHits=(c,x,z,m)=>{ const [u,w]=carSee(c,x,z); if (Math.abs(w)>c.hw+m) return false; for (let i=0;i<c.cars.length;i++) if (u+i*c.gap<c.front+m&&u+i*c.gap>-c.rear-m) return true; return false; };
 
+/** 倒車出來會掃到的那一段斑馬線：車 c 正在倒、或正要倒的時候 */
+const backPath=(c,x,z)=>c.gate&&c.i>=5&&c.i<8&&(x-UP.x)*(c.pts[7][0]-UP.x)>0&&Math.abs(x-UP.x)<6.6&&z<UP.z+CROSS[0]-.1&&z>UP.z+CROSS[1]+.1;
 /** 要走下人行道了：有沒有車已經近到停不下來，或者就擋在面前 */
 function swTraffic(o,on){
   for (const c of on){ if (!c.car) continue; const far=c.sp*c.sp/5+1.2;
     let down=false;
-    for (let s=.4;s<8;s+=.6){ const [x,z]=swAt(o.R,o.s+s); if (!swGround(x-UP.x,z-UP.z)){ if (down) break; continue; } down=true; if (s<2&&carHits(c,x,z,.35)) return true; if (c.sp<.3) continue; const [u,w]=carSee(c,x,z), f=c.rev?-u-c.rear:u-c.front; if (Math.abs(w)<c.hw+.5&&f>-c.len-c.front-c.rear&&f<far) return true; } }
+    for (let s=.4;s<8;s+=.6){ const [x,z]=swAt(o.R,o.s+s); if (!swGround(x-UP.x,z-UP.z)){ if (down) break; continue; } down=true; if (backPath(c,x,z)) return true; if (s<2&&carHits(c,x,z,.35)) return true; if (c.sp<.3) continue; const [u,w]=carSee(c,x,z), f=c.rev?-u-c.rear:u-c.front; if (Math.abs(w)<c.hw+.5&&f>-c.len-c.front-c.rear&&f<far) return true; } }
   return false;
 }
 const footOn=(R,s)=>{ const [x,z]=swAt(R,s); return swGround(x-UP.x,z-UP.z); };

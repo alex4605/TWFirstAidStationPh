@@ -184,3 +184,7 @@ test('有車要倒出來：後面的車在外面等；後面排了一串也不�
   const clear = far => g.run(`(()=>{ ${set}; a.sp=0; a.x=UP.x+7; b.x=UP.x+12; a.for=${far}; b.for=a; return carClear(c,[c,a,b]); })()`); assert.equal(clear('c'), true, '兩台都在等我'); assert.equal(clear('{men:[]}'), false);
   assert.ok(g.run(`(()=>{ ${set}; a.jam=19; return carWant(a,5,[c,a]); })()`) > 0, '等太久就不再等');
 });
+test('車正要從站口倒出來：要過那一條斑馬線的人先在路邊等；另一邊的照走', () => {
+  const g = road(), stay = (side, i) => g.run(`(()=>{ const c={...${car(.6, 0)},z:UP.z-11.8,ry:Math.PI/2,gate:true,i:${i},pts:[0,0,0,0,0,0,0].map(()=>[UP.x,UP.z-11]).concat([[UP.x+3.6,UP.z-14],[0,0]])}; return swTraffic({R:swRoute([UP.x+${side}*4.4,UP.z-8],[UP.x+${side}*4.4,UP.z-24]),s:3.9},[c]); })()`);
+  assert.equal(stay(1, 6), true); assert.equal(stay(-1, 6), false); assert.equal(stay(1, 3), false, '還沒要倒');
+});
