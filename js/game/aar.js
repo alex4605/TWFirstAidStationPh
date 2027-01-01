@@ -160,7 +160,7 @@ const AAR={
     `<tr><td>${d.n}</td><td class="num">${d.q} ${d.u}</td><td class="num" style="color:${d.have<=0?'var(--bad-tx)':d.have/d.q<.3?'var(--warn)':'var(--ink-dim)'}">${d.have} ${d.u}</td></tr>`).join(''),
 };
 function endGame(){
-  clockOut(); $('btn-aar').textContent='檢討報告';
+  clockOut(); $('btn-aar').textContent=S.left?'最後一頁':'檢討報告';
   const rxs = S.jobs.filter(j=>j.kind==='rx');
   const tally = flaggedTally(), flagged = tally.all;
   const caught = flagged.filter(j=>j.caught);      // 跟「正確攔截」那一欄同一個標準
@@ -232,12 +232,12 @@ function endGame(){
     ${coldDec?fold('用電與冷鏈的決定',coldDec):''}
     ${expoAar()?fold('曝光度',expoAar()+meetAar()):''}
     ${fold('庫存結算',aarTable('品項,七日儲備,剩餘',AAR.stock()))}
-    ${fold('交班',`<div class="note">備藥包 ${S.handover.pack?'✓':'✗'}　書面給藥指示 ${S.handover.orders?'✓':'✗'}　管制藥品交接 ${S.handover.ctrl?'✓':'✗'}
+    ${!S.handover?'':fold('交班',`<div class="note">備藥包 ${S.handover.pack?'✓':'✗'}　書面給藥指示 ${S.handover.orders?'✓':'✗'}　管制藥品交接 ${S.handover.ctrl?'✓':'✗'}
       ${S.handover.note?`<br><br>給夜班的一句話：<br><b>${S.handover.note}</b>`:'<br><br>沒有留下任何書面交代。夜班沒有藥師。'}</div>`)}
     ${fold('本場紀錄',`<div style="max-height:170px;overflow:auto;font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);background:#0e1214;padding:9px;border:1px solid var(--line)">
       ${S.log.map(l=>`${l.t}　${l.m}`).join('<br>')}</div>`)}
     ${none.length?`<p class="evehint" style="margin-top:12px">這一場沒有紀錄的項目：${none.join('、')}——沒有遇到，或你沒有處理。</p>`:''}
-    <div class="btnrow">${storeOK&&!S.peace?`<button class="pbtn" id="nextday">接續${dayName(DAY+1)}</button>`:''}<button class="${storeOK&&!S.peace?'gbtn':'pbtn'}" id="again">再跑一場</button>
+    <div class="btnrow">${storeOK&&!S.peace&&!S.left?`<button class="pbtn" id="nextday">接續${dayName(DAY+1)}</button>`:''}<button class="${storeOK&&!S.peace&&!S.left?'gbtn':'pbtn'}" id="again">再跑一場</button>
       <button class="gbtn" id="tomenu">回主選單</button><button class="gbtn" id="closeaar">關閉</button></div>`,
     ()=>{ const all=[...$('sheet').querySelectorAll('details')], b=$('foldall');
       b.onclick=()=>{ const open=!all.every(d=>d.open); all.forEach(d=>{ d.open=open; }); b.textContent=open?'全部收起':'全部展開'; };

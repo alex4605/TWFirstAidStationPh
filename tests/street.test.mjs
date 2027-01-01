@@ -104,3 +104,44 @@ test('路口擋著什麼看離前線多遠：後線檢查哨、靠近前線 HESC
 test('每一組經過的車都有對應的車身（實際蓋出來的檢查在 e2e）', () => {
   const g = day('CARS'); for (const [k, c] of Object.entries(J(g, 'PASS_CAR'))) assert.equal(g.run(`typeof VEH['${c.k || k}']`), 'function', k);
 });
+
+test('離前線越近，路上的戰車和履帶車越多、民車越少；後面才有沒架槍的悍馬、救災的車；線推進來傷兵多，退出去往前送的車多', () => {
+  const now = (t, x = '') => { const g = day('NR', { place: 'town', since: 'd2' }); g.run(`postNow=()=>({t:${t},k:'check',anti:[]}); ${x}`); return J(g, 'passNow()'); };
+  const part = (L, re) => L.filter(k => re.test(k)).length / L.length, arm = /^(tank|ifv|apc|hmvg)/, civ = /^(hatch|suv|mpv|pickup|car|taxi|scooter|bus|van|couple|dogwalk|students|farmer|shop)/;
+  const A = [0, 1, 2, 3].map(t => part(now(t), arm)), C = [0, 1, 2, 3].map(t => part(now(t), civ));
+  assert.equal(A[0], 0); for (let i = 1; i < 4; i++) { assert.ok(A[i] > A[i - 1], `武裝 ${A}`); assert.ok(C[i] < C[i - 1], `民車 ${C}`); }
+  assert.ok(['hmv', 'hamb', 'crane', 'amb', 'mother'].every(k => now(0).includes(k))); assert.ok(['mule', 'pickmed', 'walkw3', 'blanket', 'uavteam'].every(k => now(3).includes(k) && !now(0).includes(k)));
+  assert.ok(!now(3).includes('amb'), '最前面看不到有標誌的救護車');
+  const go = d => now(2, `frontMove=()=>(${d === 'in' ? '{n:9,s:9}' : '{n:-9,s:-9}'}); warAt=(f=>x=>({...f(x),left:9}))(warAt); S.who=S.who||{}`); assert.ok(part(go('in'), /^(walkw|limp2)/) > part(now(2), /^(walkw|limp2)/)); assert.ok(part(go('out'), /^(tank|ifv|truck2|hmv2)/) > part(now(2), /^(tank|ifv|truck2|hmv2)/));
+  const g = day('NR'); for (const k of J(g, '[...PASS_NEAR.flat(),...PASS_GO.in,...PASS_GO.out,...STREET_MEET.map(m=>m.g),...COME_IN.map(a=>a.g)]')) assert.ok(g.run(`'${k}' in PASS_CAR||'${k}' in PASS_WALK`), k);
+  for (const k of J(g, 'Object.values(PASS_WALK).flatMap(w=>w.m.map(m=>m[0]))')) assert.ok(g.run(`'${k}' in PASS_MAN`), k); for (const k of J(g, 'Object.values(PASS_WALK).map(w=>w.tool).filter(Boolean)')) assert.ok(g.run(`'${k}' in TOOL`), k);
+});
+
+test('街上的相遇看離前線多遠：後面遇不到戰車，前面遇不到放學的學生', () => {
+  const at = t => { const g = day('NM'); g.run(`postNow=()=>({t:${t},k:'check',anti:[]})`); return J(g, 'meetPool(false).map(m=>m.id)'); };
+  assert.ok(at(0).includes('v-students') && !at(0).includes('v-tank') && !at(1).includes('v-tank')); assert.ok(at(3).includes('v-tankn') && at(3).includes('v-mule') && !at(3).includes('v-students'));
+});
+
+test('走進站裡的人：看離前線多遠；不抽主亂數；每一段字都沒有用藥內容', () => {
+  const ids = t => { const g = day('AR'); g.run(`postNow=()=>({t:${t},k:'check',anti:[]})`); return J(g, 'arrivePool().map(a=>a.id)'); };
+  assert.ok(ids(0).includes('gurney') && !ids(0).includes('blanket')); assert.ok(ids(3).includes('blanket') && !ids(3).includes('gurney') && !ids(3).includes('wheel')); for (const t of [0, 1, 2, 3]) assert.ok(ids(t).length >= 5, String(t));
+  const g = day('AR'), at = g.run('rng.at()'), seen = J(g, '(()=>{ const L=[]; for (let i=0;i<4000;i++){ tickArrive(.25); const n=S.arrive.now; if (n && L[L.length-1]!==n) L.push(n); } return L; })()'); assert.equal(g.run('rng.at()'), at); assert.ok(seen.length >= 10 && new Set(seen).size >= 6, String(seen));
+  const s = JSON.stringify(J(g, 'COME_IN')); assert.doesNotMatch(s, /\d ?(mg|mL|mcg|錠)/); for (const a of J(g, 'COME_IN')) assert.ok(g.run(`'${a.to}' in ARRIVE_AT`));
+  g.run('S.peace=true'); assert.equal(g.run('arrivePool().length'), 0);
+});
+
+test('可以走出去不回來：先問一次、走到路口之前可以回頭；離開了不打分數、沒有下一天', () => {
+  const g = day('LV'); climb(g); assert.ok(J(g, 'gateActs().map(a=>a.id)').includes('leave')); act(g, 'leave'); assert.match(g.run("$('sheet').innerHTML"), /沒有人會怪你/);
+  g.run("$('lv-go').onclick()"); assert.ok(g.run('!!S.leave')); assert.deepEqual(J(g, 'gateActs().map(a=>a.id)'), ['turn']); g.run('tickLeave(1)'); act(g, 'turn'); assert.ok(g.run('!S.leave&&S.gate.up&&!S.over'));
+  g.run('startLeave(); for (let i=0;i<400&&S.leave;i++) tickLeave(.1)'); assert.ok(g.run('S.over&&!!S.left')); const t = g.run("$('sheet').innerHTML"); assert.match(t, /你離開了/); assert.doesNotMatch(t, /undefined|NaN|nextday/); assert.equal(g.run('readSave()'), null); assert.ok(!g.run('S.settled')); assert.doesNotMatch(t, /fw-aar/);
+  for (const f of ['here', 'far', 'lost']) for (const far of [0, 1, 2, 3]) assert.doesNotMatch(g.run(`S.who.family='${f}'; S.left.far=${far}; leftText().join('')`), /undefined|NaN/);
+});
+
+test('結束方式：20:00 有人來找你談；答應就到這裡，不答應照常過夜、三天內不再問；舊存檔照樣讀得進來', () => {
+  const want = { evac: "postNow=()=>({t:3,k:'dug',anti:[]})", rest: 'S.fatigue=95', family: "S.who.family='lost'", relief: '', move: "netNow=()=>({all:10,gone:['中正站'],kept:[]})" };
+  for (const [k, set] of Object.entries(want)) { const g = day('FW' + k, {}, { day: 7 }); g.run(`${set}; for (const q in FAREWELL) FAREWELL[q].p=q==='${k}'?1:0`);
+    assert.equal(g.run('farewellNow()'), k, k); g.run('openEve()'); assert.ok(g.run("$('sheet').innerHTML").includes(g.run(`FAREWELL.${k}.yes`))); const f = g.run('S.fatigue');
+    g.run("$('fw-stay').onclick()"); g.run("$('fw-on').onclick()"); assert.match(g.run("$('sheet').innerHTML"), /eve-walk/); assert.ok(g.run('S.fatigue') <= f && !g.run('S.left')); assert.equal(g.run('farewellNow()'), null); g.run(`S.endNo[0][1]-=3; ${set}`); assert.equal(g.run('farewellNow()'), k);
+    g.run(`endRun('${k}')`); const t = g.run("$('sheet').innerHTML"); assert.doesNotMatch(t, /undefined|NaN/); assert.match(t, /fw-aar/); assert.equal(g.run('readSave()'), null); g.run("$('fw-aar').onclick()"); assert.doesNotMatch(g.run("$('sheet').innerHTML"), /undefined|NaN|id="nextday"/); }
+  const g = day('FW'); g.run('S.fatigue=99'); assert.equal(g.run('farewellNow()'), null, '第一天沒有人來問'); const p = day('FW', {}, { day: 9 }); p.run('S.fatigue=99; S.peace=true'); assert.equal(p.run('farewellNow()'), null);
+});

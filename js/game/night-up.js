@@ -18,7 +18,9 @@ function eveDown(){
 /** 街上走得到的範圍：兩邊是房子，前面是路障，後面是車道口 */
 /** 鏡頭離人多遠：背後就是房子的時候拉近，不要卡進牆裡 */
 const upBack=(x,sn,dist)=>{ const room=5.2+(sn>0?1:-1)*(x-UP.x); return Math.abs(sn)<.01?dist:Math.min(dist,room/Math.abs(sn)); };
-const upClamp=(x,z)=>[Math.max(UP.x-UP.w,Math.min(UP.x+UP.w,x)), Math.max(UP.z-UP.n,Math.min(UP.z+UP.s,z))];
+const upCar=(x,z)=>{ for (const o of M.passOn||[]) if (PASS_CAR[o.k]&&Math.abs(z-o.z)<2.9&&Math.abs(x-o.x)<1.3) x=o.x+(x<o.x?-1.3:1.3);
+  const a=x-UP.x, b=z-UP.z; return [b>-6.9&&b<-2&&a<-2.35?UP.x-2.35:b>.1&&b<2.5&&a>2.75?UP.x+2.75:x, z]; };      // 路邊停著的車，人走不進去
+const upClamp=(x,z)=>upCar(Math.max(UP.x-UP.w,Math.min(UP.x+UP.w,x)), Math.max(UP.z-UP.n,Math.min(UP.z+UP.s,z)));
 function upActs(add){
   meetActs(add); const n=S.eve.watch||0; add('watch','看一下誰會經過',n>=EVE_WATCH?'街上沒有人了。':'站在騎樓的影子裡，等一下。',T.eveWatch,n>=EVE_WATCH);
   add('sky','站一會兒，什麼都不做','吹一下風。回去會比較好睡。',T.eveSky);

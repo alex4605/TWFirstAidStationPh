@@ -63,7 +63,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .col{min-height:0;display:flex;flex-direction:column;background:var(--panel)}
 #left{border-right:1px solid var(--line)} #right{border-left:1px solid var(--line)}
 #stage{position:relative;min-width:0;background:#06080a;overflow:hidden}
-#scene{display:block;width:100%;height:100%}
+#scene{display:block;width:100%;height:100%} #stage.look,#stage.look *{cursor:grabbing}
 .no3d-note{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;
   color:var(--ink-faint);font-size:13px;line-height:1.9}
 /* 暗角：疲勞越高收得越緊（--vin 透明區、--vo 邊緣濃度，由 render3D 設定） */

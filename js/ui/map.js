@@ -1,5 +1,5 @@
 "use strict";
-/* 還開著 STILL OPEN — 地圖：選急救站、請志工去哪裡找藥。底圖是示意的，不是真的地方 */
+/* 還開著 STILL OPEN — 地圖：選急救站、志工去哪裡找藥。底圖是示意的，不是真的地方 */
 const FRONT_LINE='M182 -4C176 18 190 34 184 52S172 98 186 128';
 /** 紅線今天在哪裡：跟早上那張簡圖的南部登陸場同進退（右邊是正的）。沒選過身分、或還沒開站，就畫在原本的位置；收回了就沒有線 */
 const frontShift=d=>{ const r=Math.max(...frontAt(d).slice(1).map(f=>f.r)); return r<=1?null:Math.max(-4,Math.min(8,(8-r)*1.6)); };
@@ -25,32 +25,32 @@ const placeMap=cur=>mapBox(Object.entries(PLACE).map(([id,o])=>mapPin(...STATION
 function scoutMap(L, attr){
   const [sx,sy]=STATION_AT[me().place], S0=scoutSpots();
   const roads=`<svg class="mroads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${S0.filter(w=>L.includes(w)).map(w=>{ const a=scoutAt(w); return `<path d="M${mapX(sx)} ${sy}L${mapX(a.x)} ${a.y}"/>`; }).join('')}</svg>`;
-  return mapBox(`<span class="mhere" style="left:${mapX(sx)}%;top:${sy}%" title="本站"></span>`+(S.who?nearSpots(S0.map(w=>{ const a=scoutAt(w); return [a.x,a.y]; })).map((f,i)=>`<span class="mnear" style="left:${mapX(f.x)}%;top:${f.y}%" title="${f.n}">${'甲乙丙'[i]}</span>`).join(''):'')+S0.map((w,i)=>{ const a=scoutAt(w); return mapPin(a.x,a.y,`go ${a.far?'far':''}`,`${attr}="${i}" aria-pressed="${L.includes(w)}" aria-label="${w}"`,String(i+1)); }).join(''),'請志工去哪裡找藥',roads);
+  return mapBox(`<span class="mhere" style="left:${mapX(sx)}%;top:${sy}%" title="本站"></span>`+(S.who?nearSpots(S0.map(w=>{ const a=scoutAt(w); return [a.x,a.y]; })).map((f,i)=>`<span class="mnear" style="left:${mapX(f.x)}%;top:${f.y}%" title="${f.n}">${'甲乙丙'[i]}</span>`).join(''):'')+S0.map((w,i)=>{ const a=scoutAt(w); return mapPin(a.x,a.y,`go ${a.far?'far':''}`,`${attr}="${i}" aria-pressed="${L.includes(w)}" aria-label="${w}"`,String(i+1)); }).join(''),'志工去哪裡找藥',roads);
 }
 const spotLine=(w,when)=>{ const a=scoutAt(w); return `${when}・曝光 +${a.expo}${a.far?'・遠，多一項用得到的':''}${a.line>0?'・戰線今天靠近這裡':a.line<0?'・戰線退了，比較好走':''}`; };
-/** 開站前的那一塊：地圖加清單，兩邊點哪一個都可以 */
+const lowTag=w=>{ const L=scoutLow(w); return L.length?`<small class="low">架上剩不多：${L.map(drugShort).join('、')}</small>`:''; };
+const saidLine=r=>r?`<small class="${r.ok?'yes':'nope'}">${r.who}：「${r.t}」</small>`:'';
+/** 開站前的那一塊：站長的安排，加上你可以提的意見。地圖和清單點哪一個都可以 */
 function scoutPane(){
-  if (S.who&&worldStay()) return '<div class="note">今天外面的路不能走，志工都留在站裡。前幾天打聽到的地方，明天再去。</div>';
-  const L=S.go, when=scoutTimes(L), W=scoutSpots();
-  return `${scoutMap(L,'data-go')}<div class="spots">${W.map((w,i)=>`<button data-go="${i}" aria-pressed="${L.includes(w)}" ${!L.includes(w)&&L.length>=SCOUT_MAX?'disabled':''}><b>${i+1}</b><span>${w}<small>${spotLine(w, L.includes(w)?clock(when[w])+' 回來':`來回 ${scoutAt(w).min} 分`)}</small><small>${scoutHint(w)}</small></span></button>`).join('')}</div>
-    <p class="sm">選了 ${L.length} 組，最多 ${SCOUT_MAX} 組。不派也可以：少幾箱要整理，天上也比較安靜。</p>`;
+  if (S.who&&worldStay()) return '<div class="note">站長說，今天外面的路不能走，志工都留在站裡。前幾天打聽到的地方，明天再去。</div>';
+  const L=S.go, D=S.scoutSay||{}, left=SAY_MAX-Object.keys(D).length, when=scoutTimes(L), W=scoutSpots();
+  return `<div class="note"><b>站長</b><br>早上跟守路口的人、民防隊談過了。${L.length?`今天去 ${L.length} 個地方。`:'今天先不派人。'}架上缺什麼你最清楚，有意見就說。</div>${scoutMap(L,'data-go')}<div class="spots">${W.map((w,i)=>`<button data-go="${i}" aria-pressed="${L.includes(w)}" ${D[w]||left<1?'disabled':''}><b>${i+1}</b><span>${w}<small>${spotLine(w, L.includes(w)?clock(when[w])+' 回來':`來回 ${scoutAt(w).min} 分`)}</small><small>${scoutHint(w)}</small>${lowTag(w)}${saidLine(D[w])||(L.includes(w)?`<small>${chiefWhy(w)}</small>`:'')}<em>${D[w]?(D[w].ok?'照你說的改了':'維持原來的安排'):left<1?'':L.includes(w)?'建議不要去':'建議去這裡'}</em></span></button>`).join('')}</div>
+    <p class="sm">你還可以提 ${left} 次意見。最後去哪裡由站長決定，一天最多 ${SCOUT_MAX} 組。</p>`;
 }
 function bindScout(){
   const box=$('scoutbox'); if (!box) return;
-  box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const w=scoutSpots()[+b.dataset.go], on=S.go.includes(w);
-    if (!on && S.go.length>=SCOUT_MAX) return;
-    S.go=on?S.go.filter(x=>x!==w):[...S.go,w]; sfx('ui'); box.innerHTML=scoutPane(); bindScout(); });
+  box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ sayScout(scoutSpots()[+b.dataset.go]); sfx('ui'); box.innerHTML=scoutPane(); bindScout(); });
 }
 /** 白天打開地圖：誰在外面、幾點回來，要不要再跑一趟 */
 function openMap(){
   if (S.over || !$('modal').hidden) return;
-  const W=scoutSpots(), sent=S.sent||planned().map(j=>j.from.where), no=scoutWhyNot();
+  const W=scoutSpots(), sent=S.sent||planned().map(j=>j.from.where), no=scoutWhyNot(), nope=w=>{ const r=(S.scoutSay||{})[w]; return r&&r.day&&!r.ok?r:null; };
   const st=w=>{ const j=JOBS.slice(S.nextJob).find(x=>x.kind==='scav'&&x.from.where===w); return S.jobs.some(x=>x.kind==='scav'&&x.from.where===w)?'已經帶回來了':!j?'沒有回來':j.held?'停在外面，等天上安靜':S.t<(j.out||0)?`${clock(j.out)} 出發，${clock(j.t)} 左右回來`:`在路上，${clock(j.t)} 左右回來`; };
-  openModal(`<h1>地圖</h1><p class="mlede">你不離站，請志工去。越遠越晚回來，進出也越顯眼。${no?`<br><b>${no}。</b>`:'今天還可以加派一趟。'}</p>${scoutMap(sent,'data-look')}
+  openModal(`<h1>地圖</h1><p class="mlede">去哪裡由站長和守路口的人、民防隊決定。越遠越晚回來，進出也越顯眼。${no?`<br><b>${no}。</b>`:'今天還可以建議加派一趟。'}</p>${scoutMap(sent,'data-look')}
     <div class="spots">${W.map((w,i)=>sent.includes(w)?`<div class="spot on"><b>${i+1}</b><span>${w}<small>${st(w)}</small></span></div>`
-      :`<button data-send="${i}" ${no?'disabled':''}><b>${i+1}</b><span>${w}<small>${spotLine(w,`${clock(S.t+scoutAt(w).min)} 回來`)}</small><small>${scoutHint(w)}</small></span></button>`).join('')}</div>
+      :`<button data-send="${i}" ${no||nope(w)?'disabled':''}><b>${i+1}</b><span>${w}<small>${spotLine(w,`${clock(S.t+scoutAt(w).min)} 回來`)}</small><small>${scoutHint(w)}</small>${lowTag(w)}${saidLine(nope(w))}<em>${no||nope(w)?'':'建議加派'}</em></span></button>`).join('')}</div>
     <div class="btnrow"><button class="gbtn" id="mp-x" data-esc>回去</button></div>`,()=>{
     $('mp-x').onclick=()=>closeModal();
     $('sheet').querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{ const t=$('sheet').querySelectorAll('.spots>*')[+b.dataset.look]; if (t && t.scrollIntoView) t.scrollIntoView({block:'nearest'}); });
-    $('sheet').querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>{ sendScout(W[+b.dataset.send]); closeModal(); }); });
+    $('sheet').querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>{ const r=askScout(W[+b.dataset.send]); closeModal(); if (r&&r.ok) say(r.who,r.t,4800); else openMap(); }); });
 }

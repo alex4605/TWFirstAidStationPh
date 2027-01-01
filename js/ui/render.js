@@ -284,6 +284,7 @@ function showResult(){
 }
 function drawDetail(){
   if (eveOn()){ renderEve(); return; }
+  if (S.left){ put('detail',`<div class="pane"><h2>這一輪結束了</h2><div class="sub">${clock(S.left.t)}　·　${dayName(DAY)}</div><div class="note">按上方的「最後一頁」可以再看一次，或從那裡再跑一場。</div></div>`); return; }
   if (S.over){ put('detail',`<div class="pane"><h2>這一班已經結束</h2><div class="sub">20:00　·　${dayName(DAY)}白班</div>
     <div class="note">今天的處方、諮詢與處置都整理在檢討報告裡。按上方的「檢討報告」可以再打開來看，或從那裡接續下一天。</div></div>`); return; }
   if (S.task){

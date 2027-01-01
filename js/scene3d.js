@@ -68,7 +68,7 @@ function optimizeStatic(){
   [M.player,M.art,M.bench,M.lock,M.genLed,M.pool,M.cone,M.work,M.winLight,M.fglow,dust,debrisPts,M.motes]
     .forEach(K);
   Object.values(M.outside||{}).forEach(K);                              // 只顯示選到的地點那一組，不能併進大塊
-  Object.values(M.living).forEach(K);
+  K(M.ramp); Object.values(M.living).forEach(K);
   Object.values(M.glows||{}).forEach(K);
   if (M.emg) [...M.emg.glows,...M.emg.exit].forEach(K);
   [M.baskets,M.labels,M.occ,M.sec,M.lights,...M.occ.map(m=>m.userData.hang)].forEach(a=>(a||[]).forEach(K));
@@ -339,11 +339,11 @@ function drawFridge(){
 function stepPlayer(dt){
   walkStep();                                   // 走路的作業進行中：人照進度往目的地走
   player.move=false;
-  const k=(S.task&&S.task.walk)?{}:player.keys;
+  const k=(S.task&&S.task.walk)||S.leave?{}:player.keys;
   if (k.q) player.yaw+=dt*1.5;
   if (k.e) player.yaw-=dt*1.5;
   let mx=0,mz=0;
-  if (k.w) mz+=1; if (k.s) mz-=1; if (k.a) mx-=1; if (k.d) mx+=1;
+  if (k.w) mz+=1; if (k.s) mz-=1; if (k.a) mx+=1; if (k.d) mx-=1;      // 面向 (sin,cos)，右手邊是 (-cos,sin)
   if (mx||mz){ const l=Math.hypot(mx,mz); mx/=l; mz/=l;
     player.move=true; player.face=Math.atan2(mx*Math.cos(player.yaw)+mz*Math.sin(player.yaw), mz*Math.cos(player.yaw)-mx*Math.sin(player.yaw));
     const sp=3.9*dt, cs=Math.cos(player.yaw), sn=Math.sin(player.yaw);
@@ -404,15 +404,17 @@ function stepCamera(px,pz,dt){
     C.fly=CALM?0:1; C.from=cam.position.toArray(); return; }
   C.x+=(px-C.x)*ease(9); C.z+=(pz-C.z)*ease(9);
   let dyaw=player.yaw-C.yaw; dyaw=Math.atan2(Math.sin(dyaw),Math.cos(dyaw));
-  C.yaw+=Math.max(-2.4*dt,Math.min(2.4*dt,dyaw*ease(7)));     // 一秒最多轉 140 度左右：走回藥局要轉半圈，不能一下甩過去
+  C.yaw+=Math.max(-(M.look?9:2.4)*dt,Math.min((M.look?9:2.4)*dt,dyaw*ease(M.look?18:7)));     // 一秒最多轉 140 度左右：走回藥局要轉半圈，不能一下甩過去
+  C.tilt=(C.tilt||0)+(player.tilt-(C.tilt||0))*ease(12);      // 右鍵上下拖：鏡頭升降，看的地方跟著低下去或抬起來
   C.zoom+=((player.wide?1:0)-C.zoom)*ease(4.5);
   const zz=C.zoom*C.zoom*(3-2*C.zoom), mix=(a,b)=>a+(b-a)*zz;
   const cs=Math.cos(C.yaw), sn=Math.sin(C.yaw);
   const up=upOn(), dist=up?upBack(C.x,sn,mix(5.2,9)):mix(8.5,16.5), ht=up?mix(2.3,4.5):mix(5.5,13.5), look=mix(2.3,4.5);      // 地面層的鏡頭放低，才看得到天邊
   let sx=0,sy=0;
   if (shake>0){ shake=Math.max(0,shake-dt*1.5); if (!CALM){ sx=fxRnd(-.25,.25)*shake; sy=fxRnd(-.2,.2)*shake; } }
-  cam.position.set(C.x-sn*dist+sx, ht+sy, C.z-cs*dist);
-  const at=[C.x+sn*look, up?2.5:mix(.05,.2), C.z+cs*look];
+  const tl=C.tilt, lift=up?tl*(tl>0?2.2:.9):tl*(tl>0?2.5:3.2);
+  cam.position.set(C.x-sn*dist+sx, ht+lift+sy, C.z-cs*dist);
+  const at=[C.x+sn*look, (up?2.5:mix(.05,.2))-(tl<0?tl*(up?2.6:1.6):up?tl*1.6:0), C.z+cs*look];
   if (C.fly>0){                                          // 剛離開主選單：鏡頭從選單的位置滑到藥師背後
     C.fly=Math.max(0,C.fly-dt/1.5); const f=C.fly*C.fly*(3-2*C.fly);
     cam.position.set(...cam.position.toArray().map((v,i)=>v+(C.from[i]-v)*f)); at.forEach((v,i)=>{ at[i]=v+(C.at[i]-v)*f; }); }
@@ -435,7 +437,7 @@ function stepGestures(dt){
     const on=!!(r.job||r.chore) && !g.userData.walk.pts.length;
     animate(g,dt,{work:on, look:on?0:lookMe(g,2.6)}); holdMeds(g); });      // 配藥、分裝、盤點：手上真的有東西
   visitors.forEach(v=>{ if (v.npc) return; const bend=boxPose(v); animate(v.g,dt,{carry:v.carry||bend>0, bend}); });
-  M.sec.forEach(g=>{ if (g.visible) animate(g,dt); });
+  M.sec.forEach(g=>{ if (g.visible) animate(g,dt); }); poseComers(dt);
 }
 /** 讀數、燈與光暈：都跟著發電機、冷藏庫與油量走 */
 function stepLights(dt,now){

@@ -1069,3 +1069,10 @@ test('在車道口的時候，不顯示調劑的第一次提示；回來還要�
   const g = open(); g.run("coached.clear(); var a=pushJob({...RAW_JOBS.find(x=>x.kind==='rx'),t:0}); S.started=true; S.sel=a.n; renderDetail()"); assert.equal(g.run("$('coach').hidden"), false);
   g.run('openGate(); renderDetail()'); assert.equal(g.run("$('coach').hidden"), true); g.run('closeGate(); renderDetail()'); assert.equal(g.run("$('coach').hidden"), false);
 });
+
+test('WASD：面向哪裡，D 都是往右手邊、A 往左手邊；W 往前、S 往後', () => {
+  const g = open();
+  for (const yaw of [0, Math.PI / 2, Math.PI, -1]) for (const [k, turn] of [['w', 0], ['d', -Math.PI / 2], ['s', Math.PI], ['a', Math.PI / 2]]) {
+    const [x, z] = JSON.parse(g.run(`JSON.stringify((()=>{ player.pos=[1,0]; player.yaw=${yaw}; for (const q in player.keys) player.keys[q]=false; player.keys.${k}=true; stepPlayer(.05); player.keys.${k}=false; return [player.pos[0]-1,player.pos[1]]; })())`));
+    const d = Math.hypot(x, z); assert.ok(d > .1); assert.ok(Math.abs(x / d - Math.sin(yaw + turn)) < .01 && Math.abs(z / d - Math.cos(yaw + turn)) < .01, `${k} 在 ${yaw.toFixed(1)} 走錯方向`); }
+});

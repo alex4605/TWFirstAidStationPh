@@ -43,9 +43,9 @@ function buildStreet(place){
   // 電線桿
   const P=[-4,-11,-21,-33,-45]; P.forEach((z,i)=>{ const ry=place==='front'&&i%2?.16:0; put(.20,7.4,.20,0x4a4a46,4.0,3.7,z,0,ry); put(1.7,.10,.10,0x4a4a46,4.0,7.0,z,0,ry); if (i<4) [-.7,.7].forEach(k=>put(.025,.025,z-P[i+1],0x0e1214,4.0+k,6.95,(z+P[i+1])/2)); });
   // 停著的車：積了灰，一台少了輪子
-  const row=n=>l=>[0x5a3a36,0x3a4a55,0x6a6a66,0x3f4f42,0x2c3033].slice(0,n).forEach((c,i)=>scooterBody(l,c,{dusty:1,at:[0,0,i*.72]})), dust={dusty:1}, shop=place!=='rural';
-  carLot(g,[[-3.45,0,-4.4,-1.54,l=>VEH.car(0,l,0x4d5f68,dust)],[3.5,0,1.6,.55,l=>VEH.scooter(0,l,dust),1],[3.62,0,.9,.65,l=>VEH.scooter(0,l,dust),1],...(shop?[[-4.25,.1,2.2,.28,row(5),1]]:[])]);
-  carLot(g,[[-3.5,0,-25,1.60,l=>VEH.van(0,l,dust),1],[3.1,0,-29,-1.54,l=>VEH.car(0,l,0x6a4a46,dust),1],...(shop&&place!=='front'?[[4.5,.1,-25,2.94,row(3),1]]:[])]);
+  const row=n=>l=>[0x5a3a36,0x3a4a55,0x6a6a66,0x3f4f42,0x2c3033].slice(0,n).forEach((c,i)=>scooterBody(l,c,{dusty:1,at:[0,0,i*.72]})), dust={dusty:1}, dirt=DIRT[Math.max(0,postNow().t)], shop=place!=='rural';
+  carLot(g,[[-3.45,0,-4.4,-1.54,l=>VEH.car(0,l,0x4d5f68,dust)],[3.5,0,1.6,.55,l=>VEH.scooter(0,l,dust),1],[3.62,0,.9,.65,l=>VEH.scooter(0,l,dust),1],...(shop?[[-4.25,.1,2.2,.28,row(5),1]]:[])],dirt);
+  carLot(g,[[-3.5,0,-25,1.60,l=>VEH.van(0,l,dust),1],[3.1,0,-29,-1.54,l=>VEH.car(0,l,0x6a4a46,dust),1],...(shop&&place!=='front'?[[4.5,.1,-25,2.94,row(3),1]]:[])],dirt);
   (place==='rural'?[[-6.2,-7],[5.8,-22],[-6.4,-27]]:[[-4.7,-20.6],[4.7,-26.5],[-4.7,-34]]).forEach(([x,z],i)=>{ const trunk=rod(.15,2.7,0x4a3d30,{seg:7,top:.10}); trunk.position.set(cx+x,1.35,cz+z); trunk.rotation.z=.04; L.push(trunk); put(.10,1.1,.10,0x4a3d30,x+.3,2.9,z,0,-.6);
     [[0,3.5,0,1.0],[.75,3.2,.3,.72],[-.7,3.3,-.3,.70],[.15,4.25,.1,.66],[.1,3.2,.75,.62]].forEach(([a,y,b,r],k)=>{ const m=new THREE.Mesh(geo('leaf'+(k%2),()=>new THREE.IcosahedronGeometry(1,1)),stdMat([0x33472f,0x3b5235,0x2e402b,0x425a3a,0x374c31][k],.95,0,0,1)); m.position.set(cx+x+a,y,cz+z+b); m.scale.set(r,r*.78,r); m.rotation.y=k*1.3+i; L.push(m); }); });
   { const m=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.43),new THREE.MeshStandardMaterial({map:textTex('↓ 避難 急救站','#8a6a14','#14181a'),roughness:.9,side:THREE.DoubleSide})); m.position.set(cx+2.75,3.75,cz-4.05); g.add(m); put(1.76,.49,.04,0x2a3032,2.75,3.75,-4.08); [-.6,.6].forEach(k=>put(.03,.6,.03,0x2a3032,2.75+k,4.2,-4.08)); put(2.2,.07,.07,0x4a4a46,3.0,4.5,-4.08); }
@@ -98,7 +98,7 @@ function dressStreet(W,night){
   for (let i=0;i<hit;i++){ const x=[1.9,-1.6,.6][i], z=[4.6,-3.6,-6][i]; const c=rod(1.0,.05,0x0c0e0f,{seg:18,rough:1}); c.position.set(UP.x+x,.03,UP.z+z); L.push(c); for (let k=0;k<16;k++){ const a=k/16*6.283, r=1+R()*.5; put(.16+R()*.3,.1+R()*.2,.16+R()*.3,[0x4c5150,0x5f5c57][k%2],x+Math.cos(a)*r,.08,z+Math.sin(a)*r,a,R()*.6); } }      // 今天打在門口的那一下
   const share={move:.018,hold:.035,peace:.34}[mood]*(W.place==='front'&&mood!=='peace'?.5:1);
   if (night) W.wins.forEach(([x,y,z],i)=>{ const r=keyedRand('win'+warDay()+'|'+i); if (r<share) put(.06,1.12,.92,0x8a5a2a,x,y,z,0,0,{emissive:r<share*.3?0xd9b070:0xc98238,ei:mood==='peace'?1.1:.55}); });
-  addBaked(D,L);
+  buildWorks(W,D,L,post,night); addBaked(D,L);
   // 鐵門上的公告：照現在的狀況換
   if (W.place!=='rural') keyedShuffle(NOTICE[mood],'note'+Math.floor(warDay()/3)).slice(0,3).forEach((n,i)=>{ const q=[-1,1,1][i], x=STREET[W.place][3]-.09, p=new THREE.Mesh(new THREE.PlaneGeometry(.74,.98),new THREE.MeshStandardMaterial({map:noticeTex(n),roughness:.95}));
     p.position.set(UP.x+q*x,1.55-i*.05,UP.z+[-.6,-2.1,-1.3][i]); p.rotation.set(0,-q*Math.PI/2,0); p.rotateZ((i-1)*.05); p.userData.nav=0; D.add(p); });
@@ -205,5 +205,5 @@ function stepStreet(dt){
   W.guards.forEach((b,k)=>{ if (b.visible) b.children.forEach((m,i)=>animate(m,dt,{look:seeYou(m,Math.sin(W.t*.35+i*2.1)*.8),stand:i?1:0})); });
   W.line.forEach((m,i)=>{ if (m.visible) animate(m,dt,{look:seeYou(m,Math.sin(W.t*.2+i*1.7)*.6),stand:i===1?1:i===3?3:0}); });
   if (W.watch.visible){ animate(W.wm,dt,{look:seeYou(W.wm,Math.sin(W.t*.27)*.9)}); W.ember.material.opacity=.35+.65*Math.max(0,Math.sin(W.t*.9))**3; }
-  stepLife(W,dt); stepPass(dt);
+  stepLife(W,dt); stepPass(dt); stepWorks(W,dt);
 }

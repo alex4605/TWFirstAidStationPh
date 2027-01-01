@@ -217,7 +217,7 @@ function buildCrew(){
   M.sec = SECURITY.map(sp=>{
     const k=sp.kit;
     const g=person(k.col, false, {trouser:k.trouser, helmet:k.helmet, cap:k.cap,
-      vest:k.vest, band:k.band, skin:SKIN[k.skin||0], style:'short', boot:true, pack: sp.k==='en'?0x5a5648:null});
+      vest:k.vest, band:k.band, camo:k.camo, half:k.half, skin:SKIN[k.skin||0], style:'short', boot:true, pack: sp.k==='en'?0x5a5648:null});
     g.visible=false; scene.add(g);
     const tag=new THREE.Mesh(new THREE.PlaneGeometry(1.0,.26),
       new THREE.MeshBasicMaterial({map:textTex(sp.name,'#12181b','#'+(k.band||0x9aa89f).toString(16).padStart(6,'0')),

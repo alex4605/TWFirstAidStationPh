@@ -49,7 +49,7 @@ function unpackState(nodes, known){
     for (const k in n.o) o[k]=val(n.o[k]); });
   return made[0];
 }
-const canSave=()=>storeOK && S.started && !S.over && !S.task && !S.parked && !(S.taskStack||[]).length && !S.modalQ.length && $('modal').hidden;
+const canSave=()=>storeOK && !S.leave && S.started && !S.over && !S.task && !S.parked && !(S.taskStack||[]).length && !S.modalQ.length && $('modal').hidden;
 function saveGame(){
   if (!canSave()) return false;
   try {
@@ -62,7 +62,7 @@ function autoSave(){ if (S.t-lastSave>=SAVE_EVERY) saveGame(); }
 /** 白班結束：接下來可以繼續的是「明天早上」 */
 function saveNextDay(){
   if (!storeOK) return;
-  if (S.peace){ try { localStorage.removeItem(SAVE_KEY); } catch(e){ /* 沒有存檔可以刪 */ } return; }      // 停火了：沒有下一班
+  if (S.peace||S.left){ try { localStorage.removeItem(SAVE_KEY); } catch(e){ /* 沒有存檔可以刪 */ } return; }      // 停火了、離開了：沒有下一班
   try { localStorage.setItem(CARRY_KEY(DAY+1), JSON.stringify(buildCarry()));
     localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_V, kind:'next', seed:SEED, day:DAY+1, shift:DAY_SHIFT, t:0, at:Date.now()})); } catch(e){ /* 存不了就只能重來 */ }
 }

@@ -5,8 +5,8 @@ function renderGate(){
   put('detail',`<div class="pane eve"><h2>${up?'地面層':'車道口'}</h2>
     <div class="sub">${clock(S.t)}　·　${up?`在外面 ${Math.round(D.min)} 分鐘　·　曝光 ${Math.round(S.expo)}`:S.peace?'沒有管制':`白天管制，${G.n}在這裡`}</div>
     <div class="note">${s.who?`<b>${s.who}</b><br>`:''}${s.t}</div>${up&&D.look&&s.t!==D.look?`<div class="note">${D.look}</div>`:''}
-    ${up&&!S.peace&&D.min>=DAY_CALL?'<div class="note warn">已經待很久了。再不下去，他們會上來帶你。</div>':''}
-    <div class="acts">${gateActs().map(a=>`<button class="act" data-gate="${a.id}" ${a.off?'disabled':''}><span class="an">${a.n}${a.why?`<span class="aw">${a.why}</span>`:''}</span><span class="ac">${a.off?(a.id==='climb'?'現在不行':'做過了'):a.min===null?'走回去':minTag(a.min)}</span></button>`).join('')}</div>
+    ${up&&!S.peace&&!S.leave&&D.min>=DAY_CALL?'<div class="note warn">已經待很久了。再不下去，他們會上來帶你。</div>':''}
+    <div class="acts">${gateActs().map(a=>`<button class="act" data-gate="${a.id}" ${a.off?'disabled':''}><span class="an">${a.n}${a.why?`<span class="aw">${a.why}</span>`:''}</span><span class="ac">${a.off?(a.id==='climb'?'現在不行':'做過了'):a.min===null?({leave:'離開',turn:'走回去'}[a.id]||'走回去'):minTag(a.min)}</span></button>`).join('')}</div>
     ${pending().length?`<p class="sm">佇列有 ${pending().length} 件在等。點一件工作，就會${up?'下來':'回去'}處理。</p>`:''}</div>`);
 }
 function bindGate(){

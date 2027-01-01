@@ -28,7 +28,7 @@ const GAP=.5, BODIES=[];
 function listBodies(){
   BODIES.length=0; BODIES.push(M.player);
   for (const n of M.npcs) BODIES.push(n.g);
-  for (const L of [M.helperNpcs,M.bodies,M.sec]) for (const g of L||[]) if (g.visible) BODIES.push(g);
+  for (const L of [M.helperNpcs,M.bodies,M.sec,M.comers]) for (const g of L||[]) if (g.visible) BODIES.push(g);
 }
 function giveWay(g,dt,step){
   const p=g.position, o=g.userData.off||(g.userData.off=[0,0]); p.x-=o[0]; p.z-=o[1];

@@ -153,12 +153,12 @@ function tickPatrol(dt){
   S.patrolIn=(S.patrolIn==null?rnd(30,70):S.patrolIn)-dt;
   if (S.patrolIn>0) return;
   // 出現一組巡邏
-  const pool=[]; SECURITY.forEach((sp,i)=>{ for(let k=0;k<sp.w;k++) pool.push(i); });
+  const pool=[], far=Math.max(0,postNow().t); SECURITY.forEach((sp,i)=>{ if (sp.near && (far<sp.near || S.peace)) return; for(let k=0;k<sp.w;k++) pool.push(i); });
   const k=pick(pool);
   S.patrol={k, sp:SECURITY[k], i:0, pos:PATROL_IN.slice(), t:0, said:0, cool:0};
   S.patrolSeen=S.patrolSeen||[]; S.patrolSeen.push({t:S.t, name:SECURITY[k].name, k:SECURITY[k].k});
   log(`車道口有人進來：${SECURITY[k].name}（${SECURITY[k].tag}）。`,'l-key');
-  if (SECURITY[k].lang) narrate(`他的迷彩樣式你不太認得。臂章也不是國軍的。`,5000);
+  if (SECURITY[k].lang) narrate(SECURITY[k].k==='plain'?'他穿著便服，說話有口音。守門的人看過他的證件，才讓他下來。':'他的迷彩樣式你不太認得。臂章也不是國軍的。',5000);
 }
 /* 閒聊不能抽主亂數：要不要插話看的是字條還排著幾句，那是真實時間，每台機器不一樣——
    抽了的話，同一個種子後面的事件就會跟著不一樣。這裡用第幾次閒聊決定。 */
