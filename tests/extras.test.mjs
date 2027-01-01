@@ -56,3 +56,10 @@ test('街上的人：會那項專長才多一種回法，不會的人看到的�
   const said = J(g, "(S.meetAsk='e-ally',meetSay(2))"); assert.ok(said.who && said.t.length > 10); assert.deepEqual(J(g, 'S.metDid.at(-1)').slice(0, 2), ['e-ally', 2]); assert.equal(J(no, "[(S.meetAsk='jp',meetSay(2))]")[0], null);
   for (const [id, k] of Object.entries(J(g, 'STREET_KNOW'))) { assert.ok(g.run(`STREET_MEET.some(m=>m.id==='${id}')`), id); assert.ok(k[0].every(x => g.run(`'${x}' in ALSO`)), id); }
 });
+
+test('你會的事，在街上用得到：一天裡先讓用得上的人出現，只有一個，其他的照舊', () => {
+  let hit = 0; for (let s = 0; s < 20; s++) { const g = loadGame({ seed: 'USE' + s }); g.run("setWho({from:'second',also:['ja','kids','elec'],place:'town'}); applyWho(); S.met=[]; nextMeet(false); nextMeet(false); nextMeet(false)");
+    if (g.run('S.metToday.some(id=>knowOf(id))')) hit++; assert.equal(g.run('new Set(S.met).size'), 3); }
+  assert.ok(hit >= 15, `二十趟裡有 ${hit} 趟遇到`);
+  const g = loadGame({ seed: 'STILL' }); for (const t of [30, 300, 600]) { g.run(`S.t=${t}`); assert.ok(g.run('dayStill().length') > 8); assert.ok(!/undefined/.test(g.run('dayStill()'))); }
+});
