@@ -102,8 +102,8 @@ function stepWalk(o,dt,on){
     if (u.sv==null){ u.sv=[0,0]; m.rotation.y=Math.atan2(dx,dz); m.position.set(nx,swHigh(nx,nz),nz); }
     else { u.sv=[(nx-px)/dt,(nz-pz)/dt]; m.position.x=nx; m.position.z=nz; m.position.y+=(swHigh(nx,nz)-m.position.y)*Math.min(1,dt*9); turnTo(m,o.sp>.1?Math.atan2(dx*o.sp-dz*(t-to)*k/dt*.6,dz*o.sp+dx*(t-to)*k/dt*.6):Math.atan2(dx,dz),dt*7); }
     passStep(m,dt,j,o.k,o.see); });
-  if (o.tool){ const a=o.men[0].visible?o.men[0].position:{x:lx,y:swHigh(lx,lz),z:lz}, last=o.men[o.men.length-1], far=o.len>1.5&&last.visible&&o.men[0].visible; o.tool.visible=o.s<o.R.len&&(o.s>=o.len||!o.hide); let ry=o.men[0].rotation.y-Math.PI/2;
-    if (far) ry=Math.atan2(-(a.z-last.position.z),a.x-last.position.x); o.tool.position.set(a.x,a.y,a.z); o.tool.rotation.y=ry; }
+  if (o.tool){ const a=o.men[0].visible?o.men[0].position:{x:lx,y:swHigh(lx,lz),z:lz}, last=o.men[o.men.length-1], far=/^(litter|sheet|gurney)$/.test(PASS_WALK[o.k].tool)&&last.visible&&o.men[0].visible; o.tool.visible=o.s<o.R.len&&(o.s>=o.len||!o.hide); let ry=o.men[0].rotation.y-Math.PI/2;
+    if (far) ry=Math.atan2(-(a.z-last.position.z),a.x-last.position.x); o.tool.position.set(a.x,a.y,a.z); o.tool.rotation.y=ry; }      // 前後抬的照兩個人的連線擺，一個人推的跟著他轉
   return alive;
 }
 
