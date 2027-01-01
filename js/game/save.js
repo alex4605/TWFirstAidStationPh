@@ -3,9 +3,9 @@
    手上沒有正在做的事、也沒有對話框的時候，每隔幾分鐘把整場的狀態寫進這台瀏覽器。
    不在「事情做到一半」存：那時候的狀態帶著還沒執行的收尾，存不下來。所以繼續遊戲會回到最近的一個空檔。
    只留一份。存的是資料，不是畫面；畫面載入後照資料重畫。 */
-const SAVE_KEY='stillopen.save', SAVE_V=1, SAVE_EVERY=2;      // 每 2 遊戲分鐘
+const SAVE_KEY='stillopen.save', SAVE_V=1, SAVE_EVERY=2, SAVE_GAP=2500;      // 每 2 遊戲分鐘；8 倍速時兩分鐘不到一秒，真實時間至少隔 2.5 秒
 const GO_KEY='stillopen.go';                                  // 重新載入之後要直接做什麼（不經過選單）
-let lastSave=-1e9;
+let lastSave=-1e9, savedAt=-1e9;
 const saveRoots=()=>({S,JOBS,DRUGS,PATIENTS,RX_STAT,S_MCI,CARRY,pos:player.pos,yaw:player.yaw});
 
 /* 審過的內容（藥名、規格、過敏史、診斷……）永遠用目前這一版的，不跟著存檔走：
@@ -56,9 +56,9 @@ function saveGame(){
     localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_V, kind:'shift', seed:SEED, day:DAY, shift:DAY_SHIFT, t:S.t, at:Date.now(),
       bank:BANK, left:pending().length, rng:rng.at(), nodes:packState(saveRoots())}));
   } catch(e){ return false; }                        // 存不下（空間滿了）：不影響這一場
-  lastSave=S.t; return true;
+  lastSave=S.t; savedAt=Date.now(); return true;
 }
-function autoSave(){ if (S.t-lastSave>=SAVE_EVERY) saveGame(); }
+function autoSave(){ if (S.t-lastSave>=SAVE_EVERY && (lastSave<0 || Math.abs(Date.now()-savedAt)>=SAVE_GAP)) saveGame(); }      // 切走、關掉網頁的時候另外會存（main.js），不受這個間隔限制
 /** 白班結束：接下來可以繼續的是「明天早上」 */
 function saveNextDay(){
   if (!storeOK) return;

@@ -27,7 +27,12 @@ const WAR_NEWS=[
   [1,  -2,{move:['北部的登陸場被切成兩塊。收音機念了兩遍。','南部有一段海岸線拿回來了。念的人聲音有一點抖。','對面的船往外海退了。沒有說為什麼。'], hold:['地面停火了六個小時。天上沒有停。','兩邊的代表一起出現在照片裡。沒有握手，但是坐在同一張桌子。','最難的那一條談好了，剩下的是時間。']}],
 ];
 /** 從第一天推到第 d 天：那天早上聽到什麼、停火日估在哪一天。最後兩天內定案，不再變 */
+const warDays=new Map();                                         // 每一個畫面都會問，frontAt 一次問好幾天：算過的記著
 function warAt(d){
+  if (!warDays.has(d)) warDays.set(d,Object.freeze(warOn(d)));
+  return warDays.get(d);
+}
+function warOn(d){
   let end=WAR_MIN+3+Math.floor(warRand('base')*8), news=null, moved=0; const used={};      // 同一類的消息輪流用，用完才重來
   for (let n=2;n<=d;n++){
     if (end-n<=1){ news=null; moved=0; continue; }
