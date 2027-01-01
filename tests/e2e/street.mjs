@@ -34,7 +34,9 @@ export const street = ({ seed = 1, mins = 2.5, detail = false } = {}) => {
   {      // 你站在車前面：守路口的人開口一次，喇叭最多三次，車不會碰到你
     passClear(); M.passT = 1e9; postNow = () => ({ t: 0, k: 'check', anti: [] }); showStreet(true); player.pos = [UP.x + .4, UP.z - 4.2]; for (let i = 0; i < 60 && !(M.passOn[0] && M.passOn[0].gate); i++) { passClear(); M.passT = 1e9; passBy('amb'); }
     const o = M.passOn[0], horn = sndHorn, talk = say; let h = 0, s = 0, hit = false; sndHorn = () => { h++; }; say = () => { s++; };
-    for (let i = 0; i < 60 * 60; i++) { stepPass(fr); if (carHits(o, ...player.pos, .3)) hit = true; } sndHorn = horn; say = talk;
+    const B = M.street.dress.userData.boom; let low = 1, high = -1;      // 橫桿：桿子要往上，不是往地底下
+    for (let i = 0; i < 60 * 60; i++) { stepPass(fr); const y = Math.sin(B.rotation.z) * B.userData.q; low = Math.min(low, y); high = Math.max(high, y); if (carHits(o, ...player.pos, .3)) hit = true; } sndHorn = horn; say = talk;
+    if (low < -.05 || high < .8) out.push(`車來的時候橫桿沒有往上升（最低 ${low.toFixed(2)}、最高 ${high.toFixed(2)}）`);
     if (!o.gate || hit || s !== 1 || h !== 3) out.push(`你擋在車前面：碰到 ${hit}、開口 ${s} 次、喇叭 ${h} 次`); passClear(); }
   for (const a of COME_IN) { if (done.has(a.g)) continue; done.add(a.g); while (comers.length) comers.pop().men.forEach(g => { scene.remove(g); M.comers.splice(M.comers.indexOf(g), 1); }); comeIn(a); S.arrive = { ...keep, now: a.id }; const L = new Map(), c = comers[0]; let acc = 0, n = 0, steps = 0, mv = 0, fid = 0, rest = 0;
     for (let i = 0; i < 60 * 26; i++) { rest = c.here ? rest + fr : 0; listBodies(); stepComers(fr); poseComers(fr); c.men.forEach(g => { if (!g.visible) return; const p = g.position, l = L.get(g), ph = g.userData.limbs.ph, v = l ? Math.hypot(p.x - l.x, p.z - l.z) / fr : 0; if (rest > 3 && v > .1) fid += fr; if (l && v > .1) { mv += fr; steps += (ph - l.ph) / Math.PI; if (l.v > .1) { acc += Math.abs(v - l.v) / fr; n++; } } L.set(g, { x: p.x, z: p.z, v, ph }); }); }

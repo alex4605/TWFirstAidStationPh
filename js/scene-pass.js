@@ -198,5 +198,5 @@ function brakes(o,acc,dt){
   if (o.cars.length>1||CALM) return; const to=Math.max(-.022,Math.min(.012,acc*.006))*(o.rev?-1:1); o.dive=(o.dive||0)+(to-(o.dive||0))*Math.min(1,dt*7); o.root.rotation.z=o.dive;
 }
 /** 橫桿：有車要進出才升起來 */
-function stepBoom(dt,on){ const B=M.street.dress&&M.street.dress.userData.boom; if (!B) return; const up=on.some(o=>o.gate&&o.car&&o.i>=2&&o.i<8&&o.z>UP.z-15.2); B.rotation.z+=((up?-1.25:0)*B.userData.q-B.rotation.z)*Math.min(1,dt*2.6); }
+function stepBoom(dt,on){ const B=M.street.dress&&M.street.dress.userData.boom; if (!B) return; const up=on.some(o=>o.gate&&o.car&&o.i>=2&&o.i<8&&o.z>UP.z-15.2); B.rotation.z+=((up?1.25:0)*B.userData.q-B.rotation.z)*Math.min(1,dt*2.6); }
 function passStep(m,dt,j,k,see){ const L=m.userData.limbs; if (L) animate(m,dt,{look:see?lookAtXZ(m,see.x,see.z):Math.sin(L.t*.5+j)*.35, slump:/^(firemen|limp|walkw)/.test(k)?.6:0, carry:/^(litter|blanket|gurney)/.test(k)||k==='mother'&&!j||/^(wheel|civdef|cart|farmer)$/.test(k)&&!j}); }

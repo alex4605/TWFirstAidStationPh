@@ -37,9 +37,9 @@ function buildStreet(place){
       if (z===CROSS[1]-1) cornerWall(put,x,z-.125,h,c,q);
       if (place==='rural') farmhouse(put,L,x,h,z-w/2,w,c,q);
       else if (R()<.6){ for (let k=0;k<(w>7?2:1);k++){ const t=rod(.62,1.25,0x8d979a,{seg:12,rough:.35}); t.position.set(cx+x-q*1.5,h+1.15,cz+z-w*.4-k*1.5); L.push(t); put(1.3,.42,1.3,0x3a4244,x-q*1.5,h+.28,z-w*.4-k*1.5); } put(.05,1.6,.05,0x1c2224,x-q*2.6,h+.8,z-w*.7); }        // 屋頂的水塔、天線
-      if (place==='front'&&R()<.7){ const up=R()<.5&&h>5; blasted(L,x-q*(up?3.41:3.50),up?4.3:1.3+w%.4,z-w*(.25+w*7%.45),q,up?.95:.45+w*3%.5,Math.round(w*900)); }
+      let broke=false; if (place==='front'&&R()<.7){ const up=R()<.5&&h>5; broke=!up; blasted(L,x-q*(up?3.41:3.50),up?4.3:1.3+w%.4,z-w*(.25+w*7%.45),q,up?.95:.45+w*3%.5,Math.round(w*900)); }
       for (let y=1.7;y<h-.7;y+=3) for (let k=1;k<w-1;k+=1.7){ if (y<3&&place!=='rural') continue; if (place==='rural'&&k<2.3){ if (z>-24) R2(); if (R()>=.22&&z>-24) R2(); continue; } put(.08,1.15,.95,0x12181b,x-q*3.42,y+.3,z-k-.3,0,0,{rough:.3}); wins.push([x-q*3.47,y+.3,z-k-.3]); if (z>-24&&R2()<.6) tape(x-q*3.47,y+.3,z-k-.3); if (R()<.22) put(.5,.42,.7,0x6d7573,x-q*3.7,y-.55,z-k-.3); else if (z>-24&&R2()<.38) grille(x-q*3.62,y+.28,z-k-.3); }      // 冷氣機
-      if (place!=='rural'){ put(.9,.10,w-.6,shadeHex(c,.8),x-q*3.7,2.9,z-w/2); put(.06,2.5,w-1.1,[0x4a5254,0x3c4a50,0x51493f][Math.floor(R()*3)],x-q*3.43,1.3,z-w/2); if (z>-26){ for (let y=.28;y<2.5;y+=.24) put(.02,.025,w-1.15,0x262d30,x-q*3.475,y,z-w/2); put(.05,.07,.5,0x20272a,x-q*3.49,.22,z-w/2); shops.push([x-q*3.78,3.34,z-w/2,q,w]); if (R2()<.5) plant(x-q*3.72,z-.7-R2()*.5); }       // 騎樓的雨遮、拉下來的鐵門
+      if (place!=='rural'){ put(.9,.10,w-.6,shadeHex(c,.8),x-q*3.7,2.9,z-w/2); put(.06,2.5,w-1.1,[0x4a5254,0x3c4a50,0x51493f][Math.floor(R()*3)],x-q*3.43,1.3,z-w/2); if (z>-26){ for (let y=.28;y<2.5;y+=.24) put(.02,.025,w-1.15,0x262d30,x-q*3.475,y,z-w/2); put(.05,.07,.5,0x20272a,x-q*3.49,.22,z-w/2); shops.push([x-q*3.78,3.34,z-w/2,q,w,broke]); if (R2()<.5) plant(x-q*3.72,z-.7-R2()*.5); }       // 騎樓的雨遮、拉下來的鐵門
         if (R()<.75){ R(); hang.push([x-q*3.76,4.6,z-w*.3,hangAt[hang.length%12]]); } }          // 直的招牌
       z-=w+(R()<.2?1.4:0); } });
   // 身後：車道口的棚子
