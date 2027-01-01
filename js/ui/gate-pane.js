@@ -1,7 +1,7 @@
 "use strict";
 /* 還開著 STILL OPEN — 白天在車道口、在街上時右邊的面板。狀態在 S.gate */
 function renderGate(){
-  const D=gate(), G=guardOf(), up=D.up, s=D.said||(S.peace?{who:'',t:'守門的椅子還在，上面沒有人。'}:{who:G.n,t:gateShut()?G.shut:G.hi[(DAY+D.talk)%G.hi.length]});
+  const D=gate(), G=guardOf(), up=D.up, s=D.said||(S.peace?{who:'',t:'守門的椅子還在，上面沒有人。'}:{who:G.n,t:gateShut()?G.shut:guardHi(G)});
   put('detail',`<div class="pane eve"><h2>${up?'地面層':'車道口'}</h2>
     <div class="sub">${clock(S.t)}　·　${up?`在外面 ${Math.round(D.min)} 分鐘　·　曝光 ${Math.round(S.expo)}`:S.peace?'沒有管制':`白天管制，${G.n}在這裡`}</div>
     <div class="note">${s.who?`<b>${s.who}</b><br>`:''}${s.t}</div>${up&&D.look&&s.t!==D.look?`<div class="note">${D.look}</div>`:''}

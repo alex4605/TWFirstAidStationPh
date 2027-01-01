@@ -11,7 +11,7 @@ const act = (g, id) => { g.run(`gateDo('${id}')`); for (let i = 0; i < 80 && g.r
 const climb = g => { act(g, 'climb'); act(g, 'climb'); };
 
 test('白天第一次要上去，會被擋下來告誡；堅持才上得去，在外面曝光上升得比較快', () => {
-  const g = day(); act(g, 'climb'); assert.equal(g.run('S.gate.up'), false); assert.ok(g.run("GUARD_SAY.army.warn+GUARD_SAY.police.warn").includes(g.run('S.gate.said.t')));
+  const g = day(); act(g, 'climb'); assert.equal(g.run('S.gate.up'), false); assert.ok(g.run("GUARD_SAY.army.warn.join()+GUARD_SAY.police.warn.join()").includes(g.run('S.gate.said.t')));
   const in0 = g.run('heatNet()'); act(g, 'climb'); assert.equal(g.run('S.gate.up && upOn()'), true); assert.ok(Math.abs(g.run('heatNet()') - in0 - g.run('DAY_HEAT')) < .05);
   g.run('renderGate()'); assert.match(g.run("$('detail').innerHTML"), /地面層/); act(g, 'watch'); assert.equal(g.run('S.met.length'), 1); assert.ok(g.run('S.heat.up') > 2);
   const f = g.run('S.fatigue=50'); act(g, 'sun'); assert.ok(g.run('S.fatigue') < f); const k = g.run('S.fatigue'); act(g, 'sun'); assert.ok(g.run('S.fatigue') >= k, '一天只算一次'); act(g, 'down'); assert.ok(g.run('!S.gate.up && player.pos[1]>-20')); assert.match(g.run('expoAar()'), /走上地面/);
@@ -73,4 +73,10 @@ test('街上跟你說話的人：白天夜裡都能回他，不花時間；走�
   assert.ok(g.run("!meetPool(false).some(m=>m.id==='b-cat')"), '同一天不會'); g.run("S.meetAsk='patrol'"); act(g, 'down'); assert.ok(g.run("!S.meetAsk && S.metDid.length===1"));
   const c = J(g, 'buildCarry()'), h = loadGame({ seed: 'ASK', day: 5, storage: { [g.run('CARRY_KEY(DAY+1)')]: JSON.stringify(c) } }); assert.deepEqual(J(h, 'S.metDid.map(x=>x[0])'), ['walk8']); assert.ok(h.run("meetPool(false).some(m=>m.id==='b-cat') && !meetPool(false).some(m=>m.id==='b-cat2')"));
   const n = day('ASKN'); n.run("clockOut(); startEve(); S.eve.here='ramp'; S.stage=1; eveDo('climb'); S.meetAsk='guitar'; renderEve()"); assert.match(n.run("$('detail').innerHTML"), /坐下來聽一首/); const mn = n.run('S.eve.min'); n.run("eveDo('say0'); renderEve()"); assert.equal(n.run('S.eve.min'), mn); assert.match(n.run("$('detail').innerHTML"), /很老的歌/);
+});
+
+test('守門的人：常上去的人、剛挨打、下雨，第一句話不一樣；上去過幾天會帶到隔天，一天只算一次', () => {
+  const g = day('HI'), G = g.run('guardOf()===GUARD_SAY.army') ? 'army' : 'police', hi = () => g.run('guardHi(guardOf())'); assert.ok(J(g, `GUARD_SAY.${G}.hi`).includes(hi())); climb(g); act(g, 'down'); act(g, 'climb'); assert.equal(g.run('S.upDays'), 1);
+  const c = J(g, 'buildCarry()'); c.upDays = 2; const h = loadGame({ seed: 'HI', day: 5, storage: { [g.run('CARRY_KEY(DAY+1)')]: JSON.stringify(c) } }); h.run('S.started=true; openGate(); S.strikes=0'); assert.ok(h.run('guardOf().know.includes(guardHi(guardOf()))')); h.run('S.strikes=1'); assert.ok(h.run('guardHi(guardOf())===guardOf().hit'));
+  for (const k of ['army', 'police']) { const x = J(g, `GUARD_SAY.${k}`); for (const f of ['hi', 'warn', 'know']) assert.ok(x[f].length >= 3); for (const f of ['hit', 'rain', 'fog', 'shut', 'go', 'hurry', 'out', 'drone']) assert.ok(x[f].length > 8, k + f); }
 });

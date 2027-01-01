@@ -9,6 +9,8 @@ const dayUp=()=>!S.over && !!S.gate && S.gate.up;
 const gateOn=()=>!S.over && !!S.gate && S.gate.open && !S.task;
 /** 今天守門的是誰：前線和城市是士兵，城郊是員警，城鎮看戰局 */
 const guardOf=()=>GUARD_SAY[['front','city'].includes(me().place)||(me().place==='town'&&warStage()==='hold')?'army':'police'];
+/** 守門的人看到你，第一句說什麼：剛挨過打、常常上去的人、天氣，都不一樣 */
+const guardHi=G=>S.strikes?G.hit:(S.upDays||0)>=2&&gate().talk<2?byDay(G.know):G[skyNow()]||G.hi[(DAY+gate().talk)%G.hi.length];
 const gateShut=()=>!S.peace && S.stage>=3;
 
 /* ---------- 街上遇到誰 ---------- */
@@ -83,9 +85,9 @@ function gateDo(id){
   if (id==='down'){ dayDown(); D.said=null; return; }
   if (id==='ask'){ D.did.ask=true; gateWork('問外面的狀況',T.dayAsk,()=>{ const n=S.who&&warDay()>1?netNow().gone:[]; tell(byDay(GUARD_NEWS[warMood()])+(n.length?`他想了一下，又說：「${n[0]}那邊，這兩天沒有人過來。」`:'')); }); return; }
   if (id==='climb'){
-    if (!D.warned && !S.peace){ D.warned=true; tell(G.warn); return; }
+    if (!D.warned && !S.peace){ D.warned=true; tell(byDay(G.warn)); return; }
     gateWork('走上地面',T.dayUp,()=>{ if (gateShut()){ tell(G.shut); return; }
-      hush(); D.up=true; D.min=0; D.called=false; player.pos=[UP.x-.4,UP.z+2.4]; player.yaw=Math.PI; player.face=null; showStreet(true);
+      hush(); if (!D.went){ D.went=true; S.upDays=(S.upDays||0)+1; } D.up=true; D.min=0; D.called=false; player.pos=[UP.x-.4,UP.z+2.4]; player.yaw=Math.PI; player.face=null; showStreet(true);
       D.said={who:S.peace?'':G.n, t:S.peace?streetLook(false):G.go}; D.look=streetLook(false); dirty.detail=dirty.top=true; passBy(); });
     return; }
   if (id==='sun'){ D.did.sun=true; gateWork('靠著牆站一會兒',T.daySun,()=>{ S.fatigue=Math.max(0,S.fatigue-DAY_REST); D.look=null; if (D.up) D.said={who:'',t:byDay(NIGHT_STILL)}; dirty.top=dirty.detail=true; }); return; }
