@@ -88,10 +88,10 @@ function dryQuilts(L,x,y,z,q,stand){
   [0x9a6a6a,0x8a95a0,0xb0a880,0x6f8f80].forEach((c,i)=>{ const h=1.02+(i*7%3)*.09, zz=Z-i*.95; [[1,h],[-1,h*.62]].forEach(([s,l])=>{ pad(L,.035,l,.80,c,X+s*.045,top-l/2,zz,{r:.012,rough:1,rot:[0,0,s*.03]}); pad(L,.037,.05,.80,shadeHex(c,.75),X+s*.062,top-l+.10,zz,{r:.01,rough:1,rot:[0,0,s*.03]}); }); pad(L,.13,.045,.80,c,X,top+.018,zz,{r:.02,rough:1}); });
 }
 /** 直的招牌：跟牆垂直，兩面有字。字畫在同一張圖上，整條街一次畫完。at：[x, y, z, 第幾種] */
-const HANG_SIGN=[['牙醫','#6b2f2a'],['旅社','#2d5547'],['書局','#35506b'],['當舖','#7a6330'],['茶行','#3f5a34'],['中醫','#5a3350']];
-const hangTex=()=>GC.hangTex||(GC.hangTex=canvasTex(512,256,g=>{ HANG_SIGN.forEach(([t,c],i)=>{ const x=i*85; g.fillStyle=c; g.fillRect(x,0,85,256); g.strokeStyle=g.fillStyle='#d9d4c6'; g.lineWidth=4; g.strokeRect(x+5,5,75,246); g.textAlign='center'; g.textBaseline='middle'; g.font='700 58px "Noto Sans TC",sans-serif'; [...t].forEach((w,k)=>g.fillText(w,x+42.5,76+k*104)); }); }));
+const HANG_SIGN=[['牙醫','#6b2f2a'],['旅社','#2d5547'],['書局','#35506b'],['當舖','#7a6330'],['茶行','#3f5a34'],['中醫','#5a3350'],['相館','#2b4a63'],['米行','#6a5228'],['麵包','#7a4a2c'],['花店','#5d2f3f'],['撞球','#2f4a3a'],['金紙','#6b2c28']];
+const hangTex=()=>GC.hangTex||(GC.hangTex=canvasTex(1024,256,g=>{ HANG_SIGN.forEach(([t,c],i)=>{ const x=i*85; g.fillStyle=c; g.fillRect(x,0,85,256); g.strokeStyle=g.fillStyle='#d9d4c6'; g.lineWidth=4; g.strokeRect(x+5,5,75,246); g.textAlign='center'; g.textBaseline='middle'; g.font='700 58px "Noto Sans TC",sans-serif'; [...t].forEach((w,k)=>g.fillText(w,x+42.5,76+k*104)); }); }));
 function hangSigns(put,g,at){
-  const P=[], N=[], U=[], I=[]; at.forEach(([x,y,z,k])=>{ put(.66,1.94,.10,0x20272a,x,y,z); [-1,1].forEach(s=>{ const o=P.length/3, u=k*85/512, v=u+85/512, w=.30*s; [[-w,-.95,u,0],[w,-.95,v,0],[w,.95,v,1],[-w,.95,u,1]].forEach(([a,b,c,d])=>{ P.push(UP.x+x+a,y+b,UP.z+z+s*.056); N.push(0,0,s); U.push(c,d); }); I.push(o,o+1,o+2,o,o+2,o+3); }); });
+  const P=[], N=[], U=[], I=[]; at.forEach(([x,y,z,k])=>{ put(.66,1.94,.10,0x20272a,x,y,z); [-1,1].forEach(s=>{ const o=P.length/3, u=k*85/1024, v=u+85/1024, w=.30*s; [[-w,-.95,u,0],[w,-.95,v,0],[w,.95,v,1],[-w,.95,u,1]].forEach(([a,b,c,d])=>{ P.push(UP.x+x+a,y+b,UP.z+z+s*.056); N.push(0,0,s); U.push(c,d); }); I.push(o,o+1,o+2,o,o+2,o+3); }); });
   const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); q.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); q.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); q.setIndex(I); g.add(new THREE.Mesh(q,new THREE.MeshStandardMaterial({map:hangTex(),roughness:.9})));
 }
 /** 急救站上面那棟樓朝街的一面：窗戶、窗台、冷氣、落水管；車道口的招牌、限高桿、反光鏡 */

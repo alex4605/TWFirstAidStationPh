@@ -80,14 +80,13 @@ function navClear(a,b){
 /** 在格子上找一條最便宜的路（A*）。G：{w, h, solid 擋路, near 多不想走（0 是隨便走，每一級貴七成）}。回傳經過的格子，走不到是 null。街上也用這一支 */
 function gridPath(G,s,g){
   const W=G.w, N=W*G.h, cost=new Float32Array(N).fill(1e9), from=new Int32Array(N).fill(-1), done=new Uint8Array(N);
-  const gc=g%W, gr=Math.floor(g/W), est=i=>Math.hypot(i%W-gc, Math.floor(i/W)-gr);
-  // 二元堆積：[預估總長, 格子]
-  const heap=[[est(s),s]]; cost[s]=0;
-  const up=i=>{ while (i){ const p=(i-1)>>1; if (heap[p][0]<=heap[i][0]) break; [heap[p],heap[i]]=[heap[i],heap[p]]; i=p; } };
-  const pop=()=>{ const t=heap[0], l=heap.pop(); if (heap.length){ heap[0]=l;
-    for (let i=0;;){ let m=i; const x=2*i+1; if (x<heap.length&&heap[x][0]<heap[m][0]) m=x; if (x+1<heap.length&&heap[x+1][0]<heap[m][0]) m=x+1;
-      if (m===i) break; [heap[m],heap[i]]=[heap[i],heap[m]]; i=m; } } return t[1]; };
-  while (heap.length){
+  const gc=g%W, gr=Math.floor(g/W), est=i=>{ const a=i%W-gc, b=Math.floor(i/W)-gr; return Math.sqrt(a*a+b*b); };
+  // 二元堆積：預估總長和格子各放一條。一條路要翻上萬格，不為每一格另外生一個小陣列
+  const K=[est(s)], V=[s]; cost[s]=0;
+  const push=(k,v)=>{ let i=K.length; K.push(k); V.push(v); while (i){ const p=(i-1)>>1; if (K[p]<=k) break; K[i]=K[p]; V[i]=V[p]; i=p; } K[i]=k; V[i]=v; };
+  const pop=()=>{ const t=V[0], k=K.pop(), v=V.pop(), n=K.length; if (n){ let i=0;
+    for (;;){ let m=2*i+1; if (m>=n) break; if (m+1<n&&K[m+1]<K[m]) m++; if (K[m]>=k) break; K[i]=K[m]; V[i]=V[m]; i=m; } K[i]=k; V[i]=v; } return t; };
+  while (K.length){
     const i=pop(); if (done[i]) continue; done[i]=1; if (i===g) break;
     const c=i%W, r=Math.floor(i/W);
     for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++){
@@ -96,7 +95,7 @@ function gridPath(G,s,g){
       const n=rr*W+cc; if (done[n]||G.solid[n]) continue;
       if (dr&&dc && (G.solid[r*W+cc]||G.solid[rr*W+c])) continue;      // 不從兩個東西的尖角之間鑽過去
       const v=cost[i]+(dr&&dc?1.414:1)*(1+.7*G.near[n]);
-      if (v<cost[n]){ cost[n]=v; from[n]=i; heap.push([v+est(n),n]); up(heap.length-1); } } }
+      if (v<cost[n]){ cost[n]=v; from[n]=i; push(v+est(n),n); } } }
   if (from[g]<0 && g!==s) return null;
   const out=[]; for (let i=g;i>=0;i=from[i]) out.push(i); return out.reverse();
 }

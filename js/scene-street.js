@@ -24,7 +24,7 @@ function buildStreet(place){
   [-1,1].forEach(q=>{ for (let i=0;i<5;i++) put(1.9,.02,.5,0x6a6d62,q*4.4,.02,CROSS[0]-1.4-i*1.05); });                  // 斑馬線：過直的那條、過橫的那條
   for (let i=-7;i<8;i++) if (Math.abs(i)>1) put(1.5,.02,.14,0x70735f,i*4,.02,(CROSS[0]+CROSS[1])/2);
   // 兩邊的房子：窗戶先都是黑的，哪幾扇亮著由戰局決定
-  const shops=[], hang=[], R2=mulberry(23);
+  const shops=[], hang=[], hangAt=keyedShuffle(HANG_SIGN.map((_,i)=>i),'hang'), R2=mulberry(23);
   const grille=(x,y,z)=>{ for (let i=0;i<5;i++) put(.025,1.2,.025,0x7b8486,x,y,z-.48+i*.24); [-.58,0,.58].forEach(k=>put(.03,.03,1.02,0x7b8486,x,y+k,z)); };        // 鐵窗
   const tape=(x,y,z)=>[-1,1].forEach(d=>{ const m=put(.012,1.34,.05,0x8f8a78,x,y,z); m.rotation.x=d*.66; });        // 玻璃上貼的米字膠帶
   const plant=(x,z)=>{ const k=R2(); placeOn(L,cx+x,.11,cz+z,k*6,l=>pottedPlant(l,[0x7a4a34,0x5b6468,0x8a3b30][Math.floor(k*3)],[0x3e5a36,0x4a6a3c,0x35502f][Math.floor(k*9)%3],.42+k*.25)); };        // 門口的盆栽
@@ -39,7 +39,7 @@ function buildStreet(place){
       if (place==='front'&&R()<.7) put(3.0,2.2,w*.6,0x2a2e30,x-q*1.1,.5,z-w/2,R()*.5,q*.5);                                 // 垮下來的那一片
       for (let y=1.7;y<h-.7;y+=3) for (let k=1;k<w-1;k+=1.7){ if (y<3&&place!=='rural') continue; put(.08,1.15,.95,0x12181b,x-q*3.42,y+.3,z-k-.3,0,0,{rough:.3}); wins.push([x-q*3.47,y+.3,z-k-.3]); if (z>-24&&R2()<.6) tape(x-q*3.47,y+.3,z-k-.3); if (R()<.22) put(.5,.42,.7,0x6d7573,x-q*3.7,y-.55,z-k-.3); else if (z>-24&&R2()<.38) grille(x-q*3.62,y+.28,z-k-.3); }      // 冷氣機
       if (place!=='rural'){ put(.9,.10,w-.6,shadeHex(c,.8),x-q*3.7,2.9,z-w/2); put(.06,2.5,w-1.1,[0x4a5254,0x3c4a50,0x51493f][Math.floor(R()*3)],x-q*3.43,1.3,z-w/2); if (z>-26){ for (let y=.28;y<2.5;y+=.24) put(.02,.025,w-1.15,0x262d30,x-q*3.475,y,z-w/2); put(.05,.07,.5,0x20272a,x-q*3.49,.22,z-w/2); shops.push([x-q*3.78,3.34,z-w/2,q,w]); if (R2()<.5) plant(x-q*3.72,z-.7-R2()*.5); }       // 騎樓的雨遮、拉下來的鐵門
-        if (R()<.75){ R(); hang.push([x-q*3.76,4.6,z-w*.3,hang.length*5%6]); } }          // 直的招牌
+        if (R()<.75){ R(); hang.push([x-q*3.76,4.6,z-w*.3,hangAt[hang.length%12]]); } }          // 直的招牌
       z-=w+(R()<.2?1.4:0); } });
   // 身後：車道口的棚子
   put(3.4,3.0,.4,0x3b4244,-4.0,1.5,9.0); put(3.4,3.0,.4,0x3b4244,4.0,1.5,9.0); put(11.4,1.0,.5,0x30383a,0,3.5,9.0); put(4.6,2.6,.1,0x080b0c,0,1.3,9.3); put(24,9,3,0x2b3234,0,5,11.2);

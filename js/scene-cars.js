@@ -201,12 +201,11 @@ function grime(g,k){
 }
 /** 彈孔：從旁邊往車身打線，打到哪裡就留一個洞，洞口的漆掉了一圈 */
 const _hr=new THREE.Raycaster();
-function holes(L,mesh,n,seed){
-  const g=mesh.geometry, R=mulberry(seed), bb=g.boundingBox||(g.computeBoundingBox(),g.boundingBox), z=new THREE.Vector3(0,0,1), side=mesh.material.side; mesh.material.side=THREE.FrontSide;
+function holes(L,n,seed){
+  const R=mulberry(seed), bb=new THREE.Box3(), z=new THREE.Vector3(0,0,1), body=[...L]; L.forEach(m=>{ const g=m.geometry; if (!g.boundingBox) g.computeBoundingBox(); bb.union(_sb.copy(g.boundingBox).applyMatrix4(m.matrixWorld)); });      // 直接對零件打線，不用先整台合起來一次
   const cx=bb.min.x+(.25+.5*R())*(bb.max.x-bb.min.x), cy=.75+R()*.5; let ok=0;
-  for (let i=0;i<n*2&&ok<n;i++){ const q=i%4?1:-1, x=cx+(R()+R()-1)*1.1, y=cy+(R()+R()-1)*.55; _hr.set(new THREE.Vector3(x,y,q*4),new THREE.Vector3((R()-.5)*.3,0,-q).normalize()); const h=_hr.intersectObject(mesh)[0]; if (!h) continue; ok++;
-    const r=.022+R()*.022; [[r*2.1,0x8a8a80,.005],[r,0x060707,.009]].forEach(([a,c,out])=>{ const m=carPut(L,geo('hole7|'+a.toFixed(3),()=>new THREE.CircleGeometry(a,7)),c,{rough:.8}); m.position.copy(h.point).addScaledVector(h.face.normal,out); m.quaternion.setFromUnitVectors(z,h.face.normal); m.rotateZ(R()*3); }); }
-  mesh.material.side=side;
+  for (let i=0;i<n*2&&ok<n;i++){ const q=i%4?1:-1, x=cx+(R()+R()-1)*1.1, y=cy+(R()+R()-1)*.55; _hr.set(new THREE.Vector3(x,y,q*4),new THREE.Vector3((R()-.5)*.3,0,-q).normalize()); const h=_hr.intersectObjects(body)[0]; if (!h) continue; ok++; const N=h.face.normal.clone().transformDirection(h.object.matrixWorld);
+    const r=.022+R()*.022; [[r*2.1,0x8a8a80,.005],[r,0x060707,.009]].forEach(([a,c,out])=>{ const m=carPut(L,geo('hole7|'+a.toFixed(3),()=>new THREE.CircleGeometry(a,7)),c,{rough:.8}); m.position.copy(h.point).addScaledVector(N,out); m.quaternion.setFromUnitVectors(z,N); m.rotateZ(R()*3); }); }
 }
 /** 烤漆和玻璃映著天：越亮面、看過去的角度越斜，映得越多。天的顏色由 lightStreet 給。輪子照開了多遠轉（spin 是軸心） */
 const SHINE={value:new THREE.Color(0,0,0)};
@@ -223,13 +222,16 @@ function carShader(mat,camo){
 function spinAttr(g,L){ const A=new Float32Array(g.attributes.position.count*3); let o=0; L.forEach(m=>{ const n=m.geometry.attributes.position.count, s=m.userData.brake?[0,-1]:m.userData.spin; if (s) for (let i=0;i<n;i++) A.set([s[0],s[1],s[1]<0?0:1/s[1]],(o+i)*3); o+=n; }); g.setAttribute('spin',new THREE.BufferAttribute(A,3)); return g; }
 /** 車身上三色迷彩的底色（軍綠）：帆布、輪胎、皮卡不上 */
 const CAMO_ON=[0x3a4430,0x37412d,0x3e4833], CAMO_CAR=/^(tank|ifv|apc|hmv|hamb|truck)/;
-/** 蓋一台車。low 簡化；dirt 0 到 1；hit 幾個彈孔 */
-function carBake(make,{low=false,dirt=0,hit=0,seed=1,camo=false}={}){
-  const L=[]; CAR_LOW=low; make(L); const bake=()=>{ L.forEach(o=>o.updateMatrixWorld(true)); return spinAttr(bakeGeo(L,o=>o.matrixWorld,false,true),L); };
-  const m=new THREE.Mesh(bake(),carShader(new THREE.MeshStandardMaterial({vertexColors:true}),camo)); if (hit){ holes(L,m,hit,seed); m.geometry.dispose(); m.geometry=bake(); } CAR_LOW=false;
+/** 蓋一台車。low 簡化；dirt 0 到 1；hit 幾個彈孔。分成三步，每一步之間可以停（路過的車一格做一步，畫面才不會頓） */
+function* carSteps(make,{low=false,dirt=0,hit=0,seed=1,camo=false}={}){
+  const L=[]; CAR_LOW=low; make(L); CAR_LOW=false; L.forEach(o=>o.updateMatrixWorld(true)); yield;
+  if (hit){ const n=L.length; holes(L,hit,seed); L.slice(n).forEach(o=>o.updateMatrixWorld(true)); yield; }
+  const m=new THREE.Mesh(spinAttr(bakeGeo(L,o=>o.matrixWorld,false,true),L),carShader(new THREE.MeshStandardMaterial({vertexColors:true}),camo)); yield;
   if (camo) m.geometry.setAttribute('camo',new THREE.BufferAttribute(camoMask(m.geometry.attributes.color.array,CAMO_ON,2),1));      // 要在蒙灰之前認顏色
   grime(m.geometry,dirt); m.castShadow=true; m.userData.nav=0; return m;
 }
+const stepsDone = g => { let r=g.next(); while (!r.done) r=g.next(); return r.value; };      // 一口氣做完
+const carBake = (make,o) => stepsDone(carSteps(make,o));
 /** 停著的車：同一頭的合成一個網格，一次畫完。list：[x, 高, z, 轉多少, 怎麼蓋, 要不要簡化] */
 function carLot(g,list,dirt=0){
   const all=[]; list.forEach(([x,y,z,ry,make,low])=>{ const l=[], t=new THREE.Group(); CAR_LOW=!!low; make(l); CAR_LOW=false; l.forEach(o=>{ delete o.userData.spin; t.add(o); }); t.position.set(UP.x+x,y,UP.z+z); t.rotation.y=ry; t.updateMatrixWorld(true); l.forEach(o=>blockAdd(blocksOf(g),_sb.setFromObject(o))); all.push(...l); });

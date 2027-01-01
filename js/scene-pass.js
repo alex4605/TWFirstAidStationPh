@@ -74,16 +74,16 @@ const uniform=(w,i)=>{ const [n,c,kit]=outfitOf(w,i); return person(c,false,{...
 const CIV_COL=[0x5d6f7c,0xa9adac,0x7a3a34,0x3c4650,0x6a7a5c,0x8a7a58,0xc4c6c0,0x40586e], DIRT=[.10,.30,.62,.88], HOLED=[0,.15,.6,.85];
 function dressCar(k,n){
   const C=PASS_CAR[k]||{}, at=Math.max(0,postNow().t), shot=at&&fxRnd(0,1)<HOLED[at]*(C.mil?.7:1);
-  return carBake(L=>VEH[C.k||k||n](0,L,...(C.civ&&k!=='suvload'?[CIV_COL[Math.floor(fxRnd(0,CIV_COL.length))]]:[])),{camo:CAMO_CAR.test(C.k||k), dirt:DIRT[at]*(k==='amb'||k==='fire'?.7:1), hit:shot?Math.floor(fxRnd(3,5+at*3)):0, seed:Math.floor(fxRnd(1,1e6))});
+  return carSteps(L=>VEH[C.k||k||n](0,L,...(C.civ&&k!=='suvload'?[CIV_COL[Math.floor(fxRnd(0,CIV_COL.length))]]:[])),{camo:CAMO_CAR.test(C.k||k), dirt:DIRT[at]*(k==='amb'||k==='fire'?.7:1), hit:shot?Math.floor(fxRnd(3,5+at*3)):0, seed:Math.floor(fxRnd(1,1e6))});
 }
 /** 做一組，做一個人、一台車就停一次：出場前一格做一個，畫面才不會頓。最後回傳 {root, men, cars, v, path, len} */
 function* passSteps(k){
   const root=new THREE.Group(), C=PASS_CAR[k], men=[], cars=[]; let len=0, v, path='x', tool=null;
-  if (C){ const first=dressCar(k); yield; for (let i=0;i<(C.n||1);i++){ const m=i?new THREE.Mesh(first.geometry,first.material):first; m.castShadow=true; m.userData.nav=0; m.position.x=-i*(C.gap||0); root.add(m); } cars.push(first); v=C.v; len=(C.n||1)>1?C.gap:0;
+  if (C){ const first=yield* dressCar(k); yield; for (let i=0;i<(C.n||1);i++){ const m=i?new THREE.Mesh(first.geometry,first.material):first; m.castShadow=true; m.userData.nav=0; m.position.x=-i*(C.gap||0); root.add(m); } cars.push(first); v=C.v; len=(C.n||1)>1?C.gap:0;
     if (k==='scooter') men.push(rider(root,'rider')); if (/^mule/.test(k)){ const r=rider(root,'bare'); r.position.set(.02,.34,-.25); men.push(r); } }
   else { const W=PASS_WALK[k]; v=W.v; path=W.path;
     for (const [i,[w,back,side]] of W.m.entries()){ const m=uniform(w,i); m.position.set(-back,0,side); m.rotation.y=Math.PI/2; root.add(m); men.push(m); len=Math.max(len,back); yield; }
-    if (W.veh){ const c=carBake(L=>VEH[W.veh](0,L)); yield; root.add(c); cars.push(c); men.push(rider(root,W.man)); }
+    if (W.veh){ const c=yield* carSteps(L=>VEH[W.veh](0,L)); yield; root.add(c); cars.push(c); men.push(rider(root,W.man)); }
     if (W.tool){ tool=new THREE.Group(); tool.add(passBake(TOOL[W.tool])); root.add(tool); } }
   // 夜裡的民車：車頭燈貼了膠帶，只留一條縫。軍車不開燈
   const lit=[]; if (C && !C.mil) for (let i=0;i<(C.n||1);i++) { const x=({bus:4.9,fire:3.8,garbage:3.7,scooter:.75,crane:3.3,digger:1.2}[C.k||k]||2.15)-i*(C.gap||0);
@@ -98,7 +98,7 @@ const headTex=()=>canvasTex(64,96,c=>{ c.fillStyle='#000'; c.fillRect(0,0,64,96)
 function rider(root,w){ const [,c,kit]=outfitOf(w,0), m=person(c,false,{...kit,sit:true,lo:true}); m.position.set(-.34,.24,0); m.rotation.y=Math.PI/2; root.add(m); m.userData.still=true; return m; }
 /** 做好的留著重複用；離前線的距離變了要重做，太多就把最久沒出來的丟掉。民車每一種留兩台不同顏色的 */
 const PASS_KEEP=22; let passUsed=0;
-const makePass=k=>{ const g=passSteps(k); let r=g.next(); while (!r.done) r=g.next(); return r.value; };
+const makePass=k=>stepsDone(passSteps(k));
 const passId=k=>PASS_CAR[k]&&PASS_CAR[k].civ?k+'#'+Math.floor(fxRnd(0,2)):k;
 /** 自己會經過的下一組，快出場的時候先挑好，一格做一點（M.passNext） */
 function passWarm(){
