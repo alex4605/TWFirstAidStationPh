@@ -23,6 +23,11 @@ export const street = ({ seed = 1, mins = 2.5, detail = false } = {}) => {
     if (靠左) out.push(`${R.在哪}：車靠左邊開`); R.例 = note.slice(0, 12); all.push(R); if (R.車撞人 > 1) out.push(`${R.在哪}：車撞到人 ${R.車撞人} 次`); if (R.車撞車 > 1) out.push(`${R.在哪}：車撞到車 ${R.車撞車} 次`); if (R.人撞人 > 2) out.push(`${R.在哪}：人穿過人 ${R.人撞人} 次`);
     if (R.撞電線桿 > 1) out.push(`${R.在哪}：人穿過電線桿 ${R.撞電線桿} 次`); if (R.瞬移 > 2) out.push(`${R.在哪}：街上的人忽然跳了一段 ${R.瞬移} 次`); if (R.車道秒 > R.人秒 * .06) out.push(`${R.在哪}：人走在車道上 ${Math.round(R.車道秒 / R.人秒 * 100)}%`);
     if (R.最久卡住 > 30) out.push(`${R.在哪}：車停在路上 ${Math.round(R.最久卡住)} 秒不走`); if (R.人秒 < 60) out.push(`${R.在哪}：街上幾乎沒有人`); }
+  // 擺設不能把人行道堵死：每一種地點、路口、氣氛，兩邊都要留得下一個人走
+  const mood = warStage, calm = S.peace, tight = new Set(); for (const md of ['move', 'hold', 'peace']) for (const pl of ['town', 'city', 'rural', 'front']) for (const t of [0, 1, 2, 3]) {
+    warStage = () => md === 'peace' ? 'hold' : md; S.peace = md === 'peace'; me().place = pl; postNow = () => ({ t, k: ['check', 'hard', 'hesco', 'dug'][t], anti: [] }); passClear(); showStreet(true); stepPass(dt);
+    for (const side of [-1, 1]) for (let z = 3; z > -30; z -= .25) { if (z < CROSS[0] + .5 && z > CROSS[1] - .5) continue; let best = 0, n = 0; for (let x = 3; x < 5.6; x += .1) { n = swOpen(UP.x + side * x, UP.z + z) ? n + 1 : 0; best = Math.max(best, n); } if (best < 4) tight.add(`${md} ${pl}${t} ${side < 0 ? '左' : '右'} ${Math.round(z)}`); } }
+  warStage = mood; S.peace = calm; if (tight.size) out.push('人行道被擺設堵住：' + [...tight].join('、'));
   me().place = place; postNow = post; showStreet(false); S.pending = S.pending || [];
   // 走進站裡的人：後面的人跟著走，速度不能一快一慢；走得慢的人不能踏小碎步
   listBodies(); const fr = 1 / 60, keep = S.arrive, done = new Set();
