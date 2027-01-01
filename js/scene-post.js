@@ -33,7 +33,7 @@ function hesco(D,L,list){
   const m=new THREE.Mesh(bakeGeo(H,o=>o.matrixWorld,false,false),M1); m.userData.nav=0; D.add(m);
 }
 /** 插在上面的樹枝：從天上看不要是整整齊齊的一排 */
-function brush(L,x,y,z,s=1){ for (let k=0;k<3;k++) carPut(L,geo('leaf'+k%2,()=>new THREE.IcosahedronGeometry(1,1)),[0x3b5235,0x4a5a34,0x33472f][k],{rough:1,at:at3(x+(k-1)*.30*s,y+(k%2)*.14*s,z+((k*7)%3-1)*.16*s),sc:[.34*s,.22*s,.30*s],rot:[0,k*1.3+x,k*.2]}); }
+function brush(L,x,y,z,s=1){ for (let k=0;k<3;k++) carPut(L,leafGeo(k,1),[0x3b5235,0x4a5a34,0x33472f][k],{rough:1,at:at3(x+(k-1)*.30*s,y+(k%2)*.14*s,z+((k*7)%3-1)*.16*s),sc:[.34*s,.22*s,.30*s],rot:[0,k*1.3+x,k*.2]}); }
 
 /* ---------- 網子 ---------- */
 const netMat=(k,draw,w,h,rx,ry,fine)=>{ if (MC[k]) return MC[k]; const t=canvasTex(w,h,draw); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,ry);
@@ -49,7 +49,7 @@ function net(D,mat,x0,x1,z0,z1,y,sag){
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3)); g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(U),2)); g.setIndex(I); g.computeVertexNormals();
   const m=new THREE.Mesh(g,mat); if (mat.userData.depth) m.customDepthMaterial=mat.userData.depth; m.userData.nav=0; D.add(m); return m;
 }
-const mast=(L,x,z,h,lean=0)=>{ pipe(L,at3(x,0,z),at3(x+lean,h,z),.05,0x5d625a); pipe(L,at3(x+lean,h-.1,z),at3(x+Math.sign(x)*1.0,.05,z+.5),.008,0x22282a); };
+const mast=(L,x,z,h,lean=0)=>{ pipe(L,at3(x,0,z),at3(x+lean,h,z),.05,0x5d625a); pipe(L,at3(x+lean,h-.1,z),at3(x+Math.sign(x)*1.0,.05,z+.5),.008,0x22282a); L[L.length-1].userData.slim=1; };      // 拉線很細，街上的人跨得過去
 function camoNet(D,L,z0=-1.6,z1=-8.2){ [-3.95,3.95].forEach(x=>[z0,z1].forEach(z=>mast(L,x,z,4.95))); net(D,camoMat(),-4.3,4.3,z1-.3,z0+.3,4.95,.55); }
 
 /* ---------- 反無人機 ---------- */
@@ -87,9 +87,9 @@ const POST={
     pad(L,2.2,.06,.06,0x5a4630,...at3(-1.9,.55,-11.6),{r:.02}); [-.95,0,.95].forEach(a=>[1,-1].forEach(q=>pipe(L,at3(-1.9+a,0,-11.6-q*.42),at3(-1.9+a,1.05,-11.6+q*.42),.035,0x5a4630,DULL))); wire(D,-1.9,-11.6,2.2,.62,.30); [[2.3,-11.6],[2.75,-7.9]].forEach(([x,z])=>cone(L,x,z)); return [-1.3,.82,-8.5]; },
   // 靠近前線：鐵網箱堆成一道牆，中間留一個口，用鐵軌三叉擋著
   hesco(D,L,p){ hesco(D,L,[[-3.2,-9.0],[-2.1,-9.0],[-3.2,-20.9,1],[-2.1,-20.9],[-1.0,-20.9],[2.4,-20.9],[3.4,-20.9,1]]); bags(L,-2.65,-9.0,2.0,1,0,1.44); [[-3.3,1.62,-9.1],[-1.6,1.45,-20.9],[3.2,2.85,-20.9]].forEach(([x,y,z])=>brush(L,x,y,z,1.3));
-    hedgehog(L,-.75,-9.1,.3); hedgehog(L,.75,-9.3,1.1); wire(D,0,-9.9,2.6,.36); bunker(L,2.75,-9.2); camoNet(D,L); return [-1.9,1.72,-8.75]; },
+    hedgehog(L,-.75,-9.1,.3); hedgehog(L,.75,-9.3,1.1); wire(D,0,-9.9,2.6,.36); bunker(L,2.5,-9.2); camoNet(D,L); return [-1.9,1.72,-8.75]; },
   // 前線：兩道牆、掩體，再用網子整個蓋起來；車也藏在網子底下
-  dug(D,L,p){ POST.hesco(D,L,p); hedgehog(L,1.4,-20.4,.7); hedgehog(L,.2,-21.0,1.9); wire(D,0,-19.9,5.0,.36); bags(L,-2.6,-10.6,2.1,4); brush(L,-2.9,.78,-10.6,1.2); [[-3.6,-22.5],[3.6,-23.4],[-3.5,-27.5]].forEach(([x,z])=>brush(L,x,.25,z,1.7)); return [-1.9,1.72,-8.75]; },
+  dug(D,L,p){ POST.hesco(D,L,p); hedgehog(L,1.4,-20.4,.7); hedgehog(L,.2,-21.0,1.9); wire(D,0,-19.9,5.0,.36); bags(L,-2.6,-10.6,2.1,4); brush(L,-2.9,.78,-10.6,1.2); [[-2.5,-22.4],[2.55,-23.4],[-2.5,-27.7]].forEach(([x,z])=>brush(L,x,.25,z,1.3)); return [-1.9,1.72,-8.75]; },
 };
 /** 擺好路口，回傳貓可以趴的地方 */
 function buildPost(D,L,p){

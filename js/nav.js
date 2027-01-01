@@ -55,7 +55,10 @@ function buildNav(root, moving){
     for (let y=-2;y<=2;y++) for (let x=-2;x<=2;x++){
       const cc=c+x, rr=r+y; if (cc>=0&&rr>=0&&cc<NAV.w&&rr<NAV.h&&NAV.solid[rr*NAV.w+cc]) n=1; }
     NAV.near[r*NAV.w+c]=n; }
+  // 窗口前排隊的位子：不是牆，但不要從排隊的人中間穿過去
+  for (const q of [...LINE,...ASIDE]) for (let y=-3;y<=3;y++) for (let x=-3;x<=3;x++) if (x*x+y*y<12){ const i=navIx(q[0]+x*NAV.cell,q[1]+y*NAV.cell); if (i>=0) NAV.near[i]=QUEUE; }
 }
+const QUEUE=6, inQueue=(x,z)=>{ const i=navIx(x,z); return i>=0&&NAV.near&&NAV.near[i]===QUEUE; };
 
 /** 離這一點最近、站得了人的格子 */
 function navFree(x,z){
@@ -69,35 +72,40 @@ function navFree(x,z){
 /** 兩點之間直直走過去會不會撞到 */
 function navClear(a,b){
   const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/(NAV.cell*.5));
-  for (let k=1;k<n;k++) if (navBlocked(a[0]+(b[0]-a[0])*k/n, a[1]+(b[1]-a[1])*k/n)) return false;
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  for (let k=1;k<n;k++){ const x=a[0]+(b[0]-a[0])*k/n, z=a[1]+(b[1]-a[1])*k/n; if (navBlocked(x,z)) return false;
+    if (len*k/n>.55 && len*(1-k/n)>.55 && inQueue(x,z)) return false; }      // 自己就在隊伍裡、或正要去排隊，不算
   return true;
+}
+/** 在格子上找一條最便宜的路（A*）。G：{w, h, solid 擋路, near 多不想走（0 是隨便走，每一級貴七成）}。回傳經過的格子，走不到是 null。街上也用這一支 */
+function gridPath(G,s,g){
+  const W=G.w, N=W*G.h, cost=new Float32Array(N).fill(1e9), from=new Int32Array(N).fill(-1), done=new Uint8Array(N);
+  const gc=g%W, gr=Math.floor(g/W), est=i=>{ const a=i%W-gc, b=Math.floor(i/W)-gr; return Math.sqrt(a*a+b*b); };
+  // 二元堆積：預估總長和格子各放一條。一條路要翻上萬格，不為每一格另外生一個小陣列
+  const K=[est(s)], V=[s]; cost[s]=0;
+  const push=(k,v)=>{ let i=K.length; K.push(k); V.push(v); while (i){ const p=(i-1)>>1; if (K[p]<=k) break; K[i]=K[p]; V[i]=V[p]; i=p; } K[i]=k; V[i]=v; };
+  const pop=()=>{ const t=V[0], k=K.pop(), v=V.pop(), n=K.length; if (n){ let i=0;
+    for (;;){ let m=2*i+1; if (m>=n) break; if (m+1<n&&K[m+1]<K[m]) m++; if (K[m]>=k) break; K[i]=K[m]; V[i]=V[m]; i=m; } K[i]=k; V[i]=v; } return t; };
+  while (K.length){
+    const i=pop(); if (done[i]) continue; done[i]=1; if (i===g) break;
+    const c=i%W, r=Math.floor(i/W);
+    for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++){
+      if (!dr&&!dc) continue;
+      const cc=c+dc, rr=r+dr; if (cc<0||rr<0||cc>=W||rr>=G.h) continue;
+      const n=rr*W+cc; if (done[n]||G.solid[n]) continue;
+      if (dr&&dc && (G.solid[r*W+cc]||G.solid[rr*W+c])) continue;      // 不從兩個東西的尖角之間鑽過去
+      const v=cost[i]+(dr&&dc?1.414:1)*(1+.7*G.near[n]);
+      if (v<cost[n]){ cost[n]=v; from[n]=i; push(v+est(n),n); } } }
+  if (from[g]<0 && g!==s) return null;
+  const out=[]; for (let i=g;i>=0;i=from[i]) out.push(i); return out.reverse();
 }
 /** 從 a 走到 b 要經過的點（不含 a、最後一點一定是 b）。找不到路就直直走過去：寧可穿過一張椅子，也不要有人卡在原地 */
 function navPath(a,b){
   const end=[b[0],b[1]];
   if (!NAV.solid || navClear(a,b)) return [end];
-  const s=navFree(a[0],a[1]), g=navFree(b[0],b[1]);
-  if (s<0||g<0) return [end];
-  const W=NAV.w, N=W*NAV.h, cost=new Float32Array(N).fill(1e9), from=new Int32Array(N).fill(-1), done=new Uint8Array(N);
-  const gc=g%W, gr=Math.floor(g/W), est=i=>Math.hypot(i%W-gc, Math.floor(i/W)-gr);
-  // 二元堆積：[預估總長, 格子]
-  const heap=[[est(s),s]]; cost[s]=0;
-  const up=i=>{ while (i){ const p=(i-1)>>1; if (heap[p][0]<=heap[i][0]) break; [heap[p],heap[i]]=[heap[i],heap[p]]; i=p; } };
-  const pop=()=>{ const t=heap[0], l=heap.pop(); if (heap.length){ heap[0]=l;
-    for (let i=0;;){ let m=i; const x=2*i+1; if (x<heap.length&&heap[x][0]<heap[m][0]) m=x; if (x+1<heap.length&&heap[x+1][0]<heap[m][0]) m=x+1;
-      if (m===i) break; [heap[m],heap[i]]=[heap[i],heap[m]]; i=m; } } return t[1]; };
-  while (heap.length){
-    const i=pop(); if (done[i]) continue; done[i]=1; if (i===g) break;
-    const c=i%W, r=Math.floor(i/W);
-    for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++){
-      if (!dr&&!dc) continue;
-      const cc=c+dc, rr=r+dr; if (cc<0||rr<0||cc>=W||rr>=NAV.h) continue;
-      const n=rr*W+cc; if (done[n]||NAV.solid[n]) continue;
-      if (dr&&dc && (NAV.solid[r*W+cc]||NAV.solid[rr*W+c])) continue;      // 不從兩個東西的尖角之間鑽過去
-      const v=cost[i]+(dr&&dc?1.414:1)*(NAV.near[n]?1.7:1);
-      if (v<cost[n]){ cost[n]=v; from[n]=i; heap.push([v+est(n),n]); up(heap.length-1); } } }
-  if (from[g]<0 && g!==s) return [end];
-  const cells=[]; for (let i=g;i>=0;i=from[i]) cells.unshift(navAt(i));
+  const s=navFree(a[0],a[1]), g=navFree(b[0],b[1]), ids=s<0||g<0?null:gridPath(NAV,s,g);
+  if (!ids) return [end];
+  const cells=ids.map(navAt);
   // 把格子拉直：看得到更遠的那一點就直接走過去
   const out=[]; let p=cells[0];
   for (let i=0;i<cells.length-1;){

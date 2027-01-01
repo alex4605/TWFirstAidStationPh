@@ -216,7 +216,7 @@ function worldUV(g,w,h,scale){
     顏色取材質原色；glow 時加上自發光的一部分（人身上的臂章、識別條沒有自己的材質了，
     不加會暗掉）。已有頂點色的照抄。
     surf 時改成把粗糙度、金屬度、自發光也寫進頂點（surf、self），不寫貼圖座標——配 bakedShader 用。 */
-const _bv=new THREE.Vector3(), _bn=new THREE.Matrix3(), _bc=new THREE.Color();
+const _bn=new THREE.Matrix3(), _bc=new THREE.Color();
 function bakeGeo(list, mtx, glow, surf){
   let nv=0, ni=0, hasUV=true;
   list.forEach(m=>{ const g=m.geometry, n=g.attributes.position.count;
@@ -232,19 +232,20 @@ function bakeGeo(list, mtx, glow, surf){
     if (!C){ _bc.copy(mt.color);
       if (glow && mt.emissive && mt.emissive.getHex()){ const e=mt.emissive, k=mt.emissiveIntensity*.6;
         _bc.r+=e.r*k; _bc.g+=e.g*k; _bc.b+=e.b*k; } }
-    for (let i=0;i<P.count;i++){
-      const o=(vo+i)*3;
-      _bv.fromBufferAttribute(P,i).applyMatrix4(M4); _bv.toArray(pos,o);
-      if (N) _bv.fromBufferAttribute(N,i).applyMatrix3(_bn).normalize(); else _bv.set(0,1,0);
-      _bv.toArray(nor,o);
-      if (C){ col[o]=C.getX(i); col[o+1]=C.getY(i); col[o+2]=C.getZ(i); }
-      else { col[o]=_bc.r; col[o+1]=_bc.g; col[o+2]=_bc.b; }
-      if (uv){ uv[(vo+i)*2]=U.getX(i); uv[(vo+i)*2+1]=U.getY(i); }
-      if (sf){ const e=mt.emissive, k=mt.emissiveIntensity; sf[(vo+i)*2]=mt.roughness; sf[(vo+i)*2+1]=mt.metalness; se[o]=e.r*k; se[o+1]=e.g*k; se[o+2]=e.b*k; }
-      if (life && m.userData.lifeV) life.set(m.userData.lifeV,(vo+i)*4);
+    // 一條街有二十幾萬個頂點要搬：直接讀寫陣列，不經過向量物件
+    const n=P.count, p=P.array, q=N&&N.array, c=C&&C.array, e=M4.elements, w=_bn.elements, v0=vo*3;
+    const [e0,e1,e2,,e4,e5,e6,,e8,e9,e10,,e12,e13,e14]=e, [w0,w1,w2,w3,w4,w5,w6,w7,w8]=w, r=_bc.r, gg=_bc.g, bb=_bc.b;
+    for (let i=0,j=0,o=v0;i<n;i++,j+=3,o+=3){
+      const x=p[j], y=p[j+1], z=p[j+2];
+      pos[o]=e0*x+e4*y+e8*z+e12; pos[o+1]=e1*x+e5*y+e9*z+e13; pos[o+2]=e2*x+e6*y+e10*z+e14;
+      if (q){ const a=q[j], b=q[j+1], d=q[j+2], X=w0*a+w3*b+w6*d, Y=w1*a+w4*b+w7*d, Z=w2*a+w5*b+w8*d, k=1/(Math.sqrt(X*X+Y*Y+Z*Z)||1); nor[o]=X*k; nor[o+1]=Y*k; nor[o+2]=Z*k; } else nor[o+1]=1;
+      if (c){ col[o]=c[j]; col[o+1]=c[j+1]; col[o+2]=c[j+2]; } else { col[o]=r; col[o+1]=gg; col[o+2]=bb; }
     }
-    if (g.index) for (let i=0;i<g.index.count;i++) idx[io++]=g.index.getX(i)+vo;
-    else for (let i=0;i<P.count;i++) idx[io++]=vo+i;
+    if (uv) uv.set(U.array.subarray(0,n*2),vo*2);
+    if (sf){ const k=mt.emissiveIntensity, E=mt.emissive, E0=E.r*k, E1=E.g*k, E2=E.b*k, ro=mt.roughness, me=mt.metalness; for (let i=0,t=vo*2,o=v0;i<n;i++,t+=2,o+=3){ sf[t]=ro; sf[t+1]=me; se[o]=E0; se[o+1]=E1; se[o+2]=E2; } }
+    if (life && m.userData.lifeV) for (let i=0;i<n;i++) life.set(m.userData.lifeV,(vo+i)*4);
+    if (g.index){ const I=g.index.array; for (let i=0;i<I.length;i++) idx[io++]=I[i]+vo; }
+    else for (let i=0;i<n;i++) idx[io++]=vo+i;
     vo+=P.count;
   });
   const bg=new THREE.BufferGeometry();

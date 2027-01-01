@@ -1084,3 +1084,29 @@ test('同一個人今天拿過什麼，寫得出用法、幾點、誰開的、�
   g.run("a.pat.given=[{d:'acet',t:5}]; dirty.detail=true; renderDetail()"); assert.match(g.run("$('detail').innerHTML").split('今日已給')[1], /Acetaminophen/, '舊存檔沒有記是哪一張，照樣看得到藥名');
   g.run("a.pat.given=[{d:'ibu',t:5,n:a.n}]; renderDetail()"); assert.match(g.run("$('detail').innerHTML").split('今日已給')[1], /代替 Acetaminophen/);
 });
+test('一起走進來的人不互相讓路：站定以後不會在原地挪來挪去；不同組的人還是會讓', () => {
+  const g = loadGame({ seed: 'TEAM' }), moved = team => g.run(`(()=>{ const mk=(x,z,t)=>({position:{x,z},rotation:{y:0},userData:{team:t}}), a=mk(3,3,'dad'), b=mk(3.1,3.3,'${team}'); BODIES.length=0; BODIES.push(a,b); for (let i=0;i<60;i++) giveWay(a,1/60,()=>{}); return Math.hypot(a.position.x-3,a.position.z-3); })()`);
+  assert.equal(moved('dad'), 0); assert.ok(moved('other') > .1);
+});
+test('站著的人不為每個路過的人側移再移回來：走的人自己繞；真的快碰到了才閃', () => {
+  const g = loadGame({ seed: 'STAND' }), far = (x, go) => g.run(`(()=>{ const mk=(x,z)=>({position:{x,z},rotation:{y:0},userData:{}}), a=mk(3,3), b=mk(${x},3.1); b.userData.go=${go}; BODIES.length=0; BODIES.push(a,b); for (let i=0;i<60;i++) giveWay(a,1/60,()=>{}); return Math.hypot(a.position.x-3,a.position.z-3); })()`);
+  assert.equal(far(3.42, true), 0, '他在走，我站著不動'); assert.ok(far(3.15, true) > .05, '快碰到了要閃'); assert.ok(far(3.42, false) > .02, '兩個都站著：站開一點');
+});
+test('遇到並排走來的人：選定一邊就讓到底，不會左右反覆；空間不夠也不會走出人行道', () => {
+  const g = loadGame({ seed: 'DODGE' }), out = JSON.parse(g.run(`(()=>{ const o={v:1}, run=(ws,open)=>{ let to=0; const L=[]; for (let f=2.4;f>-.3;f-=.05){ SB.length=0; ws.forEach(w=>SB.push({x:-w,z:f,vx:0,vz:-1,o:null})); const t=dodge(o,0,to,0,0,0,1,open); to+=Math.max(-.05,Math.min(.05,t-to)); L.push(to); } return L; };
+    return JSON.stringify([run([-.3,.3],()=>true), run([0],v=>Math.abs(v)<.35)]); })()`));
+  const turns = L => L.slice(2).filter((v, i) => (v - L[i + 1]) * (L[i + 1] - L[i]) < -1e-9).length;
+  assert.ok(Math.abs(out[0][40]) > .7, '兩個人並排：要讓到他們外側'); assert.ok(turns(out[0]) <= 1, '不左右反覆');
+  assert.ok(Math.max(...out[1].map(Math.abs)) < .35);
+});
+test('街上的鏡頭不會退進車道口的棚子裡：從能站的最後面往北看，橫樑不會擋在鏡頭前', () => {
+  const g = loadGame({ seed: 'CAMUP' });
+  for (const z of [3.2, 2.4, 0, -6]) for (const yaw of [Math.PI, 2.6, -2.6, Math.PI / 2, 0]) {
+    const back = g.run(`UP.z+${z}-Math.cos(${yaw})*upBack(UP.x,Math.sin(${yaw}),9,UP.z+${z},Math.cos(${yaw}))-UP.z`);
+    assert.ok(back <= 8.6, `站在 ${z}、面向 ${yaw}：鏡頭退到 ${back}`); }
+  assert.equal(g.run('upBack(UP.x,0,9,UP.z-6,-1)'), 9);
+});
+test('車停在你背後等你的時候，鏡頭升到車頂上方，不會被車擋住；車開走就降回來', () => {
+  const g = loadGame({ seed: 'CAMCAR' }), d = (z, x = .6) => g.run(`(()=>{ M.passOn=[{car:true,x:UP.x+${x},z:UP.z+${z},ry:-Math.PI/2,hw:1,front:2.3,rear:2.3,gap:0,cars:[0]}]; return upBlocked(UP.x+.6,UP.z-4,0,1,5.2); })()`);
+  assert.equal(d(-20), false, '遠的車不影響'); assert.equal(d(-8.3), true); assert.equal(d(-8.3, 4), false, '停在旁邊的不算'); assert.equal(g.run('M.passOn=[]; upBlocked(UP.x,UP.z,0,1,9)'), false);
+});

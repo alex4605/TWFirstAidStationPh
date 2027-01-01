@@ -126,3 +126,11 @@ test('審題意見：存成檔案再讀回來一模一樣；兩台電腦寫的�
   g.run("reviewNotes['play|fun']='另一台寫的'; reviewImport(F.text.replace(/\\n/g,'\\r\\n'))"); assert.match(g.run("reviewNotes['play|fun']"), /另一台寫的\n配藥那一段/); g.run('reviewImport(F.text)'); assert.equal(g.run("reviewNotes['play|fun'].match(/配藥那一段/g).length"), 1);
   assert.equal(g.run("JSON.stringify(reviewImport('意見：x\\n代號：沒有這題'))"), '{"n":0,"lost":1}');
 });
+
+test('8 倍速的時候不會每一秒都整場存一次；第一次空檔馬上存；切走時照樣存得到', () => {
+  const g = open('SAV6'); g.dom.get('m-new').onclick(); g.dom.get('o-go').onclick(); g.dom.get('start').onclick(); g.store.delete('stillopen.save');
+  g.run('S.modalQ.length=0; closeModal(false); S.task=null; var clk=1e12, N=0; Date.now=()=>clk; saveGame=(f=>()=>{ const ok=f(); if (ok) N++; return ok; })(saveGame); lastSave=savedAt=-1e9;');
+  g.run('autoSave()'); assert.equal(g.run('N'), 1, '從來沒有存過：馬上存');
+  g.run('for (let i=0;i<20;i++){ S.t+=2; clk+=500; autoSave(); }'); assert.ok(g.run('N') >= 4 && g.run('N') <= 5, `十秒裡存了 ${g.run('N') - 1} 次`);
+  g.run('S.t+=1; var was=N; clk+=10; saveGame()'); assert.equal(g.run('N-was'), 1, '直接叫它存的不受間隔限制');
+});

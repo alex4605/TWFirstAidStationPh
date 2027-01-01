@@ -155,3 +155,36 @@ test('結束方式：20:00 有人來找你談；答應就到這裡，不答應�
     g.run(`endRun('${k}')`); const t = g.run("$('sheet').innerHTML"); assert.doesNotMatch(t, /undefined|NaN/); assert.match(t, /fw-aar/); assert.equal(g.run('readSave()'), null); g.run("$('fw-aar').onclick()"); assert.doesNotMatch(g.run("$('sheet').innerHTML"), /undefined|NaN|id="nextday"/); }
   const g = day('FW'); g.run('S.fatigue=99'); assert.equal(g.run('farewellNow()'), null, '第一天沒有人來問'); const p = day('FW', {}, { day: 9 }); p.run('S.fatigue=99; S.peace=true'); assert.equal(p.run('farewellNow()'), null);
 });
+
+/* ---------- 街上的人走哪裡、車怎麼讓 ---------- */
+const road = (blocks = '[]') => { const g = loadGame({ seed: 'ROAD' }); g.run(`swBuild({line:[],guards:[{children:[]}],g:{userData:{}},dress:{userData:{blocks:${blocks}.map(([a,b,c,d])=>[UP.x+a,UP.z+b,UP.x+c,UP.z+d])}}})`); return g; };
+const walked = (g, a, b) => J(g, `(()=>{ const R=swRoute([UP.x+${a[0]},UP.z+${a[1]}],[UP.x+${b[0]},UP.z+${b[1]}]), L=[]; for (let s=0;s<=R.len;s+=.1){ const [x,z]=swAt(R,s); L.push([x-UP.x,z-UP.z]); } return L; })()`);
+test('街上的人走人行道：過馬路走斑馬線，不斜斜地穿過車道；擋路的東西會繞過去', () => {
+  const g = road(), L = walked(g, [-14, -19.05], [4.6, -4]), on = L.filter(([, z]) => z < -12.8 && z > -18.2); assert.ok(on.length > 20); assert.ok(on.every(([x]) => Math.abs(x) > 3.2 && Math.abs(x) < 5.7), '過橫的那條路要走斑馬線');
+  assert.ok(walked(g, [4.6, -36], [4.7, 8]).every(([x]) => x > 3.2), '沿著人行道走'); const far = walked(g, [4.6, 7], [-4.6, -6]).filter(([x, z]) => Math.abs(x) < 2.9 && z < -1.2); assert.ok(far.every(([, z]) => z < -9), '過直的那條也是');
+  const h = road('[[4.1,-8,4.6,-7]]'), M = walked(h, [4.4, -11], [4.4, -3]); assert.ok(M.every(([x, z]) => x < 4.1 || x > 4.6 || z < -8 || z > -7)); assert.ok(M.every(([x]) => x > 3.2));
+});
+const car = (x, v = 5) => `{k:'car',car:true,x:UP.x+${x},z:UP.z-14,ry:Math.PI,sp:${v},v:${v},hw:1,front:2.2,rear:2.2,gap:0,len:0,cars:[0],pts:[[0,0],[0,0]],i:1}`;
+test('車看到有人要過就停下來等，過完才走；守路口的人、在路邊等的人不會讓車一直停著', () => {
+  const g = road(), want = (who, x = 8) => g.run(`(()=>{ SB.length=0; SB.push(${who}); const c=${car(x)}; return carWant(c,5,[c]); })()`), man = (x, z, vz, o = '{}') => `{x:UP.x+${x},z:UP.z+${z},vx:0,vz:${vz},o:${o}}`;
+  assert.equal(want(man(4.4, -14, -1)), 0, '人在車道上'); assert.equal(want(man(4.4, -12, -1)), 0, '正要走下來'); assert.equal(want(man(4.4, -11.8, 1)), 5, '已經過完了'); assert.ok(want(man(-4.4, -14, -1)) > 3, '還遠');
+  assert.equal(want(man(4.4, -12, 0, '{wait:1}')), 5); assert.equal(want(`{...${man(4.4, -14, 0)},post:true}`), 5);
+});
+test('人在路邊先看車：車近到停不下來就等，車還遠、或已經停下來讓，就走', () => {
+  const g = road(), stay = (x, v) => g.run(`swTraffic({R:swRoute([UP.x+4.4,UP.z-8],[UP.x+4.4,UP.z-24]),s:3.9},[${car(x, v)}])`);
+  assert.equal(stay(9, 5), true); assert.equal(stay(25, 5), false); assert.equal(stay(9, 0), false); assert.equal(stay(0, 5), false, '已經開過去了');
+});
+test('兩台車跟著走不會撞上；互相擋住的時候有一台會先走', () => {
+  const g = road(); assert.equal(g.run(`(()=>{ SB.length=0; const a=${car(8)}, b={...${car(2, 0)}}; return carWant(a,5,[a,b]); })()`), 0);
+  assert.equal(g.run(`(()=>{ SB.length=0; const a=${car(8)}, b={...${car(2, 0)},for:a}; b.for=a; return carWant(a,5,[a,b]); })()`), 5);
+});
+test('有車要倒出來：後面的車在外面等；後面排了一串也不會變成互相等', () => {
+  const g = road(), pts = '[0,0,0,0,0,0,0].map(()=>[UP.x,UP.z-11]).concat([[UP.x+3.6,UP.z-14],[0,0]])', set = `SB.length=0; const c={...${car(.6, 0)},z:UP.z-11.8,ry:Math.PI/2,gate:true,i:6,pts:${pts}}, a=${car(8.5)}, b=${car(15, 0)}`;
+  assert.equal(g.run(`(()=>{ ${set}; return carWant(a,5,[c,a]); })()`), 0, '停在它掃得到的範圍外面'); assert.equal(g.run(`(()=>{ ${set}; c.i=3; return carWant(a,5,[c,a]); })()`) > 0, true);
+  const clear = far => g.run(`(()=>{ ${set}; a.sp=0; a.x=UP.x+7; b.x=UP.x+12; a.for=${far}; b.for=a; return carClear(c,[c,a,b]); })()`); assert.equal(clear('c'), true, '兩台都在等我'); assert.equal(clear('{men:[]}'), false);
+  assert.ok(g.run(`(()=>{ ${set}; a.jam=19; return carWant(a,5,[c,a]); })()`) > 0, '等太久就不再等');
+});
+test('車正要從站口倒出來：要過那一條斑馬線的人先在路邊等；另一邊的照走', () => {
+  const g = road(), stay = (side, i) => g.run(`(()=>{ const c={...${car(.6, 0)},z:UP.z-11.8,ry:Math.PI/2,gate:true,i:${i},pts:[0,0,0,0,0,0,0].map(()=>[UP.x,UP.z-11]).concat([[UP.x+3.6,UP.z-14],[0,0]])}; return swTraffic({R:swRoute([UP.x+${side}*4.4,UP.z-8],[UP.x+${side}*4.4,UP.z-24]),s:3.9},[c]); })()`);
+  assert.equal(stay(1, 6), true); assert.equal(stay(-1, 6), false); assert.equal(stay(1, 3), false, '還沒要倒');
+});

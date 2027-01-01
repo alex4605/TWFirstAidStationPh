@@ -108,6 +108,11 @@ function sndPass(k,v,dir,sec){
   const o=c.createOscillator(), ol=c.createBiquadFilter(), og=c.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(f*1.05,t); o.frequency.linearRampToValueAtTime(f*.94,end); ol.type='lowpass'; ol.frequency.value=f*5; og.gain.value=low; o.connect(ol); ol.connect(og); og.connect(g);
   [n,o].forEach(s=>{ s.start(t); s.stop(end+.05); });
 }
+/** 喇叭：短短兩聲。大車低，機車高 */
+function sndHorn(k){
+  const f=/^(scooter|bike)/.test(k)?620:(PASS_LOW[k.replace(/\d$/,'')]||[62])[0]<50?233:415;
+  for (const delay of [0,.24]) for (const m of [1,1.26]) sndBurst({noise:false,type:'sawtooth',f0:f*m,f1:f*m*.995,dur:.2,vol:.16,delay,fFrom:1900,fTo:1300,bus:SND.ambBus});
+}
 function sndRelay(){ sndBurst({noise:false,f0:150,f1:90,dur:.09,vol:.35,fFrom:900,fTo:400});
   sndBurst({noise:true,fType:'bandpass',fFrom:2500,fTo:2000,dur:.03,vol:.25}); }
 

@@ -38,17 +38,23 @@ export function makeDom(onHtml) {
   }
   const BOX = { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
   class El {
-    #html = ''; #text = ''; #kids = []; #stale = false; #raw = null; #data = null; #root;      // raw：還沒有人讀過的文字（[整段, 從, 到]）
+    #html = ''; #text = ''; #kids = []; #stale = false; #raw = null; #data = null; #root; #cls = null; #own = null;      // raw：還沒有人讀過的文字（[整段, 從, 到]）
     constructor(tag, attrs, root) {
       this.#root = root || null; this.attrs = attrs; this.id = attrs.id || ''; this.tagName = tag.toUpperCase(); this.type = attrs.type || '';
-      this.classList = new ClassList(attrs.class); this.style = {}; this.children = []; this.listeners = {};
       this.hidden = 'hidden' in attrs; this.disabled = 'disabled' in attrs; this.checked = 'checked' in attrs; this.value = attrs.value || '';
-      this.scrollTop = 0; this.scrollHeight = 0; this.clientWidth = 1280; this.clientHeight = 720; this.firstChild = { textContent: '' }; this.nextSibling = null;
-      this.click = () => {};                              // 程式自己去按的（選檔案）
-      // 有些程式把方法拿下來單獨用
-      this.querySelectorAll = s => this.#all().filter(k => matches(k, s));
-      this.querySelector = s => this.#all().find(k => matches(k, s)) || null;      // 找不到就跟瀏覽器一樣回 null——「面板上沒有那顆按鈕」本身就是一種錯
+      this.scrollTop = 0; this.scrollHeight = 0; this.clientWidth = 1280; this.clientHeight = 720; this.nextSibling = null;
     }
+    /* 大部分的元素從頭到尾沒有人碰：這些等到有人用才生（一班少生幾十萬個空物件） */
+    #lazy(k, v) { const o = this.#own ||= {}; return k in o ? o[k] : (o[k] = v()); }
+    get classList() { return this.#cls ||= new ClassList(this.attrs.class); }
+    get style() { return this.#lazy('style', () => ({})); }
+    get children() { return this.#lazy('children', () => []); }
+    set children(v) { (this.#own ||= {}).children = v; }
+    get listeners() { return this.#lazy('listeners', () => ({})); }
+    get firstChild() { return this.#lazy('firstChild', () => ({ textContent: '' })); }
+    click() {}                                             // 程式自己去按的（選檔案）
+    querySelectorAll(s) { return this.#all().filter(k => matches(k, s)); }
+    querySelector(s) { return this.#all().find(k => matches(k, s)) || null; }      // 找不到就跟瀏覽器一樣回 null——「面板上沒有那顆按鈕」本身就是一種錯
     #parse() {
       const html = this.#html; this.#stale = false; this.#kids = [];
       const open = [];                                       // 還沒關上的標籤：新元素同時是它們每一個的後代
@@ -108,8 +114,8 @@ export function makeDom(onHtml) {
   function mount(bodyHtml) {
     const host = element('div', {}, null);
     host.innerHTML = bodyHtml;
-    document.querySelectorAll = host.querySelectorAll;
-    document.querySelector = host.querySelector;
+    document.querySelectorAll = s => host.querySelectorAll(s);      // 有些程式把方法拿下來單獨用
+    document.querySelector = s => host.querySelector(s);
     byId.get('expodots').children = byId.get('expodots').querySelectorAll('i');
   }
 
