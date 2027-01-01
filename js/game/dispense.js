@@ -120,7 +120,7 @@ function doDispense(j, annotate, units){
     if (j.cnt && j.drug.pk && j.drug.pk.type==='blister') useStrips(j.drug, j.cnt);
     sfx('done');
     j.status='done'; j.doneAt=S.t; j.annotated=!!annotate; S.dispensed++;
-    j.pat.given.push({d:j.drug.id,t:S.t});
+    j.pat.given.push({d:j.drug.id,t:S.t,n:j.n});
     if (j.flag && j.insisted && annotate){
       // 你問了、對方堅持、你配了並且寫下來——這是藥師能做到的全部，責任已經移轉
       mark('P1',true,`#${num(j)} 已提出疑慮（${REASON_N[j.flag]}），開立者堅持原處方，配發並完整註記`);
@@ -262,7 +262,7 @@ function doSubstitute(j, altId, verbal, txt){
     if (shelfEmpty(alt)) return;
     j.status='done'; j.doneAt=S.t; j.subTo=alt.n; j.subOk=right;
     takeStock(alt,1);
-    S.dispensed++; j.pat.given.push({d:altId,t:S.t});
+    S.dispensed++; j.pat.given.push({d:altId,t:S.t,n:j.n});
     if (!verbal){
       mark('P3',false,`#${num(j)} 未取得口頭醫囑即更換品項為 ${drugShort(alt)}`);
       mark('P8',false,`#${num(j)} 品項更換未留下可追溯的紀錄`);
@@ -298,7 +298,7 @@ function doPartial(j){
     if (j.drug.have<1){ foundShort(j,1); return; }
     j.partial=true; j.status='done'; j.doneAt=S.t; j.partialOnly=true;
     takeStock(j.drug,1);
-    j.pat.given.push({d:j.drug.id,t:S.t});
+    j.pat.given.push({d:j.drug.id,t:S.t,n:j.n});
     const okCase = j.flag==='stock' || (!j.flag && (j.short || (stock>0 && stock<=3)));
     if (okCase){
       mark('P4',true,`#${num(j)} 數量不足，先給第一劑穩住病人，其餘列入待補`);

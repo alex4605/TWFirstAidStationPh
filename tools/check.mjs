@@ -21,6 +21,7 @@ js.filter(f => !list.includes(f)).forEach(f => fail(f, '沒有掛進 index.html�
 list.filter(f => !fs.existsSync(path.join(ROOT, f))).forEach(f => fail('index.html', `載入了不存在的檔案 ${f}`));
 list.filter((f, i) => list.indexOf(f) !== i).forEach(f => fail('index.html', `重複載入 ${f}`));
 if (list.at(-1) !== 'js/main.js') fail('index.html', 'js/main.js 必須最後載入（它負責啟動）');
+{ const n = +(/id="boot" data-n="(\d+)"/.exec(html) || [])[1]; if (n !== list.length) fail('index.html', `載入畫面的 data-n 寫 ${n}，實際要載 ${list.length} 支：進度條會不準`); if (list[0] !== 'js/boot.js') fail('index.html', 'js/boot.js 必須最先載入（載入畫面）'); }
 walk('css').filter(f => !html.includes(f)).forEach(f => fail(f, '沒有掛進 index.html'));
 
 /* 2. 雙擊就能開、離線也能玩：不用 ES module、不連外（字型除外） */
@@ -30,7 +31,7 @@ for (const [, u] of html.matchAll(/(?:src|href)=["'](https?:\/\/[^"']+)/g))
 
 /* 3. 每支程式 */
 /* 只管畫面與聲音的檔案：js/ 底下除了這幾支都是。新檔案自動算在內，不用記得來加 */
-const VISUAL = /^js\/(?!(?:core|guard|settings|scenario|main)\.js$)[\w-]+\.js$/;
+const VISUAL = /^js\/(?!(?:boot|core|debug|guard|settings|scenario|main)\.js$)[\w-]+\.js$/;
 const owner = new Map();
 for (const f of js) {
   if (!/^"use strict";/.test(read(f))) fail(f, '第一行要是 "use strict";');
@@ -48,6 +49,9 @@ for (const f of js) {
       fail(at, '畫面、聲音不能抽主亂數：每秒幾幀會改變劇情。用 fxRnd。確定要抽就在行尾註明 // rng-ok：原因');
   });
 }
+
+/* 3a. 先一支一支看語法：全部接在一起才看的話，只會說「某個地方少了括號」，不知道是哪一支 */
+for (const f of js) try { new vm.Script(read(f), { filename: f }); } catch (e) { fail(`${f}:${(/:(\d+)/.exec(e.stack) || [])[1] || '?'}`, `語法錯誤：${e.message}`); }
 
 /* 3b. 全部接在一起要能通過語法檢查：兩支檔案各自宣告同名的 const／let，後面那一支會整支載不進來，單獨看每一支都沒有錯 */
 try { new vm.Script(js.map(read).join('\n;\n')); }
@@ -88,6 +92,10 @@ const vars = new Set([...(css + page).matchAll(/(--[\w-]+)\s*:/g), ...page.match
 for (const [, v, d] of (css + page).matchAll(/var\((--[\w-]+)(?![\w$-])\s*(,)?/g)) if (!d && !vars.has(v)) fail('css', `用了沒有定義的變數 ${v}`);
 const frames = new Set([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]));
 for (const n of frames) if (!new RegExp(`animation[^;}]*(?<![\\w-])${n}(?![\\w-])`).test(css + page)) fail('css', `動畫 ${n} 沒有人用`);
+const styled = new Set([...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([a-zA-Z_][\w-]*)/g)].map(m => m[1])), bare = page.replace(/class="[^"]*"/g, '');
+const asked = c => new RegExp(`[.'"\\s]${c}(?![\\w-])`).test(bare.match(/(?:querySelector(?:All)?|closest|matches|classList\.\w+|getElementsByClassName|reveal)\([^;]*/g)?.join('\n') || '');
+for (const f of [...js, 'index.html']) eachLine(f, (l, at) => { for (const [, v] of l.matchAll(/class="([^"]*)"/g)) for (const c of v.replace(/\S*\$\{[^}]*\}\S*/g, ' ').split(/\s+/))
+  if (/^[a-zA-Z][\w-]*[a-zA-Z0-9]$/.test(c) && !styled.has(c) && !asked(c)) fail(at, `class「${c}」：CSS 沒有這個名字，也沒有程式找它`); });
 
 /* 9. 每支程式在 README 的檔案結構裡都有一行：下一個人才知道改哪裡 */
 const readme = read('README.md'), told = [...readme.matchAll(/^\s+([\w*-]+)\.js\s/gm)].map(m => new RegExp(`^${m[1].replace(/\*/g, '[\\w-]+')}$`));
@@ -99,7 +107,7 @@ for (const f of PLAIN.map(x => `js/${x}.js`)) { if (!js.includes(f)) { fail(f, '
   eachLine(f, (l, at) => { const m = /\d\s*(?:mg|mcg|μg|mL|ml|cc|IU|毫克|毫升|單位)(?![\w])|(?:每次|一次|吃)\s*[\d一二兩三四半]+\s*[顆錠粒片]|每\s*[\d一二兩三四五六八]+\s*小時(?:一次|吃|給)/.exec(l); if (m) fail(at, `這裡不放劑量與用法（「${m[0].trim()}」）：這個檔案沒有藥師審閱。要寫就放進題庫`); }); }
 
 /* 11. 測試只能變多。真的要合併或拿掉，先跟使用者說，再改這個數字 */
-const tests = walk('tests').filter(f => f.endsWith('.test.mjs')).reduce((a, f) => a + (code(read(f)).match(/(?<![\w.])test\(/g) || []).length, 0), TESTS = 376;
+const tests = walk('tests').filter(f => f.endsWith('.test.mjs')).reduce((a, f) => a + (code(read(f)).match(/(?<![\w.])test\(/g) || []).length, 0), TESTS = 380;
 if (tests < TESTS) fail('tests/', `測試從 ${TESTS} 條變成 ${tests} 條：不可以刪測試來讓檢查變綠`);
 
 if (bad.length) { console.error(`✖ 靜態檢查：${bad.length} 個問題\n` + bad.map(b => '  ' + b).join('\n')); process.exit(1); }

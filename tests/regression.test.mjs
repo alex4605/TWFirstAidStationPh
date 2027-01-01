@@ -1076,3 +1076,11 @@ test('WASD：面向哪裡，D 都是往右手邊、A 往左手邊；W 往前、S
     const [x, z] = JSON.parse(g.run(`JSON.stringify((()=>{ player.pos=[1,0]; player.yaw=${yaw}; for (const q in player.keys) player.keys[q]=false; player.keys.${k}=true; stepPlayer(.05); player.keys.${k}=false; return [player.pos[0]-1,player.pos[1]]; })())`));
     const d = Math.hypot(x, z); assert.ok(d > .1); assert.ok(Math.abs(x / d - Math.sin(yaw + turn)) < .01 && Math.abs(z / d - Math.cos(yaw + turn)) < .01, `${k} 在 ${yaw.toFixed(1)} 走錯方向`); }
 });
+
+test('同一個人今天拿過什麼，寫得出用法、幾點、誰開的、給了多少；等著的那幾張也看得到用法', () => {
+  const g = open(); g.run(`var a=rx({pid:1,d:'acet',dose:'500 mg PO q6h ×3 天份',by:'張醫師'}); a.status='done'; a.doneAt=S.t; a.counted={total:12,right:true,packRight:true}; a.pat.given.push({d:'acet',t:S.t,n:a.n}); var b=rx({pid:1,d:'acet',dose:'500 mg PO q6h ×3 天份',by:'何醫師'}), c=rx({pid:1,d:'pred',dose:'10 mg PO qd ×2 天份'}); S.sel=b.n; renderDetail();`);
+  const h = g.run("$('detail').innerHTML"), box = h.split('今日已給')[1].split('體重')[0];
+  for (const w of ['Acetaminophen', '500 mg PO q6h ×3 天份', '張醫師', '12 顆', g.run('clock(S.t)')]) assert.ok(box.includes(w), w); assert.match(h, /10 mg PO qd ×2 天份<\/button>/);
+  g.run("a.pat.given=[{d:'acet',t:5}]; dirty.detail=true; renderDetail()"); assert.match(g.run("$('detail').innerHTML").split('今日已給')[1], /Acetaminophen/, '舊存檔沒有記是哪一張，照樣看得到藥名');
+  g.run("a.pat.given=[{d:'ibu',t:5,n:a.n}]; renderDetail()"); assert.match(g.run("$('detail').innerHTML").split('今日已給')[1], /代替 Acetaminophen/);
+});

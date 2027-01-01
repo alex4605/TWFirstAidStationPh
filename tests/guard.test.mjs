@@ -50,15 +50,9 @@ test('班中存檔被改壞或剪斷：不是接得回去，就是回到選單',
 });
 
 /* 整班的狀態：隨時都要成立的事 */
-const RULES = `(()=>{ const o=[], ok=(c,t)=>{ if (!c) o.push(t); };
-  const ns=S.jobs.map(j=>j.n); ok(new Set(ns).size===ns.length,'工作編號重複'); ok(S.jobs.every(j=>['pending','done','gone','returned','missed'].includes(j.status)),'沒見過的狀態 '+S.jobs.map(j=>j.status).find(s=>!['pending','done','gone','returned','missed'].includes(s)));
-  ok(S.sel==null||ns.includes(S.sel),'選到不存在的工作'); ok(S.jobs.every(j=>j.kind in DETAIL&&j.kind in KN),'沒有面板的工作');
-  ok(S.t>=0&&S.t<=720.5,'時間 '+S.t); ok(S.fatigue>=0&&S.fatigue<=100,'疲勞 '+S.fatigue); ok(S.fuel>=0,'油 '+S.fuel); ok(S.expo>=-10&&S.expo<=200,'曝光 '+S.expo); ok([1,2,3,4].includes(S.stage)||S.stage===0,'級數 '+S.stage);
-  ok(DRUGS.every(d=>Number.isInteger(d.have)&&d.have>=0&&Number.isFinite(d.book)),'庫存 '+DRUGS.filter(d=>!Number.isInteger(d.have)||d.have<0).map(d=>d.id+d.have)); ok(S.nextJob<=JOBS.length,'排程'); ok(JOBS.slice(S.nextJob).every((j,i,L)=>!i||L[i-1].t<=j.t),'排程沒有照時間排');
-  ok(!S.task||S.task.remain<=S.task.total+1e-6,'作業時間'); ok(player.pos.every(Number.isFinite),'人不見了'); return o.join('、'); })()`;
 for (const seed of [11, 12, 13]) test(`整班隨時都成立的規矩（${seed}）`, () => {
   const g = loadGame({ seed: 'INV' + seed }); let n = 0;
-  const r = playShift(g, { seed, rest: true, onStep: (x, i) => { if (i % 40) return; n++; const bad = x.run(RULES); assert.equal(bad, '', `第 ${i} 格`); } });
+  const r = playShift(g, { seed, rest: true, onStep: (x, i) => { if (i % 40) return; n++; assert.equal(x.run("selfCheck().join('；')"), '', `第 ${i} 格`); } });
   assert.ok(!r.stuck && n > 20);
 });
 
@@ -68,4 +62,17 @@ test('選單、設定、審題、說明、版本沿革：看得到的按鈕都�
     probe.run(open); const n = probe.run("$('sheet').querySelectorAll('button').length"); 
     for (let i = 0; i < Math.min(n, 25); i++) { const g = shift('BT', false); g.run(open); const b = g.dom.get('sheet').querySelectorAll('button')[i]; if (!b || b.disabled) continue;
       try { g.dom.click(b); go(g, 2); } catch (e) { assert.fail(`${open} 第 ${i} 個按鈕：${e.message}\n${e.stack.split('\n')[1]}`); } assert.doesNotMatch(g.run("$('sheet').innerHTML"), /undefined|NaN|\[object/, `${open} 第 ${i} 個按鈕`); } }
+});
+
+test('自我檢查抓得到壞掉的狀態；遊戲裡只記下來，不打斷玩家', () => {
+  for (const [brk, want] of [['DRUGS[0].have=-1', /庫存/], ['S.fatigue=NaN', /疲勞/], ['S.sel=9999', /不存在的工作/], ["pushJob({kind:'con',title:'x',who:'x',ask:'x',opts:[]}).status='壞'", /狀態/], ['player.pos[0]=NaN', /人不見了/]]) { const g = shift('SC'); assert.equal(g.run("selfCheck().join()"), ''); g.run(brk); assert.match(g.run('selfCheck().join()'), want); }
+  const g = shift('SC2', true); g.run('DRUGS[0].have=-1; checkedAt=-1e9'); go(g, 5); assert.ok(g.run("TROUBLE.seen.some(x=>/自我檢查/.test(x)) && !TROUBLE.stop && S.running"));
+});
+test('每天結束的三種頁面最底下都有 Debug Report：收著、內容完整、玩家打的字不會混進來', () => {
+  for (const end of ['clockOut(); endGame()', "S.left={how:'leave',t:S.t,far:0,n:0,who:'護理師',wait:0}; clockOut(); openLeft()"]) { const g = shift('DR', true); go(g, 20); g.run("trouble('試','<i>x</i>')"); g.run(end); const h = g.run("$('sheet').innerHTML");
+    assert.match(h, /<details class="dbg"><summary>Debug Report/); assert.match(h, /種子：DR/); assert.match(h, /自我檢查：都正常/); assert.match(h, /&lt;i&gt;x/); assert.doesNotMatch(h, /undefined|NaN/); }
+});
+test('載入：進度只往前；有檔案沒載到就說出來，給一顆重新整理的按鈕', () => {
+  const g = loadGame({ seed: 'BO' }); assert.ok(g.run('BOOT.over'), '沒有 3D 的裝置當場就開好');
+  g.run('BOOT.over=false; BOOT.at=0; bootSet(.5,"一"); bootSet(.2,"二")'); assert.equal(g.run("$('bootpct').textContent"), '50%'); g.run("bootFail('壞了')"); assert.equal(g.run("$('boottxt').textContent+$('bootre').hidden"), '壞了false');
 });

@@ -295,7 +295,7 @@ function drawDetail(){
       <div class="note">剩餘 <b>${Math.max(0,S.task.remain).toFixed(1)}</b> 分鐘
         <div style="height:5px;background:#0c1012;border:1px solid var(--line);margin-top:8px">
           <i style="display:block;height:100%;width:${pct.toFixed(0)}%;background:var(--amber)"></i></div>${packing(S.task.j,pct)}</div>
-      ${canPark()?`<div class="note warn parkn"><b>有 STAT 在等。</b>手上這件可以先放下，做到哪裡會記著，STAT 處理完再接回來。
+      ${canPark()?`<div class="note warn"><b>有 STAT 在等。</b>手上這件可以先放下，做到哪裡會記著，STAT 處理完再接回來。
         <div class="btnrow"><button class="pbtn" data-cmd="park">先放下，處理 STAT</button></div></div>`:''}
       ${S.running?'<div class="note warn">每一項工作都要時間。趕，就是錯誤的來源。</div>'
         :`<div class="note warn"><b>時間是停的，作業不會前進。</b>

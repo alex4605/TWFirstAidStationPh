@@ -78,7 +78,7 @@ function openRestEnd(){
     <p class="mlede">${L.length?`今天你${L.join('、')}。`:'今天你什麼都沒有做，這樣也很好。'}</p>
     <div class="note">${S.night.ev[0].txt}</div>${met}
     <div class="note ok">隔日晨間疲勞：<b>${Math.round(S.night.fatigue)}／100</b>。${more?`代班藥師還會留 ${more} 天。`:'明天早上代班藥師去下一站，調劑檯交還給你。'}</div>
-    <p class="sm">休息日不評分。</p>
+    <p class="sm">休息日不評分。</p>${debugHtml()}
     <div class="btnrow">${storeOK?`<button class="pbtn" id="nextday">接續${dayName(DAY+1)}</button>`:''}<button class="gbtn" id="tomenu">回主選單</button><button class="gbtn" id="rs-x">關閉</button></div>`,
     ()=>{ if ($('nextday')) $('nextday').onclick=goNextDay; $('tomenu').onclick=openMenu; $('rs-x').onclick=()=>closeModal(false); });
 }

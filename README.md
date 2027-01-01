@@ -86,8 +86,10 @@ vendor/
   three.min.js        three.js r128（MIT）
   three.LICENSE       three.js 授權條款
 js/
+  boot.js             載入畫面與進度條（第一支載入）；有檔案沒載到也在這裡說
   core.js             亂數種子、共用小工具、場地分區
   guard.js            某一段出錯時不讓整個遊戲停住：關掉 3D、或停下來從存檔接回去
+  debug.js            自我檢查，和每天結束那一頁最底下的 Debug Report
   settings.js         玩家的設定：音量、時間流速、文字大小、畫質
   data/               遊戲內容（純資料，改題目改這裡）
     drugs.js          藥品、第四天庫存、作業時間、針劑規格
@@ -206,9 +208,11 @@ js/
   nav.js              場景裡的人怎麼走路：格子地圖、繞開桌椅病床
   scene-street.js     地面層：車道口上去的那條街，白天夜裡、跟著戰局換
   scene-cars.js       街上的車：車殼曲面、輪子、車窗、反光
+  scene-carbits.js    車上的小零件：燈組、雨刷、拖鉤、油桶、消防車的幫浦面板
   scene-army.js       軍用的車：悍馬、戰車、履帶裝甲車、前線載傷患的車
   scene-works.js      街上正在做的事：修戰車、放無人機
   gear.js             人身上另外帶的東西：帽子、雨衣、圍裙、槍、無線電、氣瓶、腰帶、包包
+  headgear.js         頭盔與安全帽：戰術頭盔、工地、搜救、機車、防暴、戰車兵，各自的輪廓
   looks.js            同一種人的不同打扮：軍人、警察、消防、救護、民眾各好幾款
   crew-in.js          走進站裡來的人：畫面
   scene-post.js       路口擋著什麼：檢查哨、HESCO、陣地、偽裝網、反無人機

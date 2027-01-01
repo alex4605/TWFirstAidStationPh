@@ -84,7 +84,7 @@ function openPower(){
     ${opt('dim','省電：只留冰箱和一盞燈',`${net1(base*.22,.13)}。冰箱照常，油省四成。燈暗：配藥慢 ${Math.round((T.dim-1)*100)}%、雜事慢 ${Math.round((1-DIM_BG)*100)}%，你累得快 ${Math.round((DIM_TIRED-1)*100)}%。`,now==='dim')}
     ${opt(T.genShort,`停機 ${T.genShort} 分鐘`,`${drift(h.crowd-.35)}。冰箱會回溫，現在 ${S.fridge.toFixed(1)}℃；配藥慢 ${Math.round((T.dark-1)*100)}%。`,now==='off')}
     <h2>從哪裡來</h2>
-    <table class="aar"><tr><th>來源</th><th>每小時</th><th></th></tr>
+    <table><tr><th>來源</th><th>每小時</th><th></th></tr>
       ${row('發電機',perHour(h.gen),now==='off'?'停著':now==='dim'?'省電，只剩冰箱和一盞燈':S.who&&warStage()==='hold'&&!S.peace?'全開。僵持以後無人機整天都在，熱訊號更容易被找到':'全開')}
       ${row('窗口前的人',perHour(h.crowd),`${outside()} 個在等。超過 2 個就看得出來，把人處理完就會退`)}
       ${h.up?row('你在地面上',perHour(h.up),'白袍在馬路上很顯眼。下來就停'):''}

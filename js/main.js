@@ -334,18 +334,17 @@ function watchLayout(){
   if (window.ResizeObserver){ new ResizeObserver(relayout).observe(document.documentElement);
     new ResizeObserver(()=>{ if (renderer) M.resize=true; else onResize(); }).observe($('stage')); }      // 收合藥品架時視窗沒變、舞台變了；留到下一格開頭才改尺寸，畫面不會閃一下空白
 }
+/** 開站：先把昨天的狀態接過來，再蓋 3D（一段一段，載入畫面有進度），最後才接上按鈕、打開選單 */
 function start(){
-  layoutClass();
+  BOOT.on=true; layoutClass();
   // 第四天了，耗材不是只有藥會少。哪幾樣短缺由種子決定；接續的日子則帶著昨天的狀態開站
   const carried = applyCarry();
   if (CARRY) setWho(CARRY.who);
   if (!carried) ['sharp','label','oral','book'].forEach(k=>{ if (chance(.34)) S.sup[k]=false; });
   $('dayname').textContent = dayName(DAY);
-  // 沒有 WebGL（舊裝置、省電模式、three.js 沒載到）時，站內平面圖看不到，但值班照常進行
-  try { init3D(); }
-  catch(e){
-    console.error(e); drop3D('這台裝置無法顯示站內 3D 場景。');
-  }
+  init3D(()=>booting(ready));      // 沒有 WebGL（舊裝置、省電模式、three.js 沒載到）時，站內平面圖看不到，但值班照常進行
+}
+function ready(){
   watchLayout();
   bind(); syncSpeed();
   log('急救站設置參考指引（114 年衛部醫字第 1141669299 號）第一類急救站。');
@@ -355,11 +354,17 @@ function start(){
   applySettings();
   const go=takeGo(), save=go==='resume' && readSave();
   if (save) resumeSave(save); else if (go==='new'){ if (CARRY) openBrief(); else openOrigin(); } else openMenu();
-  // 第一格 3D 要編譯所有材質，慢的機器要好幾秒：先讓開場的文字畫出來，再開始算
-  requestAnimationFrame(()=>setTimeout(()=>requestAnimationFrame(loop),30));
+  if (!renderer){ bootEnd(); requestAnimationFrame(loop); return; }
+  // 第一格 3D 要編譯所有材質，慢的機器要好幾秒：在載入畫面底下先畫好，選單出來時就是順的
+  bootSet(.96,'擦亮窗口'); setTimeout(()=>{ safely('畫面',()=>render3D(.016)); bootEnd(); requestAnimationFrame(loop); },30);
 }
-try { start(); }
-catch(e){                                             // 昨天的紀錄讓今天開不了站：收到旁邊，換一場開得起來的。不然每次重新整理都一樣打不開
-  if (CARRY){ try { const k=CARRY_KEY(DAY), x=localStorage.getItem(k); localStorage.removeItem(k); localStorage.setItem(k+'.bad',x); reloadTo(SEED,4,'menu'); } catch(x){ /* 動不了存檔就算了 */ } }
-  throw e;
+/** 開站時出錯：昨天的紀錄讓今天開不了站的話，收到旁邊，換一場開得起來的。不然每次重新整理都一樣打不開 */
+function booting(fn){
+  try { fn(); }
+  catch(e){
+    bootFail('開站時出了問題。重新整理再試一次。');
+    if (CARRY){ try { const k=CARRY_KEY(DAY), x=localStorage.getItem(k); localStorage.removeItem(k); localStorage.setItem(k+'.bad',x); reloadTo(SEED,4,'menu'); } catch(x){ /* 動不了存檔就算了 */ } }
+    throw e;
+  }
 }
+booting(start);

@@ -59,6 +59,7 @@ function openLeft(){
   openModal(`<h1>${F?F.n:'你離開了'}</h1><p class="kicker">${dayName(DAY)}　·　${placeOf().n}急救站</p>
     ${T0.map(t=>`<p class="mlede">${t}</p>`).join('')}
     <div class="note">${d>1?`你在這裡待了 ${d} 天。`:''}${L.n?`今天你做完了 <b>${L.n}</b> 件事`:'今天才剛開始'}${all&&all.rx>0&&d>1?`，這幾天一共配了 <b>${all.rx}</b> 張處方`:''}。${L.n||d>1?`你幫過的那些人，不會因為你${F?'休息':'離開'}就不算。`:''}</div>
+    ${debugHtml()}
     <div class="btnrow"><button class="pbtn" id="again">再跑一場</button>${F?'<button class="gbtn" id="fw-aar">看今天的檢討</button>':''}<button class="gbtn" id="tomenu">回主選單</button><button class="gbtn" id="lv-x">關閉</button></div>`,
     ()=>{ $('again').onclick=()=>reloadTo(newSeed(),4,'new'); $('tomenu').onclick=openMenu; $('lv-x').onclick=()=>closeModal(false); if ($('fw-aar')) $('fw-aar').onclick=()=>{ closeModal(false); endGame(); }; });
 }

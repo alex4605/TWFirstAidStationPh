@@ -4,7 +4,7 @@ const minTag=m=>m?`${m} 分鐘`:'不花時間';
 function eveCarPane(c){
   return `<h2>夜間運補</h2><div class="sub">${c.who}　·　車道口　·　${c.lit?'開著一盞燈':'沒有開燈'}</div>
     <div class="note">${c.lit?`看得清楚，一箱 ${T.eveLit} 分鐘。這盞燈會算在明天早上的曝光裡。`:`要用手摸、湊近看，一箱 ${T.eveDark} 分鐘。`}沒有數的，帳面照單子寫。</div>
-    <div class="everows">${c.rows.map((r,i)=>{ const d=drugById[r.id], u=d.u;
+    <div>${c.rows.map((r,i)=>{ const d=drugById[r.id], u=d.u;
       return `<div class="everow"><div><b>${d.n}</b><small>單子寫 ${r.n} ${u}</small></div>${r.seen
         ?`<span class="${r.real===r.n?'same':'diff'}">實際 ${r.real} ${u}${r.real===r.n?'':r.real<r.n?`，少 ${r.n-r.real}`:`，多 ${r.real-r.n}`}</span>`
         :`<button class="gbtn" data-eve-row="${i}" aria-label="數 ${d.n}">數一數</button>`}</div>`; }).join('')}</div>

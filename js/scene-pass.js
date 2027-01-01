@@ -6,21 +6,21 @@
 /* 穿什麼：[衣服顏色, 躺著, 配件] */
 const PASS_MAN={
   // 國軍：數位迷彩，背心是深綠的。half：只有褲子是軍服，上身穿自己的衣服
-  army:[0x414b36,false,{helmet:0x3c4632,vest:0x2b3226,trouser:0x3f4934,boot:true,pack:0x343c2b,camo:1}],
-  bare:[0x414b36,false,{helmet:0x3c4632,vest:0x2b3226,trouser:0x3f4934,boot:true,camo:1}],
+  army:[0x414b36,false,{helmet:0x3c4632,vest:0x35372a,trouser:0x3f4934,boot:true,pack:0x343c2b,camo:1}],
+  bare:[0x414b36,false,{helmet:0x3c4632,vest:0x35372a,trouser:0x3f4934,boot:true,camo:1}],
   // 盟軍：乾草色的多地形、北約三色，各一種；有人只穿半身，有人整身便服
-  ally1:[0x7d7154,false,{helmet:0x7b7053,vest:0x5d553e,trouser:0x796d51,boot:true,pack:0x6a6148,camo:3}], ally1h:[0x3d444a,false,{cap:0x6a6148,vest:0x5d553e,trouser:0x796d51,boot:true,camo:3,half:true}],
-  ally2:[0x414f36,false,{helmet:0x3d4a33,vest:0x313b2a,trouser:0x3f4c34,boot:true,pack:0x36432d,camo:2}], ally2h:[0x8b8f92,false,{trouser:0x3f4c34,style:'short',boot:true,camo:2,half:true}],
+  ally1:[0x7d7154,false,{helmet:0x7b7053,vest:0x66543a,trouser:0x796d51,boot:true,pack:0x6a6148,camo:3}], ally1h:[0x3d444a,false,{cap:0x6a6148,vest:0x66543a,trouser:0x796d51,boot:true,camo:3,half:true}],
+  ally2:[0x414f36,false,{helmet:0x3d4a33,vest:0x3b3a2b,trouser:0x3f4c34,boot:true,pack:0x36432d,camo:2}], ally2h:[0x8b8f92,false,{trouser:0x3f4c34,style:'short',boot:true,camo:2,half:true}],
   plain:[0x5b6670,false,{trouser:0x6f6550,cap:0x2f3438,vest:0x4b4a3e,boot:true,pack:0x3a3f3a}],
   police:[0x3a4f72,false,{cap:0x1d2a44,vest:0x1a2130,band:0xc9ccc4,trouser:0x1f2838,boot:true}],
-  fireman:[0xa8802c,false,{helmet:0xd0b62c,band:0xe6e2c0,vest:0x96722a,trouser:0x8a6c28,boot:true}],
+  fireman:[0xa8802c,false,{helmet:0xd0b62c,lid:'fire',neck:false,glove:0x3a3630,band:0xe6e2c0,vest:0x96722a,trouser:0x8a6c28,boot:true}],
   civdef:[0x7a8488,false,{vest:0xd0701f,band:0xe8e2b4,cap:0xb0521c,trouser:0x343c42}],
   man:[0x6a7d8a,false,{trouser:0x353c42,style:'short'}], woman:[0x9a6d62,false,{trouser:0x3c4650,style:'bob'}], old:[0x8d8674,false,{trouser:0x4a463e,style:'thin',hair:0x8f8a84}],
   man2:[0x8a8f78,false,{trouser:0x2f3438,style:'short',cap:0x3a4a5a}], man3:[0x4a5a6e,false,{trouser:0x55504a,style:'short'}], boss:[0xb9b8ae,false,{trouser:0x2b3036,style:'thin'}], woman2:[0x6f7f9a,false,{trouser:0x2f3438,style:'tail'}], woman3:[0xa9946a,false,{trouser:0x4a3f3a,style:'bun'}], granny:[0x7a5a6e,false,{trouser:0x3a3a40,style:'bob',hair:0xa09a94}],
-  stu:[0xc3c8c4,false,{trouser:0x2b3550,style:'short',pack:0x2f4a66}], stu2:[0xc3c8c4,false,{trouser:0x2b3550,style:'tail',pack:0x8a4a4a}], farmer:[0x7d8a6a,false,{trouser:0x4a4438,cap:0xb89a5a,boot:true}], worker:[0x5a6a72,false,{vest:0xc08a24,helmet:0xd6c44a,trouser:0x343c42,boot:true}],
-  emt:[0xa9b0ae,false,{vest:0xb0432c,band:0xe6e2c0,trouser:0x2b3036,boot:true,mask:0x9fc4d6}], medic:[0x414b36,false,{helmet:0x3c4632,vest:0x2b3226,trouser:0x3f4934,boot:true,pack:0x343c2b,camo:1}], hurt:[0x414b36,false,{bonnet:0xc9c4b2,trouser:0x3f4934,boot:true,camo:1}], hurt2:[0x6e6a5e,false,{bonnet:0xbdb6a2,trouser:0x3f4934,boot:true,camo:1,half:true}],
-  uav:[0x5a5650,false,{cap:0x2a2f2c,glasses:true,trouser:0x3f4934,boot:true,pack:0x2a2f2c,camo:1,half:true}], uav2:[0x414b36,false,{helmet:0x3c4632,vest:0x2b3226,trouser:0x3f4934,boot:true,camo:1}], mech:[0x4b4a46,false,{cap:0x2a2f2c,camo:1,half:true,trouser:0x3f4934,boot:true,longSleeve:false}], crew:[0x353d2e,false,{helmet:0x23281f,trouser:0x353d2e,boot:true}],
-  guard:[0x414b36,false,{helmet:0x3c4632,vest:0x2b3226,trouser:0x3f4934,boot:true,camo:1}], rider:[0x6a7d8a,false,{helmet:0x8a3a34,trouser:0x353c42}],
+  stu:[0xc3c8c4,false,{trouser:0x2b3550,style:'short',pack:0x2f4a66}], stu2:[0xc3c8c4,false,{trouser:0x2b3550,style:'tail',pack:0x8a4a4a}], farmer:[0x7d8a6a,false,{trouser:0x4a4438,cap:0xb89a5a,boot:true}], worker:[0x5a6a72,false,{vest:0xc08a24,helmet:0xd6c44a,lid:'hard',trouser:0x343c42,boot:true}],
+  emt:[0xa9b0ae,false,{vest:0xb0432c,band:0xe6e2c0,trouser:0x2b3036,boot:true,mask:0x9fc4d6}], medic:[0x414b36,false,{helmet:0x3c4632,vest:0x35372a,trouser:0x3f4934,boot:true,pack:0x343c2b,camo:1}], hurt:[0x414b36,false,{bonnet:0xc9c4b2,trouser:0x3f4934,boot:true,camo:1}], hurt2:[0x6e6a5e,false,{bonnet:0xbdb6a2,trouser:0x3f4934,boot:true,camo:1,half:true}],
+  uav:[0x5a5650,false,{cap:0x2a2f2c,glasses:true,trouser:0x3f4934,boot:true,pack:0x2a2f2c,camo:1,half:true}], uav2:[0x414b36,false,{helmet:0x3c4632,vest:0x35372a,trouser:0x3f4934,boot:true,camo:1}], mech:[0x4b4a46,false,{cap:0x2a2f2c,camo:1,half:true,trouser:0x3f4934,boot:true,longSleeve:false}], crew:[0x353d2e,false,{helmet:0x23281f,lid:'crew',trouser:0x353d2e,boot:true}],
+  guard:[0x414b36,false,{helmet:0x3c4632,vest:0x35372a,trouser:0x3f4934,boot:true,camo:1}], rider:[0x6a7d8a,false,{helmet:0x8a3a34,lid:'moto',trouser:0x353c42}],
   girl:[0xb08a58,false,{trouser:0x4a5a68,style:'tail'}], kid:[0x4f86a0,false,{child:.62,trouser:0x3b4a5a,pack:0xa04a3c}], bag:[0x5f6f5a,false,{trouser:0x40382f,pack:0x5a4a38}],
 };
 /* 一組人：每一個 [穿什麼, 往後多遠, 往旁邊多遠]；tool 是跟著走的東西；path 走哪裡：x 過路口、z 沿著人行道、in 走進急救站 */

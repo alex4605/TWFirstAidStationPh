@@ -362,7 +362,7 @@ function finishHelperRx(h,j){
     // 沒做作業簡介 → 他照單配出去
     takeStock(j.drug, n);
     j.status='done'; j.doneAt=S.t; j.byHelper=name; S.dispensed++; harm(j,'helperRx');
-    j.pat.given.push({d:j.drug.id,t:S.t});
+    j.pat.given.push({d:j.drug.id,t:S.t,n:j.n});
     say(name, `#${num(j)} 配好了，我請人拿走了。`, 4200);
     log(`※ 給藥事件：#${num(j)} ${j.pat.nm} ${j.drug.n} — ${REASON_N[j.flag]}（${name} 獨立作業，未經作業簡介）`,'l-bad');
     mark('P1', false, `#${num(j)} 由 ${name} 獨立配發，問題未被攔截`);
@@ -373,7 +373,7 @@ function finishHelperRx(h,j){
   const slip = !h.briefed && chance(0.22);
   takeStock(j.drug, n);
   j.status='done'; j.doneAt=S.t; j.byHelper=name; S.dispensed++;
-  j.pat.given.push({d:j.drug.id,t:S.t});
+  j.pat.given.push({d:j.drug.id,t:S.t,n:j.n});
   if (slip){
     S.errors++; h.err++;
     say(name, `這個品項……跟我以前用的不太一樣，我照名字拿的。`, 5200);

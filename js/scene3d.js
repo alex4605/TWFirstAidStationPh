@@ -1,8 +1,35 @@
 "use strict";
 /* 還開著 STILL OPEN — 三維場景：開場、靜態合併、燈光、後製、鏡頭與每一格 */
-function init3D(){
+/** 蓋急救站：一段一段做，中間讓畫面喘口氣，進度條才會動。[佔多少, 載入畫面上寫什麼, 做什麼] */
+const BUILD3D=[
+  [1,'把燈打開',small=>openStage(small)],
+  [3,'鋪地、砌牆',small=>{ buildRoom(); buildEntrance(small); }],
+  [3,'搬藥架進來',small=>{ buildPharmacy(small); buildStores(small); }],
+  [3,'排病床',()=>buildWard()],
+  [4,'點名',()=>buildCrew()],
+  [3,'貼公告、擺器材',small=>{ dressStation(small); dressWalls(small); }],
+  [5,'安頓避難的人',small=>{ dressCrowd(small); buildLiving(); buildWorld(); buildGateMen(); }],
+  [3,'拉電線',small=>{ dressMedical(small); buildLights(small); buildClutter(); buildCeilingLights(); buildEmergencyLights(); buildAir(small); }],
+  [3,'穿上白袍',small=>{ buildPlayer(); initStrikeFx(small); }],
+  [4,'清出走道',small=>{ clearAisles(); optimizeStatic(); ppInit(); PP.on=PP.ok; redrawTextOnFonts(); onResize(); }],
+];
+/** 第一段當場做（不支援 WebGL 的裝置在這裡就會知道），其他的排隊。做完、或做不下去，都會叫 done */
+function init3D(done){
+  const small=MOBILE(), all=BUILD3D.reduce((a,x)=>a+x[0],0); let i=0, at=0;
+  const next=()=>{ const [w,,fn]=BUILD3D[i++];
+    try { fn(small); } catch(e){ console.error(e); drop3D('這台裝置無法顯示站內 3D 場景。'); done(); return; }
+    at+=w; if (i===BUILD3D.length){ done(); return; }
+    bootSet(BOOT.share+(.95-BOOT.share)*at/all,BUILD3D[i][1]); setTimeout(next,10); };
+  next();
+}
+function clearAisles(){
+  buildNav(scene,new Set([M.player,...M.sec,...M.gateMen,...M.npcs.map(n=>n.g)]));
+  // 背包、紙箱每次擺的角度不同，偶爾會壓到隊員的站位：挪到旁邊最近的空位
+  Object.values(POI).forEach(L=>L.forEach(a=>{ if (!navBlocked(a[0],a[1])) return;
+    const i=navFree(a[0],a[1]); if (i>=0) [a[0],a[1]]=navAt(i); }));
+}
+function openStage(small){
   const canvas=$('scene');
-  const small=MOBILE();
   renderer=new THREE.WebGLRenderer({canvas,antialias:!small,powerPreference:'high-performance'});
   // 畫質預算：地下室場景不需要 2x 像素比，陰影也只留一盞主燈與工作燈。
   // 手機一開始就給比較低的像素比與較軟的陰影，寧可從頭就順，不要跑三秒才降級。
@@ -20,31 +47,6 @@ function init3D(){
   scene.background=new THREE.Color(0x06080a);
   scene.fog=new THREE.FogExp2(0x06080a,0.030);
   cam=new THREE.PerspectiveCamera(46,1,.5,200);              // 近裁切面不能太近：深度的精度幾乎都花在鏡頭前面那一小段
-  buildRoom();
-  buildEntrance(small);
-  buildPharmacy(small);
-  buildStores(small);
-  buildWard();
-  buildCrew();
-  dressStation(small);
-  dressWalls(small);
-  dressCrowd(small); buildLiving(); buildWorld(); buildGateMen();
-  dressMedical(small);
-  buildLights(small);
-  buildClutter();
-  buildCeilingLights();
-  buildEmergencyLights();
-  buildAir(small);
-  buildPlayer();
-  initStrikeFx(small);
-  buildNav(scene,new Set([M.player,...M.sec,...M.gateMen,...M.npcs.map(n=>n.g)]));
-  // 背包、紙箱每次擺的角度不同，偶爾會壓到隊員的站位：挪到旁邊最近的空位
-  Object.values(POI).forEach(L=>L.forEach(a=>{ if (!navBlocked(a[0],a[1])) return;
-    const i=navFree(a[0],a[1]); if (i>=0) [a[0],a[1]]=navAt(i); }));
-  optimizeStatic();
-  ppInit(); PP.on=PP.ok;
-  redrawTextOnFonts();
-  onResize();
 }
 /* 場景裡有十幾盞燈，每個像素原本每一盞都要整套算完，包括照不到的——最後才乘上 0。
    在這裡改寫 three.js 的著色器片段（不動 vendor）：燈的範圍以外、背對燈的面，
