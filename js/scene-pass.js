@@ -133,30 +133,40 @@ function passDrop(id){ const o=M.pass[id]; delete M.pass[id]; passBin(o); }
 function passBin(o){ M.street.g.remove(o.root); [...o.root.children,...(o.tool?o.tool.children:[])].forEach(m=>{ if (m.userData.nav===0){ m.geometry.dispose(); m.material.dispose(); } }); }
 
 /* 開進來的車：從路口轉進來，停在門口，放人下來，再倒車出去。橫桿升起來的那一段在 stepBoom */
-const LANE=.62;
+const LANE=.62, PASS_FAR=27;
+/** 走路的一組從哪裡到哪裡：沿著橫路、往北邊那條街、或走進急救站 */
+function walkPath(o){
+  const q=fxRnd(0,1)<.5?1:-1, dir=fxRnd(0,1)<.5?1:-1, X=(d,a)=>d>0?[UP.x+a*10,UP.z+CROSS[0]+.15]:[UP.x+a*14,UP.z+CROSS[1]-.05];
+  if (o.path==='x') return [X(dir,-dir),X(dir,dir),q];
+  if (o.path!=='z') return [X(fxRnd(0,1)<.5?1:-1,q),doorUp(),q];
+  const end=[UP.x+q*4.6,UP.z-36], a=fxRnd(0,1)<.6?[UP.x+q*4.7,UP.z+8]:X(1,q);      // 從轉角後面走出來
+  return dir>0?[end,a,q]:[a,end,q];
+}
+/** 車怎麼走：轉進來停在門口放人、在路口轉彎、或直直開過去。回傳往哪一邊開 */
+function carPath(o,k,on){
+  const C=PASS_CAR[k]||{}, P=postNow(), zc=(CROSS[0]+CROSS[1])/2, big=on.find(c=>c.car&&(c.hw>1.3||o.hw>1.3));
+  const dir=big&&!big.gate?(Math.cos(big.ry)>0?1:-1):fxRnd(0,1)<.5?1:-1;      // 戰車很寬，跟對向會車會擦到：同一個方向走，而且靠路中間
+  const z=UP.z+zc+dir*(1.5-Math.max(0,o.hw-1.15)), from=[UP.x-dir*PASS_FAR,z], to=[UP.x+dir*(PASS_FAR+4),z];      // 靠右走：往右開的在靠近你的這一側
+  o.turn=o.gate=false;
+  if (C.gate && ['check','hard'].includes(P.k) && !on.some(x=>x.drop) && fxRnd(0,1)<C.gate){ const x=UP.x+LANE; o.drop=k==='amb'||k==='hamb'?'gurney':['patient','mother','oldpair','dad'][Math.floor(fxRnd(0,4))];
+    o.gate=true; o.pts=[from,[x-dir*3.6,z],[x-dir*.9,z+1.6],[x,UP.z-10.6],[x,UP.z-3.9,6.5],[x,UP.z-11.5,0,1],[x-dir*.8,z+1.0,0,1],[x-dir*4.2,z,.6,1],to]; }
+  else if (PASS_CAR[k] && P.t<2 && !big && o.cars.length===1 && o.hw<1.15 && !M.street.works.fix && fxRnd(0,1)<.38){      // 在路口轉彎：往北邊那條街去，或從那邊出來
+    o.turn=true; const nx=UP.x+.95, sx=UP.x-.95, nz=UP.z+CROSS[1], cz=z-(dir>0?1.3:.9);
+    o.pts=fxRnd(0,1)<.5?[from,[nx-dir*3.4,z],[nx-dir,cz],[nx,nz-1.6],[nx,UP.z-46]]:[[sx,UP.z-46],[sx,nz-1.4],[sx+dir,cz],[sx+dir*3.6,z],to]; return dir; }
+  else { o.pts=[from,[UP.x+dir*(PASS_FAR+o.len+4),z]];
+    if (C.drop && P.t>1 && !on.some(x=>x.drop)){ o.drop=k==='mule'?'litterin':['litterin','walkw','blanket'][Math.floor(fxRnd(0,3))]; o.pts.splice(1,0,[UP.x-dir*.5,z,5]); } }
+  on.forEach(c=>{ if (c.car&&!c.turn&&Math.cos(c.ry)*dir>0){ const b=(c.x-UP.x)*dir-c.len-c.rear-o.front-9; if (b<(from[0]-UP.x)*dir) from[0]=UP.x+dir*b; } });      // 前面那台還沒開遠：從更後面來
+  return dir;
+}
 /** 放一組出來走一趟。不給名字就挑一組常見的。畫面關著的時候什麼都不做 */
 function passBy(k){
   const W=renderer&&M.street; if (!W || !W.g.visible) return;
-  const on=M.passOn||(M.passOn=[]);
-  let id; if (!k){ const N=M.passNext||{}; if (N.k&&N.at===postNow().t){ k=N.k; if (N.done) id=N.id; } else { const L=passNow(); k=L[Math.floor(fxRnd(0,L.length))]; } M.passNext=null; if (on.some(o=>o.k===k)) return; }
+  const on=M.passOn||(M.passOn=[]); let id;
+  if (!k){ const N=M.passNext||{}; if (N.k&&N.at===postNow().t){ k=N.k; if (N.done) id=N.id; } else { const L=passNow(); k=L[Math.floor(fxRnd(0,L.length))]; } M.passNext=null; if (on.some(o=>o.k===k)) return; }
   const o=passGet(k,id); if (!o) return;
-  const C2=PASS_CAR[k], P=postNow(), q=fxRnd(0,1)<.5?1:-1, far=27, zc=(CROSS[0]+CROSS[1])/2; let dir=fxRnd(0,1)<.5?1:-1;
   o.hold=0; o.sp=o.v; o.drop=null; o.by=null; o.hide=false; o.stop=o.dive=0;
-  if (!o.car){ const X=(d,a)=>d>0?[UP.x+a*10,UP.z+CROSS[0]+.15]:[UP.x+a*14,UP.z+CROSS[1]-.05], end=[UP.x+q*4.6,UP.z-36], a=fxRnd(0,1)<.6?[UP.x+q*4.7,UP.z+8]:X(1,q);      // 從轉角後面走出來
-    const [from,to]=o.path==='x'?[X(dir,-dir),X(dir,dir)]:o.path==='z'?(dir>0?[end,a]:[a,end]):[X(fxRnd(0,1)<.5?1:-1,q),doorUp()];
-    o.R=swRoute(from,to); walkGo(o); sndPass(k,0,Math.sign(to[0]-from[0])||q,o.R.len/o.v); return; }
-  const big=on.find(c=>c.car&&(c.hw>1.3||o.hw>1.3)); if (big&&!big.gate) dir=Math.cos(big.ry)>0?1:-1;      // 戰車很寬，跟對向會車會擦到：同一個方向走，而且靠路中間
-  const laneZ=d=>UP.z+zc+d*(1.5-Math.max(0,o.hw-1.15)), z=laneZ(dir);      // 靠右走：往右開的在靠近你的這一側
-  o.turn=false; o.gate=false;
-  if (C2 && C2.gate && ['check','hard'].includes(P.k) && !on.some(x=>x.drop) && fxRnd(0,1)<C2.gate){ const x=UP.x+LANE; o.drop=k==='amb'||k==='hamb'?'gurney':['patient','mother','oldpair','dad'][Math.floor(fxRnd(0,4))];
-    o.gate=true; o.pts=[[UP.x-dir*far,z],[x-dir*3.6,z],[x-dir*.9,z+1.6],[x,UP.z-10.6],[x,UP.z-3.9,6.5],[x,UP.z-11.5,0,1],[x-dir*.8,z+1.0,0,1],[x-dir*4.2,z,.6,1],[UP.x+dir*(far+4),z]]; }
-  else if (C2 && P.t<2 && !big && o.cars.length===1 && o.hw<1.15 && !W.works.fix && fxRnd(0,1)<.38){      // 在路口轉彎：往北邊那條街去，或從那邊出來
-    o.turn=true; const nx=UP.x+.95, sx=UP.x-.95, nz=UP.z+CROSS[1]; if (fxRnd(0,1)<.5) o.pts=[[UP.x-dir*far,z],[nx-dir*3.4,z],[nx-dir*1.0,z-(dir>0?1.3:.9)],[nx,nz-1.6],[nx,UP.z-46]];
-    else o.pts=[[sx,UP.z-46],[sx,nz-1.4],[sx+dir*1.0,z-(dir>0?1.3:.9)],[sx+dir*3.6,z],[UP.x+dir*(far+4),z]]; }
-  else { o.pts=[[UP.x-dir*far,z],[UP.x+dir*(far+o.len+4),z]];
-    if (C2 && C2.drop && P.t>1 && !on.some(x=>x.drop)){ o.drop=k==='mule'?'litterin':['litterin','walkw','blanket'][Math.floor(fxRnd(0,3))]; o.pts.splice(1,0,[UP.x-dir*.5,z,5]); } }
-  on.forEach(c=>{ if (c.car&&!o.turn&&!c.turn&&Math.cos(c.ry)*dir>0){ const b=(c.x-UP.x)*dir-c.len-c.rear-o.front-9; if (b<(o.pts[0][0]-UP.x)*dir) o.pts[0][0]=UP.x+dir*b; } });      // 前面那台還沒開遠：從更後面來
-  passGo(o); const d=Math.hypot(o.pts[1][0]-o.x,o.pts[1][1]-o.z); sndPass(k,C2?C2.v:0,dir,(o.drop?d+12:d)/o.v);
+  if (!o.car){ const [from,to,q]=walkPath(o); o.R=swRoute(from,to); walkGo(o); sndPass(k,0,Math.sign(to[0]-from[0])||q,o.R.len/o.v); return; }
+  const dir=carPath(o,k,on); passGo(o); const d=Math.hypot(o.pts[1][0]-o.x,o.pts[1][1]-o.z); sndPass(k,(PASS_CAR[k]||{}).v||0,dir,(o.drop?d+12:d)/o.v);
 }
 const doorUp=()=>[UP.x+.9,UP.z+8.7];
 function passGo(o){ o.i=1; o.rev=false; o.stuck=0; o.for=null; o.x=o.pts[0][0]; o.z=o.pts[0][1]; o.ry=Math.atan2(-(o.pts[1][1]-o.z),o.pts[1][0]-o.x); o.root.visible=true; o.lit.forEach(m=>{ m.visible=S.over; }); M.passOn.push(o); }
@@ -182,13 +192,19 @@ function stepPass(dt){
     const [tx,tz,stop,rev]=o.pts[o.i], dx=tx-o.x, dz=tz-o.z, d=Math.hypot(dx,dz), gate=o.gate, bend=gate?o.i>1&&o.i<8:o.turn&&o.i>1&&o.i<4; o.rev=!!rev;
     let want=carWant(o,Math.min(o.v*(rev?.32:bend?.5:1), stop?Math.max(.5,d*1.1):99),on);
     if ((gate||o.turn)&&o.stuck<12&&(o.i===1&&d<Math.max(.6,o.sp*o.sp/6)||gate&&o.i===6&&d>1.1)&&!carClear(o,on)){ want=0; o.stuck+=dt; }
-    const was=o.sp; o.sp+=Math.max(-7*dt,Math.min(2.6*dt,want-o.sp)); if (want<.12 && o.sp<.15) o.sp=0; brakes(o,(o.sp-was)/dt,dt);
+    const was=o.sp; o.sp+=Math.max(-7*dt,Math.min(2.6*dt,want-o.sp)); if (want<.12 && o.sp<.15) o.sp=0; brakes(o,(o.sp-was)/dt,dt); askRoom(o,dt);
     const s=o.sp*dt; if (s<=0) continue;
     if (d<=s){ o.x=tx; o.z=tz; if (stop) o.hold=stop; if (++o.i>=o.pts.length){ o.root.visible=false; on.splice(i,1); continue; } }
     else { o.x+=dx/d*s; o.z+=dz/d*s; const want=Math.atan2(-dz,dx)+(rev?Math.PI:0), t=Math.atan2(Math.sin(want-o.ry),Math.cos(want-o.ry)); o.ry+=t*Math.min(1,s*.75); }      // 停著的車不會原地打轉
     o.cars[0].material.userData.roll.value+=s*(rev?-1:1);
     o.root.position.set(o.x,CALM?0:Math.abs(Math.sin(o.x*1.7+o.z))*.02,o.z); o.root.rotation.y=o.ry; }
   stepBoom(dt,on);
+}
+/** 你一直站在車前面：四秒後守路口的人請你讓一下，白天駕駛也會按喇叭。夜裡不按，聲音傳得遠 */
+function askRoom(o,dt){
+  if (o.sp||!o.for||o.for.g!==M.player){ o.ask=0; return; }
+  const was=o.ask||0; o.ask=was+dt; if (o.ask>30||Math.floor((was+6)/10)===Math.floor((o.ask+6)/10)) return;      // 第 4、14、24 秒，之後就等
+  if (!S.over) sndHorn(o.k); if (o.ask<10 && M.street.guards.some(b=>b.visible)) say('守路口的人',S.over?'藥師，有車。往旁邊站。':'藥師，車要過，往旁邊站一點。',3600);
 }
 /** 踩煞車：尾燈亮起來，車頭沉一點，停住以後彈回來 */
 function brakes(o,acc,dt){
