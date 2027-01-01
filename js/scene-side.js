@@ -30,9 +30,14 @@ function openShop(put,L,[x,,z,q,w],up,ei,seed){
   desk(.24,.05,1.5,0x6a5a42,face-q*.13,.52,z+.2); [-.6,.6].forEach(k=>desk(.20,.40,.05,0x4a3f30,face-q*.13,.31,z+.2+k));
   for (let k=0;k<4;k++){ const c=[0x8a7a3a,0x5a7a3a,0x9a5a34,0x7a3a34][k]; desk(.20,.10,.32,0x7d6846,face-q*.13,.60,z-.34+k*.36); for (let j=0;j<5;j++) lens(L,c,UP.x+face-q*(.09+(j%2)*.08),.67,UP.z+z-.44+k*.36+j*.05,.045,.045,.05,{rough:.7}).userData.slim=true; }
 }
+/** 晚上，店裡的燈照到門口的人行道上 */
+function shopGlow(D,[x,,z,q,w]){
+  const m=new THREE.Mesh(geo('shopG',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),MC.shopG||(MC.shopG=new THREE.MeshBasicMaterial({color:0xe88a30,map:poolTex(),transparent:true,opacity:.34,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})));
+  m.scale.set(2.3,1,Math.min(w,4.2)); m.position.set(UP.x+x-q*.85,.125,UP.z+z); D.add(m);
+}
 /** 今天哪幾家開：停火以後三四家，打仗的時候白天偶爾一家開半截。公告貼在最靠近站口的那幾扇上，避開；鐵門被打穿的也不開 */
-function openShops(put,L,W,mood,night,near){
+function openShops(put,L,D,W,mood,night,near){
   const can=W.shops.filter(s=>!s[5]&&Math.abs(s[2]+1.2)>s[4]/2+.9&&s[4]>3.2), day=warDay();
-  if (mood==='peace') can.slice(0,W.place==='front'?2:4).forEach((s,i)=>openShop(put,L,s,1,night?1.1:.3,day*9+i));
+  if (mood==='peace') can.slice(0,W.place==='front'?2:4).forEach((s,i)=>{ openShop(put,L,s,1,night?1.1:.3,day*9+i); if (night) shopGlow(D,s); });
   else if (!night&&near<2&&can.length&&keyedRand('shop'+day)<.6) openShop(put,L,can[Math.floor(keyedRand('shopn'+day)*Math.min(3,can.length))],.42,.35,day);
 }
