@@ -18,17 +18,27 @@ const skyNow=()=>cameToday('typhoon')?'rain':cameToday('fog')?'fog':cameToday('b
 /** 在外面每分鐘加多少曝光：下雨、起霧的日子，從天上看不清楚 */
 const upHeat=()=>S.peace?0:['rain','fog'].includes(skyNow())?DAY_HEAT*.35:DAY_HEAT;
 /** 現在可能遇到的：白天夜裡、戰局、地點、第幾天都要對 */
-const meetPool=night=>STREET_MEET.filter(m=>(!m.at||m.at===(night?'n':'d')) && (!m.ev||cameToday(m.ev)) && (S.peace?m.st==='peace':m.st?m.st===warStage():true) && (!m.pl||m.pl.split(' ').includes(me().place)) && warDay()>=(m.from||1));
+const meetPool=night=>STREET_MEET.filter(m=>(!m.at||m.at===(night?'n':'d')) && (!m.ev||cameToday(m.ev)) && (!m.after||(S.metDid||[]).some(x=>x[0]+':'+x[1]===m.after&&x[2]<DAY)) && (S.peace?m.st==='peace':m.st?m.st===warStage():true) && (!m.pl||m.pl.split(' ').includes(me().place)) && warDay()>=(m.from||1));
+function meetFx(fx){
+  if (!fx) return; if (fx.tired) S.fatigue=Math.max(0,S.fatigue+fx.tired);
+  if (fx.expo && !S.peace){ if (S.eve) S.eve.expo+=fx.expo; else bumpExpo(fx.expo); }
+}
+/** 他在跟你說話：兩種回法。走開、去做別的，就是沒有回 */
+const meetActs=add=>{ (STREET_ASK[S.meetAsk]||[]).forEach((a,i)=>add('say'+i,a[0],'',0)); };
+function meetSay(i){
+  const id=S.meetAsk, a=(STREET_ASK[id]||[])[i]; if (!a) return null; S.meetAsk=null;
+  (S.metDid=(S.metDid||[]).filter(x=>x[0]!==id)).push([id,i,DAY]); meetFx(a[2]); dirty.top=true;
+  return {who:STREET_MEET.find(m=>m.id===id).n, t:a[1]};
+}
 /** 下一個。見過的排後面；很少見的，一天只有一次機會 */
 function nextMeet(night){
   const seen=S.met=S.met||[], k='meet'+DAY+(night?'n':'d')+seen.length, L=meetPool(night), rare=L.filter(m=>m.rare&&!seen.includes(m.id));
   const r=rare.length && keyedRand('rare'+DAY+(night?'n':'d'))<.16 && !S.metRare ? keyedPick(rare,k) : null;
-  const plain=L.filter(m=>!m.rare&&!m.ev), ev=L.filter(m=>m.ev&&!seen.includes(m.id)), fresh=plain.filter(m=>!seen.includes(m.id)), m=r||(ev.length?keyedPick(ev,k):null)||keyedPick(fresh.length?fresh:plain.filter(x=>x.id!==seen[seen.length-1]),k);
+  const plain=L.filter(m=>!m.rare&&!m.ev&&!m.after), ev=L.filter(m=>(m.ev||m.after)&&!seen.includes(m.id)), fresh=plain.filter(m=>!seen.includes(m.id)), m=r||(ev.length?keyedPick(ev,k):null)||keyedPick(fresh.length?fresh:plain.filter(x=>x.id!==seen[seen.length-1]),k);
   if (r) S.metRare=true;
   seen.push(m.id); if (seen.length>90) seen.shift();
   (S.metToday=S.metToday||[]).push(m.id); passBy(m.g);
-  const fx=m.fx||{}; if (fx.tired) S.fatigue=Math.max(0,S.fatigue+fx.tired);
-  if (fx.expo && !S.peace){ if (S.eve) S.eve.expo+=fx.expo; else bumpExpo(fx.expo); }
+  meetFx(m.fx); S.meetAsk=STREET_ASK[m.id]?m.id:null;
   if (m.rare) log(`在街上遇到${m.n}。`,'l-key');
   return {who:m.n, t:m.t.join('')};
 }
@@ -47,12 +57,13 @@ function closeGate(){ if (!S.gate) return; if (S.gate.up) dayDown(); S.gate.open
 /** 回到地下室。不在上面就什麼都不做 */
 function dayDown(say1){
   const D=S.gate; if (!D || !D.up) return;
-  D.up=false; player.pos=spotOf('ramp').slice(); player.yaw=0; player.face=null; showStreet(false); dirty.detail=dirty.top=true;
+  D.up=false; S.meetAsk=null; player.pos=spotOf('ramp').slice(); player.yaw=0; player.face=null; showStreet(false); dirty.detail=dirty.top=true;
   if (say1) D.said={who:guardOf().n, t:say1};
 }
 function gateActs(){
   const D=gate(), out=[], add=(id,n,why,min,off)=>out.push({id,n,why,min,off});
   if (D.up){
+    meetActs(add);
     add('sun','靠著牆站一會兒',D.did.sun?'今天已經站過了。':({rain:'騎樓下淋不到雨，空氣是涼的。會比較不累。',fog:'什麼都看不到，也沒有人看得到你。會比較不累。'}[skyNow()]||'臉上有太陽。會比較不累。'),T.daySun,D.did.sun);
     add('watch','看一下來往的人','站在騎樓下，看誰從路口經過。',T.dayWatch);
     add('down','回到地下室','',0); return out; }
@@ -66,6 +77,8 @@ function gateDo(id){
   if (!gateOn()) return;
   const D=gate(), G=guardOf(), a=gateActs().find(x=>x.id===id); if (!a || a.off) return;
   const tell=t=>{ D.said={who:G.n,t}; dirty.detail=true; };
+  if (id.startsWith('say')){ D.said=meetSay(+id[3]); D.look=null; dirty.detail=true; return; }
+  S.meetAsk=null;
   if (id==='back'){ closeGate(); goTo('pharm'); return; }
   if (id==='down'){ dayDown(); D.said=null; return; }
   if (id==='ask'){ D.did.ask=true; gateWork('問外面的狀況',T.dayAsk,()=>{ const n=S.who&&warDay()>1?netNow().gone:[]; tell(byDay(GUARD_NEWS[warMood()])+(n.length?`他想了一下，又說：「${n[0]}那邊，這兩天沒有人過來。」`:'')); }); return; }

@@ -13,12 +13,12 @@ function eveClimb(){
 /** 回到車道口。不在上面就什麼都不做 */
 function eveDown(){
   const E=S.eve; if (!E || !E.up) return;
-  E.up=false; E.go=null; player.pos=spotOf('ramp').slice(); player.yaw=0; player.face=null; showStreet(false); dirty.detail=true;
+  E.up=false; E.go=null; S.meetAsk=null; player.pos=spotOf('ramp').slice(); player.yaw=0; player.face=null; showStreet(false); dirty.detail=true;
 }
 /** 街上走得到的範圍：兩邊是房子，前面是路障，後面是車道口 */
 const upClamp=(x,z)=>[Math.max(UP.x-UP.w,Math.min(UP.x+UP.w,x)), Math.max(UP.z-UP.n,Math.min(UP.z+UP.s,z))];
 function upActs(add){
-  const n=S.eve.watch||0; add('watch','看一下誰會經過',n>=EVE_WATCH?'街上沒有人了。':'站在騎樓的影子裡，等一下。',T.eveWatch,n>=EVE_WATCH);
+  meetActs(add); const n=S.eve.watch||0; add('watch','看一下誰會經過',n>=EVE_WATCH?'街上沒有人了。':'站在騎樓的影子裡，等一下。',T.eveWatch,n>=EVE_WATCH);
   add('sky','站一會兒，什麼都不做','吹一下風。回去會比較好睡。',T.eveSky);
   add('flash','用手電筒往那排燈閃三下','天邊那一排小燈，是附近的急救站。有人看到，就會閃回來。',T.eveFlash);
   add('cover','把車道口的遮光布拉好','從外面看，縫裡漏著光。拉好、壓上磚頭，明天早上的曝光會低一點。',T.eveCover);
@@ -26,6 +26,7 @@ function upActs(add){
 Object.assign(EVE_SAID,{
   climb:()=>streetLook(true)+byDay(NIGHT_UP[warMood()]),
   watch:()=>{ S.eve.watch=(S.eve.watch||0)+1; return nextMeet(true); },
+  say0:()=>meetSay(0), say1:()=>meetSay(1),
   sky:()=>byDay(NIGHT_STILL),
   flash:()=>{ const n=S.who&&warDay()>1?netNow():{all:NET_ST.length,gone:[],kept:[]}, on=NET_ST.filter(x=>!n.gone.includes(x)), a=on[DAY%on.length];
     return `過了一下，${a}的方向也閃了三下。你數了數，${n.all} 盞裡有 ${on.length} 盞亮著。${n.gone.length?`${n.gone.slice(0,2).join('、')}的位置是黑的。`:''}${n.kept.length?`${n.kept[0]}本來要關的，今晚還亮著。`:''}`; },

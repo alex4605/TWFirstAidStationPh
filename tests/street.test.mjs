@@ -34,7 +34,7 @@ test('街上遇到誰：白天夜裡、戰局、地點、第幾天都對得上�
   const hit = {}; let all = 0;
   for (let i = 0; i < 90; i++) { const since = ['d2', 'd7', 'd12'][i % 3], h = loadGame({ seed: 'MT' + i }); h.run(`setWho({from:'second',also:'no',place:'${['town', 'city', 'rural', 'front'][i % 4]}',since:'${since}'}); applyWho(); S.started=true`);
     const night = i % 2; h.run(`for(let k=0;k<4;k++) nextMeet(${!!night})`); const ids = J(h, 'S.met'); assert.equal(new Set(ids).size, 4);
-    for (const id of ids) { all++; hit[id] = (hit[id] || 0) + 1; const m = L.find(x => x.id === id); assert.ok(!m.at || m.at === (night ? 'n' : 'd')); assert.ok(!m.st || m.st === h.run('warStage()')); assert.ok(!m.pl || m.pl.includes(h.run('me().place'))); assert.ok(!m.ev || h.run(`cameToday('${m.ev}')`)); assert.ok(!m.from || h.run('warDay()') >= m.from); } }
+    for (const id of ids) { all++; hit[id] = (hit[id] || 0) + 1; const m = L.find(x => x.id === id); assert.ok(!m.at || m.at === (night ? 'n' : 'd')); assert.ok(!m.st || m.st === h.run('warStage()')); assert.ok(!m.pl || m.pl.includes(h.run('me().place'))); assert.ok(!m.ev || h.run(`cameToday('${m.ev}')`)); assert.ok(!m.after); assert.ok(!m.from || h.run('warDay()') >= m.from); } }
   const rare = (hit.us || 0) + (hit.jp || 0); assert.ok(hit.us && hit.jp, JSON.stringify(hit)); assert.ok(rare / all < .06, rare / all); assert.ok(Object.keys(hit).length > 40);
 });
 
@@ -63,4 +63,14 @@ test('沒有人在等的時候，站在車道口或街上，時間等你動作�
   const g = day('STILL'); g.run("SET.clock='turn'; SET.auto='on'; S.sel=null; S.task=null"); assert.equal(g.run('clockRate(.1)'), 0, '車道口');
   climb(g); assert.equal(g.run('clockRate(.1)'), 0, '街上'); g.run('autoBg()'); assert.ok(g.run('!S.bg')); g.run("S.bg={id:'ice',name:'x',remain:5,total:10}"); go(g, 2); assert.equal(g.run('S.bg.remain'), 5);
   assert.ok(g.run("S.task={total:3,remain:3,name:'x'}; clockRate(.1)") > 0); g.run('S.task=null'); act(g, 'down'); g.run('closeGate()'); assert.ok(g.run('clockRate(.1)') > 0, '離開以後照常走');
+});
+
+test('街上跟你說話的人：白天夜裡都能回他，不花時間；走開就算了；那樣回過的人，過幾天才會再遇到，隔天存檔帶得過去', () => {
+  const g = day('ASK'), ask = J(g, 'STREET_ASK'), all = J(g, 'STREET_MEET'); assert.ok(Object.keys(ask).length >= 15);
+  for (const [id, L] of Object.entries(ask)) { assert.ok(all.some(m => m.id === id), id); assert.equal(L.length, 2); for (const a of L) { assert.ok(a[0].length <= 16 && a[1].length > 10, id); assert.ok(Object.keys(a[2] || {}).every(k => ['expo', 'tired'].includes(k))); } }
+  for (const m of all.filter(m => m.after)) { const [id, i] = m.after.split(':'); assert.ok(ask[id] && ask[id][+i], m.after); }
+  climb(g); g.run("S.meetAsk='walk8'"); const t = g.run('S.t'); act(g, 'say0'); assert.equal(g.run('S.t'), t); assert.match(g.run('S.gate.said.t'), /車/); assert.ok(g.run("!S.meetAsk && !gateActs().some(a=>a.id==='say0')")); g.run('renderGate()');
+  assert.ok(g.run("!meetPool(false).some(m=>m.id==='b-cat')"), '同一天不會'); g.run("S.meetAsk='patrol'"); act(g, 'down'); assert.ok(g.run("!S.meetAsk && S.metDid.length===1"));
+  const c = J(g, 'buildCarry()'), h = loadGame({ seed: 'ASK', day: 5, storage: { [g.run('CARRY_KEY(DAY+1)')]: JSON.stringify(c) } }); assert.deepEqual(J(h, 'S.metDid.map(x=>x[0])'), ['walk8']); assert.ok(h.run("meetPool(false).some(m=>m.id==='b-cat') && !meetPool(false).some(m=>m.id==='b-cat2')"));
+  const n = day('ASKN'); n.run("clockOut(); startEve(); S.eve.here='ramp'; S.stage=1; eveDo('climb'); S.meetAsk='guitar'; renderEve()"); assert.match(n.run("$('detail').innerHTML"), /坐下來聽一首/); const mn = n.run('S.eve.min'); n.run("eveDo('say0'); renderEve()"); assert.equal(n.run('S.eve.min'), mn); assert.match(n.run("$('detail').innerHTML"), /很老的歌/);
 });
