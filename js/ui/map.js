@@ -47,7 +47,7 @@ function openMap(){
   const W=scoutSpots(), sent=S.sent||planned().map(j=>j.from.where), no=scoutWhyNot(), nope=w=>{ const r=(S.scoutSay||{})[w]; return r&&r.day&&!r.ok?r:null; };
   const st=w=>{ const j=JOBS.slice(S.nextJob).find(x=>x.kind==='scav'&&x.from.where===w); return S.jobs.some(x=>x.kind==='scav'&&x.from.where===w)?'已經帶回來了':!j?'沒有回來':j.held?'停在外面，等天上安靜':S.t<(j.out||0)?`${clock(j.out)} 出發，${clock(j.t)} 左右回來`:`在路上，${clock(j.t)} 左右回來`; };
   openModal(`<h1>地圖</h1><p class="mlede">去哪裡由站長和守路口的人、民防隊決定。越遠越晚回來，進出也越顯眼。${no?`<br><b>${no}。</b>`:'今天還可以建議加派一趟。'}</p>${scoutMap(sent,'data-look')}
-    <div class="spots">${W.map((w,i)=>sent.includes(w)?`<div class="spot on"><b>${i+1}</b><span>${w}<small>${st(w)}</small></span></div>`
+    <div class="spots">${W.map((w,i)=>sent.includes(w)?`<div class="on"><b>${i+1}</b><span>${w}<small>${st(w)}</small></span></div>`
       :`<button data-send="${i}" ${no||nope(w)?'disabled':''}><b>${i+1}</b><span>${w}<small>${spotLine(w,`${clock(S.t+scoutAt(w).min)} 回來`)}</small><small>${scoutHint(w)}</small>${lowTag(w)}${saidLine(nope(w))}<em>${no||nope(w)?'':'建議加派'}</em></span></button>`).join('')}</div>
     <div class="btnrow"><button class="gbtn" id="mp-x" data-esc>回去</button></div>`,()=>{
     $('mp-x').onclick=()=>closeModal();

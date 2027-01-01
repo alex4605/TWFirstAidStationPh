@@ -238,6 +238,7 @@ function endGame(){
     ${fold('本場紀錄',`<div style="max-height:170px;overflow:auto;font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);background:#0e1214;padding:9px;border:1px solid var(--line)">
       ${S.log.map(l=>`${l.t}　${l.m}`).join('<br>')}</div>`)}
     ${none.length?`<p class="evehint" style="margin-top:12px">這一場沒有紀錄的項目：${none.join('、')}——沒有遇到，或你沒有處理。</p>`:''}
+    ${debugHtml()}
     <div class="btnrow">${storeOK&&!S.peace&&!S.left?`<button class="pbtn" id="nextday">接續${dayName(DAY+1)}</button>`:''}<button class="${storeOK&&!S.peace&&!S.left?'gbtn':'pbtn'}" id="again">再跑一場</button>
       <button class="gbtn" id="tomenu">回主選單</button><button class="gbtn" id="closeaar">關閉</button></div>`,
     ()=>{ const all=[...$('sheet').querySelectorAll('details')], b=$('foldall');

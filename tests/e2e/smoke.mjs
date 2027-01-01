@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { ROOT } from '../lib/game.mjs';
 import { walkers } from './walkers.mjs';
 import { vehicles } from './vehicles.mjs';
+import { monkey } from './monkey.mjs';
 
 let chromium;
 try { ({ chromium } = createRequire(import.meta.url)('playwright')); }
@@ -33,6 +34,8 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   page.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load resource|WebGL/i.test(m.text())) errs.push('console: ' + m.text()); });
   await page.route(/^https?:/, r => r.abort());
   await page.goto(URL_, { waitUntil: 'load' });
+  const opened = p => p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 90000 });      // 有載入畫面：等站蓋好
+  await opened(page);
   const twoFrames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));      // 等畫面照新的狀態畫過，不猜毫秒數（CI 的機器一格可能要半秒）
   const snap = async n => shots && page.screenshot({ path: path.join(shots, `${c.name}-${n}.png`) });
   const expect = (ok, what) => { if (!ok) errs.push('預期不符：' + what); };
@@ -204,7 +207,7 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   const text = await page.evaluate(() => document.body.innerText);
   expect(!/undefined|NaN|\$\{|\[object/.test(text), '畫面上沒有 undefined／NaN／${');
   // 做完一件：底部可以直接接下一件；連點兩下時，第二下不能替玩家選了新單子的選項
-  { const p3 = await (await browser.newContext(c.opt)).newPage(); await p3.route(/^https?:/, r => r.abort()); await p3.goto(URL_, { waitUntil: 'load' });
+  { const p3 = await (await browser.newContext(c.opt)).newPage(); await p3.route(/^https?:/, r => r.abort()); await p3.goto(URL_, { waitUntil: 'load' }); await opened(p3);
     await p3.locator('#m-new').click(); await p3.locator('#o-go').click(); await p3.locator('#start').click();
     await p3.evaluate(() => { S.running = false; const a = pushJob(RAW_JOBS.find(j => j.kind === 'con')), b = pushJob({ ...RAW_JOBS.find(j => j.kind === 'con'), title: 'b' }); S.running = false;
       a.status = 'done'; a.doneAt = S.t; a.picked = 0; S.sel = a.n; S.b = b.n; if (MOBILE()) setTab('act'); dirty.q = dirty.detail = true; });
@@ -270,9 +273,13 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
     await p3.close(); }
   // 另外開一頁：時間開到 ×8，每個人也要是走過來、走回去的，不會飛、不會憑空出現
   if (c.gl && c.name === '桌機') {
-    const p2 = await (await browser.newContext(c.opt)).newPage(); await p2.route(/^https?:/, r => r.abort()); await p2.goto(URL_, { waitUntil: 'load' });
+    const p2 = await (await browser.newContext(c.opt)).newPage(); await p2.route(/^https?:/, r => r.abort()); await p2.goto(URL_, { waitUntil: 'load' }); await opened(p2);
     await p2.locator('#m-new').click(); await p2.locator('#o-go').click(); await p2.locator('#start').click(); (await p2.evaluate(walkers)).slice(0, 6).forEach(m => errs.push('人物：' + m));
     (await p2.evaluate(vehicles)).forEach(m => errs.push('街上：' + m)); await p2.close(); }
+  // 另外開兩頁隨便亂按：不管怎麼按都不能丟錯，也不能弄壞隨時都該成立的事
+  if (!c.gl) await Promise.all([7, 12].map(async seed => { const m = await (await browser.newContext(c.opt)).newPage(); m.on('pageerror', e => errs.push('亂按：' + e.message)); await m.route(/^https?:/, r => r.abort());
+    await m.goto(URL_.replace('SMOKE1', 'MK' + seed), { waitUntil: 'load' }); await opened(m); await m.locator('#m-new').click(); await m.locator('#o-go').click(); await m.locator('#start').click();
+    const r = await m.evaluate(monkey, { seed, clicks: 600 }); r.bad.forEach(x => errs.push('亂按：' + x)); expect(r.pressed >= 300 && r.t > 60, `亂按的人只按了 ${r.pressed} 下、走到第 ${Math.round(r.t)} 分鐘`); await m.close(); }));
   console.log(`${errs.length ? '✖' : '✔'} ${c.name}`); errs.slice(0, 8).forEach(e => console.log('    ' + e));
   bad += errs.length; await browser.close();
 }

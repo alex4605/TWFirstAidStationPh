@@ -6,8 +6,8 @@ import { loadGame } from './lib/game.mjs';
 const open = () => { const g = loadGame({ seed: 'LOOKS' }); g.run('BLOB=new THREE.MeshBasicMaterial()'); return g; };
 test('每一款打扮：頂點、骨頭、權重都正確，配件名稱沒有打錯，寬度過得了門', () => {
   const g = open();
-  const bad = JSON.parse(g.run(`(()=>{ const out=[], KEYS=new Set('helmet vest trouser boot pack camo cap half band style hair mask glasses longSleeve child bonnet badge belt mic rifle knee goggles radio ear build hat poncho towel scarf cross label tank reflect legband stripe steth sling coat shirt tie tote apron lanyard belly own'.split(' '));
-    const see=(id,c,kit)=>{ for (const k in kit) if (!KEYS.has(k)) out.push(id+' 沒有這種配件 '+k); if (kit.hat && !(kit.hat[0] in HAT_LOW)) out.push(id+' 沒有這種帽子 '+kit.hat[0]);
+  const bad = JSON.parse(g.run(`(()=>{ const out=[], KEYS=new Set('helmet vest trouser boot pack camo cap half band style hair mask glasses longSleeve child bonnet badge belt mic rifle knee goggles radio ear build hat poncho towel scarf cross label tank reflect legband stripe steth sling coat shirt tie tote apron lanyard belly own lid visor stripe2 lidband chin neck glove'.split(' '));
+    const see=(id,c,kit)=>{ for (const k in kit) if (!KEYS.has(k)) out.push(id+' 沒有這種配件 '+k); if (kit.lid && (!HELM[kit.lid] || kit.helmet==null)) out.push(id+' 沒有這種頭盔，或沒有給顏色 '+kit.lid); if (kit.hat && !(kit.hat[0] in HAT_LOW)) out.push(id+' 沒有這種帽子 '+kit.hat[0]);
       for (const det of [0,2]){ const B=sculptPerson(c,{hair:HAIR[0],style:'short',...kit},det); let w=0; for (const v of B.V){ if (v.some(x=>!Number.isFinite(x))) { out.push(id+' 頂點壞掉'); break; } if (v[6]>=RIG.length||v[7]>=RIG.length||v[8]<0||v[8]>1){ out.push(id+' 骨頭'); break; } w=Math.max(w,Math.abs(v[0])); }
         if (B.I.flat().some(i=>i>=B.V.length||i<0)) out.push(id+' 索引'); if (w>.34) out.push(id+' 太寬 '+w.toFixed(2)); } };
     for (const w in LOOKS){ if (!PASS_MAN[w]) { out.push('沒有這種人 '+w); continue; } LOOKS[w].forEach((x,i)=>see(w+i,x[0]||PASS_MAN[w][0],{...PASS_MAN[w][2],...x[1]})); }

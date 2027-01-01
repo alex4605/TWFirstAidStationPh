@@ -32,7 +32,7 @@ function tuneQuality(raw){
   if (perf.warm<4) return;                 // 開場載入字型與貼圖的前幾秒不算
   perf.frames++; perf.acc+=raw;
   if (perf.acc<2.5) return;
-  const fps=perf.frames/perf.acc; perf.frames=0; perf.acc=0;
+  const fps=perf.fps=perf.frames/perf.acc; perf.frames=0; perf.acc=0;
   perf.bad = fps<26 ? perf.bad+1 : 0;
   perf.good = fps>=55 ? perf.good+1 : 0;
   if (perf.bad>=2 && perf.level>0){
@@ -93,7 +93,7 @@ function loop(now){
   // 分段做：其中一段出錯，其他的照常跑（js/guard.js）
   const t0=S.t; flowRate=0;
   const ok=TROUBLE.stop || safely('時間',()=>{ autoBg(); flowRate=clockRate(raw); if (flowRate) advance(raw*flowRate); });
-  if (ok && flowRate && !troubled()) autoSave();
+  if (ok && flowRate && !troubled()){ selfWatch(); autoSave(); }
   safely('走動',()=>frameWalk(raw,t0));
   safely('畫面',()=>frameDraw(now,raw));
   safely('面板',flushUI);

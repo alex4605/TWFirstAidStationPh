@@ -331,6 +331,9 @@ textarea{resize:vertical;min-height:52px;font-family:var(--mono);font-size:12.5p
 .kv span{color:var(--ink-faint);font-size:11px;letter-spacing:.06em}
 .kv b{font-weight:400;font-family:var(--mono);font-size:12px}
 .kv small{font-size:11px;line-height:1.55;color:var(--ink-faint)}
+.gvs{align-items:start;padding-bottom:5px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.gv{padding:1px 0 4px;font-size:12px;line-height:1.5} .gv+.gv{border-top:1px dashed var(--line);padding-top:4px}
+.gv b{color:var(--amber-hi)} .gv .gd{display:block;color:var(--ink);font-family:var(--mono)} .gv small{display:block}
 .kv b.alert{color:var(--bad-tx)}
 .tagbox{font-family:var(--mono);font-size:10.5px;font-weight:700;padding:1px 6px;color:#0b0f11}
 .tagbox.t1{background:var(--t1);color:#fff} .tagbox.t2{background:var(--t2)}

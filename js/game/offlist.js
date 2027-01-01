@@ -73,7 +73,7 @@ const tagWay=j=>{ const x=j.status==='done'&&j.opts[j.picked].v==='good'&&OFF_CA
 const tagOpts=(j,w)=>keyedShuffle([w,...keyedShuffle(Object.keys(WAYS).filter(k=>k!==w),'way'+j.id).slice(0,3)],'wayo'+j.id);
 function tagHtml(j){
   const w=tagWay(j); if (!w) return '';
-  return `<div class="note tagrow${j.tag?j.tag===w?' ok':' warn':''}"><b>${j.tag?`標籤：${WAYS[j.tag]}`:'交出去之前，貼一張用法標籤'}</b>
+  return `<div class="note${j.tag?j.tag===w?' ok':' warn':''}"><b>${j.tag?`標籤：${WAYS[j.tag]}`:'交出去之前，貼一張用法標籤'}</b>
     ${j.tag ? `<br>${j.tag===w?'貼對了。拿到的人不用再猜。':`${j.who}看了一眼：「不是${WAYS[w]}嗎？」你把它撕掉重貼。`}`
       : `<div class="tagopts">${tagOpts(j,w).map(k=>`<button class="tagbtn" data-way="${k}">${WAYS[k]}</button>`).join('')}</div>`}</div>`;
 }
@@ -91,7 +91,7 @@ function demoHtml(j){
   const d=demoOf(j); if (!d) return '';
   const s=j.show||{at:0,miss:0}, end=s.at>=d.steps.length;
   if (end) return `<div class="note ${s.miss?'warn':'ok'}"><b>${d.n}：${d.now?'做完了':'示範完了'}${s.miss?`，中間講錯 ${s.miss} 次`:d.now?'，每一步都講對':'，他自己做了一遍，都對'}</b><ol class="demodone">${d.steps.map(x=>`<li>${x}</li>`).join('')}</ol>${d.why}</div>`;
-  return `<div class="note tagrow"><b>「${d.now?'我來做，你一步一步講！':'可以做一次給我看嗎？'}」</b><br>${d.n}：照順序按，第 ${s.at+1} 步是哪一個？
+  return `<div class="note"><b>「${d.now?'我來做，你一步一步講！':'可以做一次給我看嗎？'}」</b><br>${d.n}：照順序按，第 ${s.at+1} 步是哪一個？
     <div class="demo">${keyedShuffle(d.steps.map((x,i)=>i),'demo'+j.id).map(i=>`<button class="gbtn" data-step="${i}" ${i<s.at?'disabled':''}>${i<s.at?`<b>${i+1}</b>`:''}${d.steps[i]}</button>`).join('')}</div>
     ${s.bad!=null?`<span class="demobad">等一下，還沒到「${d.steps[s.bad]}」。</span>`:''}</div>`;
 }

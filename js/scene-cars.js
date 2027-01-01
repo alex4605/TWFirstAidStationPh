@@ -19,7 +19,7 @@ const roundGeo=(w,h,d,r)=>geo(`R${w}|${h}|${d}|${r}`,()=>{
 const pad=(L,w,h,d,c,x,y,z,o={})=>carPut(L,(CAR_LOW&&Math.min(w,h,d)<.2)||(Math.min(w,h,d)<=.06&&(o.r||.05)<=.02)?geo(`B${w}|${h}|${d}`,()=>new THREE.BoxGeometry(w,h,d)):roundGeo(w,h,d,Math.min(o.r||.05,w*.45,h*.45,d*.45)),c,{rough:.5,...o,at:[x,y,z]});
 const lens=(L,c,x,y,z,sx,sy,sz,o)=>carPut(L,geo('lens'+CAR_LOW,()=>new THREE.SphereGeometry(1,CAR_LOW?6:9,CAR_LOW?3:6)),c,{rough:.15,...o,at:[x,y,z],sc:[sx,sy,sz]});
 /** 兩點之間的一根管子 */
-const pipe=(L,a,b,r,c,o)=>{ const A=new THREE.Vector3(...a), B=new THREE.Vector3(...b), d=B.clone().sub(A), m=carPut(L,geo('pipe'+r+CAR_LOW,()=>new THREE.CylinderGeometry(r,r,1,CAR_LOW?4:6,1,r<.03)),c,{rough:.45,metal:.3,...o}); m.scale.y=d.length(); m.position.copy(A.add(B).multiplyScalar(.5)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); return m; };
+const pipe=(L,a,b,r,c,o)=>{ const A=new THREE.Vector3(...a), B=new THREE.Vector3(...b), d=B.clone().sub(A), m=carPut(L,geo('pipe'+r+CAR_LOW,()=>new THREE.CylinderGeometry(r,r,1,CAR_LOW||r<.02?4:6,1,r<.03)),c,{rough:.45,metal:.3,...o}); m.scale.y=d.length(); m.position.copy(A.add(B).multiplyScalar(.5)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); return m; };
 
 /** 輪子：胎肩是圓的，輪圈凹進去，五個孔 */
 function wheel(L,x,r,z,w,rim=0x858d90){ const from=L.length;
@@ -64,8 +64,6 @@ function shell(L,c,o){
 const slab=(L,c,a,z,low,hi,half,o={})=>{ const e=o.e||.16, f=o.f||e; return shell(L,c,{raw:1,top:[[a,hi-f*.9],[a-f*.12,hi-f*.5],[a-f*.4,hi-f*.18],[a-f,hi],[(a+z)/2,hi+.01],[z+e,hi],[z+e*.4,hi-e*.18],[z+e*.1,hi-e*.5],[z,hi-e*.9]],half,low,r:o.r||.14,nose:[f,.13],tail:[e,.10],...o}); };
 
 /* ---------- 共用的零件 ---------- */
-const eyes=(L,x,y,z,sy=.085,sz=.19)=>[-1,1].forEach(q=>{ lens(L,0xd4d6cc,x,y,q*z,.07,sy,sz,{rough:.08}); lens(L,0xb0702a,x-.05,y-.01,q*(z+sz*.8),.06,sy*.6,.06); });
-const tails=(L,x,y,z,sy=.09,sz=.17)=>[-1,1].forEach(q=>lens(L,0x8a1e1a,x,y,q*z,.05,sy,sz,{emissive:0x2a0605}));
 const mirrors=(L,x,y,z,c=TRIM,h=.13)=>[-1,1].forEach(q=>{ pipe(L,[x,y-.06,q*(z-.05)],[x+.02,y,q*(z+.06)],.016,TRIM); pad(L,.08,h,.17,c,x+.02,y,q*(z+.11),{r:.035}); });
 const plate=(L,x,y)=>{ pad(L,.02,.13,.36,0xd6d8d0,x,y,0,{r:.01}); };
 const beacon=(L,x,y,w,c,e)=>{ pad(L,.24,.05,w+.06,TRIM,x,y-.06,0,{r:.02}); pad(L,.20,.11,w,c,x,y+.01,0,{r:.045,rough:.2,emissive:e,ei:.8}); };
@@ -80,7 +78,8 @@ function sedan(L,c=0x5d6f7c,o={}){
   K.patch([-.24,-.28],[-.34,-.36],.90,1.33,TRIM,P,.010); K.patch([-1.06,-.98],[-1.60,-1.16],.92,1.30,c,P,.012);                                       // 中柱、後柱
   [.74,-.30].forEach(x=>B.patch(x,x-.012,.36,.90,0x14181a,DULL,.003)); B.patch(-1.0,-1.012,.66,.90,0x14181a,DULL,.003); B.patch(.84,-.94,.50,.525,0x14181a,DULL,.006);
   [.0,-.86].forEach(x=>B.patch(x,x-.16,.765,.795,TRIM,{rough:.3},.022)); mirrors(L,.66,.98,.83,c);
-  eyes(L,2.045,.655,.60); tails(L,-2.10,.775,.58); pad(L,.08,.13,.72,0x0e1213,2.155,.60,0,{r:.03}); pad(L,.10,.10,1.30,TRIM,2.12,.38,0,{r:.045}); pad(L,.10,.12,1.36,TRIM,-2.12,.40,0,{r:.05}); plate(L,2.185,.48); plate(L,-2.18,.62);
+  eyes(L,2.045,.655,.60); tails(L,-2.135,.745,.56); pad(L,.08,.13,.72,0x0e1213,2.155,.60,0,{r:.03}); pad(L,.10,.10,1.30,TRIM,2.12,.38,0,{r:.045}); pad(L,.10,.12,1.36,TRIM,-2.12,.40,0,{r:.05}); plate(L,2.185,.48); plate(L,-2.18,.62);
+  civBits(L,B,{fog:true,a:2.14,f:1.0,belt:.90,z:-2.13,low:.27,half:.865,ant:[-1.0,1.40]});
   belly(L,0,3.9,.34,.22,1.36); wheels(L,[1.32,-1.30],.765,.315,.21);
   return {B,K};
 }
@@ -89,7 +88,7 @@ function vanBody(L,c,o={}){
   const P={rough:.3,metal:.05}, B=shell(L,c,{top:[[2.50,.52],[2.54,.72],[2.44,.96],[2.05,1.10],[1.78,1.22],[1.30,1.92],[1.08,2.16],[.72,2.28],[-.6,2.32],[-2.05,2.31],[-2.34,2.22],[-2.44,1.95],[-2.45,.6]],half:.985,low:.33,arch:[[1.66,.38,.47],[-1.58,.38,.47]],r:.15,lean:.10,ly:1.1,nose:[.8,.17],tail:[.3,.06],n:42,mat:P});
   B.band(1.74,1.24,0,2.5,GLASS,GLOSS,.014); B.patch([1.52,1.16],[.74,.74],1.24,1.86,GLASS,GLOSS);                                                     // 擋風玻璃、前門窗
   [.66,-.42].forEach(x=>B.patch(x,x-.014,.44,2.0,0x3a4244,DULL,.004)); B.patch(.60,.44,1.08,1.11,TRIM,DULL,.02); B.patch(-.24,-.40,1.08,1.11,TRIM,DULL,.02); B.patch(-.46,-2.2,1.20,1.215,0x3a4244,DULL,.006);
-  eyes(L,2.42,.82,.70,.11,.17); tails(L,-2.44,1.02,.84,.17,.06); pad(L,.06,.14,.8,0x12171a,2.535,.80,0,{r:.03}); pad(L,.14,.20,1.66,TRIM,2.48,.46,0,{r:.06}); pad(L,.14,.14,1.84,TRIM,-2.45,.44,0,{r:.05}); plate(L,2.56,.50); plate(L,-2.53,.60);
+  eyes(L,2.465,.86,.68,.10,.16,.30); tails(L,-2.44,1.02,.84,.17,.06); pad(L,.06,.14,.8,0x12171a,2.535,.80,0,{r:.03}); pad(L,.14,.20,1.66,TRIM,2.48,.46,0,{r:.06}); pad(L,.14,.14,1.84,TRIM,-2.45,.44,0,{r:.05}); plate(L,2.56,.50); plate(L,-2.53,.60);
   pad(L,.02,.52,1.5,GLASS,-2.452,1.74,0,{...GLOSS,r:.01}); pad(L,.03,1.6,.02,0x3a4244,-2.455,1.3,0,{r:.005}); mirrors(L,1.42,1.36,1.0,TRIM,.26);
   belly(L,0,4.6,.42,.26,1.5); wheels(L,[1.66,-1.58],.86,.38,.24); return B;
 }
@@ -97,7 +96,7 @@ function vanBody(L,c,o={}){
 function cabBody(L,c,a,o={}){
   const hi=o.hi||2.62, len=o.len||1.75, P={rough:o.matt?.82:.3,metal:.05}, B=slab(L,c,a,a-len,o.low||.62,hi,o.half||1.12,{f:.30,e:.12,r:.13,rake:-.16,ly:1.5,lean:.05,arch:o.arch||[],mat:P});
   const y0=hi-.98, y1=hi-.30; pad(L,.03,y1-y0,1.84,GLASS,a-.16*((y0+y1)/2-1.5)+.005,(y0+y1)/2,0,{...GLOSS,r:.012,rot:[0,0,.158]}); B.patch(a-.34,a-len+.34,y0,y1-.02,GLASS,GLOSS); [a-.26,a-len+.24].forEach(x=>B.patch(x,x-.014,(o.low||.62)+.1,y1+.06,0x15191a,DULL,.004)); B.patch(a-len+.46,a-len+.30,y0-.16,y0-.12,TRIM,DULL,.022);
-  eyes(L,a+.0,1.08,.84,.10,.14); pad(L,.05,.26,1.2,0x101416,a+.01,1.14,0,{r:.02}); pad(L,.16,.26,2.2,o.bump||TRIM,a+.02,.70,0,{r:.06}); plate(L,a+.11,.70); mirrors(L,a-.12,y0+.34,1.12,TRIM,.40);
+  eyes(L,a-.01,(o.low||.62)+.44,(o.half||1.12)*.76,.085,.15,.14); pad(L,.05,.26,1.2,0x101416,a+.01,1.14,0,{r:.02}); pad(L,.16,.26,2.2,o.bump||TRIM,a+.02,.70,0,{r:.06}); plate(L,a+.11,.70); mirrors(L,a-.12,y0+.34,1.12,TRIM,.40);
   [-1,1].forEach(q=>pipe(L,[a+.03,y0+.03,q*.10],[a-.05,y0+.42,q*.62],.012,0x0a0d0e)); return B;
 }
 /* 機車：龍頭、前擋板、踏板、坐墊下面一殼 */
@@ -118,15 +117,18 @@ const VEH={
     const B=shell(L,c,{raw:1,top:[[3.52,1.16],[3.42,1.34],[2.10,1.86],[1.9,1.93],[-3.0,1.95],[-3.18,1.88],[-3.34,1.2]],half:1.34,low:.66,r:.06,lean:.42,ly:1.30,nose:[.9,.22],tail:[.2,.05],arch:[[2.35,.55,.66],[1.0,.55,.66],[-.85,.55,.66],[-2.2,.55,.66]],mat:P}); belly(L,0,6.2,.72,.5,1.9);
     B.patch(3.0,-3.2,1.27,1.31,d,P,.02); [1.5,.2,-1.1,-2.4].forEach(x=>B.patch(x,x-.03,1.34,1.80,d,P,.012)); B.patch(-1.3,-2.3,1.42,1.74,0x6a6248,DULL,.10); [-1,1].forEach(q=>{ lens(L,0xc8c8b8,3.34,1.30,q*.82,.06,.08,.08,DULL); pad(L,.30,.16,.05,0x10161a,2.32,1.86,q*.72,{r:.02,rough:.2}); for (let i=0;i<3;i++) pipe(L,[-2.75+i*.16,1.62,q*1.18],[-2.69+i*.16,1.86,q*1.14],.035,d,P); });
     shell(L,c,{raw:1,top:[[.42,2.12],[.28,2.36],[-.2,2.42],[-1.05,2.40],[-1.22,2.10]],half:.72,low:1.88,r:.10,lean:.35,ly:1.95,nose:[.5,.35],tail:[.5,.3],mat:P}); pipe(L,[.3,2.22,0],[2.0,2.28,0],.045,0x1c211b); pipe(L,[1.75,2.27,0],[2.05,2.28,0],.065,0x1c211b); carPut(L,geo('hatch',()=>new THREE.CylinderGeometry(.30,.33,.14,14)),d,{...P,at:[-.55,2.47,.2]}); pad(L,.34,.20,.20,d,-.1,2.52,-.3,{r:.05}); pipe(L,[-.1,2.55,-.3],[.55,2.60,-.3],.025,0x1c211b); pipe(L,[-2.9,1.95,.9],[-3.05,3.3,.95],.012,0x1c211b);
-    pad(L,1.0,.34,1.5,0x5a6350,-2.45,2.10,0,{r:.12,rough:.95}); wheels(L,[2.35,1.0,-.85,-2.2],1.17,.55,.30,0x454e3c); },
+    pad(L,1.0,.34,1.5,0x5a6350,-2.45,2.10,0,{r:.12,rough:.95}); armBits(L,c,{nose:[3.44,1.02,.72],lamp:[3.34,1.30,.82],cans:[-3.44,1.50,.62],tool:[.9,1.60,1.24],hatch:[[1.25,1.96,-.55],[1.25,1.96,.55]],cable:[1.9,-1.1,1.24,-1.37],smoke:[-.02,2.18,.60]}); pad(L,.05,.40,1.9,d,3.42,1.02,0,{...P,r:.02,rot:[0,0,-.30]});      // 下水用的擋浪板
+    wheels(L,[2.35,1.0,-.85,-2.2],1.17,.55,.30,0x454e3c); },
   truck(b,L){ const c=0x3e4833, P={rough:.86}; pad(L,7.0,.24,1.1,0x1c2122,0,.86,0,{r:.04,rough:.95}); cabBody(L,c,3.72,{matt:1,len:1.85,hi:2.58,half:1.14,bump:c,arch:[[2.78,.52,.62]]});
     slab(L,shadeHex(c,.9),1.62,-3.55,1.08,1.66,1.17,{r:.04,e:.06,mat:P}).patch(1.5,-3.45,1.34,1.38,shadeHex(c,.7),DULL,.02);
     const T=[]; for (let i=0;i<=32;i++){ const x=1.58-i*5.06/32; T.push([x,2.90-.055*Math.abs(Math.sin(i/32*Math.PI*4))]); }                                 // 帆布：撐竿之間凹下去一點
     const V=shell(L,0x5d6450,{raw:1,top:T,half:1.16,low:1.58,r:.34,lean:.03,ly:1.7,nose:[.05,.01],tail:[.05,.01],mat:{rough:1}}); [.31,-.95,-2.22].forEach(x=>V.band(x+.04,x-.04,0,8,0x4a5140,{rough:1},.014)); pad(L,.03,1.05,1.7,0x191d18,-3.47,2.18,0,{r:.01,rough:1}); tails(L,-3.56,1.12,.92,.07,.10);
-    [-1,1].forEach(q=>{ pad(L,.9,.42,.34,0x3b4334,.95,.82,q*.92,{r:.08,rough:.8}); pad(L,1.9,.05,.34,0x1c2122,-2.0,1.10,q*1.0,{r:.02}); }); wheels(L,[2.78,-1.42,-2.58],1.0,.52,.30,0x454e3c); },
+    [-1,1].forEach(q=>{ pad(L,.9,.42,.34,0x3b4334,.95,.82,q*.92,{r:.08,rough:.8}); pad(L,1.9,.05,.34,0x1c2122,-2.0,1.10,q*1.0,{r:.02}); }); wheels(L,[2.78,-1.42,-2.58],1.0,.52,.30,0x454e3c); if (!CAR_LOW){ wheel(L,1.34,.50,-1.06,.26,0x454e3c); L.slice(-7).forEach(m=>{ m.position.y+=.62; delete m.userData.spin; }); } armBits(L,c,{nose:[3.80,.60,.62],cans:[-3.66,1.30,-.56]}); sideLamps(L,[-.2,-3.2],1.16,1.19); pad(L,.05,.34,.95,OD.k,3.84,1.10,0,{r:.02}); if (!CAR_LOW) for (let i=0;i<6;i++) pad(L,.03,.30,.03,shadeHex(c,.8),3.87,1.10,-.38+i*.152,{r:.005}); },
   fire(b,L){ const c=0xa02a22, P={rough:.24}; pad(L,7.2,.26,1.4,0x1c2122,0,.72,0,{r:.04}); cabBody(L,c,3.78,{len:2.15,hi:2.78,half:1.18,bump:0xb9bdb8,arch:[[2.66,.52,.62]]});
     const B=slab(L,c,1.58,-3.72,.66,2.72,1.18,{r:.07,e:.08,arch:[[-1.72,.52,.62],[-2.85,.52,.62]],mat:P}); [[1.42,.30],[.18,-.94],[-1.06,-2.18],[-2.30,-3.50]].forEach(([x,z],i)=>{ B.patch(x,z,i>1?1.34:.98,2.42,0xa3a9a6,{rough:.4,metal:.35},.012); for (let y=i>1?1.48:1.12;y<2.4;y+=.15) B.patch(x,z,y,y+.016,0x6e7674,DULL,.016); });
-    B.patch(1.5,-3.6,2.50,2.60,0xd9d5c2,{rough:.4},.012); pad(L,.04,1.5,1.9,0xa3a9a6,-3.73,1.7,0,{rough:.4,metal:.3,r:.015}); tails(L,-3.74,.92,.95,.08,.12); beacon(L,2.86,2.90,1.7,0x8a2620,0x7a1712);
+    B.patch(1.5,-3.6,2.50,2.60,0xd9d5c2,{rough:.4},.012); B.patch(1.5,-3.6,.76,.90,0xd6b92e,{rough:.35},.012); if (!CAR_LOW) for (let i=0;i<15;i++) B.patch([1.44-i*.34,1.56-i*.34],[1.30-i*.34,1.42-i*.34],.76,.90,0xa02a22,{rough:.3},.017);      // 斜紋
+    pumpPanel(L,.66,1.58,1.20); hoseRoll(L,-.38,1.30,1.25); hoseRoll(L,-.38,1.30,-1.25); sideLamps(L,[1.2,-.6,-2.3,-3.5],2.66,1.17,0x8a2620); [-1,1].forEach(q=>pad(L,1.5,.05,.20,0x8d979a,.65,.62,q*1.20,{r:.015,metal:.4})); if (!CAR_LOW) [-.5,.5].forEach(z=>pipe(L,[-3.80,.9,z],[-3.80,2.9,z],.022,0xb4bab8));
+    pad(L,.04,1.5,1.9,0xa3a9a6,-3.73,1.7,0,{rough:.4,metal:.3,r:.015}); tails(L,-3.74,.92,.95,.08,.12); beacon(L,2.86,2.90,1.7,0x8a2620,0x7a1712);
     [.22,.62].forEach(z=>pipe(L,[1.4,2.98,z],[-3.5,2.98,z],.035,0xb4bab8)); for (let i=0;i<11;i++) pipe(L,[1.2-i*.44,2.98,.22],[1.2-i*.44,2.98,.62],.018,0xb4bab8); carPut(L,geo('reel',()=>new THREE.CylinderGeometry(.24,.24,.5,14)),0x6a5a42,{rough:.9,at:[.6,2.94,-.55],rot:[Math.PI/2,0,0]}); wheels(L,[2.66,-1.72,-2.85],1.02,.52,.30,0xa8aeb0); },
   amb(b,L){ const r=0xb0352c, B=vanBody(L,0xc9cfcc); B.patch(1.95,-2.20,.90,1.05,r,{rough:.35},.014); B.patch(.5,-2.20,1.19,1.225,r,{rough:.35},.014); B.patch(-.56,-2.1,1.50,1.94,0x1c2529,GLOSS,.008);
     B.patch(.36,-.06,1.55,1.67,r,{rough:.35},.012); B.patch(.21,.09,1.40,1.82,r,{rough:.35},.013); beacon(L,.72,2.42,1.45,0x8a2620,0x9a1a14); pad(L,.16,.08,1.0,0x8a2620,-2.25,2.36,0,{r:.03,emissive:0x5a100c}); pad(L,.8,.16,.9,0xb4bab8,-1.1,2.38,0,{r:.07}); },
@@ -142,7 +144,7 @@ const VEH={
   bus(b,L){ const c=0x3f7a86, P={rough:.24}, B=slab(L,c,4.86,-4.84,.42,3.04,1.22,{f:.26,e:.20,r:.20,lean:.04,ly:1.3,rake:-.05,arch:[[3.25,.5,.62],[-2.75,.5,.62]],mat:P});
     B.patch(4.4,-4.5,1.17,1.40,0xc8ccc6,{rough:.35},.008); B.patch(4.4,-4.5,1.42,1.46,0xd9a24a,{rough:.35},.009); B.patch(4.42,-4.5,1.56,2.58,GLASS,GLOSS,.008); for (let i=0;i<7;i++) B.patch(3.3-i*1.22,3.22-i*1.22,1.56,2.58,0x0a0e10,DULL,.013); B.patch(4.42,-4.5,2.20,2.225,0x0a0e10,DULL,.013);
     [[4.3,3.5],[.5,-.5]].forEach(([x,z])=>{ B.patch(x,z,.56,2.56,GLASS,GLOSS,.014,-1); [x,(x+z)/2+.02,z+.03].forEach(a=>B.patch(a,a-.035,.56,2.56,0x8d979a,DULL,.018,-1)); }); pad(L,.04,1.28,2.1,GLASS,4.83,1.98,0,{...GLOSS,r:.015,rot:[0,0,.05]}); pad(L,.05,.26,1.5,0xd9a24a,4.79,2.80,0,{r:.02,emissive:0xc07a20,ei:.6}); for (let i=0;i<7;i++) if (i%3) [-1,1].forEach(q=>lens(L,0x3a322c,2.7-i*1.22,1.92,q*1.19,.13,.16,.045,DULL));
-    eyes(L,4.84,.86,.86,.11,.17); pad(L,.14,.30,2.3,TRIM,4.84,.56,0,{r:.07}); pad(L,.05,.9,1.8,GLASS,-4.865,2.2,0,{...GLOSS,r:.02}); tails(L,-4.84,1.1,1.0,.22,.07); plate(L,4.93,.60); mirrors(L,4.72,2.36,1.2,TRIM,.42); pad(L,2.4,.20,1.5,0xb4bab8,-1.2,3.12,0,{r:.09}); belly(L,0,9.0,.52,.3,2.0); wheels(L,[3.25,-2.75],1.06,.5,.28); },
+    eyes(L,4.83,.92,.86,.10,.17,.12); sideLamps(L,[4.2,2.1,-.2,-2.2,-4.2],.74,1.225); [-1,1].forEach(q=>pipe(L,[4.90,1.42,q*.12],[4.86,1.98,q*.72],.014,0x0a0d0e)); pad(L,.14,.30,2.3,TRIM,4.84,.56,0,{r:.07}); pad(L,.05,.9,1.8,GLASS,-4.865,2.2,0,{...GLOSS,r:.02}); tails(L,-4.84,1.1,1.0,.22,.07); plate(L,4.93,.60); mirrors(L,4.72,2.36,1.2,TRIM,.42); pad(L,2.4,.20,1.5,0xb4bab8,-1.2,3.12,0,{r:.09}); belly(L,0,9.0,.52,.3,2.0); wheels(L,[3.25,-2.75],1.06,.5,.28); },
   scooter(b,L,o){ scooterBody(L,0x8a3a30,{box:0x46604a,...o}); },
   garbage(b,L){ const c=0xc4a82e, P={rough:.3}; pad(L,7.0,.24,1.3,0x1c2122,0,.80,0,{r:.04}); cabBody(L,0xd0b83a,3.72,{len:1.8,hi:2.66,half:1.14,arch:[[2.72,.5,.60]]});
     const B=slab(L,c,1.66,-2.9,1.02,3.0,1.17,{r:.28,e:.10,mat:P}); [1.0,.1,-.8,-1.7,-2.5].forEach(x=>B.band(x+.05,x-.05,0,8,0x9a8426,P,.03)); B.patch(1.5,-2.75,1.50,1.86,0x3f7a4c,{rough:.4},.012);                                       // 桶身的肋條
@@ -164,11 +166,12 @@ function twoBox(L,k,c,o={}){
   const s=TWO[k], {a,z,hood,belt,roof,f0,f1,r1,r0,low,half,ax,wr}=s, P={rough:o.dusty?.62:.26,metal:.12}, R=wr+.07, h=low+.03;
   const B=shell(L,c,{top:[[a-.04,low+.15],[a,low+.30],[a-.09,hood-.13],[a-.42,hood-.02],[f0+.1,belt-.01],[(f0+z)/2,belt+.025],[z+.28,belt+.03],[z+.05,belt-.09],[z,low+.36],[z+.05,low+.17]],half,low,arch:ax.map(x=>[x,wr-.01,R]),r:.12,lean:.16,ly:belt-.24,nose:[.7,.20],tail:[.45,.12],mat:P});
   const K=shell(L,GLASS,{top:[[f0+.06,belt-.02],[(f0+f1)/2+.05,(belt+roof)/2+.03],[f1,roof-.05],[f1-.32,roof],[Math.min(f1-.4,r1+.3),roof],[r1,roof-.05],[(r1+r0)/2-.04,(belt+roof)/2],[r0,belt]],half:half-.06,low:belt-.06,r:.10,lean:.28,ly:belt,nose:[.5,.08],tail:[.4,.06],mat:GLOSS});
-  K.band(f1-.02,r1+.02,0,4.5,c,P,.014); K.band(f0-.04,f1,2.6,5.2,c,P,.012); K.band(r1,r0+.06,2.2,5.6,c,P,.012); K.patch([r1+.12,r1+.18],[r0+.04,r1-.02],belt+.02,roof-.10,c,P,.012); s.mid.forEach(x=>K.patch([x+.04,x+.02],[x-.05,x-.06],belt+.02,roof-.10,TRIM,P,.010));
+  K.band(f1-.02,r1+.02,0,4.5,c,P,.014); K.band(f0-.04,f1,2.6,5.2,c,P,.012); K.band(r1,r0+.06,2.2,5.6,c,P,.024); K.patch([r1+.12,r1+.18],[r0+.04,r1-.02],belt+.02,roof-.10,c,P,.012); s.mid.forEach(x=>K.patch([x+.04,x+.02],[x-.05,x-.06],belt+.02,roof-.10,TRIM,P,.010));
   [f0-.26,...s.mid,(s.bed?-.62:null)].forEach(x=>{ if (x!=null){ B.patch(x,x-.012,h+.05,belt-.02,0x14181a,DULL,.004); } }); [f0-.9,...(s.bed?[]:[s.mid[0]-.55])].forEach(x=>B.patch(x,x-.16,belt-.15,belt-.12,TRIM,{rough:.3},.022)); mirrors(L,f0-.30,belt+.10,half-.03,c);
   if (k==='suv'||k==='pick'){ B.patch(a-.5,z+.3,low+.01,low+.11,TRIM,DULL,.018); ax.forEach(x=>{ for (let q=-1;q<2;q+=2) carPut(L,geo('flare'+R,()=>new THREE.TorusGeometry(R+.01,.03,4,9,Math.PI)),TRIM,{rough:.9,at:[x,wr,q*(half-.03)]}); }); } if (s.rail) [-1,1].forEach(q=>pipe(L,[f1-.3,roof+.07,q*.56],[r1+.2,roof+.07,q*.56],.02,0x8d979a));
   if (s.bed){ pad(L,1.72,.02,1.44,0x15191b,-1.62,belt+.045,0,{r:.008,rough:.95}); [-.79,.79].forEach(q=>pad(L,1.84,.08,.10,c,-1.60,belt+.06,q,{...P,r:.03})); pad(L,.08,.10,1.60,c,z+.09,belt+.05,0,{...P,r:.03}); }
-  eyes(L,a-.10,hood-.20,half*.70,.075,.18); tails(L,z+.05,belt-.17,half*.78,k==='hatch'?.10:.16,k==='hatch'?.14:.08); pad(L,.07,k==='hatch'?.10:.20,.8,0x0e1213,a-.02,low+.33,0,{r:.03}); pad(L,.10,.12,1.3,TRIM,a-.05,low+.10,0,{r:.05}); pad(L,.10,.14,1.4,TRIM,z+.03,low+.13,0,{r:.05}); plate(L,a+.02,low+.20); plate(L,z-.02,low+.34);
+  eyes(L,a-.10,hood-.20,half*.70,.075,.18); tails(L,z+.022,belt-.17,half*.76,k==='hatch'?.10:.16,k==='hatch'?.14:.08); pad(L,.07,k==='hatch'?.10:.20,.8,0x0e1213,a-.02,low+.33,0,{r:.03}); pad(L,.10,.12,1.3,TRIM,a-.05,low+.10,0,{r:.05}); pad(L,.10,.14,1.4,TRIM,z+.03,low+.13,0,{r:.05}); plate(L,a+.02,low+.20); plate(L,z-.02,low+.34);
+  civBits(L,B,{fog:!s.bed,a,f:f0,belt,z,low,half,ant:k==='hatch'?[r1,roof]:null});
   belly(L,(a+z)/2,a-z-.5,low+.06,.22,half*1.55); wheels(L,ax,half-.10,wr,.22); return {B,K,s};
 }
 Object.assign(VEH,{

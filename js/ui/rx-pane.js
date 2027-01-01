@@ -14,6 +14,11 @@ const viaOf=dose=>(dose.match(/\b(?:PO|IV|IM|SC|NG|neb)\b|霧化|外用/i)||['�
 const doseOf=dose=>{ const t=dose.replace(/[\d.]+\s*mg\s*\/\s*[\d.]+\s*mL/gi,' ');
   return (t.match(/半顆|\d+\s*包|\d+\s*#|[\d.]+\s*(?:mg|µg|IU|units?|U|g|mL)(?:\/kg)?(?![A-Za-z])/i)||['？'])[0]; };
 
+/** 這個人今天在本站拿過的藥，一筆一列：藥名、原處方的用法、幾點、誰開的、給了多少。要看得出有沒有跟手上這張重疊；判斷留給玩家 */
+function givenRows(p){
+  return p.given.slice().reverse().map(g=>{ const j=S.jobs.find(x=>x.n===g.n), d=drugById[g.d], c=j&&j.counted, swap=j&&j.drug.id!==g.d;
+    return `<div class="gv"><b>${d.n}</b>${j?`<span class="gd">${swap?`代替 ${rxShort(j)} ${j.dose}`:j.dose}</span>`:''}<small>${clock(g.t)}${j?`　${j.by}開立`:''}${c&&!swap?`　給了 ${c.total} ${c.unit||'顆'}`:''}${j?`　#${num(j)}`:''}</small></div>`; }).join('');
+}
 function renderRx(j){
   const p=j.pat, age=Math.round(S.t-j.issued);
   const stock=seenQty(j.drug), sure=j.drug.counted;
@@ -27,7 +32,7 @@ function renderRx(j){
 `;
   // 做完的：先說這張做得如何，再看處方
   if (!pend) h+=
-    `<div class="note rxres ${j.status!=='done'?'':leaked(j)||j.labelBad||(j.counted&&!(j.counted.right&&j.counted.packRight))?'warn':'ok'}">${j.status==='done'
+    `<div class="note ${j.status!=='done'?'':leaked(j)||j.labelBad||(j.counted&&!(j.counted.right&&j.counted.packRight))?'warn':'ok'}">${j.status==='done'
       ? (leaked(j)?`此處方帶著問題流出藥局：<b style="color:var(--bad-tx)">${REASON_N[j.flag]}</b><br>${j.why||''}`
           :j.subTo?`已改用替代品項：<b>${j.subTo}</b>。`:'已完成調劑與給藥指導。')
         + (j.counted?`<br><br>${j.counted.vial?'取量':'數藥'}：給了 <b>${j.counted.total}</b> ${j.counted.unit||'顆'}${
@@ -46,9 +51,9 @@ function renderRx(j){
   `;
   // 核對標籤：標籤跟處方箋擺在一起，其他的先收起來
   h+=pend && j.labeling ? labelPane(j) : `${rxPaper(j)}
-    ${pend && samePatientPending(j).length ? `<div class="note">同一位病人還有 ${samePatientPending(j).map(x=>`<button class="sbtn" data-j="${x.n}">#${num(x)} ${rxShort(x)}</button>`).join(' ')} 在等。
+    ${pend && samePatientPending(j).length ? `<div class="note">同一位病人還有 ${samePatientPending(j).map(x=>`<button class="sbtn" data-j="${x.n}">#${num(x)} ${rxShort(x)}　${x.dose}</button>`).join(' ')} 在等。
       一起配、一起交付，第二張起每張省 1 分鐘，也一起看它們有沒有互相打架。</div>` : ''}
-    ${S.fatigue>=TIRED ? `<div class="note warn tired"><b>你累了。</b>五對不會自己跳出來，對著處方箋和病人紀錄，自己一格一格核對。${S.fatigue>=EXHAUSTED?'<br>數藥台也不會幫你算了。':''}</div>`
+    ${S.fatigue>=TIRED ? `<div class="note warn"><b>你累了。</b>五對不會自己跳出來，對著處方箋和病人紀錄，自己一格一格核對。${S.fatigue>=EXHAUSTED?'<br>數藥台也不會幫你算了。':''}</div>`
       : `<div class="five">${five.map(f=>`<div><span>${f[0]}</span><b>${f[1]}</b></div>`).join('')}</div>`}
 `;
   // 數藥的時候，檯面緊接在處方箋下面；病人紀錄與庫存往下移，不必來回捲
@@ -56,13 +61,13 @@ function renderRx(j){
     const v=vialOf(j), bl=!v&&j.drug.pk.type==='blister'; j.cnt=j.cnt||{total:0,strips:0,loose:0};
     h+=v?vialPane(j,v):pillPane(j,bl); }
   h+=`<div class="pcard"><div class="ph"><b>藥局病人紀錄</b><span class="tagbox t${p.tag}">T${p.tag}</span></div>
+      <div class="kv gvs"><span>今日已給</span><div>${p.given.length?givenRows(p):'<b>尚未給藥</b>'}</div></div>
       <div class="kv"><span>體重</span><b>${p.wt} kg${p.child?'（兒童）':''}</b></div>
       <div class="kv"><span>過敏史</span><b class="${p.allergy?'alert':''}">${p.allergy||'無紀錄'}</b></div>
       <div class="kv"><span>長期用藥</span><b>${p.hx.length?p.hx.join('、'):'無紀錄'}</b></div>${
         p.asked ? `<div class="kv"><span>${p.child?'家屬說':'病人說'}</span><b class="${p.ask.length?'told':''}">${p.ask.length?p.ask.join('<br>'):'沒有其他在吃的藥，也沒有特別要說的'}</b></div>`
         : j.status!=='pending' ? '' : `<div class="kv"><span>詢問</span><b><button class="sbtn" data-cmd="askpt">問${p.child?'家屬':'病人'}（${T.askPt} 分鐘）</button>
             ${fresh('rx')?'<small style="display:block;color:var(--ink-faint)">紀錄上只有已知的事。在吃什麼、上次幾點吃、有沒有在餵母奶，沒問過的不會寫在這裡。</small>':''}</b></div>`}
-      <div class="kv"><span>本站已給</span><b>${p.given.length?p.given.map(g=>drugShort(drugById[g.d])+' '+clock(g.t)).join('、'):'尚未給藥'}</b></div>
       <div class="kv"><span>已衛教</span><b>${p.educated.length?p.educated.join('、'):'無'}</b></div>${
         (p.events||[]).length?`<div class="kv"><span>事件</span><b class="alert">${p.events.map(e=>e.t+' '+e.txt).join('、')}</b></div>`:''}</div>
     <div class="note stockline ${stock<=0?'warn':''}" style="--tint:${tintOf(j.drug)}">${pic(packOf(j.drug))}<div>
