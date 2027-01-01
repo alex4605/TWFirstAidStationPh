@@ -83,7 +83,7 @@ function buildStreet(place){
   const rain=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(rp,3)),new THREE.LineBasicMaterial({color:0xaebfca,transparent:true,opacity:.34,fog:false})); rain.frustumCulled=false; rain.userData.nav=0; g.add(rain);
   const wet=new THREE.Mesh(new THREE.PlaneGeometry(8,34),new THREE.MeshBasicMaterial({map:spillTex(),color:0x8fa6b4,transparent:true,opacity:.20,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); wet.rotation.x=-Math.PI/2; wet.position.set(cx,.04,cz-8); g.add(wet);
   line.forEach((m,i)=>{ const u=passBake(b=>{ b(.03,.9,.03,0x2a2e30,.2,1.75,.1); [[.9,.05,.9,2.16],[.62,.06,.62,2.22],[.3,.06,.3,2.28]].forEach(([w,h,d,y])=>b(w,h,d,[0x2f4a66,0x6a3a3a,0x3a5a4a,0x4a4a50,0x8a7a3a][i],.2,y,.1)); }); u.visible=false; m.add(u); m.userData.umb=u; });
-  const life=streetLife(g); takeShade(g); scene.add(g); return {stars, moon, halo, watch, wm, ember, life, rain, wet, g, sky, fire, lamps, drone, guards, line, wins, place, dress:null, key:'', t:0, flash:0};
+  const life=streetLife(g); takeShade(g); scene.add(g); return {stars, moon, halo, watch, wm, ember, life, rain, wet, g, sky, fire, lamps, drone, guards, line, wins, shops, place, dress:null, key:'', t:0, flash:0};
 }
 /** 跟著戰局換的擺設 */
 function dressStreet(W,night){
@@ -104,7 +104,7 @@ function dressStreet(W,night){
   for (let i=0;i<hit;i++){ const x=[1.9,-1.6,.6][i], z=[4.6,-3.6,-6][i]; const c=rod(1.0,.05,0x0c0e0f,{seg:18,rough:1}); c.position.set(UP.x+x,.03,UP.z+z); L.push(c); for (let k=0;k<16;k++){ const a=k/16*6.283, r=1+R()*.5; put(.16+R()*.3,.1+R()*.2,.16+R()*.3,[0x4c5150,0x5f5c57][k%2],x+Math.cos(a)*r,.08,z+Math.sin(a)*r,a,R()*.6); } }      // 今天打在門口的那一下
   const share={move:.018,hold:.035,peace:.34}[mood]*(W.place==='front'&&mood!=='peace'?.5:1);
   if (night) W.wins.forEach(([x,y,z,ry],i)=>{ const r=keyedRand('win'+warDay()+'|'+i); if (r<share) put(.06,1.12,.92,0x8a5a2a,x,y,z,ry||0,0,{emissive:r<share*.3?0xd9b070:0xc98238,ei:mood==='peace'?1.1:.55}); });
-  buildWorks(W,D,L,post,night); addBaked(D,L);
+  openShops(put,L,W,mood,night,post.t); buildWorks(W,D,L,post,night); addBaked(D,L);
   // 鐵門上的公告：照現在的狀況換
   if (W.place!=='rural') keyedShuffle(NOTICE[mood],'note'+Math.floor(warDay()/3)).slice(0,3).forEach((n,i)=>{ const q=[-1,1,1][i], x=STREET[W.place][3]-.09, p=new THREE.Mesh(new THREE.PlaneGeometry(.74,.98),new THREE.MeshStandardMaterial({map:noticeTex(n),roughness:.95}));
     p.position.set(UP.x+q*x,1.55-i*.05,UP.z+[-.6,-2.1,-1.3][i]); p.rotation.set(0,-q*Math.PI/2,0); p.rotateZ((i-1)*.05); p.userData.nav=0; D.add(p); });

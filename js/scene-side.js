@@ -1,5 +1,5 @@
 "use strict";
-/* 還開著 STILL OPEN — 街的邊邊角角：橫路對面的那一排房子、前線牆上被打穿的洞和牆腳的碎磚
+/* 還開著 STILL OPEN — 街的邊邊角角：橫路對面的那一排房子、前線牆上被打穿的洞和牆腳的碎磚、有開的店
    只有形狀，蓋街的時候擺一次（scene-street.js）。 */
 
 /** 橫路對面的房子。從車道口看過去，轉角後面看得到三四棟 */
@@ -20,4 +20,18 @@ function blasted(L,face,y,z,q,r,seed){
   for (let i=0;i<4;i++){ const a=R()*6.28, s=r*(.7+R()*.2), b=r*(.25+R()*.3); pipe(L,[UP.x+face-q*.05,y+Math.sin(a)*s,UP.z+z+Math.cos(a)*s],[UP.x+face-q*(.10+R()*.12),y+Math.sin(a)*b,UP.z+z+Math.cos(a)*b],.012,0x4a3a30); }      // 彎出來的鋼筋
   for (let i=0;i<14;i++){ const a=R()*6.28, d=r*(1.5+R()*1.5), yy=y+Math.sin(a)*d; if (yy<.3||yy>y+2) continue; const s=.03+R()*.06; at(jagGeo(i%3),0x5a5a53,.02,yy,z+Math.cos(a)*d,s*1.7,s*1.7); at(jagGeo(i%3),0x15181a,.03,yy,z+Math.cos(a)*d,s,s); }
   for (let i=0;i<16;i++){ const s=.07+R()*.15, out=.05+R()*R()*.34; carPut(L,geo('chunk',()=>new THREE.BoxGeometry(1.5,.8,1)),[0x4a2f26,0x6a6a62,0x4e5050,0x4a2f26][i%4],{rough:1,at:[UP.x+face-q*out,.11+s*.35,UP.z+z+(R()-.5)*r*3.2],sc:[s,s,s],rot:[R()*.6,R()*3,R()*.6]}).userData.slim=true; }      // 貼著牆腳，人走得過去，不算擋路
+}
+/** 有開的店：鐵門拉上去，裡面有燈、架上有東西，門口擺一張矮桌。up 拉多高（1 全開），ei 燈多亮 */
+function openShop(put,L,[x,,z,q,w],up,ei,seed){
+  const R=mulberry(seed), face=x+q*.27, o=Math.min(w-1.5,3.0), H=2.34*up, col=[0x7a3a34,0x8a7a4a,0x3f5a5a,0x5a6a3a,0x6b4a2c,0x8a8a80];
+  put(.03,H,o,0x4a3a28,face,.13+H/2,z,0,0,{emissive:0xc98a48,ei}); put(.10,.15,o+.16,0x5f696b,face-q*.03,.16+H,z); [-1,1].forEach(s=>put(.07,H,.06,0x2a3032,face-q*.02,.13+H/2,z+s*(o/2+.03)));
+  for (let y=.62;y<H-.25;y+=.55){ put(.05,.035,o-.1,0x6a5a42,face-q*.03,y,z); for (let k=-o/2+.16;k<o/2-.12;k+=.17+R()*.10) if (R()<.8){ const h=.10+R()*.22; put(.05,h,.10+R()*.05,col[Math.floor(R()*6)],face-q*.035,y+.02+h/2,z+k); } }
+  if (up<1) return; put(.36,.05,1.5,0x6a5a42,face-q*.24,.52,z+.2); [-.6,.6].forEach(k=>put(.30,.40,.05,0x4a3f30,face-q*.24,.31,z+.2+k));
+  for (let k=0;k<4;k++){ const c=[0x8a7a3a,0x5a7a3a,0x9a5a34,0x7a3a34][k]; put(.28,.10,.32,0x7d6846,face-q*.24,.60,z-.34+k*.36); for (let j=0;j<5;j++) lens(L,c,UP.x+face-q*(.17+(j%2)*.13),.67,UP.z+z-.44+k*.36+j*.05,.05,.045,.05,{rough:.7}); }
+}
+/** 今天哪幾家開：停火以後三四家，打仗的時候白天偶爾一家開半截。公告貼在最靠近站口的那幾扇上，避開 */
+function openShops(put,L,W,mood,night,near){
+  const can=W.shops.filter(s=>Math.abs(s[2]+1.2)>s[4]/2+.9&&s[4]>3.2), day=warDay();
+  if (mood==='peace') can.slice(0,W.place==='front'?2:4).forEach((s,i)=>openShop(put,L,s,1,night?1.1:.3,day*9+i));
+  else if (!night&&near<2&&can.length&&keyedRand('shop'+day)<.6) openShop(put,L,can[Math.floor(keyedRand('shopn'+day)*Math.min(3,can.length))],.42,.35,day);
 }
