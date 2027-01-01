@@ -105,12 +105,14 @@ function* passSteps(k){
     if (W.tool){ tool=new THREE.Group(); tool.add(passBake(TOOL[W.tool])); root.add(tool); } }
   // 夜裡的民車：車頭燈貼了膠帶，只留一條縫。軍車不開燈
   const lit=[]; if (C && !C.mil) for (let i=0;i<(C.n||1);i++) { const x=({bus:4.9,fire:3.8,garbage:3.7,scooter:.75,crane:3.3,digger:1.2}[C.k||k]||2.15)-i*(C.gap||0);
-    const p=new THREE.Mesh(geo('spill',()=>new THREE.PlaneGeometry(4.6,2.0)),MC.spill||(MC.spill=new THREE.MeshBasicMaterial({map:spillTex(),color:0xffdca0,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}))); p.rotation.set(-Math.PI/2,0,-Math.PI/2+Math.PI); p.position.set(x+1.9,.05,0);
+    const p=new THREE.Mesh(geo('spill',()=>new THREE.PlaneGeometry(3.4,4.6)),MC.spill||(MC.spill=new THREE.MeshBasicMaterial({map:headTex(),color:0xffdca0,transparent:true,opacity:.30,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}))); p.rotation.set(-Math.PI/2,0,-Math.PI/2+Math.PI); p.position.set(x+2.1,.05,0);
     const e=new THREE.Mesh(geo('slit'+(k==='scooter'),()=>new THREE.BoxGeometry(.06,.07,k==='scooter'?.16:1.5)),basicMat(0xffe2b0,1)); e.position.set(x,.72,0); root.add(p,e); lit.push(p,e); }
   root.visible=false; M.street.g.add(root); const car=!!cars.length, W=PASS_WALK[k], n=C&&C.n||1, row=car?Array.from({length:n},(_,i)=>root.children[i]):[]; let hw=0, front=0, rear=0;
   if (car){ const g=cars[0].geometry; g.computeBoundingBox(); const b=g.boundingBox; hw=Math.max(b.max.z,-b.min.z); front=b.max.x; rear=-b.min.x; }
   return {k, root, lit, men, cars:row, tool, car, hw, front, rear, gap:C&&C.gap||0, form:W?W.m.map(([w,b,q])=>[w,b,Math.abs(q)>.5?Math.sign(q)*.38:q*.9]):[], v, path, len, at:postNow().t, used:0};
 }
+/** 車頭燈照在地上：左右各一束，四周都淡出，不會看到貼片的邊 */
+const headTex=()=>canvasTex(64,96,c=>{ c.fillStyle='#000'; c.fillRect(0,0,64,96); c.globalCompositeOperation='lighter'; [22,42].forEach(x=>{ c.save(); c.translate(x,30); c.scale(.62,1.25); const g=c.createRadialGradient(0,-8,1,0,0,30); g.addColorStop(0,'#aaa'); g.addColorStop(.4,'#555'); g.addColorStop(1,'#000'); c.fillStyle=g; c.beginPath(); c.arc(0,0,30,0,7); c.fill(); c.restore(); }); });
 function rider(root,w){ const [,c,kit]=outfitOf(w,0), m=person(c,false,{...kit,sit:true,lo:true}); m.position.set(-.34,.24,0); m.rotation.y=Math.PI/2; root.add(m); m.userData.still=true; return m; }
 /** 做好的留著重複用；離前線的距離變了要重做，太多就把最久沒出來的丟掉。民車每一種留兩台不同顏色的 */
 const PASS_KEEP=22; let passUsed=0;

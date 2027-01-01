@@ -1095,3 +1095,10 @@ test('遇到並排走來的人：選定一邊就讓到底，不會左右反覆�
   assert.ok(Math.abs(out[0][40]) > .7, '兩個人並排：要讓到他們外側'); assert.ok(turns(out[0]) <= 1, '不左右反覆');
   assert.ok(Math.max(...out[1].map(Math.abs)) < .35);
 });
+test('街上的鏡頭不會退進車道口的棚子裡：從能站的最後面往北看，橫樑不會擋在鏡頭前', () => {
+  const g = loadGame({ seed: 'CAMUP' });
+  for (const z of [3.2, 2.4, 0, -6]) for (const yaw of [Math.PI, 2.6, -2.6, Math.PI / 2, 0]) {
+    const back = g.run(`UP.z+${z}-Math.cos(${yaw})*upBack(UP.x,Math.sin(${yaw}),9,UP.z+${z},Math.cos(${yaw}))-UP.z`);
+    assert.ok(back <= 8.6, `站在 ${z}、面向 ${yaw}：鏡頭退到 ${back}`); }
+  assert.equal(g.run('upBack(UP.x,0,9,UP.z-6,-1)'), 9);
+});
