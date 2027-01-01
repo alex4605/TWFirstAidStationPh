@@ -85,7 +85,8 @@ function* passSteps(k){
     for (const [i,[w,back,side]] of W.m.entries()){ const m=uniform(w,i); m.position.set(-back,0,side); m.rotation.y=Math.PI/2; root.add(m); men.push(m); len=Math.max(len,back); yield; }
     if (W.veh){ const c=yield* carSteps(L=>VEH[W.veh](0,L)); yield; root.add(c); cars.push(c); men.push(rider(root,W.man)); }
     if (W.tool==='case') for (let i=0;i<3;i++){ men[i].add(men[i].userData.bag=passBake((b,L)=>TOOL.case(b,L,i))); yield; }
-    else if (W.tool){ tool=new THREE.Group(); tool.add(passBake(TOOL[W.tool])); root.add(tool); } }
+    else if (W.tool){ tool=new THREE.Group(); tool.add(passBake(TOOL[W.tool])); root.add(tool);
+      if (W.tool==='dog') tool.userData.legs=[[.90,1],[.90,-1],[.57,-1],[.57,1]].map(([x,q])=>{ const g=passBake((b,L)=>TOOL.dogLeg(b,L,x>.8)); g.position.set(x,.39,.5+q*.06); tool.add(g); return g; }); } }
   // 夜裡的民車：車頭燈貼了膠帶，只留一條縫。軍車不開燈
   const lit=[]; if (C && !C.mil) for (let i=0;i<(C.n||1);i++) { const x=({bus:4.9,fire:3.8,garbage:3.7,scooter:.75,crane:3.3,digger:1.2}[C.k||k]||2.15)-i*(C.gap||0);
     const p=new THREE.Mesh(geo('spill',()=>new THREE.PlaneGeometry(3.4,4.6)),MC.spill||(MC.spill=new THREE.MeshBasicMaterial({map:headTex(),color:0xffdca0,transparent:true,opacity:.20,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}))); p.rotation.set(-Math.PI/2,0,-Math.PI/2+Math.PI); p.position.set(x+2.1,.05,0);
