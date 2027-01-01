@@ -385,7 +385,8 @@ function animate(g, dt, o){
     a.rotation.x=x*(1-C)-.42*C; e.rotation.x=ex*(1-C)-1.10*C; a.rotation.z=z*(1-C)-k*.03*C; e.rotation.y=k*.34*W*(1-C);
     const q=L.i&&STAND[L.st](k), I=q?L.i*L.i*(3-2*L.i):0;
     if (q){ a.rotation.x+=(q[0]-a.rotation.x)*I; a.rotation.z+=(k*q[1]-a.rotation.z)*I; e.rotation.x+=(q[2]+br*.012-e.rotation.x)*I; }
-    e.rotation.z=q?k*q[3]*I:0; };
+    e.rotation.z=q?k*q[3]*I:0;
+    if (o.grip&&(k>0||o.grip[3])){ const [x,z,e0]=o.grip; a.rotation.x=x-s*.04*A; a.rotation.z=-k*z; e.rotation.x=e0; } };      // 握著把手、牽繩、拐杖的手不跟著甩
   arm(L.a1,L.e1,1,0); arm(L.a2,L.e2,-1,1.9);
   // 蹲下去搬：屁股往下往後、背往前、手伸直往下。大腿 .40、小腿 .50 公尺，角度照高度算，腳掌才會留在原地
   const B=o.bend||0; L.hip.position.z=0;

@@ -30,4 +30,4 @@ function stepComers(dt){
     if (c.past>c.far+.1){ c.men.forEach(g=>{ scene.remove(g); M.comers.splice(M.comers.indexOf(g),1); }); if (c.tool){ scene.remove(c.tool); c.tool.children[0].geometry.dispose(); c.tool.children[0].material.dispose(); } comers.splice(i,1); } }
 }
 /** 手上抬著東西的人手要伸出去；腳痛的人低著頭；停下來的時候換個站姿 */
-function poseComers(dt){ comers.forEach(c=>c.men.forEach((g,k)=>{ if (g.visible) animate(g,dt,{carry:/^(litter|blanket|gurney|wheel)/.test(c.a.g)||c.a.g==='mother'&&!k, slump:/^(walkw|limp|firemen)/.test(c.a.g)?.6:0, look:c.here&&Math.hypot(player.pos[0]-g.position.x,player.pos[1]-g.position.z)<2.8?lookAtXZ(g,player.pos[0],player.pos[1]):0, stand:c.here?k%3:0}); })); }
+function poseComers(dt){ comers.forEach(c=>c.men.forEach((g,k)=>{ if (g.visible) animate(g,dt,{carry:/^(litter|blanket|gurney|wheel)/.test(c.a.g)||c.a.g==='mother'&&!k, slump:/^(walkw|limp|firemen)/.test(c.a.g)?.6:0, grip:gripOf(c.W.tool,k), look:c.here&&Math.hypot(player.pos[0]-g.position.x,player.pos[1]-g.position.z)<2.8?lookAtXZ(g,player.pos[0],player.pos[1]):0, stand:c.here?k%3:0}); })); }

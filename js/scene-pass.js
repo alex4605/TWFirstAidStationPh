@@ -84,7 +84,8 @@ function* passSteps(k){
   else { const W=PASS_WALK[k]; v=W.v; path=W.path;
     for (const [i,[w,back,side]] of W.m.entries()){ const m=uniform(w,i); m.position.set(-back,0,side); m.rotation.y=Math.PI/2; root.add(m); men.push(m); len=Math.max(len,back); yield; }
     if (W.veh){ const c=yield* carSteps(L=>VEH[W.veh](0,L)); yield; root.add(c); cars.push(c); men.push(rider(root,W.man)); }
-    if (W.tool){ tool=new THREE.Group(); tool.add(passBake(TOOL[W.tool])); root.add(tool); } }
+    if (W.tool==='case') for (let i=0;i<3;i++){ men[i].add(men[i].userData.bag=passBake((b,L)=>TOOL.case(b,L,i))); yield; }
+    else if (W.tool){ tool=new THREE.Group(); tool.add(passBake(TOOL[W.tool])); root.add(tool); } }
   // 夜裡的民車：車頭燈貼了膠帶，只留一條縫。軍車不開燈
   const lit=[]; if (C && !C.mil) for (let i=0;i<(C.n||1);i++) { const x=({bus:4.9,fire:3.8,garbage:3.7,scooter:.75,crane:3.3,digger:1.2}[C.k||k]||2.15)-i*(C.gap||0);
     const p=new THREE.Mesh(geo('spill',()=>new THREE.PlaneGeometry(3.4,4.6)),MC.spill||(MC.spill=new THREE.MeshBasicMaterial({map:headTex(),color:0xffdca0,transparent:true,opacity:.20,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}))); p.rotation.set(-Math.PI/2,0,-Math.PI/2+Math.PI); p.position.set(x+2.1,.05,0);
@@ -114,7 +115,7 @@ function passGet(k,id=passId(k)){
   return o;
 }
 function passDrop(id){ const o=M.pass[id]; delete M.pass[id]; passBin(o); }
-function passBin(o){ M.street.g.remove(o.root); [...o.root.children,...(o.tool?o.tool.children:[])].forEach(m=>{ if (m.userData.nav===0){ m.geometry.dispose(); m.material.dispose(); } }); }
+function passBin(o){ M.street.g.remove(o.root); [...o.root.children,...(o.tool?o.tool.children:[]),...o.men.flatMap(m=>m.userData.bag||[])].forEach(m=>{ if (m.userData.nav===0){ m.geometry.dispose(); m.material.dispose(); } }); }
 
 /* 開進來的車：從路口轉進來，停在門口，放人下來，再倒車出去。橫桿升起來的那一段在 stepBoom */
 const LANE=.62, PASS_FAR=27;
@@ -199,4 +200,4 @@ function brakes(o,acc,dt){
 }
 /** 橫桿：有車要進出才升起來 */
 function stepBoom(dt,on){ const B=M.street.dress&&M.street.dress.userData.boom; if (!B) return; const up=on.some(o=>o.gate&&o.car&&o.i>=2&&o.i<8&&o.z>UP.z-15.2); B.rotation.z+=((up?1.25:0)*B.userData.q-B.rotation.z)*Math.min(1,dt*2.6); }
-function passStep(m,dt,j,k,see){ const L=m.userData.limbs; if (L) animate(m,dt,{look:see?lookAtXZ(m,see.x,see.z):Math.sin(L.t*.5+j)*.35, slump:/^(firemen|limp|walkw)/.test(k)?.6:0, carry:/^(litter|blanket|gurney)/.test(k)||k==='mother'&&!j||/^(wheel|civdef|cart|farmer)$/.test(k)&&!j}); }
+function passStep(m,dt,j,k,see){ const L=m.userData.limbs; if (L) animate(m,dt,{look:see?lookAtXZ(m,see.x,see.z):Math.sin(L.t*.5+j)*.35, slump:/^(firemen|limp|walkw)/.test(k)?.6:0, grip:gripOf((PASS_WALK[k]||{}).tool,j), carry:/^(litter|blanket|gurney)/.test(k)||k==='mother'&&!j||/^(wheel|civdef|cart|farmer)$/.test(k)&&!j}); }
