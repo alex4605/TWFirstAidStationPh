@@ -141,6 +141,7 @@ function stepPlayerFigure(dt){
 /** 場景裡所有會走動的人，走這一格 */
 function stepFigures(dt,now){
   stepPlayerFigure(dt); listBodies();
-  M.npcs.forEach(n=>giveWay(n.g,dt,()=>stepNpc(n,dt)));      // 隊員：各自有該去的地方、到了有事做
+  // 隊員：各自有該去的地方、到了有事做
+  M.npcs.forEach(n=>{ if (!n.errand) giveWay(n.g,dt,()=>stepNpc(n,dt)); });      // 正在窗口找你的，下面 stepVisitors 會走；這裡再讓一次路，一格就被推兩次
   stepVisitors(dt,now); stepHelperFigures(dt); stepPatrolFigures(dt);
 }

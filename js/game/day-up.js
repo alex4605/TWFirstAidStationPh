@@ -58,7 +58,7 @@ function streetLook(night){
 /* ---------- 白天的車道口 ---------- */
 function openGate(){
   if (S.over || !S.started) return;
-  const D=gate(); D.open=true; D.said=null; D.talk=(D.talk||0)+1; dirty.detail=true;
+  const D=gate(); D.open=true; D.said=null; D.talk=(D.talk||0)+1; dirty.detail=true; if (MOBILE()) setTab('act');
   if (renderer) setTimeout(prepStreet,250);          // 你在跟守門的人說話的時候，先把街準備好，走上去才不會頓一下
 }
 function closeGate(){ if (!S.gate) return; if (S.gate.up) dayDown(); S.gate.open=false; dirty.detail=true; }

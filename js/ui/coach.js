@@ -44,6 +44,7 @@ let coachNow='';
 const coachOf=new WeakMap();      // 哪一張單提示過哪一句。只跟畫面有關，不寫在工作單上，才不會進存檔
 function renderCoach(){
   const k=coachKey(), el=$('coach');
+  if (gateOn()){ el.hidden=true; return; }              // 人在車道口或街上：提示先收著，回到工作單再出現
   if (coachNow && k!==coachNow && (S.task || !k || coachOf.get(selJob())===coachNow)) coachDone(coachNow);      // 那一步做過去了，就算學會了
   const on=SET.coach==='on' && COACH[k] && !coached.has(k);
   coachNow=on?k:''; if (on) coachOf.set(selJob(),k);

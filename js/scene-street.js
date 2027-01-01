@@ -68,7 +68,7 @@ function buildStreet(place){
   // 晴天的夜裡：停電以後，星星變得很多
   const ss=new Float32Array(150*3), sr=mulberry(31); for (let i=0;i<150;i++) ss.set([cx-34+sr()*68,11+Math.pow(sr(),.8)*30,cz-56.5],i*3);
   const stars=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(ss,3)),new THREE.PointsMaterial({color:0xcfdcea,size:.26,transparent:true,opacity:.85,fog:false})); stars.userData.nav=0;
-  const moon=new THREE.Mesh(new THREE.CircleGeometry(1.15,28),new THREE.MeshBasicMaterial({color:0xe6e4d4,fog:false})); moon.position.set(cx-3,21,cz-56.4); const halo=glow(0x9fb4c8,9,-3,21,-56.3); g.add(stars,moon);
+  const moon=new THREE.Mesh(new THREE.CircleGeometry(1.15,28),new THREE.MeshBasicMaterial({color:0xe6e4d4,fog:false})); moon.position.set(cx-.4,21,cz-56.4); const halo=glow(0x9fb4c8,9,-.4,21,-56.3); g.add(stars,moon);
   const drone=glow(0xff5a48,.5,0,15,-46);
   // 守路口的人：士兵和員警各兩個，只有一組看得到
   const guards=['army','police'].map(k=>{ const b=new THREE.Group(); [[-1.9,-7.5,.5],[2.1,-7.3,-.4]].forEach(([x,z,ry],i)=>{ const m=uniform(k,i); m.position.set(cx+x,0,cz+z); m.rotation.y=ry; b.add(m); }); g.add(b); return b; });
