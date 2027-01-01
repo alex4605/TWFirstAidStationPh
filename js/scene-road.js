@@ -19,16 +19,35 @@ function pottedPlant(L,pot,leaf,tall){
   const blade=geo('blade',()=>new THREE.ConeGeometry(.055,1,4,1).translate(0,.5,0).scale(1,1,.35));
   for (let i=0;i<9;i++){ const a=i*2.4, tilt=i<3?.16:.38+(i%3)*.17, s=tall*(i<3?1:.84-(i%3)*.1), m=carPut(L,blade,[leaf,shadeHex(leaf,1.2),shadeHex(leaf,.8)][i%3],{rough:.9,at:[0,.24,0],sc:[1,s,1]}); m.rotation.order='YXZ'; m.rotation.set(tilt,a,0); }
 }
+/** 紙箱：封箱膠帶、側面貼的單子 */
+function tapedBox(L,w,h,d,x,y,z,ry,c=0x7d6846){
+  placeOn(L,x,y,z,ry,l=>{ pad(l,w,h,d,c,0,h/2,0,{r:.012,rough:.95}); pad(l,w+.004,.004,.055,0xa39468,0,h,0,{rough:.5}); [-1,1].forEach(q=>pad(l,.004,.10,.055,0xa39468,q*w/2,h-.05,0,{rough:.5})); pad(l,.15,.10,.004,0xc8c4b4,-w*.2,h*.55,d/2,{rough:.9}); });
+}
+/** 平板推車：板子、四個輪子、一邊的把手，上面疊著紙箱 */
+function handCart(L){
+  pad(L,.62,.045,.98,0x4f5a62,0,.19,0,{r:.02,rough:.6,metal:.3}); pad(L,.64,.05,1.0,0x22282a,0,.165,0,{r:.02}); [-1,1].forEach(q=>{ [-.38,.38].forEach(z=>{ const w=rod(.075,.045,0x15191a,{seg:12,rough:.9}); w.rotation.z=Math.PI/2; w.position.set(q*.24,.075,z); L.push(w); pad(L,.03,.09,.06,0x7b8486,q*.24,.12,z,{r:.005}); }); pipe(L,[q*.27,.20,.47],[q*.27,.98,.56],.016,0x9aa2a4); });
+  pipe(L,[-.27,.98,.56],[.27,.98,.56],.018,0x9aa2a4); pipe(L,[-.27,.58,.515],[.27,.58,.515],.011,0x9aa2a4); tapedBox(L,.52,.30,.40,0,.215,-.22,.06); tapedBox(L,.44,.26,.36,.02,.215,.20,-.10,0x86714e); tapedBox(L,.40,.24,.32,-.03,.515,-.20,.28,0x74603f);
+}
+/** 汽油桶：三道凸起來的箍、桶蓋的封口 */
+function oilDrum(L,c,x,z){
+  const at=(r,h,col,y,o)=>{ const m=rod(r,h,col,{seg:18,rough:.65,metal:.15,...o}); m.position.set(x,y,z); L.push(m); };
+  at(.28,.86,c,.46); [.05,.32,.60,.87].forEach(y=>at(.292,.035,shadeHex(c,.85),y+.01)); at(.255,.02,shadeHex(c,.7),.90); const cap=rod(.035,.03,0x8d979a,{seg:10,metal:.4}); cap.position.set(x+.13,.92,z+.08); L.push(cap);
+}
+/** 保麗龍箱種的菜：土、兩排葉菜、插著的竹子 */
+function vegBox(L,i){
+  pad(L,.50,.34,1.1,0x9aa39f,0,.17,0,{r:.03,rough:.95}); pad(L,.42,.02,1.02,0x2b211a,0,.335,0,{r:.005,rough:1}); for (let k=0;k<8;k++) carPut(L,leafGeo(k%3,1),[0x4f7a45,0x5d8a4c,0x3f6a3c][(k+i)%3],{rough:.95,at:[k%2?.10:-.10,.40,-.42+Math.floor(k/2)*.27],sc:[.11,.10+(k*3%4)*.02,.11],rot:[0,k,0]});
+  if (i) [-.4,.1].forEach(z=>pipe(L,[0,.32,z],[.03,1.05,z+.05],.008,0x8a7a4a));
+}
 /** 一團葉子（半徑 1）：凹凸不平的底，外面插一圈葉片，邊緣才是碎的，不是一顆球。v 換一種長相；low 給遠的用 */
-const leafGeo=(v,low)=>geo('leaf'+v+!!low,()=>{
+const leafGeo=(v,far)=>{ const low=far||MOBILE(); return geo('leaf'+v+!!low,()=>{
   const R=mulberry(700+v), b=new THREE.IcosahedronGeometry(1,low?0:1).attributes.position, P=[], N=[], seen={}, up=new THREE.Vector3(), d=new THREE.Vector3(), s=new THREE.Vector3(), t=new THREE.Vector3();
   const tri=(...q)=>q.forEach(([p,n])=>{ P.push(p.x,p.y,p.z); N.push(n.x,n.y,n.z); });
   const at=i=>{ const p=new THREE.Vector3().fromBufferAttribute(b,i), k=[p.x,p.y,p.z].map(x=>x.toFixed(2)).join(); return [p.clone().multiplyScalar(seen[k]||(seen[k]=.80+R()*.16)),p]; };
   for (let i=0;i<b.count;i+=3) tri(at(i),at(i+1),at(i+2));
-  for (let i=0, n=low?14:54;i<n;i++){ const y=1-2*(i+.5)/n, a=i*2.39996+R(), q=Math.sqrt(1-y*y); d.set(Math.cos(a)*q,y,Math.sin(a)*q); up.set(R()-.5,R()-.2,R()-.5).normalize(); s.crossVectors(d,up).normalize(); t.crossVectors(s,d).normalize().addScaledVector(d,.55+R()*.5).normalize();
-    const c=d.clone().multiplyScalar(.80), w=.13+R()*.07, l=.30+R()*.16, m=c.clone().addScaledVector(t,l*.5), L=m.clone().addScaledVector(s,w), K=m.clone().addScaledVector(s,-w), e=c.clone().addScaledVector(t,l), n2=d.clone().multiplyScalar(.7).add(new THREE.Vector3(0,.4+R()*.3,0)).normalize();
+  for (let i=0, n=low?14:72;i<n;i++){ const y=1-2*(i+.5)/n, a=i*2.39996+R(), q=Math.sqrt(1-y*y); d.set(Math.cos(a)*q,y,Math.sin(a)*q); up.set(R()-.5,R()-.2,R()-.5).normalize(); s.crossVectors(d,up).normalize(); t.crossVectors(s,d).normalize().addScaledVector(d,.55+R()*.5).normalize();
+    const c=d.clone().multiplyScalar(.84), w=(low?.13:.085)+R()*.05, l=(low?.30:.24)+R()*.13, m=c.clone().addScaledVector(t,l*.5), L=m.clone().addScaledVector(s,w), K=m.clone().addScaledVector(s,-w), e=c.clone().addScaledVector(t,l), n2=d.clone().multiplyScalar(.7).add(new THREE.Vector3(0,.4+R()*.3,0)).normalize();
     tri([c,n2],[L,n2],[e,n2]); tri([c,n2],[e,n2],[K,n2]); tri([c,n2],[e,n2],[L,n2]); tri([c,n2],[K,n2],[e,n2]); }
-  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3)); g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(N),3)); g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(P.length/3*2),2)); return g; });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3)); g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(N),3)); g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(P.length/3*2),2)); return g; }); };
 /** 坐著的虎斑貓。身體、頭、尾巴分開：頭會看人，尾巴會掃 */
 const CAT={fur:0xa9743c, mark:0x6f4520, cream:0xe8dcc8};
 const catBall=(L,c,at,sc,o)=>carPut(L,Math.max(...sc)>.06?geo('catball',()=>new THREE.SphereGeometry(1,14,10)):geo('catdot',()=>new THREE.SphereGeometry(1,8,5)),c,{rough:.95,at,sc,...o});
@@ -60,6 +79,19 @@ function cornerWall(put,x,z,h,c,q){
     put(1.02,1.22,.04,shadeHex(c,1.3),wx,y+.3,z+.02); put(.90,1.10,.06,0x12181b,wx,y+.3,z+.03,0,0,{rough:.3}); put(.04,1.10,.08,shadeHex(c,1.3),wx,y+.3,z+.03); put(1.12,.07,.16,shadeHex(c,1.3),wx,y-.34,z+.08);
     if (R()<.35) put(.72,.46,.34,0x6d7573,wx,y-.66,z+.19); }
   for (let y=4.1;y<h-1;y+=3) put(6.84,.07,.04,shadeHex(c,.8),x,y-.35,z+.02);      // 樓層的線
+}
+/** 曬被子：搭在竹竿上，前後兩片、下襬一高一低。樓上的竿子架在牆上，鄉下的是門口的曬衣架 */
+function dryQuilts(L,x,y,z,q,stand){
+  const X=UP.x+x, Z=UP.z+z, top=y+.62; pipe(L,[X,top,Z+.6],[X,top,Z-3.45],.022,0x8a7a4a);
+  for (const e of [.5,-3.35]) if (stand) [-1,1].forEach(s=>pipe(L,[X+s*.34,.05,Z+e],[X-s*.05,top+.10,Z+e],.022,0x8a7a4a)); else pipe(L,[X,top-.02,Z+e],[X+q*.52,top-.02,Z+e],.018,0x59605f);
+  [0x9a6a6a,0x8a95a0,0xb0a880,0x6f8f80].forEach((c,i)=>{ const h=1.02+(i*7%3)*.09, zz=Z-i*.95; [[1,h],[-1,h*.62]].forEach(([s,l])=>{ pad(L,.035,l,.80,c,X+s*.045,top-l/2,zz,{r:.012,rough:1,rot:[0,0,s*.03]}); pad(L,.037,.05,.80,shadeHex(c,.75),X+s*.062,top-l+.10,zz,{r:.01,rough:1,rot:[0,0,s*.03]}); }); pad(L,.13,.045,.80,c,X,top+.018,zz,{r:.02,rough:1}); });
+}
+/** 直的招牌：跟牆垂直，兩面有字。字畫在同一張圖上，整條街一次畫完。at：[x, y, z, 第幾種] */
+const HANG_SIGN=[['牙醫','#6b2f2a'],['旅社','#2d5547'],['書局','#35506b'],['當舖','#7a6330'],['茶行','#3f5a34'],['中醫','#5a3350']];
+const hangTex=()=>GC.hangTex||(GC.hangTex=canvasTex(512,256,g=>{ HANG_SIGN.forEach(([t,c],i)=>{ const x=i*85; g.fillStyle=c; g.fillRect(x,0,85,256); g.strokeStyle=g.fillStyle='#d9d4c6'; g.lineWidth=4; g.strokeRect(x+5,5,75,246); g.textAlign='center'; g.textBaseline='middle'; g.font='700 58px "Noto Sans TC",sans-serif'; [...t].forEach((w,k)=>g.fillText(w,x+42.5,76+k*104)); }); }));
+function hangSigns(put,g,at){
+  const P=[], N=[], U=[], I=[]; at.forEach(([x,y,z,k])=>{ put(.66,1.94,.10,0x20272a,x,y,z); [-1,1].forEach(s=>{ const o=P.length/3, u=k*85/512, v=u+85/512, w=.30*s; [[-w,-.95,u,0],[w,-.95,v,0],[w,.95,v,1],[-w,.95,u,1]].forEach(([a,b,c,d])=>{ P.push(UP.x+x+a,y+b,UP.z+z+s*.056); N.push(0,0,s); U.push(c,d); }); I.push(o,o+1,o+2,o,o+2,o+3); }); });
+  const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); q.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); q.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); q.setIndex(I); g.add(new THREE.Mesh(q,new THREE.MeshStandardMaterial({map:hangTex(),roughness:.9})));
 }
 /** 急救站上面那棟樓朝街的一面：窗戶、窗台、冷氣、落水管；車道口的招牌、限高桿、反光鏡 */
 function stationFront(put,L,g,wins){

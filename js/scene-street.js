@@ -24,7 +24,7 @@ function buildStreet(place){
   [-1,1].forEach(q=>{ for (let i=0;i<5;i++) put(1.9,.02,.5,0x6a6d62,q*4.4,.02,CROSS[0]-1.4-i*1.05); });                  // 斑馬線：過直的那條、過橫的那條
   for (let i=-7;i<8;i++) if (Math.abs(i)>1) put(1.5,.02,.14,0x70735f,i*4,.02,(CROSS[0]+CROSS[1])/2);
   // 兩邊的房子：窗戶先都是黑的，哪幾扇亮著由戰局決定
-  const shops=[], R2=mulberry(23);
+  const shops=[], hang=[], R2=mulberry(23);
   const grille=(x,y,z)=>{ for (let i=0;i<5;i++) put(.025,1.2,.025,0x7b8486,x,y,z-.48+i*.24); [-.58,0,.58].forEach(k=>put(.03,.03,1.02,0x7b8486,x,y+k,z)); };        // 鐵窗
   const tape=(x,y,z)=>[-1,1].forEach(d=>{ const m=put(.012,1.34,.05,0x8f8a78,x,y,z); m.rotation.x=d*.66; });        // 玻璃上貼的米字膠帶
   const plant=(x,z)=>{ const k=R2(); placeOn(L,cx+x,.11,cz+z,k*6,l=>pottedPlant(l,[0x7a4a34,0x5b6468,0x8a3b30][Math.floor(k*3)],[0x3e5a36,0x4a6a3c,0x35502f][Math.floor(k*9)%3],.42+k*.25)); };        // 門口的盆栽
@@ -39,7 +39,7 @@ function buildStreet(place){
       if (place==='front'&&R()<.7) put(3.0,2.2,w*.6,0x2a2e30,x-q*2.2,.5,z-w/2,R()*.5,q*.5);                                 // 垮下來的那一片
       for (let y=1.7;y<h-.7;y+=3) for (let k=1;k<w-1;k+=1.7){ if (y<3&&place!=='rural') continue; put(.08,1.15,.95,0x12181b,x-q*3.42,y+.3,z-k-.3,0,0,{rough:.3}); wins.push([x-q*3.47,y+.3,z-k-.3]); if (z>-24&&R2()<.6) tape(x-q*3.47,y+.3,z-k-.3); if (R()<.22) put(.5,.42,.7,0x6d7573,x-q*3.7,y-.55,z-k-.3); else if (z>-24&&R2()<.38) grille(x-q*3.62,y+.28,z-k-.3); }      // 冷氣機
       if (place!=='rural'){ put(.9,.10,w-.6,shadeHex(c,.8),x-q*3.7,2.9,z-w/2); put(.06,2.5,w-1.1,[0x4a5254,0x3c4a50,0x51493f][Math.floor(R()*3)],x-q*3.43,1.3,z-w/2); if (z>-26){ for (let y=.28;y<2.5;y+=.24) put(.02,.025,w-1.15,0x262d30,x-q*3.475,y,z-w/2); put(.05,.07,.5,0x20272a,x-q*3.49,.22,z-w/2); shops.push([x-q*3.78,3.34,z-w/2,q,w]); if (R2()<.5) plant(x-q*3.72,z-.7-R2()*.5); }       // 騎樓的雨遮、拉下來的鐵門
-        if (R()<.75) put(.14,1.9,.62,[0x6b2f2a,0x2d5547,0x35506b,0x7a6330][Math.floor(R()*4)],x-q*3.9,4.4,z-w*.3); }          // 直的招牌
+        if (R()<.75){ R(); hang.push([x-q*3.76,4.6,z-w*.3,hang.length*5%6]); } }          // 直的招牌
       z-=w+(R()<.2?1.4:0); } });
   // 身後：車道口的棚子
   put(3.4,3.0,.4,0x3b4244,-4.0,1.5,9.0); put(3.4,3.0,.4,0x3b4244,4.0,1.5,9.0); put(11.4,1.0,.5,0x30383a,0,3.5,9.0); put(4.6,2.6,.1,0x080b0c,0,1.3,9.3); put(24,9,3,0x2b3234,0,5,11.2);
@@ -60,7 +60,7 @@ function buildStreet(place){
   // 招牌：店還在，只是關著
   const named=keyedShuffle(SHOP_SIGN,'shop'); shops.sort((a,b)=>b[2]-a[2]).slice(0,7).forEach(([x,y,z,q,w],i)=>{ const [t,c]=named[i%named.length], n=Math.min(w-.8,3.4);
     const m=new THREE.Mesh(new THREE.PlaneGeometry(n,.62),new THREE.MeshStandardMaterial({map:textTex(t,c,'#d9d4c6'),roughness:.9})); m.position.set(cx+x,y,cz+z); m.rotation.y=-q*Math.PI/2; g.add(m); put(.10,.70,n+.1,0x2a3032,x+q*.07,y,z); });
-  addBaked(g,L);
+  hangSigns(put,g,hang); addBaked(g,L);
   // 天邊：跟車道口看出去的同一張
   const sky=new THREE.Mesh(new THREE.PlaneGeometry(120,60),new THREE.MeshBasicMaterial({map:skyTex(),fog:false})); sky.position.set(cx,23,cz-58); g.add(sky); [-1,1].forEach(q=>{ const m=new THREE.Mesh(sky.geometry,sky.material); m.position.set(q*58,0,58); m.rotation.y=-q*Math.PI/2; m.scale.x=-1; sky.add(m); }); { const m=new THREE.Mesh(sky.geometry,sky.material); m.position.z=73; m.rotation.y=Math.PI; sky.add(m); }      // 左右兩側和急救站那棟樓後面也有天空，空隙後面才不會是一片黑
   const fire=new THREE.Mesh(sky.geometry,new THREE.MeshBasicMaterial({map:fireTex(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); fire.position.set(cx,23,cz-57.8); g.add(fire);
@@ -92,13 +92,13 @@ function dressStreet(W,night){
   const post=postNow(); W.life.cat.position.set(...buildPost(D,L,post));                                                // 路口擋著什麼：看離前線多遠（scene-post.js）
   if (mood==='move'){      // 沒有人領的行李、推車、噴在路上的箭頭
     [[3.3,-3.2,0x6b3b36],[3.7,-3.9,0x34506a],[3.4,-5.6,0x7a6a3c],[-3.5,-7.35,0x3a5a4c],[-3.6,-6.95,0x59504a]].forEach(([x,z,c],i)=>{ placeOn(L,UP.x+x,.11,UP.z+z,i*.7,l=>suitcase(l,c,[.56,.66,.48][i%3])); });
-    put(.9,.08,1.3,0x5c5f58,-3.45,.42,-.9,.3); put(.06,.8,.06,0x5c5f58,-3.75,.8,-.3); put(.6,.34,.5,0x8a7a5e,-3.45,.63,-1.0,.5); put(.16,.02,2.0,0xa8a48c,1.1,.025,-3.5); [-1,1].forEach(q=>{ const a=put(.16,.02,.9,0xa8a48c,1.1+q*.28,.026,-4.2,q*.75); a.castShadow=false; }); }
+    placeOn(L,UP.x-3.75,.11,UP.z-.95,.3,handCart); put(.16,.02,2.0,0xa8a48c,1.1,.025,-3.5); [-1,1].forEach(q=>{ const a=put(.16,.02,.9,0xa8a48c,1.1+q*.28,.026,-4.2,q*.75); a.castShadow=false; }); }
   if (mood==='hold'){      // 沙包、汽油桶、種在箱子裡的菜
     [-1,1].forEach(q=>{ if (post.t<2||q>0) bags(L,q*3.65,-6.9,1.9,4); });
     if (post.t<2) camoNet(D,L);
-    [[3.9,-2.2,0x6b4a2c],[4.3,-2.9,0x3b4a52]].forEach(([x,z,c])=>{ const o=rod(.28,.86,c,{seg:14,rough:.7}); o.position.set(UP.x+x,.46,UP.z+z); L.push(o); });
-    [0,1].forEach(i=>{ put(.5,.36,1.1,0x8d9a98,-5.2,.28,-9.3-i*1.3); for (let k=0;k<5;k++) put(.14,.22,.14,0x4f7a45,-5.27+(k%2)*.14,.55,-9.7-i*1.3+k*.2,k); }); }
-  if (mood==='peace') [[-1,-3,6.2],[1,-6,7.6]].forEach(([q,z,y])=>{ for (let i=0;i<4;i++) put(.05,1.2,.8,[0x9a6a6a,0x8a95a0,0xb0a880,0x6f8f80][i],q*(STREET[W.place][3]-.5),Math.min(y,STREET[W.place][1]-1),z-i*.95); });      // 曬出來的被子
+    [[3.9,-2.2,0x6b4a2c],[4.3,-2.9,0x3b4a52]].forEach(([x,z,c])=>oilDrum(L,c,UP.x+x,UP.z+z));
+    [0,1].forEach(i=>placeOn(L,UP.x-5.25,.11,UP.z-9.3-i*1.25,0,l=>vegBox(l,i))); }
+  if (mood==='peace') [[-1,-3,6.2],[1,-6,7.6]].forEach(([q,z,y])=>dryQuilts(L,q*(STREET[W.place][3]-.5),W.place==='rural'?1.75:Math.min(y,STREET[W.place][1]-1),z,q,W.place==='rural'));      // 曬出來的被子
   for (let i=0;i<old;i++){ const q=i%2?1:-1, x=q*(5.38+R()*.15), z=[-22.4,-23.4,-30,-36,-38][i]; for (let k=0;k<7;k++) put(.25+R()*.5,.2+R()*.5,.3+R()*.8,[0x565b59,0x6a6661,0x474d4f][k%3],x+q*(R()*.4-.05),.15+R()*.3,z+R()*1.8,R()*3,R()-.5); }      // 日子久了，路邊的瓦礫越來越多
   for (let i=0;i<hit;i++){ const x=[1.9,-1.6,.6][i], z=[4.6,-3.6,-6][i]; const c=rod(1.0,.05,0x0c0e0f,{seg:18,rough:1}); c.position.set(UP.x+x,.03,UP.z+z); L.push(c); for (let k=0;k<16;k++){ const a=k/16*6.283, r=1+R()*.5; put(.16+R()*.3,.1+R()*.2,.16+R()*.3,[0x4c5150,0x5f5c57][k%2],x+Math.cos(a)*r,.08,z+Math.sin(a)*r,a,R()*.6); } }      // 今天打在門口的那一下
   const share={move:.018,hold:.035,peace:.34}[mood]*(W.place==='front'&&mood!=='peace'?.5:1);
