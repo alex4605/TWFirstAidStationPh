@@ -95,7 +95,9 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   if (c.name === '手機') { await page.evaluate(() => { speech.cur = { who: '測試', text: '一句夠長的話，用來確認字條換行之後仍然不會蓋到畫面右下角的方向鍵，也不會超出畫面。', ms: 9e3 }; speech.until = performance.now() + 9e3; renderSpeech(); });
     const hit = await page.evaluate(() => { const a = document.getElementById('speech').getBoundingClientRect(), b = document.getElementById('dpad').getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect();
       return !a.width ? '字條沒有出現' : a.right > b.left && a.bottom > b.top ? '字條蓋住方向鍵' : a.top < st.top ? '字條超出畫面' : ''; });
-    expect(!hit, hit || '字條的位置'); }
+    expect(!hit, hit || '字條的位置');
+    const gate = await page.evaluate(() => { const was = document.body.dataset.tab; speech.cur = null; renderSpeech(); setTab('work'); const b = document.getElementById('btn-gate'), r = b.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); setTab(was); return b.hidden || top === b ? '' : `「去車道口」被 ${top && top.id} 蓋住`; });
+    expect(!gate, gate || '去車道口按得到'); }
   // 非標準品項：品名那一欄要有正常的寬度，不能被擠成一個字一行
   if (c.name === '桌機') { const w = await page.evaluate(() => { addOdd('pen', 1); dirty.stock = true; uiClock = 0; flushUI(); const e = document.querySelector('.oddrow .dn'); return e ? Math.round(e.getBoundingClientRect().width) : 0; });
     expect(w > 90, `非標準品項的品名欄只有 ${w}px 寬`); }

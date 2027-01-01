@@ -120,6 +120,7 @@ function lightStreet(W,night){
 }
 /** 上去和下來。第一次才蓋；鏡頭跟人都直接換過去，不要從一百公尺外跑過來 */
 function showStreet(on){
+  document.body.classList.toggle('up',on);                     // 小手機：在街上時場景放大，才看得到街
   if (!renderer) return; const night=S.over;
   if (on && (!M.street || M.street.place!==me().place)){ if (M.street) scene.remove(M.street.g); OUT=me().place; M.street=buildStreet(OUT); }
   const W=M.street; if (W) W.g.visible=on;
