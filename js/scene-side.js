@@ -19,5 +19,5 @@ function blasted(L,face,y,z,q,r,seed){
   at(jagGeo(k),0x55564f,.015,y,z,r*1.42,r*1.34); at(jagGeo(k+1),0x4a2f26,.03,y,z,r*1.16,r*1.12); at(jagGeo(k),0x080a0b,.045,y,z,r,r*.96);
   for (let i=0;i<4;i++){ const a=R()*6.28, s=r*(.7+R()*.2), b=r*(.25+R()*.3); pipe(L,[UP.x+face-q*.05,y+Math.sin(a)*s,UP.z+z+Math.cos(a)*s],[UP.x+face-q*(.10+R()*.12),y+Math.sin(a)*b,UP.z+z+Math.cos(a)*b],.012,0x4a3a30); }      // 彎出來的鋼筋
   for (let i=0;i<14;i++){ const a=R()*6.28, d=r*(1.5+R()*1.5), yy=y+Math.sin(a)*d; if (yy<.3||yy>y+2) continue; const s=.03+R()*.06; at(jagGeo(i%3),0x5a5a53,.02,yy,z+Math.cos(a)*d,s*1.7,s*1.7); at(jagGeo(i%3),0x15181a,.03,yy,z+Math.cos(a)*d,s,s); }
-  for (let i=0;i<16;i++){ const s=.07+R()*.15, out=.06+R()*R()*.5; carPut(L,geo('chunk',()=>new THREE.BoxGeometry(1.5,.8,1)),[0x4a2f26,0x6a6a62,0x4e5050,0x4a2f26][i%4],{rough:1,at:[UP.x+face-q*out,.11+s*.35,UP.z+z+(R()-.5)*r*3.2],sc:[s,s,s],rot:[R()*.6,R()*3,R()*.6]}); }
+  for (let i=0;i<16;i++){ const s=.07+R()*.15, out=.05+R()*R()*.34; carPut(L,geo('chunk',()=>new THREE.BoxGeometry(1.5,.8,1)),[0x4a2f26,0x6a6a62,0x4e5050,0x4a2f26][i%4],{rough:1,at:[UP.x+face-q*out,.11+s*.35,UP.z+z+(R()-.5)*r*3.2],sc:[s,s,s],rot:[R()*.6,R()*3,R()*.6]}).userData.slim=true; }      // 貼著牆腳，人走得過去，不算擋路
 }
