@@ -148,6 +148,7 @@ function step(dt){
     if (c.steal){ doTheft(c.steal); continue; }
     if (c.fam){ familyTime(c); continue; }
     if (c.own){ ownMeds(c); continue; }
+    if (c.favor){ doFavor(c); continue; }              // 大家知道你會什麼，來找你幫忙
     if (c.odd){ spawnOdd(c); continue; }                 // 清單以外的東西：有人來要、調好的有人來拿
     if (c.mixed){ pickMixed(c.mixed); continue; }
     if (c.boom){ farBoom(); continue; }

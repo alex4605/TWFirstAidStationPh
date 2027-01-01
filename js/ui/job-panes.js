@@ -154,7 +154,8 @@ function renderLang(j){
     sub:`${j.who}　·　${j.age}歲${j.sex}　${j.wt} kg　·　領藥窗口　·　${clock(j.issued)}`, paper:'領藥窗口',
     rows:`<div class="prow"><span>情況</span><b style="color:var(--ink-dim);font-weight:400">${j.intro}</b></div>
       <div class="prow"><span>診斷</span><b>${j.dx}</b></div>`,
-    pre: (j.helperTr?`<div class="note ok"><b>${j.helperTr}</b> 會講${j.trLang}。
+    pre: (speaks(j)?`<div class="note ok"><b>你會講${speaks(j).n}。</b>不用等人翻譯，這一題的時間減半。</div>`:'')
+      + (j.helperTr?`<div class="note ok"><b>${j.helperTr}</b> 會講${j.trLang}。
       人就在站內，這一題你不必自己猜。</div>`:'')
       + (j.intro2?`<div class="note warn">有人在問他是哪邊的人。<b>依醫療需求施救、不因身分區別，是不可協商的原則。</b>
       你的紀錄會被看見，也會被引用。</div>`:''),

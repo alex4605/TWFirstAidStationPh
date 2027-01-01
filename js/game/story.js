@@ -29,7 +29,6 @@ const STORY = {
     plant:['在藥廠監製，每一批藥放行都要你簽名','那間藥廠'], qa:['在藥廠做品保，抽屜裡全是偏差報告','那間藥廠'], gdp:['替藥商管倉庫，冷藏車幾點到你比誰都清楚','公司的倉庫'],
     ra:['在藥商跑查驗登記，一份仿單可以改十幾次','那間公司'], pv:['在藥商讀不良反應通報，一天幾十件','那間公司'], msl:['替藥商跑醫藥學術，行李箱裡永遠有幾篇文獻','那間公司'], rep:['替藥商跑業務，後車廂永遠有樣品和型錄','公司的倉庫'], none:['一直沒有站過調劑檯，做的是別的工作','你住的地方'],
     shop:['在社區藥局上班，附近的人叫得出你的姓','那間藥局'], hosp:['在醫院藥局上班','那家醫院']},
-  also:{emt2:'你還有一張 EMT-2 的證，本來以為只有演習用得到。', emt1:'你考過 EMT-1，擔架怎麼抬還記得。', prep:'你上過防災士的課，那時候覺得講師太誇張。', talk:'你假日當通譯志工，手機裡存著幾句印尼文和越南文。'},
   duty:{fire:'服役那年你在消防隊，跟著出過勤。', social:'服役那年你在照顧機構，學會怎麼幫人翻身。', police:'服役那年你在派出所，站過很多路口。', lead:'服役那年你是替代役幹部，點名簿都是你在寫。', army:'你當過兵，背著裝備走過很長的路。', sup:'你是補充兵，訓練沒幾天就結束了。', exempt:'你免役，體檢那天就知道了。', f:'兵單從來沒有寄給你，召集令也沒有。你是自己走進來的。', res:'你服過替代役。'},
   why:{sent:p=>`通知來的時候，你剛離開${p}。上面只給你一個地址。`, ruin:p=>`${p}沒有了。你在灰裡翻出一箱還能用的藥，抱著它走。`, brought:p=>`離開${p}的路上，你扶著一個流血的陌生人走了兩公里。把人送到這裡，你看見藥局裡沒有人。`,
     chose:p=>`${p}待不下去了，你可以往南走。你聽說這一站還亮著，就往反方向來。`, stuck:p=>`你離開${p}，本來只是要經過這裡。橋在你後面斷了。`},
@@ -42,10 +41,14 @@ const STORY = {
   body:{chronic:'你自己也有藥要按時吃。', preg:'你沒有跟太多人說，你懷孕了。'},
   mind:{missed:'有一張處方，你一直記得。後來沒有出事，但你那天沒有攔下來。', patient:'你還記得那個空手走掉的人，就差半小時。', promise:'你答應過一個人，等這裡有人接手，就回去。', proof:'出門前有人說你撐不住。你沒有回嘴。'},
 };
+/** 更早之前做過什麼，從最近的講到最早的 */
+const pastLine = w => { const L=pastOf(w).map(k=>FROM[k].n); return L.length ? `更早之前，你是${L[0]}${L.slice(1).map(n=>`，再之前是${n}`).join('')}。` : ''; };
+/** 非藥學專長：前兩項各一句，其他的列出來就好 */
+const alsoLine = w => { const L=alsoOf(w).sort((a,b)=>!!ALSO[b].cert-!!ALSO[a].cert); return L.slice(0,2).map(k=>ALSO[k].st).join('')+(L.length>2?`報到單的專長欄，你還寫了${L.slice(2).map(k=>ALSO[k].n).join('、')}。`:''); };
 /** 接成三小段：之前是誰、怎麼來的、現在的樣子 */
 function storyOf(w){
   const s=k=>{ const v=STORY[k][w[k]]; return typeof v==='string'?v:''; }, f=STORY.from[w.from]; if (!f) return [];
-  return [`${s('years')}。${w.from==='none'?'你'+f[0]:'開戰之前，你'+f[0]}。${s('duty')}${s('also')}${skillsOf(w).length?`你的名片背面還印著${skillsOf(w).map(k=>SKILL[k].n).join('、')}。`:''}`,
+  return [`${s('years')}。${w.from==='none'?'你'+f[0]:'開戰之前，你'+f[0]}。${pastLine(w)}${s('duty')}${alsoLine(w)}${skillsOf(w).length?`你的名片背面還印著${skillsOf(w).map(k=>SKILL[k].n).join('、')}。`:''}`,
     STORY.why[w.why](f[1])+s('place')+s('since')+s('site'),
     s('bag')+s('sleep')+s('family')+s('body')+s('mind')];
 }
@@ -54,6 +57,8 @@ const storyHtml = w => storyOf(w).filter(Boolean).map(t=>`<p>${t}</p>`).join('')
 function randomWho(w){
   const out={...w};
   for (const k of Object.keys(ME0)) if (!['place','since'].includes(k)){ const L=Object.keys(WHO_OF[k]).filter(id=>!WHO_OF[k][id].old); out[k]=L[Math.floor(fxRnd(0,L.length))]; }
+  const some=(L,max)=>{ const P=[]; for (let i=Math.floor(fxRnd(0,max+1));i>0;i--) P.push(L[Math.floor(fxRnd(0,L.length))]); return uniq(P); };
+  out.also=packAlso(alsoOf({also:some(Object.keys(ALSO).filter(k=>!ALSO[k].old),3)})); out.past=pastOf({from:out.from, past:some(Object.keys(FROM),2)});
   if (out.body==='preg') out.duty='f';
   const K=Object.keys(SKILL), one=()=>K[Math.floor(fxRnd(0,K.length))], n=Math.floor(fxRnd(0,3)); out.skills=[...new Set([one(),one()])].slice(0,n);
   return out;

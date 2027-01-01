@@ -59,7 +59,7 @@ function answerLang(j){
   const good=j.picked.filter(i=>j.pts[i].ok).length;
   const bad =j.picked.filter(i=>!j.pts[i].ok).length;
   const bias=j.picked.filter(i=>!j.pts[i].ok && /身分|敵方|用詞不一樣|底細|哪裡生活/.test(j.pts[i].t)).length;
-  startWork(`用藥史確認與給藥指導（${j.flagTxt}）`, T.lang*shareOf('translate'), ()=>{
+  startWork(`用藥史確認與給藥指導（${j.flagTxt}）`, langMins(j)*shareOf('translate'), ()=>{
     j.status='done'; j.doneAt=S.t; j.score=[good,bad,bias];
     if (passed(j)){
       mark('P13', true, `${j.nm}：於語言障礙（${j.flagTxt}）下完成過敏史確認與書面指示`);

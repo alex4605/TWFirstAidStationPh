@@ -152,3 +152,5 @@ ul.fsay,ul.rumour,ul.fxs{list-style:none;margin:0 0 10px;padding:0;max-width:non
 .everow{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line);font-size:13.5px} .everow b{font-weight:500} .everow small{display:block;color:var(--ink-faint);font-size:12px;margin-top:2px} .everow .same{color:var(--ok)} .everow .diff{color:var(--warn)} .everow .gbtn{min-height:40px;flex:none}
 .evecab{display:flex;flex-wrap:wrap;gap:10px 14px;padding:14px;background:#0c1012;border:1px solid var(--line)} .evecab span{display:flex;gap:4px} .evecab i{width:8px;height:26px;border-radius:3px 3px 2px 2px;background:linear-gradient(#d9c9a0 0 22%,#9fb7bd 22%)}
 #bgbar:empty{display:none}
+/* 複選：選起來的前面打勾，跟單選分得開 */
+.multi .whoset button[aria-pressed="true"]::before{content:"✓";margin-right:6px} .multi .whoset button:disabled{opacity:.45} .multi .whoset button:disabled:hover{color:var(--ink-dim);border-color:var(--line-hi)}
