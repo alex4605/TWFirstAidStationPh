@@ -80,7 +80,7 @@ function dressCar(k,n){
 function* passSteps(k){
   const root=new THREE.Group(), C=PASS_CAR[k], men=[], cars=[]; let len=0, v, path='x', tool=null;
   if (C){ const first=yield* dressCar(k); yield; for (let i=0;i<(C.n||1);i++){ const m=i?new THREE.Mesh(first.geometry,first.material):first; m.castShadow=true; m.userData.nav=0; m.position.x=-i*(C.gap||0); root.add(m); } cars.push(first); v=C.v; len=(C.n||1)>1?C.gap:0;
-    if (k==='scooter') men.push(rider(root,'rider','moto')); if (/^mule/.test(k)){ const r=rider(root,'bare'); r.position.set(.02,.34,-.25); men.push(r); } }
+    if (k==='scooter') men.push(rider(root,'rider','moto')); if (/^mule/.test(k)){ const r=rider(root,'bare','drive'); r.position.set(.02,.34,-.25); men.push(r); } }
   else { const W=PASS_WALK[k]; v=W.v; path=W.path;
     for (const [i,[w,back,side]] of W.m.entries()){ const m=uniform(w,i); m.position.set(-back,0,side); m.rotation.y=Math.PI/2; root.add(m); men.push(m); len=Math.max(len,back); yield; }
     if (W.veh){ const c=yield* carSteps(L=>VEH[W.veh](0,L)); yield; root.add(c); cars.push(c); men.push(rider(root,W.man,'bike')); }
