@@ -261,7 +261,7 @@ function tickHelperEdu(dt){
     const j=rec.edu.j, name=rec.h.name, able=rec.h.ok.includes('edu');
     rec.edu=null; j.taken=null;
     if (j.status!=='pending'){ dirty.q=dirty.helpers=true; continue; }
-    j.status='done'; j.doneAt=S.t; j.byHelper=name;
+    endJob(j); j.byHelper=name;
     const full = able && (rec.briefed || chance(.6));
     j.score = full ? [j.need,0] : [Math.max(1,j.need-2), able?0:1];
     j.pat.educated.push(j.topic);
@@ -361,7 +361,7 @@ function finishHelperRx(h,j){
     }
     // 沒做作業簡介 → 他照單配出去
     takeStock(j.drug, n);
-    j.status='done'; j.doneAt=S.t; j.byHelper=name; S.dispensed++; harm(j,'helperRx');
+    endJob(j); j.byHelper=name; S.dispensed++; harm(j,'helperRx');
     j.pat.given.push({d:j.drug.id,t:S.t,n:j.n});
     say(name, `#${num(j)} 配好了，我請人拿走了。`, 4200);
     log(`※ 給藥事件：#${num(j)} ${j.pat.nm} ${j.drug.n} — ${REASON_N[j.flag]}（${name} 獨立作業，未經作業簡介）`,'l-bad');
@@ -372,7 +372,7 @@ function finishHelperRx(h,j){
   // 乾淨的處方
   const slip = !h.briefed && chance(0.22);
   takeStock(j.drug, n);
-  j.status='done'; j.doneAt=S.t; j.byHelper=name; S.dispensed++;
+  endJob(j); j.byHelper=name; S.dispensed++;
   j.pat.given.push({d:j.drug.id,t:S.t,n:j.n});
   if (slip){
     S.errors++; h.err++;

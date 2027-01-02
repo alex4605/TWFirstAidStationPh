@@ -7,6 +7,11 @@ function pending(){ return S.jobs.filter(j=>j.status==='pending'); }
 function selJob(){ return S.jobs.find(j=>j.n===S.sel); }
 /** 人回到調劑檯前面，面向藥架 */
 function toBench(){ dayDown(); if (S.gate) S.gate.open=false; M.chase=true; player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; player.face=null; }
+/** 這張單子結束了。how：done 做完、returned 退回、gone 人走了、missed 錯過。狀態、時間、重畫一起改，別的檔案不直接寫 j.status */
+function endJob(j, how='done'){
+  if (j.doneAt!=null && TROUBLE.strict) throw new Error(`#${num(j)}（${j.kind}）已經 ${j.status}，又結束一次`);
+  j.status=how; j.doneAt=S.t; dirty.q=dirty.detail=true;
+}
 /* 每一種工作進到佇列時要先準備什麼、怎麼通知你。沒有列在這裡的不用準備 */
 const ON_ARRIVE={
   rx(j){

@@ -117,7 +117,7 @@ function answerFlow(j){
   if (!flowReady(j)) return;
   const helper=availHelper('count'), hn=helper?helper.h.name:null;
   startWork(`${j.title}${hn?`・${hn}協助`:''}`, Math.max(1,Math.round(FLOW_MIN(j)*(helper?.7:1))), ()=>{
-    j.status='done'; j.doneAt=S.t;
+    endJob(j);
     const m=j.rows.map((r,i)=>flowMark(j,i)), bad=m.filter(x=>x==='bad').length, mid=m.filter(x=>x==='mid').length;
     j.score=[m.length-bad-mid, bad, mid]; FLOW_AFTER[j.mode](j,m);
     mark(HANDS[j.mode]?HANDS[j.mode].comp:'P4', !bad&&!mid, `${j.title}：${m.length} 項${bad||mid?`，${bad?`${bad} 項做錯`:''}${bad&&mid?'、':''}${mid?`${mid} 項不夠準`:''}`:'都正確'}`);

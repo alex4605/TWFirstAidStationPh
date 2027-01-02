@@ -157,7 +157,7 @@ function worldAsk(){
 function answerWld(j,i){
   const o=j.opts[i];
   startWork(`談「${j.title}」`, T.wld, ()=>{
-    j.status='done'; j.doneAt=S.t; j.picked=i; log(`${j.title}：${o.t}。`,'l-key');
+    endJob(j); j.picked=i; log(`${j.title}：${o.t}。`,'l-key');
     S.wldDid=askDone().concat([[j.id,WORLD_ASK.find(a=>a.id===j.id).opts.findIndex(a=>a.t===o.t)]]); dressWorld();
     if (o.now){ const {scout,...now}=o.now; worldJobs(now,'ask'+j.id,S.t); worldNow(now); if (scout) S.noScout=true; }
     if (o.later) S.wldDue.push({day:warDay()+o.later.in, txt:o.later.txt, fx:o.later.fx});

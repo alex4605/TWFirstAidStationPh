@@ -60,3 +60,9 @@ test('管制藥不管怎麼拿都要登記：先給第一劑、改用替代品�
     assert.equal(g.run('S.ctrlLedger[0].d'), g.run(`drugById['${act.includes('Sub') ? 'fent' : 'mor'}'].n`));
   }
 });
+test('期限到的時候你正在做：做完算做完，不會先記沒做、再記做了', () => {
+  const g = open('DU'); g.run("JOBS.length=0; S.pending.length=0; S.nextTemp=9999; tickCold=()=>{}; S.fridge=5; queueTempRound(); var j=S.jobs.at(-1); j.wrote=5; j.due=S.t+1; S.sel=j.n");
+  g.run("startWork('記錄冷藏溫度', T.temp, ()=>logTemp(j), j); for (let i=0;i<400&&S.task;i++) step(.05)");
+  assert.equal(g.run('j.status'), 'done'); assert.deepEqual([g.run('S.comp.P5.good'), g.run('S.comp.P5.bad')], [1, 0]);
+  g.run("queueTempRound(); var k=S.jobs.at(-1); k.due=S.t; tickRounds()"); assert.equal(g.run('k.status'), 'missed', '沒有人在做的照樣算錯過');
+});

@@ -49,7 +49,7 @@ function IDN_MIN(j){
 function doIdentify(j, doIt){
   const helper=availHelper('count'), name=helper?helper.h.name:null;
   if (!doIt){
-    j.status='done'; j.doneAt=S.t; j.skipped=true;
+    endJob(j); j.skipped=true;
     j.items.forEach(it=>{ const d=drugById[it.id]; if(!d) return;
       stockIn(d,it.n); d.unverified=(d.unverified||0)+it.n; });
     mark('P4', false, `${j.from} 送來的 ${j.items.length} 項沒有比對就上架（含量與商品名沒有確認）`);
@@ -58,7 +58,7 @@ function doIdentify(j, doIt){
     dirty.q=dirty.detail=dirty.stock=true; return;
   }
   startWork(`品項辨識與換算（${j.from}）${name?`・${name}協助`:''}`, IDN_MIN(j), ()=>{
-    j.status='done'; j.doneAt=S.t;
+    endJob(j);
     j.items.forEach(it=>{ const d=drugById[it.id]; if(!d) return; stockIn(d,it.n); });
     mark('P4', true, `${j.from} 送來的 ${j.items.length} 項完成學名、含量與效期比對後入庫`);
     mark('P2', true, `外來品項已換算規格並貼上中文標示`);
@@ -133,7 +133,7 @@ function answerScav(j){
   const ch=j.ch.slice(), cnt=j.cnt.map(x=>x==null?null:parseInt(x,10)), rec=!!j.rec;
   const helper=availHelper('count'), hn=helper?helper.h.name:null;
   startWork(`清點搜刮回來的藥（${j.from.where}）${hn?`・${hn}協助`:''}`, SCAV_MIN(j), ()=>{
-    j.status='done'; j.doneAt=S.t; j.recAt=rec;
+    endJob(j); j.recAt=rec;
     const R={rows:[], good:0, mid:0, bad:0, cntWrong:0};
     j.rows.forEach((r,i)=>{
       const c=ch[i], n=cnt[i], d=r.target?drugById[r.target]:null, short=d?d.n:'';   // 用完整品名：「Aspirin」分不出 100mg 還是 500mg
@@ -185,7 +185,7 @@ function answerLogi(j){
   const hasList = !!(j.hasList||j.askedList);
   j.recAt=rec; j.whyAt=why; j.bookAt=book; j.listAt=hasList;
   startWork(`${c.f}：${give?'接收補給':'處理徵調'}`, T.logi*shareOf('runner'), ()=>{
-    j.status='done'; j.doneAt=S.t;
+    endJob(j);
     if (give){
       const credible = S.counted;
       let got=[];

@@ -124,7 +124,7 @@ function doDispense(j, annotate, units){
     oddSettle(j,n); takeStock(j.drug, n); askAgain(j);
     if (j.cnt && j.drug.pk && j.drug.pk.type==='blister') useStrips(j.drug, j.cnt);
     sfx('done');
-    j.status='done'; j.doneAt=S.t; j.annotated=!!annotate; S.dispensed++;
+    endJob(j); j.annotated=!!annotate; S.dispensed++;
     j.pat.given.push({d:j.drug.id,t:S.t,n:j.n});
     if (j.flag && j.insisted && annotate){
       // 你問了、對方堅持、你配了並且寫下來——這是藥師能做到的全部，責任已經移轉
@@ -223,7 +223,7 @@ function doAsk(j, reason){
         mark('P1', true, `#${num(j)} 主動向開立者確認並促成更正（${REASON_N[j.flag]}）`);
         if (exact) mark('P7', true, `#${num(j)} 以確認代替退回，沒有把給藥流程整個中斷`);
         else mark('P7', false, `#${num(j)} 你問的是「${REASON_N[reason]}」，實際切點是「${REASON_N[j.flag]}」——是開立者自己看出來的`);
-        S.blocked++; j.caught=true; j.status='returned'; j.doneAt=S.t; j.viaAsk=true;
+        S.blocked++; j.caught=true; endJob(j,'returned'); j.viaAsk=true;
         j.reason=reason; j.txt='經電話／當面確認後，由開立者自行更正。';
         S.decisions.push({t:clock(S.t),rx:j.n,pat:j.pat.nm,drug:j.drug.n,
           reason:REASON_N[reason],txt:'向開立者確認後更正',right:exact,hadFlag:true,asked:true});
@@ -264,7 +264,7 @@ function doSubstitute(j, altId, verbal, txt){
   const right = j.altD===altId; ctrlTake(j,alt);
   startWork(`替代品項與換算：#${num(j)} → ${drugShort(alt)}`, T.sub, ()=>{
     if (shelfEmpty(alt)) return;
-    j.status='done'; j.doneAt=S.t; j.subTo=alt.n; j.subOk=right;
+    endJob(j); j.subTo=alt.n; j.subOk=right;
     takeStock(alt,1); ctrlWrite(j,alt);
     S.dispensed++; j.pat.given.push({d:altId,t:S.t,n:j.n});
     if (!verbal){
@@ -300,7 +300,7 @@ function doPartial(j){
   const stock = seenQty(j.drug); ctrlTake(j,j.drug);
   startWork(`先給第一劑：#${num(j)}`, T.partial, ()=>{
     if (j.drug.have<1){ foundShort(j,1); return; }
-    j.partial=true; j.status='done'; j.doneAt=S.t; j.partialOnly=true;
+    j.partial=true; endJob(j); j.partialOnly=true;
     takeStock(j.drug,1); ctrlWrite(j,j.drug);
     j.pat.given.push({d:j.drug.id,t:S.t,n:j.n});
     const okCase = j.flag==='stock' || (!j.flag && (j.short || (stock>0 && stock<=3)));
@@ -322,7 +322,7 @@ function doPartial(j){
 }
 function doReturn(j, reason, txt){
   startWork(`退回並溝通：#${num(j)}`, T.ret*shareOf('record'), ()=>{
-    j.status='returned'; j.doneAt=S.t; j.reason=reason; j.txt=txt; S.returned++;
+    endJob(j,'returned'); j.reason=reason; j.txt=txt; S.returned++;
     // 處方本身沒錯，但架上真的不夠：以「庫存不足」退回並給替代建議，是對的處置
     const shortOK = j.shortOK = !j.flag && reason==='stock' && (j.drug.have<=0 || j.short && j.drug.have < j.short);
     startReturnVisit(j);
@@ -373,7 +373,7 @@ function lookUp(j){
 function answerConsult(j, i){
   const o = j.opts[i];
   startWork(`回覆 ${j.who} 的諮詢`, askMins(j), ()=>{
-    j.status='done'; j.doneAt=S.t; j.picked=i;
+    endJob(j); j.picked=i;
     if (o.v==='good'){ S.conGood++; mark('P7',true,`${j.who}：${j.q.slice(0,18)}… 回覆正確`);
       log(`回覆 ${j.who} 的諮詢 — 正確。`,'l-ok'); }
     else if (o.v==='mid'){ mark('P7',false,`${j.who} 的諮詢回覆不完整`);
@@ -389,7 +389,7 @@ function answerEdu(j){
   const good = j.picked.filter(i=>j.pts[i].ok).length;
   const bad  = j.picked.filter(i=>!j.pts[i].ok).length;
   startWork(`用藥諮詢與指導：${j.topic}`, skilled(j,T.edu), ()=>{
-    j.status='done'; j.doneAt=S.t; j.score=[good,bad];
+    endJob(j); j.score=[good,bad];
     j.pat.educated.push(j.topic);
     if (passed(j)){ S.eduGood++;
       mark('P6',true,`${j.pat.nm}：${j.topic}（${good} 個重點皆正確）`);
@@ -408,7 +408,7 @@ function answerEmt(j, i){
     if (o.pen){ S.scope++; mark(o.pen,false,`${j.title}：${o.pen==='P9'?`超出 ${cert()} 執業範圍`:'未依規定程序'}`); } }
   j.step++;
   if (j.step>=j.steps.length){
-    j.status='done'; j.doneAt=S.t;
+    endJob(j);
     const g = j.res.filter(r=>r.v==='good').length;
     log(`${j.title} 處置結束（${g}／${j.steps.length} 步驟正確）。返回藥局。`, g===j.steps.length?'l-ok':'l-warn');
     tire(14);

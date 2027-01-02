@@ -82,7 +82,7 @@ function spawnFollowUp(fu){
 function answerFollowUp(j, i){
   const o=j.opts[i];
   startWork(`處理 ${rxNo(j.src)} 的後續`, T.con, ()=>{
-    j.status='done'; j.doneAt=S.t; j.picked=i;
+    endJob(j); j.picked=i;
     const k = j.fuType==='stock' ? 'P4' : j.fuType==='ctrl' ? 'P3' : 'P7';
     const nm=j.src.pat.nm;
     if (o.v==='good'){ mark(k,true,`${rxNo(j.src)} 出事之後：${j.fuType==='clin'?'停藥、請醫師評估、如實記錄並告知':'如實處理並留下紀錄'}`);
