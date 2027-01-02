@@ -79,6 +79,11 @@ function tickRounds(){
     dirty.q=dirty.detail=true;
   }
 }
+/** 自己去記。幫手可能也正在記，先寫完的算 */
+function recordTemp(j){
+  if (j.wrote==null) return;
+  startWork('記錄冷藏溫度', T.temp, ()=>{ if (j.status==='pending') logTemp(j); else log(`${j.byHelper||'有人'}已經記過了，這一格不用再寫。`); }, j);
+}
 /** 冷藏溫度寫進紀錄表。by：幫手代記時是誰；自己記的，寫的是你從溫度計上讀到的 */
 function logTemp(j, by){
   const v=by||j.wrote==null?S.fridge:j.wrote, ok=!!by||thermoRight(v,S.fridge);      // 幫手照溫度計寫，不會寫錯；溫度計只到 14℃，不能拿它來判
@@ -127,7 +132,7 @@ function renderWalk(j){
   if (put('detail',h)){
     if (!here) return;
     if (bed) $('detail').querySelectorAll('[data-bed]').forEach(b=>b.onclick=()=>doBedCheck(j,b.dataset.bed));
-    else { bindThermo(j); $('detail').querySelector('[data-cmd="tempgo"]').onclick=()=>{ if (j.wrote!=null) startWork('記錄冷藏溫度', T.temp, ()=>logTemp(j), j); }; }
+    else { bindThermo(j); $('detail').querySelector('[data-cmd="tempgo"]').onclick=()=>{ recordTemp(j); }; }
   }
 }
 /* 留觀與診療區的病人：用藥指導要走到床邊做 */

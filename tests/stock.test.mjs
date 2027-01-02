@@ -66,3 +66,7 @@ test('期限到的時候你正在做：做完算做完，不會先記沒做、�
   assert.equal(g.run('j.status'), 'done'); assert.deepEqual([g.run('S.comp.P5.good'), g.run('S.comp.P5.bad')], [1, 0]);
   g.run("queueTempRound(); var k=S.jobs.at(-1); k.due=S.t; tickRounds()"); assert.equal(g.run('k.status'), 'missed', '沒有人在做的照樣算錯過');
 });
+test('你和幫手同時去記冷藏溫度：先記完的算，不會算兩次', () => {
+  const g = open('TW2'); g.run("JOBS.length=0; S.pending.length=0; S.nextTemp=9999; tickCold=()=>{}; S.fridge=5; queueTempRound(); var j=S.jobs.at(-1); j.wrote=5; S.sel=j.n; const P=player.pos; P[0]=-11.2; P[1]=-6.1; recordTemp(j); logTemp(j,'林小姐')");
+  g.run('for (let i=0;i<400&&S.task;i++) step(.05)'); assert.deepEqual([g.run('S.comp.P5.good'), g.run('S.comp.P5.bad')], [1, 0]); assert.equal(g.run('S.tempLog.length'), 1);
+});
