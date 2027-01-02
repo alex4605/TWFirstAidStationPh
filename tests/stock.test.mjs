@@ -70,3 +70,7 @@ test('你和幫手同時去記冷藏溫度：先記完的算，不會算兩次',
   const g = open('TW2'); g.run("JOBS.length=0; S.pending.length=0; S.nextTemp=9999; tickCold=()=>{}; S.fridge=5; queueTempRound(); var j=S.jobs.at(-1); j.wrote=5; S.sel=j.n; const P=player.pos; P[0]=-11.2; P[1]=-6.1; recordTemp(j); logTemp(j,'林小姐')");
   g.run('for (let i=0;i<400&&S.task;i++) step(.05)'); assert.deepEqual([g.run('S.comp.P5.good'), g.run('S.comp.P5.bad')], [1, 0]); assert.equal(g.run('S.tempLog.length'), 1);
 });
+test('上一版存檔裡標了已核對、數字卻不一樣的：讀回來要重新核對；自我檢查看得到', () => {
+  const g = open('OLDV'); g.run('S.over=false; closeModal(false); S.t=60; drugById.tt.have=3; drugById.tt.book=90'); assert.match(g.run("selfCheck().join()"), /tt 標已核對/);
+  g.run("S.task=null; if (!saveGame()) throw new Error('沒存到'); restoreSave(readSave())"); assert.equal(g.run('drugById.tt.counted'), false); assert.equal(g.run("selfCheck().join()"), '');
+});
