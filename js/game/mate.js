@@ -8,14 +8,17 @@
    不抽主亂數：選「一個人」的時候，整班跟沒有這支程式一樣。 */
 const LOAD={
   full:{n:'一個人做完', d:'排好的事都會送到你手上，大約七十件。'},
-  half:{n:'兩個人分著做', d:'隔壁站的藥師白天過來，你大約做三十件。另外的處方由他配，架上的藥一樣用掉一整天的量。'},
+  half:{n:'兩個人分著做', d:'@，你大約做三十件。另外的處方由他配，架上的藥一樣用掉一整天的量。'},
 };
 const LOAD_KEY='stillopen.duty', MINE=.38, ODD_MINE=3;                       // 處方留給你的比例；清單以外的東西一天最多幾個人來問你；其他工作見 splitDay
 const dutySaved=()=>{ try { const v=localStorage.getItem(LOAD_KEY); return Object.hasOwn(LOAD,v)?v:'full'; } catch(e){ return 'full'; } };
 function setDuty(v){ S.duty=v; try { localStorage.setItem(LOAD_KEY,v); } catch(e){ /* 記不住就只有今天算數 */ } }
+/** 他從哪裡來：附近的站收掉了，他就跟著你們。不管外面怎麼樣，他都會來 */
+const mateGone=()=>S.who&&warDay()>1?netNow().gone[0]:'';
+const mateFrom=()=>mateGone()?`${mateGone()}收掉了，那邊的藥師現在跟著你們`:'隔壁站的藥師白天過來', mateName=()=>mateGone()?`從${mateGone()}過來的藥師`:'隔壁站的藥師';
 /** 開站前的那一塊選擇 */
 const dutyHtml=()=>`<h2>今天要做多少</h2><div class="whoset" id="dutybox">${Object.keys(LOAD).map(k=>
-  `<button data-duty="${k}" aria-pressed="${S.duty===k}">${LOAD[k].n}<small>${LOAD[k].d}</small></button>`).join('')}</div>
+  `<button data-duty="${k}" aria-pressed="${S.duty===k}">${LOAD[k].n}<small>${LOAD[k].d.replace('@',mateFrom())}</small></button>`).join('')}</div>
   <p class="evehint">做到一半累了也可以交棒：按「結束白班」，請同事接手到 20:00。</p>`;
 function bindDuty(){
   S.duty=S.duty||dutySaved();
@@ -34,7 +37,7 @@ function splitDay(){
   const bags=[...new Set(rx.map(j=>j.bag).filter(Boolean))].map(b=>rx.filter(j=>j.bag===b)); give(bags,Math.min(1,bags.length),'bag');
   for (const [k,n] of Object.entries({con:1,crowd:1,help:1,mix:1,scav:1,logi:1})) give(wait(j=>j.kind===k),n,k);
   give(wait(j=>['ass','emt2','edu','lang'].includes(j.kind)),2,'aid');
-  give(wait(j=>j.kind==='flow'),3,'flow');
+  give(wait(j=>j.kind==='flow'&&j.mode!=='cold'),3,'flow');      // 冰箱失溫的判斷留給你
   const odd=keyedShuffle(S.pending.filter(c=>c.odd),'mateodd').slice(2); S.pending=S.pending.filter(c=>!odd.includes(c));      // 清單以外的：另外幾樣留在架上，改天才有人來要
 }
 
@@ -73,6 +76,7 @@ const MATE_DO={
   flow(j){
     const f={...j}; openFlow(f);
     if (f.mode==='recv') f.rows.forEach(r=>{ const d=r.own&&drugById[r.id]; if (d && (r.err==='ok'||r.err==='qty')) mateStockIn(d,r.got.q); });
+    if (f.mode==='cold') coldBack(f,f.rows.map(r=>r.to));
     if (f.mode==='pack') f.rows.forEach(r=>mateUse(drugById[r.id],r.ans*r.per,{}));
     if (f.mode==='par') f.rows.forEach(r=>mateUse(drugById[r.id],r.ans,{}));
   },
@@ -90,7 +94,7 @@ const canHand=()=>S.started && !S.over && !S.off && !warLast() && S.t<720;
 function mateFinish(){
   if (!canHand()) return;
   S.handAt=S.t; S.task=null; S.taskStack=[]; S.parked=null;
-  log('隔壁站的藥師接手到 20:00。你把手上的事交代清楚，去後面躺下。','l-key');
+  log(`${mateName()}接手到 20:00。你把手上的事交代清楚，去後面躺下。`,'l-key');
   const mine=pending().filter(j=>j.kind!=='fu'), from=S.t;         // 你配錯的那一張有人來問，還是算你的
   S.jobs=S.jobs.filter(j=>!mine.includes(j)); S.sel=null;
   mine.forEach(mateTakes);
@@ -108,7 +112,7 @@ function mateFinish(){
 /* ---------- 檢討報告 ---------- */
 /** 今天用掉的藥：你配的、同事配的。用得最多（佔七日儲備比例）的排前面 */
 function usedRows(){
-  const me=S.used||{}, he=(S.mate||{}).use||{}, sum=d=>(me[d.id]||0)+(he[d.id]||0);
+  const me=S.used||{}, he=(S.mate||{}).use||{}, sum=usedToday;
   return DRUGS.filter(sum).sort((a,b)=>sum(b)/b.q-sum(a)/a.q).map(d=>`<tr><td>${d.n}</td>${S.mate?`<td class="num">${me[d.id]||0}</td><td class="num">${he[d.id]||0}</td>`:''}<td class="num"><b>${sum(d)}</b> ${d.u}</td><td class="num">${d.have} ${d.u}</td></tr>`).join('');
 }
 const mateNote=()=>{ const M=S.mate; return M?`<div class="note">${S.handAt!=null?`你做到 <b>${clock(S.handAt)}</b>，之後同事接手到 20:00。`:'今天有兩個藥師。'}同事配了 <b>${M.rx}</b> 張處方${M.back?`，另外 ${M.back} 張有問題的先退回`:''}，還處理了 ${M.other} 件事。他做的不列入你的評核。</div>`:''; };

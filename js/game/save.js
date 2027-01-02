@@ -10,7 +10,7 @@ const saveRoots=()=>({S,JOBS,DRUGS,PATIENTS,RX_STAT,S_MCI,CARRY,pos:player.pos,y
 
 /* 審過的內容（藥名、規格、過敏史、診斷……）永遠用目前這一版的，不跟著存檔走：
    題庫更正過以後，舊存檔不可以把更正前的寫法帶回來。存檔裡只有這些欄位算數 */
-const LIVE={DRUGS:['have','book','counted','unverified','mixed','spoiled'], PATIENTS:['given','harm','educated','asked','events']};
+const LIVE={DRUGS:['have','book','counted','unverified','mixed','spoiled'], PATIENTS:['given','harm','educated','asked','events','hurt']};
 /** 題目的指紋。已經派出去的工作單沒辦法半路換題，指紋不同時要告訴玩家 */
 const BANK=(()=>{ let h=0; const mul=Math.imul, s=JSON.stringify([DRUGS,PATIENTS,RAW_JOBS,RX_CLEAN,RX_FLAGGED,RX_BAGS,EXTRA_CONSULTS,EXTRA_EDU,WINDOW_Q,
   OFF_CASES,MIX_JOBS,EMT_ASSIST,ASSISTS,EXTRA_ASSISTS,LANG_CASES,CROWD_CASES,[CBRNE,...CBRNE_MORE,...RUMOURS,...EVENING_CARTS],PHASE_RX,PHASE_CON,PHASE_EDU,PHASE_CROWD,PHASE_ASS,WORLD_Q].map(x=>x===DRUGS||x===PATIENTS ? x.map(o=>staticOf(o,x===DRUGS?'DRUGS':'PATIENTS')) : x));

@@ -28,7 +28,7 @@ function scoutMap(L, attr){
   return mapBox(`<span class="mhere" style="left:${mapX(sx)}%;top:${sy}%" title="本站"></span>`+(S.who?nearSpots(S0.map(w=>{ const a=scoutAt(w); return [a.x,a.y]; })).map((f,i)=>`<span class="mnear" style="left:${mapX(f.x)}%;top:${f.y}%" title="${f.n}">${'甲乙丙'[i]}</span>`).join(''):'')+S0.map((w,i)=>{ const a=scoutAt(w); return mapPin(a.x,a.y,`go ${a.far?'far':''}`,`${attr}="${i}" aria-pressed="${L.includes(w)}" aria-label="${w}"`,String(i+1)); }).join(''),'志工去哪裡找藥',roads);
 }
 const spotLine=(w,when)=>{ const a=scoutAt(w); return `${when}・曝光 +${a.expo}${a.far?'・遠，多一項用得到的':''}${a.line>0?'・戰線今天靠近這裡':a.line<0?'・戰線退了，比較好走':''}`; };
-const lowTag=w=>{ const L=scoutLow(w); return L.length?`<small class="low">架上剩不多：${L.map(drugShort).join('、')}</small>`:''; };
+const lowTag=w=>{ const L=scoutLow(w), H=scoutHot(w).filter(d=>!L.includes(d)); return (H.length?`<small class="low">昨天用得最兇：${H.map(drugShort).join('、')}</small>`:'')+(L.length?`<small class="low">架上剩不多：${L.map(drugShort).join('、')}</small>`:''); };
 const saidLine=r=>r?`<small class="${r.ok?'yes':'nope'}">${r.who}：「${r.t}」</small>`:'';
 /** 開站前的那一塊：站長的安排，加上你可以提的意見。地圖和清單點哪一個都可以 */
 function scoutPane(){

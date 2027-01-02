@@ -100,7 +100,7 @@ function submitVial(j, got, vl){
 function doDispense(j, annotate, units){
   if (!inZone(player.pos,'pharm')){ log('調劑必須在藥局的獨立作業空間內完成。','l-warn'); return; }
   // 口服固體要先數藥
-  if (needsCount(j) && !j.counted){ j._annotate=annotate; j.counting=true; j.cnt=j.cnt||{total:0,strips:0,loose:0}; dirty.detail=true;
+  if (needsCount(j) && !j.counted){ j._annotate=annotate; j.counting=true; j.cnt=j.cnt||newCnt(j); dirty.detail=true;
     reveal('.counttop','.tray'); return; }
   const n = units || 1;
   const short=()=>{ if (j.drug.have >= n) return false;
@@ -117,7 +117,7 @@ function doDispense(j, annotate, units){
     log(`※ 管制藥品 ${j.drug.n} 未登記即取出。`,'l-bad'); }
   startWork(`調劑：${j.drug.n}`, dispTime(j)+(annotate?2:0), ()=>{
     if (short()) return;                      // 這幾分鐘裡，幫手把同一種藥拿走了
-    takeStock(j.drug, n);
+    oddSettle(j,n); takeStock(j.drug, n); askAgain(j);
     if (j.cnt && j.drug.pk && j.drug.pk.type==='blister') useStrips(j.drug, j.cnt);
     sfx('done');
     j.status='done'; j.doneAt=S.t; j.annotated=!!annotate; S.dispensed++;

@@ -58,7 +58,7 @@ function renderRx(j){
 `;
   // 數藥的時候，檯面緊接在處方箋下面；病人紀錄與庫存往下移，不必來回捲
   if (pend && j.counting && !j.labeling){
-    const v=vialOf(j), bl=!v&&j.drug.pk.type==='blister'; j.cnt=j.cnt||{total:0,strips:0,loose:0};
+    const v=vialOf(j), bl=!v&&j.drug.pk.type==='blister'; j.cnt=j.cnt||newCnt(j);
     h+=v?vialPane(j,v):pillPane(j,bl); }
   h+=`<div class="pcard"><div class="ph"><b>藥局病人紀錄</b><span class="tagbox t${p.tag}">T${p.tag}</span></div>
       <div class="kv gvs"><span>今日已給</span><div>${p.given.length?givenRows(p):'<b>尚未給藥</b>'}</div></div>
@@ -69,7 +69,7 @@ function renderRx(j){
         : j.status!=='pending' ? '' : `<div class="kv"><span>詢問</span><b><button class="sbtn" data-cmd="askpt">問${p.child?'家屬':'病人'}（${T.askPt} 分鐘）</button>
             ${fresh('rx')?'<small style="display:block;color:var(--ink-faint)">紀錄上只有已知的事。在吃什麼、上次幾點吃、有沒有在餵母奶，沒問過的不會寫在這裡。</small>':''}</b></div>`}
       <div class="kv"><span>已衛教</span><b>${p.educated.length?p.educated.join('、'):'無'}</b></div>${
-        (p.events||[]).length?`<div class="kv"><span>事件</span><b class="alert">${p.events.map(e=>e.t+' '+e.txt).join('、')}</b></div>`:''}</div>
+        p.hurt?'<div class="kv"><span>昨天</span><b class="alert">你的藥傷到過他。今天第一次領藥，他會多問一句。</b></div>':''}${(p.events||[]).length?`<div class="kv"><span>事件</span><b class="alert">${p.events.map(e=>e.t+' '+e.txt).join('、')}</b></div>`:''}</div>
     <div class="note stockline ${stock<=0?'warn':''}" style="--tint:${tintOf(j.drug)}">${pic(packOf(j.drug))}<div>
       ${sure?'實際庫存':'<b style="color:var(--warn)">帳面</b>庫存'}　<b>${stock} / 七日儲備 ${j.drug.q} ${j.drug.u}</b>${j.drug.note?'　·　'+j.drug.note:''}
       ${stock<=0?(pend?'<br>架上沒有了。按「有疑慮」：改用別的，或用「庫存不足」退回。':''):sure||!fresh('rx')?'':`<br><span style="color:var(--ink-faint)">${dayName(DAY)}了，這個數字還沒有人核對過。架上不一定有這麼多。</span>`}

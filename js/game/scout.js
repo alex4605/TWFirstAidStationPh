@@ -71,15 +71,19 @@ function sendScout(w){
 const SAY_MAX=3;                                            // 一個早上提幾次
 /** 架上剩不多、那裡又可能有的 */
 function scoutLow(w){ return (scoutFrom(w).gets||'').split(' ').filter(Boolean).map(k=>drugById[k]).filter(d=>d&&d.have<d.q*.55); }
+/** 昨天用得最兇、那裡又可能有的 */
+function scoutHot(w){ const g=(scoutFrom(w).gets||'').split(' '); return (S.hot||[]).filter(id=>g.includes(id)).map(id=>drugById[id]); }
 /** 站長早上的安排：照原本打聽到的去；線今天往那邊靠的，換成近一點、走得到的 */
 function chiefPlan(){
   if (S.who&&worldStay()) return [];
   const L=planned().map(j=>j.from.where), W=scoutSpots();
+  if (L.length && !L.some(w=>scoutHot(w).length)){ const x=W.find(w=>!L.includes(w)&&scoutHot(w).length&&scoutAt(w).line<=0); if (x) L[L.length-1]=x; }      // 昨天用得兇的沒有人去找：換一組過去
   return L.map(w=>{ if (scoutAt(w).line<=0) return w; const x=W.filter(q=>!L.includes(q)&&scoutAt(q).line<=0).sort((a,b)=>scoutAt(a).expo-scoutAt(b).expo||scoutAt(a).min-scoutAt(b).min)[0]; if (x) L.push(x); return x||w; });
 }
 /** 站長為什麼選這裡：誰說的 */
 function chiefWhy(w){
-  const a=scoutAt(w), low=scoutLow(w), i=Math.floor(keyedRand('why'+w)*3);
+  const a=scoutAt(w), low=scoutLow(w), hot=scoutHot(w), i=Math.floor(keyedRand('why'+w)*3);
+  if (hot.length) return `站長：「昨天 ${drugShort(hot[0])} 用得最兇，先找這個。」`;
   return low.length?`站長：「${drugShort(low[0])} 快沒有了，先找這個。」`:a.far?['守路口的人：「那條路早上有車回來，可以走。」','民防隊：「遠了一點，可是整棟都還站著。」','站長：「近的都去過了。」'][i]:['民防隊：「我們昨天進去過，樓梯是好的。」','守路口的人：「從巷子走，不用過大馬路。」','站長：「近，天黑前一定回得來。」'][i];
 }
 /** 你的意見，站長怎麼回。add：建議去；不然就是建議不要去。同一件事問幾次都一樣 */

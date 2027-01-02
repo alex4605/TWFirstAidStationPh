@@ -49,7 +49,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     if (inDetail('[data-cmd="cntgo"]').length) {             // 數藥台：依 skill 決定數對還是數錯
       g.run(`{ const j=S.jobs.find(x=>x.n===S.sel), v=vialOf(j), s=v?null:sigOf(j);
         const n=(v?v.need:s.total)+(${r() < skill}?0:1), bl=!v&&j.drug.pk.type==='blister';
-        if (bl){ j.cnt.strips=Math.floor(n/j.drug.pk.per); j.cnt.loose=n%j.drug.pk.per; } else j.cnt.total=n; }`);
+        if (bl){ j.cnt.strips=Math.floor(n/j.drug.pk.per); j.cnt.loose=n%j.drug.pk.per; } else j.cnt.total=n; if (j.cnt.odd&&${r() < skill}) j.cnt.odd.out=j.cnt.odd.at.slice(); }`);
       click(pick(inDetail('[data-cmd="cntgo"]'))); return;
     }
     while (inDetail('[data-say]').length) {                  // 一句一句決定：一口氣講完
@@ -67,7 +67,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
       const c = D.get('detail').querySelector('#' + id); if (c && !c.checked && r() < .7) check(c, 'detail'); });
     if (inDetail('[data-cmd="flowgo"]').length) {           // 出入庫：照 skill 做對或做錯
       g.run(`{ const j=S.jobs.find(x=>x.n===S.sel), ok=${r() < skill}; j.rec=${r() < .7};
-        if (j.mode==='recv'||j.mode==='bags') j.ans=j.rows.map(x=>ok?x.err:'ok'); if (j.mode==='pack') j.ans=j.rows.map(x=>x.ans+(ok?0:-1)||1);
+        if (j.mode==='recv'||j.mode==='bags') j.ans=j.rows.map(x=>ok?x.err:'ok'); if (j.mode==='cold') j.ans=j.rows.map(x=>ok?x.to:'ok'); if (j.mode==='pack') j.ans=j.rows.map(x=>x.ans+(ok?0:-1)||1);
         if (j.mode==='fefo'){ j.seq=fefoWant(j); if (!ok) j.seq.reverse(); j.out=j.rows.map((x,i)=>i).filter(i=>expired(j.rows[i].e)); }
         if (j.mode==='write') j.ans=j.rows.map(x=>({w:ok?x.when:'睡前',q:x.q+(ok?0:-1)||1})); if (j.mode==='route') j.seq=ok?j.best.slice():routePerm(5).filter(s=>routeOpen(j,s)).pop(); if (j.mode==='roll') j.ans=ok?j.rows.map(x=>x.from):j.rows.map((x,i)=>i); if (j.mode==='match') j.ans=ok?j.rows.map(x=>x.bag):j.rows.map((x,i)=>i); if (j.mode==='put') j.ans=j.rows.map(x=>ok?x.to:'oral');
         if (j.mode==='tally') j.ans=j.rows.map(x=>{ const f=Math.floor(x.q/x.per); return [Math.floor(f/TIE),f%TIE,ok?x.q%x.per:0]; }).map(a=>a[0]+a[1]+a[2]?a:[0,1,0]); if (j.mode==='par') j.ans=j.rows.map(x=>ok?x.ans:1); if (j.mode==='share') j.ans=ok?j.rows.map(x=>x.ans):j.rows.map((x,i)=>i?0:HANDS.share.total(j)); if (j.mode==='evac') j.ans=j.rows.map((x,i)=>ok?+x.best:0).map((v,i,L)=>L.some(Boolean)?v:+(i===0));
