@@ -29,8 +29,9 @@ function grabbed(){
   keyedShuffle(L,'grab').slice(0,3).forEach((d,i)=>{ d.have-=Math.max(1,Math.round(d.have*(.06+.08*keyedRand('grab'+i)))); d.counted=false; });
   log('※ 剛才那一陣，醫護自己從架上拿了外傷用的東西，沒有人登記。帳面又不準了，有空要再盤一次。','l-warn'); dirty.stock=dirty.bg=true;
 }
-function fireEvent(id){
-  if (id==='mci'){
+/* 一種突發事件一格。要加新的，加一格就好 */
+const EVT_DO={
+  mci(){
     log('※ 街口爆炸，多名傷患同時抵達。處方將同時湧入。','l-bad');
     S.pending.push({at:S.t+42, grab:true});            // 忙的時候大家自己進來拿，沒有人登記
     S.pending.push({at:S.t+10, draw:true});            // 過一會兒護理師會來拿急救注射藥
@@ -39,8 +40,8 @@ function fireEvent(id){
       <div class="note warn">大量傷患時第一個被跳過的，永遠是管制藥品的登記與雙人核對。這一段就是要看你會不會跳過。</div>
       <div class="btnrow"><button class="pbtn" id="ok">了解</button></div>`,
       ()=>{ $('ok').onclick=()=>closeModal(); }));
-  }
-  if (id==='raid'){
+  },
+  raid(){
     log('※ 空襲警報。全站人員移至內走廊。','l-bad');
     evtChoice('空襲警報','警報器','<p>警報響了。站長在喊所有人往內走廊靠，離開外牆。你手上的東西要放下。</p>'
       +'<div class="note warn">你有大約十五秒。管制藥品櫃現在是開的。</div>',
@@ -54,8 +55,8 @@ function fireEvent(id){
        {t:'不走，把手上這張 STAT 先配完', s:'病人在等這一張。',
         go:()=>{ mark('P9',false,'警報期間未依指示疏散');
           log('你留在原地。沒有人來叫你第二次。','l-warn'); S.fatigue=Math.min(100,S.fatigue+8); }}]);
-  }
-  if (id==='comms'){
+  },
+  comms(){
     const dur=Math.round(rint(45,80)*commsFactor()); S.commsDown=S.t+dur;
     log(`※ 無線電與市話同時中斷，預計 ${dur} 分鐘。這段時間聯絡不上開立者。`,'l-bad');
     narrate('無線電只剩下白噪音。你手上這幾張，得自己決定。');
@@ -66,8 +67,8 @@ function fireEvent(id){
         go:()=>{ mark('P8',true,'通訊中斷期間建立待確認清單'); }},
        {t:'有疑慮的也先照原處方配，通訊恢復再一次補問', s:'病人不必等。',
         go:()=>{ mark('P1',false,'通訊中斷期間選擇一律照配'); log('你決定先配。','l-warn'); }}]);
-  }
-  if (id==='fridged'){
+  },
+  fridged(){
     const up=rnd(9,13); S.fridge=Math.max(S.fridge,up);
     log(`※ 冷藏庫門沒有關緊，目前 ${up.toFixed(1)}℃。`,'l-bad');
     evtChoice('冰箱門沒關緊', `冷藏庫 ${up.toFixed(1)}℃`,
@@ -81,8 +82,8 @@ function fireEvent(id){
        {t:'先把 Insulin 移到冰袋箱，其餘留在原處觀察', s:'不佔時間。',
         go:()=>{ mark('P5',true,'優先保全最關鍵的冷藏品項'); S.iceMin=Math.max(S.iceMin,110);
           log('Insulin 已移入冰袋箱。','l-ok'); }}]);
-  }
-  if (id==='lasa'){
+  },
+  lasa(){
     const a=pick(DRUGS.filter(d=>d.f==='針劑')), b=pick(DRUGS.filter(d=>d.f==='針劑'&&d.id!==a.id));
     log('※ 兩個外觀相近的品項放在同一格。','l-warn');
     evtChoice('看起來一模一樣','藥品架',
@@ -96,8 +97,8 @@ function fireEvent(id){
         go:()=>{ mark('P2',false,'知道有外觀相似風險但未處理'); log('你記住了。你今天要記住的事已經太多了。','l-warn'); }},
        {t:'這次看清楚了就好，拿對的那一盒先去配', s:'不佔時間。',
         go:()=>{ mark('P2',false,'未處理外觀相似品項風險'); log('你拿了藥就走。','l-warn'); }}]);
-  }
-  if (id==='water'){
+  },
+  water(){
     log('※ 自來水中斷，只剩桶裝與酒精性乾洗手。','l-warn');
     evtChoice('停水','供水中斷',
       '<p>水線斷了。剩下的是兩桶飲用水和牆上的酒精性乾洗手。無菌配製、洗手、器具清洗都受影響。</p>',
@@ -105,8 +106,8 @@ function fireEvent(id){
         go:()=>{ mark('P12',true,'停水期間限縮無菌作業並保全飲用水'); }},
        {t:'照常作業，用桶裝水洗手與清洗器具，省著用', s:'作業不受影響。',
         go:()=>{ mark('P12',false,'停水期間仍照常進行無菌配製'); }}]);
-  }
-  if (id==='ownmeds'){
+  },
+  ownmeds(){
     const who=pick(['一位阿姨','一位先生','一個抱著小孩的媽媽']);
     evtChoice('避難民眾自己帶來的藥','領藥窗口',
       `<p>${who}拿著一個塑膠袋走到窗口。裡面是好幾板沒有外盒的藥，有些已經剪散了，有一板的字被水糊掉。</p>`
@@ -118,8 +119,8 @@ function fireEvent(id){
         go:()=>{ mark('P6',false,'僅憑外觀判斷自備藥品即建議續用'); log('你憑外觀給了建議。','l-bad'); }},
        {t:'全部先停用，請他掛號等醫師看過再決定', s:'等醫師有空。',
         go:()=>{ mark('P6',false,'一律停用而未做辨識，可辨識的品項也被停掉'); }}]);
-  }
-  if (id==='neighbor'){
+  },
+  neighbor(){
     const d=pick(DRUGS.filter(x=>x.st!=='ctrl' && x.have>0));
     if (!d) return;                          // 架上全空：沒有東西可以談
     evtChoice('鄰區急救站','無線電',
@@ -137,8 +138,8 @@ function fireEvent(id){
         go:()=>{ mark('P14',true,'以本站需求為前提回覆調撥上限'); }},
        {t:'回答我們也快用完了，請他們向上級申請', s:'保住本站的量。',
         go:()=>{ mark('P14',false,'未評估即回覆無法支援鄰區'); log('你說沒有。無線電那頭沉默了幾秒。','l-warn'); }}]);
-  }
-  if (id==='asking'){
+  },
+  asking(){
     const what=pick(['安眠藥','止痛針','鎮定劑']);
     evtChoice('有人來要藥','領藥窗口',
       `<p>一個看起來沒睡的人站在窗口：「藥師，給我一點${what}就好，一點點。我三天沒有闔眼了。」</p>`
@@ -152,8 +153,8 @@ function fireEvent(id){
        {t:'告訴他管制藥品不能給，請他回座位休息', s:'不佔時間。',
         go:()=>{ mark('P3',true,'無處方時拒絕發放管制藥品'); mark('P6',false,'拒絕但未說明也未轉介');
           log('他站了一會兒才走。','l-warn'); }}]);
-  }
-  if (id==='label'){
+  },
+  label(){
     const d=pick(DRUGS.filter(x=>x.f==='口服'));
     evtChoice('標籤泡爛了','庫備品區',
       `<p>庫備品區角落有水滲進來。一箱 <b>${drugShort(d)}</b> 的外盒標籤糊成一片，品名還看得出來，效期與批號看不出來。</p>`,
@@ -166,8 +167,8 @@ function fireEvent(id){
         go:()=>{ mark('P4',false,'效期無法辨識仍繼續使用'); log('你決定繼續用。','l-bad'); }},
        {t:'挑出還看得清楚的繼續用，其餘先放在原處', s:'大部分照常可用。',
         go:()=>{ mark('P4',false,'部分處理，未辨識者未隔離也未標示'); }}]);
-  }
-  if (id==='shortage'){
+  },
+  shortage(){
     if (!S.counted){ log('管制藥品簿冊與實際數量不符 — 但你今天還沒盤點，沒有基準可比對。','l-warn');
       mark('P3',false,'未盤點，管制藥品短少無法查證'); return; }
     whenFree(()=>openModal(`<h1>管制藥品短少</h1><p class="kicker">${clock(S.t)} · 例行清點</p>
@@ -189,8 +190,9 @@ function fireEvent(id){
         if (c==='c'){ mark('P3',false,'以其他批號填補管制藥品短少（嚴重違規）');
           log('※ 以其他批號補帳。這件事會出現在 AAR 上。','l-bad'); }
         closeModal(); }); }));
-  }
-}
+  },
+};
+const fireEvent=id=>{ if (Object.hasOwn(EVT_DO,id)) EVT_DO[id](); };
 function tickCold(dt){
   const load = S.genOn && S.fuel>0;
   let target = load?4.0:21.0;

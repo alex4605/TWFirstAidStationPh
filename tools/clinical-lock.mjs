@@ -17,6 +17,7 @@ const g = loadGame({ until: 'js/data/cases-more.js' });
 /* 函式也算內容（少數題目的後果寫成函式）；開場隨機抽出來的庫存數字不算 */
 const late = loadGame({ until: SCENES_UNTIL });   // 排班那一支會把 JOBS 搬走重排，所以另外開一份
 late.run(SCENES);
+const morning = loadGame({ until: 'js/game/overnight.js' });
 const get = (expr, from = g) => JSON.parse(from.run(`JSON.stringify(${expr}, (k,v)=>typeof v==='function'?String(v):v)`));
 const RX = '(r=>{ const d=drugById[r.d], j={...r,drug:d}, v=d&&vialOf(j); return {...r, 換算數量: v?v.need+v.unit : d&&d.f==="口服"?sigOf(j).total+"顆":null}; })';
 
@@ -44,6 +45,7 @@ const BANKS = {
   世局處方: [`WORLD_Q.filter(q=>q.kind==='rx').map${RX}`, r => `傷患${r.pid} ${r.d} ${r.dose}`], 世局題目: [`WORLD_Q.filter(q=>q.kind!=='rx')`, q => q.q || q.topic || q.title],
   世局突發: ['WORLD_EVT', q => q.title],
   世局事件: ['[...WORLD_EVENTS,...WORLD_ASK]', q => q.say || q.title], 世局箱子: ['Object.values(WORLD_BOX)', q => q.where],
+  冷藏判定: ['Object.entries(COLD_SPOT).flatMap(([to,L])=>L.map(x=>({to,做法:COLD_CH[to],理由:COLD_WHY[to],...x})))', q => q.at, morning],
   夜班交接: ['EVENING_CARTS', q => q.title, late],
   碘片諮詢: ['JOBS.filter(j=>j.kind==="con"&&/碘/.test(j.q)).map(({who,role,q,ctx,opts})=>({who,role,q,ctx,opts}))', q => q.q, late],
   突發事件: ['SCENES.events', q => q.title, late], 用藥出事之後: ['SCENES.after', q => q.id, late],
