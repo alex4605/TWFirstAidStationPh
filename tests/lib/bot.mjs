@@ -7,7 +7,7 @@ function prng(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 60000, onStep, who, rest } = {}) {
+export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 60000, onStep, who, rest, duty, handAt, until } = {}) {
   const r = prng(seed), pick = a => a[Math.floor(r() * a.length)];
   const D = g.dom, seen = new Set();
   let acts = 0;
@@ -33,6 +33,7 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
       click(D.get('o-go')); return;
     }
     if (sh.querySelector('#start')) {                        // 開站前的地圖：有時候換掉一兩個志工要去的地方
+      if (duty) click(sh.querySelector(`[data-duty="${duty}"]`));
       for (let i = 0; i < 2; i++) if (r() < .5) { const L = live(sh.querySelectorAll('[data-go]')); if (L.length) click(pick(L)); }
       click(D.get('start')); return;
     }
@@ -102,12 +103,14 @@ export function playShift(g, { seed = 1, skill = 0.6, ms = 100, maxFrames = 6000
     }
   }
 
-  let parked = 0;
+  let parked = 0, handed = false;
   g.run('S.speed=8');
   for (let i = 0; i < maxFrames; i++) {
     g.frame(ms);
     if (onStep) onStep(g, i);
     if (g.run('S.over') && g.run('S.night') && /行動後檢討|休息日結束/.test(D.get('sheet').innerHTML)) return { frames: i, acts, seen, parked };
+    if (until && g.run(until)) return { frames: i, acts, seen, parked, stopped: true };      // 走到這裡就好，接下來換測試自己按
+    if (handAt != null && !handed && D.get('modal').hidden && g.run('S.t') >= handAt && g.run('!S.over')) { handed = true; g.run('askEndEarly()'); click(D.get('handon')); continue; }      // 累了：請同事接手到 20:00
     if (!D.get('modal').hidden) { modal(); continue; }
     if (g.run('eveOn()')) {                                  // 夜裡：走到哪裡就做那裡的事，有時候早點睡
       g.run('uiClock=-1e9; dirty.detail=true; flushUI()');

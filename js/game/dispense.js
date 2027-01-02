@@ -12,8 +12,9 @@ function unitsOf(j){
   if (!needsCount(j)) return 1;
   const v=vialOf(j); return v ? v.need : sigOf(j).total;
 }
-/** 從架上拿走 n 個，帳面同時記下。誰配的都一樣 */
-function takeStock(d, n){ d.have=Math.max(0,d.have-n); d.book=Math.max(0,d.book-n); }
+/** 從架上拿走 n 個，帳面同時記下。誰配的都一樣；to：記在誰今天用掉的量裡，沒寫就是你；帶去別的地方的（調撥、急救箱）給一個空的，不算用在病人身上 */
+function takeStock(d, n, to){ to=to||(S.used=S.used||{}); const k=Math.min(d.have,n); if (k>0) to[d.id]=(to[d.id]||0)+k;
+  d.have=Math.max(0,d.have-n); d.book=Math.max(0,d.book-n); }
 /** 走到架子前才發現這一格是空的：帳面歸零 */
 function shelfEmpty(d){
   if (d.have>0) return false;

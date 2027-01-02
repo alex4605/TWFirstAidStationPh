@@ -89,7 +89,7 @@ const HANDS={
     mark(j,i){ const a=j.ans[i], n=j.rows[i].ans; return a===n?'good':a>n?'mid':'bad'; },
     left:j=>`共拿 ${j.ans.reduce((a,b)=>a+b,0)} 支／瓶`,
     miss:(j,i)=>`你補 ${j.ans[i]}，要補 ${j.rows[i].ans}`,
-    after(j,m){ j.rows.forEach((r,i)=>takeStock(drugById[r.id],Math.min(drugById[r.id].have,j.ans[i])));
+    after(j,m){ j.rows.forEach((r,i)=>takeStock(drugById[r.id],Math.min(drugById[r.id].have,j.ans[i]),{}));
       const i=m.indexOf('bad');
       if (i>=0) S.pending.push({at:S.t+30+keyedRand('handk'+j.k)*70, note:{who:j.who, txt:`藥師，剛剛箱子打開，${drugShort(drugById[j.rows[i].id])} 少一支。我們找了一下才發現不是找不到，是沒有。`}});
       else say(j.who,m.includes('mid')?'蓋子蓋不太起來，不過多的總比少的好。':'封條貼上去了，寫了時間。下一個打開的人會謝謝你。',5000); } },
