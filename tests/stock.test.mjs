@@ -43,3 +43,20 @@ test('疲勞怎麼加都在 0～100；油用完發電機就停', () => {
   const g = open('TB'); g.run('tire(500)'); assert.equal(g.run('S.fatigue'), 100); g.run('tire(-500)'); assert.equal(g.run('S.fatigue'), 0);
   g.run('S.genOn=true; S.fuel=3; burn(5)'); assert.deepEqual([g.run('S.fuel'), g.run('S.genOn')], [0, false]);
 });
+test('庫存、疲勞、油一改，對應的畫面就會重畫，不必每個地方自己記得', () => {
+  const g = open('DR'), on = (k, code) => g.run(`dirty.${k}=false; ${code}; dirty.${k}`);
+  for (const c of ['stockIn(DRUGS[0],3)', 'stockOut(DRUGS[0],1)', 'stockLeak(DRUGS[0],1)', 'stockFix(DRUGS[0])', 'stockSet(DRUGS[0],5,5,true)']) assert.equal(on('stock', c), true, c);
+  for (const c of ['tire(1)', 'burn(1)']) assert.equal(on('top', c), true, c);
+});
+test('遊戲邏輯不靠畫面檔也載得起來：狀態、重畫旗標、你站的位置都在 state.js', () => {
+  const g = loadGame({ seed: 'UI0', until: 'js/game/stock.js' });
+  assert.equal(g.run("stockIn(drugById.acet,5); tire(3); typeof dirty+typeof player+(typeof render3D)+(typeof openModal)"), 'objectobjectundefinedundefined');
+});
+test('管制藥不管怎麼拿都要登記：先給第一劑、改用替代品也一樣', () => {
+  const rx = () => { const g = open('CT'); g.run("JOBS.length=0; pushJob({kind:'rx',pid:12,d:'mor',dose:'5 mg IV ×1',by:'張醫師',alt:'x',altD:'fent'}); var j=S.jobs.at(-1); S.sel=j.n; var until=()=>{ for(let i=0;i<4000&&S.task;i++) step(.05); }"); return g; };
+  for (const act of ['doPartial(j)', "doSubstitute(j,'fent',true,'')"]) {
+    let g = rx(); g.run(act + '; until()'); assert.equal(g.run('S.ctrlSkipped'), 1, act + '：沒登記要算'); assert.equal(g.run('S.ctrlLedger.length'), 0);
+    g = rx(); g.run('j.ledger=true; ' + act + '; until()'); assert.equal(g.run('S.ctrlSkipped'), 0); assert.equal(g.run('S.ctrlLedger.length'), 1, act + '：登記了要在簿冊上');
+    assert.equal(g.run('S.ctrlLedger[0].d'), g.run(`drugById['${act.includes('Sub') ? 'fent' : 'mor'}'].n`));
+  }
+});

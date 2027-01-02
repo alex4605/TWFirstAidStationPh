@@ -51,6 +51,14 @@ for (const f of js) {
 }
 
 /* 3a. 先一支一支看語法：全部接在一起才看的話，只會說「某個地方少了括號」，不知道是哪一支 */
+/* 名字打錯不會報錯，只會靜靜地變成 undefined：狀態欄位要有人寫過，藥品代號、工作種類要真的存在 */
+{ const all = js.map(f => code(read(f))).join('\n'), raw = js.map(read).join('\n'), state = /const S = \{([\s\S]*?)\n\};/.exec(read('js/game/state.js'))[1];
+  const wrote = new Set([...all.matchAll(/(?<![\w$.])S\.(\w+)\s*(?:\?\?|\|\||[-+*/])?=(?!=)/g), ...all.matchAll(/(?<![\w$.])S\.(\w+)(?:\+\+|--)/g), ...state.matchAll(/(?:^|[,{\s])(\w+):/g)].map(m => m[1]));
+  const drugs = new Set([...read('js/data/drugs.js').matchAll(/\bid:'(\w+)'/g)].map(m => m[1])), kinds = new Set([...raw.matchAll(/\bkind:\s*'(\w+)'/g)].map(m => m[1]));
+  for (const f of js.filter(f => /^js\/(game|ui)\/|main\.js$/.test(f))) eachLine(f, (l, at, src) => {      // 街景那幾支的 S、kind 是別的東西
+    for (const [, k] of l.matchAll(/(?<![\w$.])S\.(\w+)/g)) if (!wrote.has(k)) fail(at, `S.${k}：沒有任何地方寫過，可能是名字打錯`);
+    for (const [, k] of l.matchAll(/\bdrugById\.(\w+)/g)) if (!drugs.has(k)) fail(at, `drugById.${k}：沒有這個藥品代號`);
+    for (const [, k] of src.matchAll(/(?<!\bodd\.|\bo\.)\bkind\s*[!=]==\s*'(\w+)'/g)) if (!kinds.has(k)) fail(at, `kind '${k}'：沒有這一種工作`); }); }
 /* 疲勞只從 tire() 加減（上下限才不會漏）；指定一個值（讀存檔、開場）可以 */
 js.filter(f => f !== 'js/game/state.js').forEach(f => eachLine(f, (l, at) => { if (/S\.fatigue\s*([-+]=|=[^=;]*S\.fatigue)/.test(l)) fail(at, '疲勞用 tire(n) 加減'); }));
 /* 架上、帳面、核對過，三個數字要一起動。只有 stock.js（和開場擺庫存的 data/drugs.js）可以直接寫 */
@@ -112,7 +120,7 @@ for (const f of PLAIN.map(x => `js/${x}.js`)) { if (!js.includes(f)) { fail(f, '
   eachLine(f, (l, at) => { const m = /\d\s*(?:mg|mcg|μg|mL|ml|cc|IU|毫克|毫升|單位)(?![\w])|(?:每次|一次|吃)\s*[\d一二兩三四半]+\s*[顆錠粒片]|每\s*[\d一二兩三四五六八]+\s*小時(?:一次|吃|給)/.exec(l); if (m) fail(at, `這裡不放劑量與用法（「${m[0].trim()}」）：這個檔案沒有藥師審閱。要寫就放進題庫`); }); }
 
 /* 11. 測試只能變多。真的要合併或拿掉，先跟使用者說，再改這個數字 */
-const tests = walk('tests').filter(f => f.endsWith('.test.mjs')).reduce((a, f) => a + (code(read(f)).match(/(?<![\w.])test\(/g) || []).length, 0), TESTS = 417;
+const tests = walk('tests').filter(f => f.endsWith('.test.mjs')).reduce((a, f) => a + (code(read(f)).match(/(?<![\w.])test\(/g) || []).length, 0), TESTS = 420;
 if (tests < TESTS) fail('tests/', `測試從 ${TESTS} 條變成 ${tests} 條：不可以刪測試來讓檢查變綠`);
 
 if (bad.length) { console.error(`✖ 靜態檢查：${bad.length} 個問題\n` + bad.map(b => '  ' + b).join('\n')); process.exit(1); }

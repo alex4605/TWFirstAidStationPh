@@ -12,6 +12,15 @@ function unitsOf(j){
   if (!needsCount(j)) return 1;
   const v=vialOf(j); return v ? v.need : sigOf(j).total;
 }
+/* 管制藥離開櫃子只有這一個關口：配藥、先給第一劑、改用替代品都要經過。拿之前看有沒有登記，交出去時寫進簿冊 */
+function ctrlTake(j, d){
+  if (d.st!=='ctrl' || !j.ctrl || j.ledger) return;
+  S.ctrlSkipped++; mark('P3',false,`#${num(j)} ${d.n} 未完成逐筆登記即取出`); log(`※ 管制藥品 ${d.n} 未登記即取出。`,'l-bad');
+}
+function ctrlWrite(j, d){
+  if (d.st!=='ctrl' || !j.ledger) return;
+  S.ctrlLedger.push({t:clock(S.t),d:d.n,p:j.pat.nm,dual:j.dual}); mark('P3',true,`#${num(j)} ${d.n} 已逐筆登記${j.dual?'、雙人核對':'（無雙人核對）'}`);
+}
 /** 走到架子前才發現這一格是空的：帳面歸零 */
 function shelfEmpty(d){
   if (d.have>0) return false;
@@ -109,9 +118,7 @@ function doDispense(j, annotate, units){
     dirty.detail=true; reveal('.matchpair','.f-label'); return; }
   if (secondLook(j, annotate)) return;
   judgeCount(j);
-  if (j.ctrl && !j.ledger){ S.ctrlSkipped++;
-    mark('P3',false,`#${num(j)} ${j.drug.n} 未完成逐筆登記即取出`);
-    log(`※ 管制藥品 ${j.drug.n} 未登記即取出。`,'l-bad'); }
+  ctrlTake(j,j.drug);
   startWork(`調劑：${j.drug.n}`, dispTime(j)+(annotate?2:0), ()=>{
     if (short()) return;                      // 這幾分鐘裡，幫手把同一種藥拿走了
     oddSettle(j,n); takeStock(j.drug, n); askAgain(j);
@@ -166,8 +173,7 @@ function doDispense(j, annotate, units){
       }
     }
     if (j.cold && S.fridge>8) mark('P5',false,`#${num(j)} 於冷鏈異常期間仍配發冷藏品項`);
-    if (j.ctrl && j.ledger){ S.ctrlLedger.push({t:clock(S.t),d:j.drug.n,p:j.pat.nm,dual:j.dual});
-      mark('P3',true,`#${num(j)} ${j.drug.n} 已逐筆登記${j.dual?'、雙人核對':'（無雙人核對）'}`); }
+    ctrlWrite(j,j.drug);
     if (needsBedside(j)) queueBedside(j);     // 高警訊藥品：要走到床邊再核對一次
     if (j.labelBad) harm(j,'label');          // 標籤寫錯，病人照標籤吃
     else maybeWindowQ(j);                     // 來拿藥的人多問一句
@@ -255,11 +261,11 @@ function doSubstitute(j, altId, verbal, txt){
   const alt = drugById[altId];
   if (!alt){ log('沒有可用的同類替代品項。','l-warn'); return; }
   const stock = seenQty(j.drug);
-  const right = j.altD===altId;
+  const right = j.altD===altId; ctrlTake(j,alt);
   startWork(`替代品項與換算：#${num(j)} → ${drugShort(alt)}`, T.sub, ()=>{
     if (shelfEmpty(alt)) return;
     j.status='done'; j.doneAt=S.t; j.subTo=alt.n; j.subOk=right;
-    takeStock(alt,1);
+    takeStock(alt,1); ctrlWrite(j,alt);
     S.dispensed++; j.pat.given.push({d:altId,t:S.t,n:j.n});
     if (!verbal){
       mark('P3',false,`#${num(j)} 未取得口頭醫囑即更換品項為 ${drugShort(alt)}`);
@@ -291,11 +297,11 @@ function doSubstitute(j, altId, verbal, txt){
 /* 先給第一劑，其餘暫緩。數量不夠時這是穩住病人的做法；
    問題不在數量的時候，先給一劑一樣會傷到人。 */
 function doPartial(j){
-  const stock = seenQty(j.drug);
+  const stock = seenQty(j.drug); ctrlTake(j,j.drug);
   startWork(`先給第一劑：#${num(j)}`, T.partial, ()=>{
     if (j.drug.have<1){ foundShort(j,1); return; }
     j.partial=true; j.status='done'; j.doneAt=S.t; j.partialOnly=true;
-    takeStock(j.drug,1);
+    takeStock(j.drug,1); ctrlWrite(j,j.drug);
     j.pat.given.push({d:j.drug.id,t:S.t,n:j.n});
     const okCase = j.flag==='stock' || (!j.flag && (j.short || (stock>0 && stock<=3)));
     if (okCase){

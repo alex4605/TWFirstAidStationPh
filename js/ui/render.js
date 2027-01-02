@@ -1,7 +1,6 @@
 "use strict";
 /* 還開著 STILL OPEN — 面板的骨架：什麼時候重畫、頂列、幫手、工作佇列，以及右欄現在該畫哪一種工作 */
 /* ---------- 13. 介面 ---------- */
-const dirty={top:true,q:true,stock:true,detail:true,log:true,helpers:true,bg:true,speech:true};
 const $=id=>document.getElementById(id);
 const cache={};
 function put(id,html){

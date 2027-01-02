@@ -52,7 +52,6 @@ function mateUse(d,n,to){
   if (k<n){ stockFix(d); log(`同事要拿 ${drugShort(d)}，架上只夠 ${k} ${d.u}。`,'l-warn'); }
   dirty.stock=true; return k;
 }
-const mateStockIn=(d,n)=>{ stockIn(d,n); dirty.stock=true; };
 const MATE_DO={
   rx(j){
     const M=mateLog(), p=patById[j.pid], d=drugById[j.flag?j.altD:j.d], fix=!!j.flag||!!j.corrected;      // 退回後重開的那一張，跟你退回的一樣算
@@ -65,17 +64,17 @@ const MATE_DO={
   /* 補給車：架上最少的四樣，照盤點過的數量要；來調的：架上最多的兩樣，不含管制 */
   logi(j){
     const L=DRUGS.filter(d=>d.st==='rt').sort((a,b)=>a.have/a.q-b.have/b.q);
-    if (j.mode==='give') L.slice(0,4).forEach(d=>mateStockIn(d,Math.max(1,Math.round(d.q*.3))));
+    if (j.mode==='give') L.slice(0,4).forEach(d=>stockIn(d,Math.max(1,Math.round(d.q*.3))));
     else L.slice(-2).forEach(d=>mateUse(d,Math.round(d.have*.3),{}));
     log(`同事去車道口處理 ${j.c.f}：${j.mode==='give'?'照清單領了補給':'分了兩樣給他們'}。`);
   },
   scav(j){
-    j.rows.forEach(r=>{ if (r.ok==='in') mateStockIn(drugById[r.target],r.total); else if (r.ok==='sep') oddFromScav(r.name,r.total,true); });
+    j.rows.forEach(r=>{ if (r.ok==='in') stockIn(drugById[r.target],r.total); else if (r.ok==='sep') oddFromScav(r.name,r.total,true); });
     log(`同事清點了${j.from.where}帶回來的那一箱。`);
   },
   flow(j){
     const f={...j}; openFlow(f);
-    if (f.mode==='recv') f.rows.forEach(r=>{ const d=r.own&&drugById[r.id]; if (d && (r.err==='ok'||r.err==='qty')) mateStockIn(d,r.got.q); });
+    if (f.mode==='recv') f.rows.forEach(r=>{ const d=r.own&&drugById[r.id]; if (d && (r.err==='ok'||r.err==='qty')) stockIn(d,r.got.q); });
     if (f.mode==='cold') coldBack(f,f.rows.map(r=>r.to));
     if (f.mode==='pack') f.rows.forEach(r=>mateUse(drugById[r.id],r.ans*r.per,{}));
     if (f.mode==='par') f.rows.forEach(r=>mateUse(drugById[r.id],r.ans,{}));
