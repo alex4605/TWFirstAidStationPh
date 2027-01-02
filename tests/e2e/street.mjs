@@ -31,6 +31,11 @@ export const street = ({ seed = 1, mins = 2.5, detail = false } = {}) => {
   me().place = place; postNow = post; showStreet(false); S.pending = S.pending || [];
   // 走進站裡的人：後面的人跟著走，速度不能一快一慢；走得慢的人不能踏小碎步
   listBodies(); const fr = 1 / 60, keep = S.arrive, done = new Set();
+  // 牽著、拉著、拄著東西的人：右手要在把手上，不能自己甩
+  showStreet(true); for (const [k, n, at] of [['dogwalk', 1, [.06, .86, .24]], ['limp', 1, [.13, .90, .29]], ['shop', 1, [-.17, .90, .20]], ['cart', 1, [.28, .98, .19]], ['civdef', 1, [.28, .96, .29]], ['bags', 3, null]]) { passClear(); M.passT = 1e9; passBy(k); const w = M.passOn[0]; let far = 0;
+    for (let i = 0; i < 60 * 9; i++) { M.passT = 1e9; stepPass(fr); if (i < 300 || i % 10) continue; w.root.updateMatrixWorld(true);
+      w.men.slice(0, n).forEach(m => { if (!m.visible) return; const h = m.userData.limbs.e1.localToWorld(new THREE.Vector3(0, -.325, 0)), q = at ? w.tool.worldToLocal(h) : m.worldToLocal(h); far = Math.max(far, q.distanceTo(new THREE.Vector3(...(at || [-.32, .98, -.38])))); }); }
+    if (far > .2) out.push(`${k} 的手離把手 ${far.toFixed(2)} 公尺`); }
   {      // 你站在車前面：守路口的人開口一次，喇叭最多三次，車不會碰到你
     passClear(); M.passT = 1e9; postNow = () => ({ t: 0, k: 'check', anti: [] }); showStreet(true); player.pos = [UP.x + .4, UP.z - 4.2]; for (let i = 0; i < 60 && !(M.passOn[0] && M.passOn[0].gate); i++) { passClear(); M.passT = 1e9; passBy('amb'); }
     const o = M.passOn[0], horn = sndHorn, talk = say; let h = 0, s = 0, hit = false; sndHorn = () => { h++; }; say = () => { s++; };
