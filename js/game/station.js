@@ -48,8 +48,8 @@ function answerCbrne(j,i){
     S.fatigue=Math.min(100,S.fatigue+18);
     if (!S.contaminated && j.atr!==0) takeStock(drugById.atr, ATR_USE);        // 解毒劑只有神經性毒劑那一題會用到
     dirty.stock=true;
-    startWork('脫除防護裝備與清潔消毒', T.doff, ()=>{
-      toBench(); log('已完成脫除與清潔消毒，回到藥局。','l-ok'); });
+    startWork(S.contaminated?'脫除防護裝備，刷洗被污染的走道':'脫除防護裝備與清潔消毒', T.doff+(S.contaminated?T.clean:0), ()=>{
+      toBench(); if (S.contaminated) sealOff(); log('已完成脫除與清潔消毒，回到藥局。','l-ok'); });
   }
   dirty.q=dirty.detail=true;
   reveal('.step');

@@ -7,6 +7,92 @@ function pending(){ return S.jobs.filter(j=>j.status==='pending'); }
 function selJob(){ return S.jobs.find(j=>j.n===S.sel); }
 /** 人回到調劑檯前面，面向藥架 */
 function toBench(){ dayDown(); if (S.gate) S.gate.open=false; M.chase=true; player.pos=[BENCH[0],BENCH[1]+2.5]; player.yaw=Math.PI; player.face=null; }
+/* 每一種工作進到佇列時要先準備什麼、怎麼通知你。沒有列在這裡的不用準備 */
+const ON_ARRIVE={
+  rx(j){
+    j.drug = drugById[j.d]; j.pat = patById[j.pid];
+    j.ctrl = j.ctrl || j.drug.st==='ctrl'; j.cold = j.drug.st==='cold';
+    j.ledger=false; j.dual=false;
+    log(`${j.by} 開立處方 #${num(j)}　${j.pat.nm}　${j.enName||j.drug.n}`, j.ctrl?'l-key':(j.stat?'l-warn':''));
+  },
+  con(j){
+    log(`${j.who} 到領藥窗口找你諮詢。`, 'l-con');
+  },
+  edu(j){
+    j.pat = patById[j.pid]; j.picked = [];
+    log(`${j.pat.nm} 的用藥諮詢：${j.topic}`, 'l-con');
+  },
+  emt(j){
+    j.step = 0; j.res = [];
+    log(`※ ${j.title}　—　醫護都在別處，你是最近的人，而你持有 EMT-2。`, 'l-bad');
+  },
+  odd(j){
+    log(`${j.who} 來問 ${OFFLIST[j.id].n} 能不能用。`, j.stat?'l-bad':'l-con');
+  },
+  wld(j){
+    log(`${j.who} 來問你一件站外的事：${j.title}`, 'l-key');
+  },
+  mix(j){
+    j.picked=[]; j.num='';
+    log(`${j.who} 請你調一份：${j.title}`, 'l-con');
+  },
+  flow(j){
+    openFlow(j); log(`${j.title}（${j.who}）`, 'l-key'); say(j.who, j.from.say, 5600);
+  },
+  ass(j){
+    j.picked = [];
+    log(`${j.who} 來請你幫忙：${j.title}`, 'l-con');
+  },
+  logi(j){
+    j.picked=[]; j.why=''; j.rec=false; j.book=false;
+    // 來調的人不一定帶了書面需求清單。沒有清單就調出去，帳與責任都會落在你這一端
+    if (j.mode==='take'){ j.hasList=chance(.45); j.askedList=false;
+      j.listItems=sample(ASK_ITEMS.filter(x=>!x.sup), rint(2,4)).map(x=>x.n); }
+    log(`※ 車道口：${j.c.f} 到了。`, 'l-key');
+    say(j.c.who, j.mode==='give'? j.c.give : j.c.take, 6800);
+  },
+  scav(j){
+    j.ch=[]; j.cnt=[]; j.rec=false;
+    log(`${j.from.who} 抱回來一箱藥（${j.from.where}），放在領藥窗口：${j.rows.length} 項待清點。`, 'l-key');
+    say(j.from.who, j.from.say, 6400);
+  },
+  idn(j){
+    j.picked=[];
+    log(`待辨識區：${j.from} 送來的 ${j.items.length} 項品項需要比對後才能上架。`, 'l-warn');
+  },
+  crowd(j){
+    j.picked=[]; j.pts=j.pts.slice();
+    log(`※ ${j.where||'領藥窗口'}：${j.title}`, 'l-bad');
+    const tx=j.intro.replace(/<[^>]+>/g,' '), first=t=>/^[^。？！]*[。？！]?/.exec(t)[0], q=/「([^「」]+)/.exec(tx);
+    if (q) say(j.who, first(q[1]), 6400); else narrate(first(tx), 6400);      // 引號裡的才是當事人說的話
+  },
+  lang(j){
+    j.picked=[];
+    j.pts=j.pts.slice();
+    log(`領藥窗口來了一位講${j.flagTxt}的人，溝通有困難。`, 'l-con');
+  },
+  emt2(j){
+    log(`${j.who} 在${zoneById[j.zone].name}叫住你：${j.title}`, 'l-con');
+  },
+  cbr(j){
+    j.step = 0; j.res = [];
+    log(`※※ ${j.title}　—　人還在除污區外面。`, 'l-bad');
+  },
+  walk(j){
+    log(j.sub==='bed' ? `${j.who}：「藥師，#${num(j.src)} 我要給了，你過來一起核對一下？」` : '該記錄冷藏溫度了（冷藏庫前的紀錄表）。', 'l-key');
+  },
+  wq(j){
+    log(`${j.who} 在窗口多問了一句。`, 'l-con');
+  },
+  fu(j){
+    log(`※ ${j.who} 回來找你：${rxNo(j.src)} ${j.src.pat.nm} 的事。`, 'l-bad');
+  },
+  help(j){
+    j.stage='meet'; j.scope=[]; j.verified=null; j.briefed=false;
+    log(`避難民眾 ${j.h.name} 走到領藥窗口：「${j.h.say.slice(0,18)}…」`, 'l-key');
+  },
+};
+const STOP_FOR=['emt','emt2','cbr','help','logi','lang','con','wld','fu'];      // 這幾種進來會自動暫停（STAT 也會）
 function pushJob(spec){
   endSkip(); S.bgOff=false; if (S.bg) S.bg.hold=true;  // 有人來了：手上的雜事先停，人處理完了再接下去
   if (S.off) return null;                            // 休息日：有人代班，不會有工作單送到你手上
@@ -17,72 +103,10 @@ function pushJob(spec){
   if (j.opts) j.opts = keyedShuffle(j.opts, key);
   if (j.pts)  j.pts  = keyedShuffle(j.pts,  key);
   if (j.steps) j.steps = j.steps.map((s,i)=>({...s, opts:keyedShuffle(s.opts, key+'|'+i)}));
-  if (j.kind==='rx'){
-    j.drug = drugById[j.d]; j.pat = patById[j.pid];
-    j.ctrl = j.ctrl || j.drug.st==='ctrl'; j.cold = j.drug.st==='cold';
-    j.ledger=false; j.dual=false;
-    log(`${j.by} 開立處方 #${num(j)}　${j.pat.nm}　${j.enName||j.drug.n}`, j.ctrl?'l-key':(j.stat?'l-warn':''));
-  } else if (j.kind==='con'){
-    log(`${j.who} 到領藥窗口找你諮詢。`, 'l-con');
-  } else if (j.kind==='edu'){
-    j.pat = patById[j.pid]; j.picked = [];
-    log(`${j.pat.nm} 的用藥諮詢：${j.topic}`, 'l-con');
-  } else if (j.kind==='emt'){
-    j.step = 0; j.res = [];
-    log(`※ ${j.title}　—　醫護都在別處，你是最近的人，而你持有 EMT-2。`, 'l-bad');
-  } else if (j.kind==='odd'){
-    log(`${j.who} 來問 ${OFFLIST[j.id].n} 能不能用。`, j.stat?'l-bad':'l-con');
-  } else if (j.kind==='wld'){
-    log(`${j.who} 來問你一件站外的事：${j.title}`, 'l-key');
-  } else if (j.kind==='mix'){
-    j.picked=[]; j.num='';
-    log(`${j.who} 請你調一份：${j.title}`, 'l-con');
-  } else if (j.kind==='flow'){
-    openFlow(j); log(`${j.title}（${j.who}）`, 'l-key'); say(j.who, j.from.say, 5600);
-  } else if (j.kind==='ass'){
-    j.picked = [];
-    log(`${j.who} 來請你幫忙：${j.title}`, 'l-con');
-  } else if (j.kind==='logi'){
-    j.picked=[]; j.why=''; j.rec=false; j.book=false;
-    // 來調的人不一定帶了書面需求清單。沒有清單就調出去，帳與責任都會落在你這一端
-    if (j.mode==='take'){ j.hasList=chance(.45); j.askedList=false;
-      j.listItems=sample(ASK_ITEMS.filter(x=>!x.sup), rint(2,4)).map(x=>x.n); }
-    log(`※ 車道口：${j.c.f} 到了。`, 'l-key');
-    say(j.c.who, j.mode==='give'? j.c.give : j.c.take, 6800);
-  } else if (j.kind==='scav'){
-    j.ch=[]; j.cnt=[]; j.rec=false;
-    log(`${j.from.who} 抱回來一箱藥（${j.from.where}），放在領藥窗口：${j.rows.length} 項待清點。`, 'l-key');
-    say(j.from.who, j.from.say, 6400);
-  } else if (j.kind==='idn'){
-    j.picked=[];
-    log(`待辨識區：${j.from} 送來的 ${j.items.length} 項品項需要比對後才能上架。`, 'l-warn');
-  } else if (j.kind==='crowd'){
-    j.picked=[]; j.pts=j.pts.slice();
-    log(`※ ${j.where||'領藥窗口'}：${j.title}`, 'l-bad');
-    const tx=j.intro.replace(/<[^>]+>/g,' '), first=t=>/^[^。？！]*[。？！]?/.exec(t)[0], q=/「([^「」]+)/.exec(tx);
-    if (q) say(j.who, first(q[1]), 6400); else narrate(first(tx), 6400);      // 引號裡的才是當事人說的話
-  } else if (j.kind==='lang'){
-    j.picked=[];
-    j.pts=j.pts.slice();
-    log(`領藥窗口來了一位講${j.flagTxt}的人，溝通有困難。`, 'l-con');
-  } else if (j.kind==='emt2'){
-    log(`${j.who} 在${zoneById[j.zone].name}叫住你：${j.title}`, 'l-con');
-  } else if (j.kind==='cbr'){
-    j.step = 0; j.res = [];
-    log(`※※ ${j.title}　—　人還在除污區外面。`, 'l-bad');
-  } else if (j.kind==='walk'){
-    log(j.sub==='bed' ? `${j.who}：「藥師，#${num(j.src)} 我要給了，你過來一起核對一下？」` : '該記錄冷藏溫度了（冷藏庫前的紀錄表）。', 'l-key');
-  } else if (j.kind==='wq'){
-    log(`${j.who} 在窗口多問了一句。`, 'l-con');
-  } else if (j.kind==='fu'){
-    log(`※ ${j.who} 回來找你：${rxNo(j.src)} ${j.src.pat.nm} 的事。`, 'l-bad');
-  } else if (j.kind==='help'){
-    j.stage='meet'; j.scope=[]; j.verified=null; j.briefed=false;
-    log(`避難民眾 ${j.h.name} 走到領藥窗口：「${j.h.say.slice(0,18)}…」`, 'l-key');
-  }
+  if (Object.hasOwn(ON_ARRIVE,j.kind)) ON_ARRIVE[j.kind](j);
   S.jobs.push(j); sfx(j.stat||j.kind==='emt'||j.kind==='cbr'?'stat':'call');
   if (S.sel==null || pending().length===1) S.sel = j.n;
-  if (S.autopause && S.running && (j.kind==='emt' || j.kind==='emt2' || j.kind==='cbr' || j.kind==='help' || j.kind==='logi' || j.kind==='lang' || j.stat || j.kind==='con' || j.kind==='wld' || j.kind==='fu')){
+  if (S.autopause && S.running && (j.stat || STOP_FOR.includes(j.kind))){
     if (!TURN()){ S.running = false; syncSpeed(); }
     if (MOBILE()) setTab('act');
   }

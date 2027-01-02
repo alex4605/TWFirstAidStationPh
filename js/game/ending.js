@@ -23,7 +23,7 @@ function askEndEarly(){
   const q=pending().length;
   openModal(`<h1>現在就結束白班？</h1><p class="kicker">現在 ${clock(S.t)}　·　白班到 20:00</p>
     <div class="note warn">結束之後不能再回來。沒有人接手的話，${q?`佇列裡的 <b>${q} 項</b>會算成沒有處理，`:''}之後的處方與事件也都不會發生。</div>
-    ${canHand()?'<div class="note ok"><b>累了可以交棒。</b>隔壁站的藥師過來接到 20:00：佇列裡的和之後的處方由他配，架上的藥照樣用掉一整天的量。他做的不列入你的評核，你去躺下，明天比較不累。</div>':''}
+    ${canHand()?`<div class="note ok"><b>累了可以交棒。</b>${mateName()}接到 20:00：佇列裡的和之後的處方由他配，架上的藥照樣用掉一整天的量。他做的不列入你的評核，你去躺下，明天比較不累。</div>`:''}
     <div class="btnrow"><button class="pbtn" id="keepon" data-esc>繼續值班</button>${canHand()?'<button class="gbtn" id="handon">請同事接手到 20:00</button>':''}<button class="gbtn" id="endnow">${canHand()?'沒有人接手，直接結束':'結束白班，進入交班'}</button></div>`,
     ()=>{ $('keepon').onclick=()=>closeModal(); if ($('handon')) $('handon').onclick=()=>{ closeModal(false); mateFinish(); }; $('endnow').onclick=()=>{ closeModal(false); openHandover(); }; });
 }
@@ -116,7 +116,7 @@ function runNight(mode, wake, nh){
   let woken=0; const wakeFor=id=>has(id) && !!++woken;            // 真的被叫醒了幾次
   const helperOK = nh && nh.briefed && !nh.h.risky.includes('night');
   const helperBad = nh && nh.h.risky.includes('night');
-  const ev=[];
+  const ev=[]; let coldBad=false;
   const up=x=>x.replace('你被叫醒','你醒著').replace('，然後回去睡','').replace('，然後回床上','').replace('該被叫醒的事','該親自做的事');
   const push=(t,title,ok,txt)=>ev.push({t,title,ok,txt:awake?up(txt):txt});
 
@@ -159,10 +159,10 @@ function runNight(mode, wake, nh){
   // 04:50 冷鏈
   const coldRisk = !S.genOn || S.fuel<40 || S.fridge>6;
   if (coldRisk){
-    if (E.cold || wakeFor('cold') || S.fridgeBackup || S.iceReady)
+    coldBad = !(E.cold || wakeFor('cold') || S.fridgeBackup || S.iceReady);
+    if (!coldBad)
       push('04:50','冷藏庫溫度再次上升','ok','監測到了，也處理了。剩下的 Insulin 與疫苗保住。');
-    else
-      push('04:50','冷藏庫溫度再次上升','bad','沒有人被交代要看溫度。早上你走過去的時候，面板顯示 14.6℃，已經這樣好幾個小時了。');
+    else push('04:50','冷藏庫溫度再次上升','bad','沒有人被交代要看溫度。早上你走過去的時候，面板顯示 14.6℃，已經這樣好幾個小時了。');
   }
   if (!awake && wakeFor('new'))
     push('00:10','新收治一位傷患','mid','你被叫醒。護理師其實已經照常規處理好了，只是照你的交代讓你知道。你躺回去，花了一陣子才又睡著。');
@@ -201,7 +201,9 @@ function runNight(mode, wake, nh){
   if (S.who) push(...warNight().slice(0,2),'mid',warNight()[2]);
   // 夜裡的時間軸：20:00 之後的排前面，跨過午夜的接在後面
   const nk=t=>(t<'12:00'?'1':'0')+t; ev.sort((a,b)=>nk(a.t)<nk(b.t)?-1:1);
-  S.night={mode,wake,ev,fatigue};
+  const at=t=>ev.find(e=>e.title===t)||{}, e2=at(ped?ped.title:'傷患04（6 歲、20 kg）發燒'), e3=at(ctrl?ctrl.title:'傷患12 疼痛，需要管制藥品');
+  const took=nightDoses({med:(at(med?med.title:'留觀區 3 床需要口服止痛')).ok, ped:{ok:e2.ok,fever:!ped}, ctrl:{ok:e3.ok,t:e3.t,pain:!ctrl||!/Diazepam/.test(ctrl.title)}}, !has('ctrl')&&helperBad);
+  S.night={mode,wake,ev,fatigue,cold:coldBad,took};
   ev.filter(e=>e.title!=='天亮').forEach(e=>{ if(e.ok==='bad') mark('P8',false,`${e.t} ${e.title}：未能安全處理`);
     else if (e.ok==='ok') mark('P8',true,`${e.t} ${e.title}：安全處理`); });
 

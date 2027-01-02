@@ -38,7 +38,7 @@ export const SCENES = `const SCENES = (()=>{
   const job = ({kind,title,zone,intro,steps,who,role,q,opts}) => JSON.parse(JSON.stringify({kind,title,zone,intro,steps,who,role,q,opts}));
   const after = (flag, more) => job(play(spawnFollowUp, {cause:'rx', j:{n:1, flag, fx:'〔症狀〕', doneAt:200, enName:'〔藥名〕', drug:{n:'〔藥名〕'}, dose:'',
     pat:{nm:'〔病人〕', sex:'男', harm:0, events:[]}, ...more}}, true).jobs[0]);
-  const events = [...String(fireEvent).matchAll(/if \\(id==='(\\w+)'\\)/g)].flatMap(([,id])=>scene(fireEvent,id));
+  const events = Object.values(EVT_DO).flatMap(f=>scene('function '+f));
   return {
     events: [...events, ...scene(openColdChoice), job(play(strike, undefined, true).jobs[0])],
     after: [{id:'缺貨', ...after('stock')}, {id:'管制藥品對不起來', ...after('ctrl')},

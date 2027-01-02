@@ -3,6 +3,9 @@
 .tray-strips{display:flex;flex-wrap:wrap;gap:8px}
 .tray .blister{gap:3px;padding:5px} .tray .blister .pill{height:15px;width:auto;max-width:12px;margin:auto}
 .tray-none{margin:2px 0;color:var(--ink-faint);font-size:12.5px}
+.oddrow{border:1px solid var(--line-hi);padding:9px 11px;margin:9px 0} .oddrow p{margin:0 0 8px} .oddcells{display:flex;flex-wrap:wrap;gap:6px}
+.oddcells button{position:relative;min-width:42px;min-height:42px;display:grid;place-items:center;background:var(--panel-3);border:1px solid var(--line)} .oddcells.strips{display:grid;grid-template-columns:repeat(5,1fr)} .oddcells.strips button{min-width:0;padding:5px} .oddcells.strips svg{max-width:100%;height:auto}
+.oddcells button[aria-pressed="true"]{opacity:.45;border:1px dashed var(--warn)} .oddcells button.wet::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 44% 42%,#4a3618 0 2px,#0000 3px),radial-gradient(circle at 60% 58%,#4a3618 0 2.5px,#0000 3.5px)}
 .tray-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
 .tray-act button{background:var(--panel-3);border:1px solid var(--line-hi);padding:6px 11px;color:var(--ink)}
 @media(hover:hover){.tray-act button:hover:not(:disabled){border-color:var(--amber);color:var(--amber-hi)}} .tray-act button:disabled{opacity:.4;cursor:default}

@@ -239,7 +239,7 @@ function applyWho(){
   phaseJobs();
   swapRx();
   if (S.who) planSky();
-  planScouts();
+  planScouts(); swapTaught(); coldJob();
   // 車
   const cars=JOBS.filter(j=>j.kind==='logi');
   if (p.convoy<0 && cars.length>1) drop(keyedPick(cars,'car'));

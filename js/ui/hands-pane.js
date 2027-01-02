@@ -7,6 +7,7 @@ const handDone=(j,i)=>`<p>${flowV(j,i)}${flowMark(j,i)==='good'?'':HANDS[j.mode]
 const tieSvg=n=>Array.from({length:n},()=>`<svg class="tie" viewBox="0 0 34 40" aria-hidden="true">${Array.from({length:10},(_,i)=>`<rect x="${2+(i%2)}" y="${3+i*3.4}" width="29" height="2.7" rx=".8"/>`).join('')}<path d="M17 1V39"/></svg>`).join('');
 
 Object.assign(FLOW_HINT,{
+  cold:'冰箱昨晚失溫。看每一批放在哪裡、溫度卡寫什麼。<b>能照常用的才放回去，其他的不能留在架上。</b>',
   write:'處方寫的是縮寫，藥袋要寫成看得懂的話。<b>選什麼時候吃，再算總共幾顆。</b>',
   match:'一次來一位。<b>名字和生日都一樣，才是他的。</b>籃子裡沒有的，就說沒有。',
   put:'一次一樣，點它該去的地方。<b>管制和冷藏的不能放錯；壞掉的先隔離，不要放回架上。</b>',
@@ -16,8 +17,10 @@ Object.assign(FLOW_HINT,{
   roll:'一次問一間：他缺的，誰剛好多？<b>同一個藥，含量也要一樣。</b>沒有一樣的，就說沒有。',
   evac:'點一下放進背包，再點一下拿出來。<b>不能超重，讓最多人有藥。</b>',
 });
-Object.assign(FLOW_GO,{write:'寫好了，裝袋', match:'都發完了', put:'都放好了', tally:'報這個數字', par:'補好，貼封條', share:'照這樣送', evac:'拉上拉鍊', roll:'就這樣換'});
+Object.assign(FLOW_GO,{cold:'照這樣處理，貼標籤', write:'寫好了，裝袋', match:'都發完了', put:'都放好了', tally:'報這個數字', par:'補好，貼封條', share:'照這樣送', evac:'拉上拉鍊', roll:'就這樣換'});
 Object.assign(FLOW_BODY,{
+  cold(j,done){ return j.rows.map((r,i)=>`<div class="flow-r${done?' '+flowMark(j,i):''}"><div class="flow-line"><span class="flow-art">${flowArt(r.id)}</span><div><b>${r.n}</b><span>${r.q} ${r.u}　${r.at}</span><span>${r.card}</span></div></div>
+      ${done?handDone(j,i):`<div class="flow-ch">${Object.entries(COLD_CH).map(([k,n])=>`<button data-fl="ans" data-i="${i}" data-v="${k}" aria-pressed="${j.ans[i]===k}">${n}</button>`).join('')}</div>`}</div>`).join(''); },
   write(j,done){ return j.rows.map((r,i)=>{ const a=j.ans[i];
     return `<div class="flow-r${done?' '+flowMark(j,i):''}"><div class="flow-two"><div class="flow-slip"><small>處方</small><b>${r.nm}</b><b>${r.n}</b><span class="sigline">${r.sig}</span></div>
       <div class="flow-slip wbag"><small>藥袋</small><b>${r.nm}</b><span class="flow-art">${flowArt(r.id)}</span><b class="wline">${a.w||'＿＿＿'}　每次 ${r.per} 顆</b><b class="wline">${r.days} 天，共 ${a.q||'＿'} 顆</b></div></div>

@@ -54,6 +54,13 @@ function cutStrip(d,c){
 const cutTip=j=>{ const b=j.cutTip; if (!b) return ''; const n=Math.ceil(b.av.length/2);
   return `<div class="note cuttip" style="--tint:${tintOf(j.drug)}"><div class="cutstrip" style="grid-template-columns:repeat(${n},1fr)">${times(2,r=>times(n,c=>{ const i=pillAt(c*2+r,b.av.length); return i<0||i>=b.av.length ? '<i class="nil"></i>' : `<b class="${b.sel[i]==='1'?'on':''} ${b.av[i]!=='1'?'gone':''}">${pill(j.drug)}</b>`; }))}</div>
     <p><b>同樣 ${b.n} 顆，這樣剪比較快。</b><br>${cutWords(cutPath(b.av,b.sel))}，${b.t.toFixed(1)} 分；你剛才剪了 ${b.mine.toFixed(1)} 分。</p></div>`; };
+/** 架上混著不對的：先看一眼這一把，把不一樣的點出來 */
+const ODD_LOOK={mixed:d=>[lookOf(d)[0]==='round'?'oval':'round','#d8b15c'], wet:d=>[lookOf(d)[0],'#a8946a','#8d7a55']};
+function oddRow(d,c,bl){
+  const o=c.odd; if (!o) return ''; const odd=ODD_LOOK[o.kind](d);
+  return `<div class="oddrow"><p><b>先看一眼。</b>${bl?'拿出來的這幾排':'倒出來的這一把'}，好像有幾${bl?'排':'顆'}不一樣。點一下挑出來。</p><div class="oddcells${bl?' strips':''}">${times(ODD_CELLS,i=>{ const bad=o.at.includes(i), look=bad?odd:lookOf(d), out=o.out.includes(i);
+    return `<button data-oddp="${i}" aria-pressed="${out}" class="${bad?o.kind:''}" aria-label="第 ${i+1} ${bl?'排':'顆'}${bad?o.kind==='wet'?'，顏色變深、有斑點':'，形狀和顏色跟別的不一樣':''}">${bl?blisterSvg(d.pk.per,d.pk.per,{pill:look}):pillOf(look)}</button>`; })}</div></div>`;
+}
 /** 數藥台：口服藥數的是顆數。排裝看幾排、另取幾顆；罐裝五顆五顆撥 */
 function pillPane(j,bl){
   const d=j.drug, c=j.cnt, sig=sigOf(j), per=d.pk.per;
@@ -66,7 +73,7 @@ function pillPane(j,bl){
   return `<div class="note"><b>數藥。</b>處方寫的是用法，不是數量，數量要你自己算。</div>
     ${calcRow([['每次',sig.per,'顆'],['每日',sig.perDay,'次'],['天數',sig.stat?'單次':sig.days+' 日']], j.dose, `${d.n}　${bl?`排裝 ${stripTxt(per)}`:'罐裝'}`)}
     ${bl&&handy()?`<div class="cntrow knack"><label for="knack-n">順手了：總共幾顆</label><input type="number" inputmode="numeric" min="1" id="knack-n" value="${c.strips*per+c.loose||''}"><button class="sbtn hb" data-cmd="knack">照這個數拿好</button></div>`:''}
-    <div class="tray" style="--tint:${tintOf(d)}">${tray}</div>
+    ${oddRow(d,c,bl)}<div class="tray" style="--tint:${tintOf(d)}">${tray}</div>
     ${bl?`<div class="cntrow">${stepper('strips',c.strips,false,true)}<span class="cu">排</span>${stepper('loose',c.loose,false,true)}<span class="cu">顆</span>
       ${S.fatigue<TIRED?`<span class="cnttotal">＝ <b>${c.strips*per+c.loose}</b> 顆</span>`:''}</div>`
     :`<div class="cntrow">${stepper('total',c.total,true)}<span class="cu">顆</span></div>`}
@@ -81,6 +88,7 @@ function bindCount(j,total,submit){
     dirty.detail=true; uiClock=0; flushUI();
     setTimeout(()=>{ if (c.fresh){ c.fresh=''; dirty.detail=true; } },260); };      // 只有剛放上去的那一下會動，之後重畫不再動
   const bindSt=el=>el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>set(b.dataset.st,(c[b.dataset.st]||0)+ +b.dataset.v)); bindSt(box);
+  box.querySelectorAll('[data-oddp]').forEach(b=>b.onclick=()=>{ const o=c.odd.out, i=+b.dataset.oddp, at=o.indexOf(i); if (at<0) o.push(i); else o.splice(at,1); sfx(at<0?'back':'pill'); dirty.detail=true; uiClock=0; flushUI(); });
   box.querySelectorAll('[data-snip]').forEach(b=>b.onclick=()=>{ c.tool=b.dataset.snip; dirty.detail=true; uiClock=0; flushUI(); });
   const at=b=>b.dataset.cut.split(':').map(Number), next=(s,i)=>snip(c.tool||'v', leftOf(j.drug)[s]||'1'.repeat(j.drug.pk.per), picksOf(j.drug,c)[s], i);
   const cells=[...box.querySelectorAll('[data-cut]')], show=(s,want)=>cells.forEach(x=>{ const [t,k]=at(x), now=t===s&&picksOf(j.drug,c)[s][k]==='1', will=t===s&&want&&want[k]==='1';

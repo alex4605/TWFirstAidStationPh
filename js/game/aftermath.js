@@ -6,7 +6,8 @@
 
 /* 讓一位病人承受了錯誤，並排定它回來的時間。
    cause：rx 照配了有問題的處方／annotated 已註記但仍配出／sub 換錯品項／partial 先給一劑但問題不在數量
-          helper 幫手調劑出錯／helperRx 幫手獨立配出有問題的處方／unverified 未辨識的外來品項 */
+          helper 幫手調劑出錯／helperRx 幫手獨立配出有問題的處方／unverified 未辨識的外來品項
+          mixed 混到別的藥／wet 受潮過期／warm 脫離過冷藏 */
 function harm(j, cause, n){
   S.errors++; j.pat.harm += (n||1);
   if (S.over) return;
@@ -22,13 +23,15 @@ const FU_GENERIC = {
   old:'變得比較混亂，一直想下床', ident:'藥給到了另一個人手上', cold:'這一劑好像沒有效果',
   helper:'吃了之後說頭暈、心悸，護理師對了一下藥袋，覺得品項怪怪的',
   label:'是照藥袋標籤上的寫法吃的——跟醫師開的不一樣',
+  mixed:'拿著藥袋回來，裡面有幾顆長得不一樣，已經吃下去一顆', wet:'拿著藥袋回來，有幾顆受潮黏在一起，已經吃下去一顆', warm:'這一劑好像沒有效果',
   unverified:'用了之後反應比預期大，護理師說這一支的含量好像不一樣',
 };
 
+const IN_BAG=['mixed','wet','warm'], FU_OWN=['unverified',...IN_BAG];      // 問題在藥本身，不在處方
 function spawnFollowUp(fu){
   const j=fu.j, p=j.pat, dn=rxShort(j);
-  const reason = fu.cause==='label' ? 'label' : (j.flag || (fu.cause==='unverified'?'unverified':'helper'));
-  const type = ['helper','unverified','label'].includes(fu.cause) ? 'clin' : FU_TYPE(reason);
+  const reason = fu.cause==='label' ? 'label' : (j.flag || (FU_OWN.includes(fu.cause)?fu.cause:'helper'));
+  const type = ['helper','label',...FU_OWN].includes(fu.cause) ? 'clin' : FU_TYPE(reason);
   const who = type==='ctrl' ? '站長' : p.child ? '家屬' : pick(NURSES);
   const role = type==='ctrl' ? '站長' : p.child ? '家屬' : '護理師';
   const when = clock(j.doneAt!=null ? j.doneAt : S.t);
@@ -56,7 +59,7 @@ function spawnFollowUp(fu){
       {t:`跟站長說是大量傷患時處方被收走了，晚點應該找得回來`, v:'bad',
        fb:'沒有依據的說法，會讓真正的流向永遠查不清楚。'}];
   } else {
-    const sym = (fu.cause==='label' ? FU_GENERIC.label : j.fx) || FU_GENERIC[reason] || FU_GENERIC.inter;
+    const sym = (fu.cause==='label'||IN_BAG.includes(fu.cause) ? FU_GENERIC[fu.cause] : j.fx) || FU_GENERIC[reason] || FU_GENERIC.inter;
     q = j.prevDay ? `${p.nm} 昨晚狀況變差，到現在還沒有好轉。昨天那張 ${dn} ${j.selfTaken?'沒有經過你核對':'是你配的'}，昨天沒有停藥評估、也沒有寫進紀錄。現在怎麼辦？`
       : `${p.nm} ${sym}。${j.selfTaken?`${dn} 是 ${when} 護理師等不到你，自己進藥局拿的。`:`他是 ${when} 從你這裡拿到 ${dn} 的。`}現在怎麼辦？`;
     if (p.sex==='女') q=q.replace('他是','她是');

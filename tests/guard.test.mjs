@@ -1,6 +1,7 @@
 /* 防止壞掉：故意弄壞每一段，看遊戲撐不撐得住；存檔隨便改壞，網頁都要開得起來；畫面上的按鈕都點得下去 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { SCENES, SCENES_UNTIL } from '../tools/clinical-scenes.mjs';
 import { loadGame } from './lib/game.mjs';
 import { playShift } from './lib/bot.mjs';
 
@@ -75,4 +76,10 @@ test('每天結束的三種頁面最底下都有 Debug Report：收著、內容�
 test('載入：進度只往前；有檔案沒載到就說出來，給一顆重新整理的按鈕', () => {
   const g = loadGame({ seed: 'BO' }); assert.ok(g.run('BOOT.over'), '沒有 3D 的裝置當場就開好');
   g.run('BOOT.over=false; BOOT.at=0; bootSet(.5,"一"); bootSet(.2,"二")'); assert.equal(g.run("$('bootpct').textContent"), '50%'); g.run("bootFail('壞了')"); assert.equal(g.run("$('boottxt').textContent+$('bootre').hidden"), '壞了false');
+});
+
+test('臨床內容鎖看得到每一種有選項的突發事件：改了寫法也不能漏', () => {
+  const g = loadGame({ until: SCENES_UNTIL }); g.run(SCENES); const titles = JSON.parse(g.run('JSON.stringify(SCENES.events.map(e=>e.title))')), ids = JSON.parse(g.run('JSON.stringify(Object.keys(EVT_DO))'));
+  assert.ok(ids.length >= 11); assert.equal(titles.length, ids.length + 1, '大量傷患沒有選項；另外加上冷藏庫、打擊後的傷患');      // −1 ＋2
+  for (const t of ['空襲警報', '通訊中斷', '停水', '管制藥品短少']) assert.ok(titles.includes(t), t);
 });

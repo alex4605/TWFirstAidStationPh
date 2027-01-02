@@ -9,7 +9,7 @@ import { walkers } from './walkers.mjs';
 import { vehicles } from './vehicles.mjs';
 import { street } from './street.mjs';
 import { monkey } from './monkey.mjs';
-import { duty } from './duty.mjs';
+import { duty, morning } from './duty.mjs';
 
 let chromium;
 try { ({ chromium } = createRequire(import.meta.url)('playwright')); }
@@ -209,7 +209,8 @@ for (const c of CASES.filter(c => !only || c.name === only)) {
   const text = await page.evaluate(() => document.body.innerText);
   expect(!/undefined|NaN|\$\{|\[object/.test(text), '畫面上沒有 undefined／NaN／${');
   { const d = await (await browser.newContext(c.opt)).newPage(); d.on('pageerror', e => errs.push('兩個人值班：' + e.message)); await d.route(/^https?:/, r => r.abort()); await d.goto(URL_, { waitUntil: 'load' }); await opened(d);
-    (await duty(d, async n => shots && d.screenshot({ path: path.join(shots, `${c.name}-${n}.png`) }))).forEach(m => expect(false, m)); await d.close(); }
+    (await duty(d, async n => shots && d.screenshot({ path: path.join(shots, `${c.name}-${n}.png`) }))).forEach(m => expect(false, m));
+    (await morning(d, async n => shots && d.screenshot({ path: path.join(shots, `${c.name}-${n}.png`) }))).forEach(m => expect(false, m)); await d.close(); }
   // 做完一件：底部可以直接接下一件；連點兩下時，第二下不能替玩家選了新單子的選項
   { const p3 = await (await browser.newContext(c.opt)).newPage(); await p3.route(/^https?:/, r => r.abort()); await p3.goto(URL_, { waitUntil: 'load' }); await opened(p3);
     await p3.locator('#m-new').click(); await p3.locator('#o-go').click(); await p3.locator('#start').click();

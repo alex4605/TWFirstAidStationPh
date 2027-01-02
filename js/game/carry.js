@@ -24,7 +24,7 @@ function buildCarry(){
     drugs: Object.fromEntries(DRUGS.map(d=>[d.id,[d.have,d.counted?d.have:d.book,d.counted?1:0,d.unverified||0]])),
     odd: (S.odd||[]).filter(x=>x.id in OFFLIST).map(x=>x.old?[x.id,x.q,1]:[x.id,x.q]), oddSeen: S.oddSeen||[],      // 自己調的不留到隔天
     sum: soFar(), diary: diaryAll(), wld:{seen:S.wldSeen||[], did:askDone(), quiz:S.wldQuiz||[], echo:S.wldEcho||[], due:(S.wldDue||[]).filter(x=>x.day>warDay())},
-    eveExpo: S.eve?S.eve.expo:0, met: (S.met||[]).slice(-60), metDid: (S.metDid||[]).slice(-20), upDays: S.upDays||0, endNo: (S.endNo||[]).slice(-12),
+    ...nightSave(),                                            // 一件事一格的那張表：overnight.js
     rest: S.rest?{left:S.rest.left}:null,                      // 代班藥師還留幾天；0 是明天早上就走
     sup: S.sup, fuel: S.fuel, genOn: S.genOn,
     fatigue: S.night ? S.night.fatigue : Math.min(100,S.fatigue+30),
@@ -55,7 +55,7 @@ function cleanCarry(c){
     drugs:Object.fromEntries(Object.entries(obj(c.drugs)).filter(([,v])=>Array.isArray(v)&&Number.isFinite(v[0])&&v[0]>=0&&Number.isFinite(v[1])).map(([k,v])=>[k,[v[0],Math.max(0,v[1]),v[2]?1:0,Math.max(0,num(v[3],0))]])),
     odd:arr(c.odd).filter(x=>Array.isArray(x)&&str(x[0])&&Number.isFinite(x[1])&&x[1]>0), oddSeen:strs(c.oddSeen), sum:obj(c.sum), diary:arr(c.diary), gave:obj(c.gave), verdicts:obj(c.verdicts),
     wld:{seen:strs(w.seen), did:arr(w.did).filter(x=>Array.isArray(x)&&x.length===2), quiz:strs(w.quiz), echo:strs(w.echo), due:arr(w.due).filter(x=>x&&Number.isFinite(x.day)&&str(x.txt)&&x.fx&&typeof x.fx==='object')},
-    eveExpo:num(c.eveExpo,0), met:strs(c.met), metDid:arr(c.metDid), upDays:num(c.upDays,0), endNo:arr(c.endNo),
+    ...nightRead(c),
     sup:Object.fromEntries(Object.keys(S.sup).map(k=>[k,obj(c.sup)[k]!==false])), fuel:Math.max(0,num(c.fuel,0)), genOn:!!c.genOn, fatigue:Math.max(0,Math.min(100,num(c.fatigue,30))),
     night:c.night&&str(c.night.mode)?{mode:c.night.mode, ev:evs(c.night.ev)}:null,
     helpers:arr(c.helpers).filter(x=>x&&x.h&&str(x.h.name)&&str(x.h.skill)&&Array.isArray(x.scope)).map(x=>({h:{...x.h, risky:strs(x.h.risky), col:num(x.h.col,0x8a9a8a), ta:str(x.h.ta)?x.h.ta:'這個人'}, scope:strs(x.scope), briefed:!!x.briefed})),
@@ -68,16 +68,8 @@ function applyCarry(){
   try { CARRY = JSON.parse(localStorage.getItem(CARRY_KEY(DAY))||'null'); } catch(e){ CARRY=null; }
   if (!usableCarry(CARRY)){ CARRY=null; return false; }
   CARRY=cleanCarry(CARRY);
-  // 藥：夜班沒有藥師。夜裡用掉的沒有人記在帳上；有代班藥師的那幾晚，帳是對的
-  const kept=!!restOf(CARRY);
-  DRUGS.forEach(d=>{
-    const c=CARRY.drugs[d.id]; if (!c) return;
-    d.have=c[0]; d.book=c[1]; d.counted=!!c[2]; d.unverified=c[3]||0;
-    if (d.st!=='ctrl' && d.have>0){
-      const used=Math.min(d.have, Math.round(d.have*rnd(.03,.12)));
-      d.have-=used; if (kept) d.book=Math.max(0,d.book-used); else if (used>0) d.counted=false;   // 帳面沒動
-    }
-  });
+  DRUGS.forEach(d=>{ const c=CARRY.drugs[d.id]; if (c){ d.have=c[0]; d.book=c[1]; d.counted=!!c[2]; d.unverified=c[3]||0; } });
+  nightWake(CARRY);
   // 歸零的常用藥：夜裡有人分一點過來，撐一天用。管制和冷藏的不會這樣送
   S.nightAid = keyedShuffle(DRUGS.filter(d=>d.have<=0 && d.st==='rt'),'aid'+DAY).slice(0,AID_MAX).map(d=>{
     const n=d.q>=100 ? Math.ceil(d.q*.12/10)*10 : Math.ceil(d.q*.12); d.have+=n; d.book+=n; return d.id; });
@@ -92,10 +84,9 @@ function applyCarry(){
   if (S.fuel<FUEL_LOW){ S.fuel+=rint(45,65); S.fuelAid=true; }      // 冰箱要斷電的站先送：夠省著用一天，不夠全開
   S.genOn = S.fuel>0;
   S.fatigue = CARRY.fatigue; applyRest();
-  S.expo = Math.max(0,S.expo+Math.max(UP_MIN,Math.min(25,+CARRY.eveExpo||0)));              // 昨晚開過燈、上過地面，或把遮光布拉好了（較早的存檔沒有這一格）
   // 病人：還在站裡的人，記得你問過什麼、出過什麼事
   PATIENTS.forEach(p=>{ const c=CARRY.patients[p.id]; if (!c) return;
-    p.asked=c.asked; p.harm=c.harm; p.events=c.events; });
+    p.asked=c.asked; p.harm=Number.isFinite(c.harm)?c.harm:0; p.hurt=p.harm>0; p.events=c.events; });
   // 留下來的幫手：昨天的授權與作業簡介還在；有人今天早上會走
   CARRY.helpers.forEach((x,i)=>{
     const stay = chance(.7) ? 1e9 : rint(90,300);
@@ -113,10 +104,6 @@ function morningAfter(){
   if (S.fresh) log(byDay(REST_BYE),'l-ok');
   if (CARRY.night) CARRY.night.ev.filter(e=>e.ok==='bad').forEach(e=>log(`昨晚 ${e.t}：${e.title}——${e.txt}`,'l-bad'));
   if (CARRY.helpers.length) log(`昨天的幫手留下來了：${CARRY.helpers.map(x=>x.h.name).join('、')}。`,'l-ok');
-  if (Array.isArray(CARRY.met)) S.met=CARRY.met.filter(id=>STREET_MEET.some(m=>m.id===id));      // 街上遇過的人，先不重複
-  if (Array.isArray(CARRY.endNo)) S.endNo=CARRY.endNo.filter(x=>Array.isArray(x)&&x[0] in FAREWELL&&Number.isFinite(x[1]));      // 前幾天誰來問過你，你說再待一陣子
-  if (CARRY.upDays>0) S.upDays=Math.min(99,CARRY.upDays|0);      // 白天上去過幾天，守門的人記得
-  if (Array.isArray(CARRY.metDid)) S.metDid=CARRY.metDid.filter(x=>Array.isArray(x)&&x.length===3&&!!STREET_ASK[x[0]]);      // 你那天怎麼回他的
   if (CARRY.eveExpo>=3) log('昨晚車道口有光、有人進出，天上的東西記得這裡。今天的曝光會比較高。','l-warn');
   else if (CARRY.eveExpo<=-3) log('昨晚把車道口的遮光布拉好了，今天的曝光從比較低的地方開始。','l-ok');
   if (!restOf(CARRY)) log('夜裡沒有藥師，用掉的藥沒有人記在帳上。今天的帳面比昨天更不準。','l-warn');
@@ -137,7 +124,7 @@ function carryBriefHtml(){
   if (DAY<=4) return '';
   if (!CARRY) return `<div class="note warn">找不到${dayName(DAY-1)}的紀錄（換了裝置，或網站資料被清掉了）。今天從新的狀態開始。</div>`;
   const ev = CARRY.night ? CARRY.night.ev : [];
-  const out = DRUGS.filter(d=>d.have<=0).map(d=>drugShort(d));
+  const out = DRUGS.filter(d=>d.have<=0&&!(S.coldHold||{})[d.id]).map(d=>drugShort(d));
   const goal=todayGoal();
   return `${goal?`<div class="note"><b>今天先顧這一項：${COMP[goal][0]}</b><br>昨天是「${VN[CARRY.verdicts[goal]]}」。下班的檢討會看今天有沒有比較好。</div>`:''}<h2>昨天留下來的</h2>
     <div class="tblwrap"><table class="stack">
@@ -149,6 +136,8 @@ function carryBriefHtml(){
       ${S.oddUsed?`<li>搜刮回來的藥，夜裡用掉或讓人帶走 <b>${S.oddUsed} 樣</b></li>`:''}
       <li>留下來的幫手：${CARRY.helpers.length?CARRY.helpers.map(x=>`<b>${x.h.name}</b>（${x.h.skill}）`).join('、'):'沒有'}</li>
       ${S.nightAid&&S.nightAid.length?`<li>夜裡鄰站分過來一點：<b>${S.nightAid.map(id=>drugShort(drugById[id])).join('、')}</b>，大概撐一天</li>`:''}
+      ${nightTookHtml()}
+      ${coldHeld()?`<li>冰箱昨晚失溫：<b>${Object.entries(S.coldHold).map(([id,n])=>`${drugShort(drugById[id])} ${n} ${drugById[id].u||'支'}`).join('、')}</b>先隔離，<b>你判斷完才能用</b></li>`:''}
       ${out.length?`<li>已經歸零：<b>${out.join('、')}</b></li>`:''}
       <li>${S.fresh?`${byDay(REST_BYE)}<b>帳面是對的，你也休息夠了：今天累得比較慢</b>。`:'夜裡沒有藥師，用掉的藥沒有人記在帳上，<b>今天的帳面比昨天更不準</b>。'}</li></ul>`;
 }
