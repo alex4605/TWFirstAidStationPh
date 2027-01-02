@@ -41,7 +41,7 @@ function askFarewell(k,then){
     <p class="sm">答應了，這一輪就到這裡。不答應就照常過今晚，過幾天可能還會再問你。兩個都可以。</p>
     ${days?`<div class="note">你也可以不走。<b>請他代班${days>1?'一兩天':'一天'}，你留在站裡休息</b>：白天晚上都不接單，想睡就睡，站裡隨便走。休完再回來值班。</div>`:''}
     <div class="btnrow"><button class="pbtn" id="fw-stay">${F.stay}</button>${days?'<button class="gbtn" id="fw-rest1">休息一天</button>':''}${days>1?'<button class="gbtn" id="fw-rest2">休息兩天</button>':''}<button class="gbtn" id="fw-go">${F.yes}</button></div>`,
-    ()=>{ $('fw-stay').onclick=()=>{ (S.endNo=S.endNo||[]).push([k,DAY]); if (F.fx) S.fatigue=Math.max(0,S.fatigue+F.fx); log(`${F.n}：你說你再待一陣子。`,'l-key'); dirty.top=true;
+    ()=>{ $('fw-stay').onclick=()=>{ (S.endNo=S.endNo||[]).push([k,DAY]); if (F.fx) tire(F.fx); log(`${F.n}：你說你再待一陣子。`,'l-key'); dirty.top=true;
         openModal(`<h1>${F.n}</h1><p class="mlede">${F.no}</p>${F.fx?'<p class="sm">今晚有人幫你看著一陣子，比較不累。</p>':''}<div class="btnrow"><button class="pbtn" id="fw-on">繼續</button></div>`,()=>{ $('fw-on').onclick=()=>{ closeModal(false); then(); }; }); };
       if ($('fw-rest1')) $('fw-rest1').onclick=rest(1); if ($('fw-rest2')) $('fw-rest2').onclick=rest(2);
       $('fw-go').onclick=()=>{ closeModal(false); endRun(k); }; });

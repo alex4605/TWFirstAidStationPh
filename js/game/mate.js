@@ -49,10 +49,10 @@ const mateLog=()=>(S.mate=S.mate||{rx:0,back:0,other:0,use:{}});
 /** 同事拿走 n 個。架上不夠就有多少拿多少；他會看架子，所以帳面也跟著對 */
 function mateUse(d,n,to){
   const k=Math.min(d.have,n); takeStock(d,k,to||mateLog().use);
-  if (k<n){ d.book=d.have; d.counted=true; log(`同事要拿 ${drugShort(d)}，架上只夠 ${k} ${d.u}。`,'l-warn'); }
+  if (k<n){ stockFix(d); log(`同事要拿 ${drugShort(d)}，架上只夠 ${k} ${d.u}。`,'l-warn'); }
   dirty.stock=true; return k;
 }
-const mateStockIn=(d,n)=>{ d.have+=n; d.book+=n; dirty.stock=true; };
+const mateStockIn=(d,n)=>{ stockIn(d,n); dirty.stock=true; };
 const MATE_DO={
   rx(j){
     const M=mateLog(), p=patById[j.pid], d=drugById[j.flag?j.altD:j.d], fix=!!j.flag||!!j.corrected;      // 退回後重開的那一張，跟你退回的一樣算
@@ -104,8 +104,8 @@ function mateFinish(){
     S.t=Math.min(720,Math.max(S.t,j.t)); mateTakes(j);
   }
   const left=720-from; S.t=720; S.pending=[];
-  if (S.genOn) S.fuel=Math.max(0,S.fuel-left*(S.dim?.03:.052)); if (S.fuel<=0) S.genOn=false;
-  S.fatigue=Math.max(0,S.fatigue-left*REST_EASE);
+  if (S.genOn) burn(left*burnRate());
+  tire(-left*REST_EASE);
   openEve();
 }
 

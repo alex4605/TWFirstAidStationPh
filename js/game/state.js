@@ -44,6 +44,11 @@ function log(m,c){ if (c==='l-bad') sfx('bad');
   S.log.push({t:S.eve?eveClock():clock(S.t),m,c:c||''}); if(S.log.length>300)S.log.shift(); dirty.log=true;}
 let onMark=null;                                   // 突發事件用：這個決定記了什麼，當場告訴玩家
 /* env：缺東西這類不是你做錯的事，檢討時不拿來當「先顧這一項」的例子 */
+/** 變累（負的是休息）：0～100。疲勞只從這裡加減 */
+const tire=n=>{ S.fatigue=Math.max(0,Math.min(100,S.fatigue+n)); };
+/** 用掉幾公升油（負的是補油）。用完發電機就停 */
+const burn=n=>{ S.fuel=Math.max(0,S.fuel-n); if (!S.fuel) S.genOn=false; };
+const burnRate=()=>S.dim?.03:.052;
 function mark(k,good,txt,env){const e=S.comp[k]; if(!e)return; good?e.good++:e.bad++; if (onMark) onMark(good,txt);
   e.ev.push(env?{t:clock(S.t),good,txt,env}:{t:clock(S.t),good,txt});
   // 只留 30 筆時先丟最舊的「做對了」——AAR 要討論的是做錯的那幾筆

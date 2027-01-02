@@ -34,7 +34,7 @@ function tickChores(dt){
     if (id==='count' && botch){
       // 沒受過訓練的人「數」出來的數字，比不數更危險
       DRUGS.forEach(d=>{ if (d.st!=='ctrl' && chance(.35)){
-        d.book = Math.max(0, d.have + (chance(.5)?rint(1,4):-rint(1,4))); d.counted=false; } });
+        stockSet(d, d.have, Math.max(0, d.have + (chance(.5)?rint(1,4):-rint(1,4))), false); } });
       S.counted=true; (S.counts=S.counts||[]).push({t:S.t,by:rec.h.name});
       log(`${rec.h.name} 回報盤點完成。數字看起來很整齊。`,'l-warn');
       say(rec.h.name, `我照架上數的，應該都對。`, 4200);

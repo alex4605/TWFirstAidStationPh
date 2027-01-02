@@ -118,8 +118,8 @@ function worldJobs(f,k,after=0){
 }
 /** 馬上看得到的那些：油、疲勞、耗材、曝光 */
 function worldNow(f){
-  if (f.fuel){ S.fuel=Math.max(0,S.fuel+f.fuel); if (!S.fuel) S.genOn=false; }
-  if (f.tired) S.fatigue=Math.max(0,Math.min(100,S.fatigue+f.tired));
+  if (f.fuel){ burn(-f.fuel); }
+  if (f.tired) tire(f.tired);
   if (f.sup) S.sup[f.sup]=true;
   if (f.expo && S.t) bumpExpo(f.expo);
   if (f.heat) S.worldHeat=(S.worldHeat||1)*f.heat;

@@ -173,7 +173,7 @@ function answerMix(j){
   startWork(j.title, T.mix, ()=>{
     j.status='done'; j.doneAt=S.t;
     j.score=[j.picked.filter(i=>j.pts[i].ok).length, j.picked.filter(i=>!j.pts[i].ok).length];
-    if (j.drug){ const d=drugById[j.drug]; d.have=Math.max(0,d.have-j.dn); d.book=Math.max(0,d.book-j.dn); }
+    if (j.drug){ stockOut(drugById[j.drug],j.dn); }
     const ok=mixRight(j) && passed(j);
     mark('P12', ok, `臨場調製「${j.title}」：${ok?'濃度與標示正確':!mixRight(j)?'算錯了':'步驟不完整或有誤'}`);
     if (j.ctrl){ S.ctrlLedger.push({t:clock(S.t),d:drugById[j.drug].n,p:'稀釋備用',dual:passed(j)}); mark('P3', passed(j), `稀釋 ${drugShort(drugById[j.drug])}${passed(j)?'已登記並雙人核對':'的登記或核對不完整'}`); }

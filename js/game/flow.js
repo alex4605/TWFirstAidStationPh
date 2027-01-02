@@ -132,7 +132,7 @@ const FLOW_AFTER={
     j.rows.forEach((r,i)=>{
       const kept = j.ans[i]==='ok' || (r.err==='qty'&&j.ans[i]==='qty'); if (!kept) return;
       const d=r.own&&drugById[r.id];
-      if (d){ d.have+=r.err==='exp'?0:r.got.q; d.book+=j.ans[i]==='ok'?r.q:r.got.q; return; }
+      if (d){ stockIn(d, r.err==='exp'?0:r.got.q, j.ans[i]==='ok'?r.q:r.got.q); return; }
       if (r.err==='exp'||r.err==='cold') return;                       // 上架前貼標籤的時候才發現，只能報廢
       addOdd(r.got.id, r.got.q, `${j.from.where}送來的`); queueOdd(r.got.id, S.t+15+keyedRand('flowq'+r.got.id)*80);
     });

@@ -12,14 +12,11 @@ function unitsOf(j){
   if (!needsCount(j)) return 1;
   const v=vialOf(j); return v ? v.need : sigOf(j).total;
 }
-/** 從架上拿走 n 個，帳面同時記下。誰配的都一樣；to：記在誰今天用掉的量裡，沒寫就是你；帶去別的地方的（調撥、急救箱）給一個空的，不算用在病人身上 */
-function takeStock(d, n, to){ to=to||(S.used=S.used||{}); const k=Math.min(d.have,n); if (k>0) to[d.id]=(to[d.id]||0)+k;
-  d.have=Math.max(0,d.have-n); d.book=Math.max(0,d.book-n); }
 /** 走到架子前才發現這一格是空的：帳面歸零 */
 function shelfEmpty(d){
   if (d.have>0) return false;
   log(`${drugShort(d)} 架上已經沒有了${d.counted?'':`，帳面卻還寫著 ${d.book}`}。`,'l-bad');
-  d.book=0; d.counted=true; dirty.stock=dirty.detail=true; return true;
+  stockFix(d); dirty.stock=dirty.detail=true; return true;
 }
 /** 架上不夠配這一張：帳面改成實際數字，要多少記在工作單上。誰去拿的都一樣 */
 function foundShort(j, n){
@@ -27,7 +24,7 @@ function foundShort(j, n){
   if (!d.counted){
     // 帳面有、架上沒有——這就是不盤點的代價（同一張只記一次）
     log(`架上找不到那麼多 ${nm}。帳面是 ${d.book}，實際只有 ${d.have}。`,'l-bad');
-    d.book = d.have; d.counted = true;
+    stockFix(d);
     if (!j.short) mark('P4', false, `#${num(j)} 調劑時才發現 ${nm} 帳面與實際不符`);
   } else {
     // 早就知道架上有多少：這不是帳的問題，是真的不夠
@@ -408,7 +405,7 @@ function answerEmt(j, i){
     j.status='done'; j.doneAt=S.t;
     const g = j.res.filter(r=>r.v==='good').length;
     log(`${j.title} 處置結束（${g}／${j.steps.length} 步驟正確）。返回藥局。`, g===j.steps.length?'l-ok':'l-warn');
-    S.fatigue = Math.min(100,S.fatigue+14);
+    tire(14);
     startWork('返回藥局', T.back, toBench);
   }
   dirty.q=dirty.detail=true;

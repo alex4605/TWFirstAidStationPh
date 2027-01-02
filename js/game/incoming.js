@@ -51,7 +51,7 @@ function doIdentify(j, doIt){
   if (!doIt){
     j.status='done'; j.doneAt=S.t; j.skipped=true;
     j.items.forEach(it=>{ const d=drugById[it.id]; if(!d) return;
-      d.have+=it.n; d.book+=it.n; d.unverified=(d.unverified||0)+it.n; });
+      stockIn(d,it.n); d.unverified=(d.unverified||0)+it.n; });
     mark('P4', false, `${j.from} 送來的 ${j.items.length} 項沒有比對就上架（含量與商品名沒有確認）`);
     mark('P2', false, `未辨識的外來品項已進入可調劑的庫存`);
     log('※ 未辨識即上架。架上現在有你不確定含量的東西。','l-bad');
@@ -59,7 +59,7 @@ function doIdentify(j, doIt){
   }
   startWork(`品項辨識與換算（${j.from}）${name?`・${name}協助`:''}`, IDN_MIN(j), ()=>{
     j.status='done'; j.doneAt=S.t;
-    j.items.forEach(it=>{ const d=drugById[it.id]; if(!d) return; d.have+=it.n; d.book+=it.n; });
+    j.items.forEach(it=>{ const d=drugById[it.id]; if(!d) return; stockIn(d,it.n); });
     mark('P4', true, `${j.from} 送來的 ${j.items.length} 項完成學名、含量與效期比對後入庫`);
     mark('P2', true, `外來品項已換算規格並貼上中文標示`);
     if (name){ mark('P10', true, `${name} 協助完成外來品項辨識`); }
@@ -141,7 +141,7 @@ function answerScav(j){
       const should = r.ok==='in' ? `併入 ${short}，共 ${r.total} ${r.unit}` : SCAV_CH[r.ok];
       let v='good', note='';
       if (c==='in'){
-        d.have += r.total; d.book += n;                  // 架上多了實際的數量；帳面多了你寫的數字
+        stockIn(d,r.total,n);                  // 架上多了實際的數量；帳面多了你寫的數字
         if (r.ok==='in'){
           if (n!==r.total){ v='bad'; R.cntWrong++;
             note=`實際是 ${r.total} ${r.unit}，你寫 ${n}。${r.packTxt}。`; }
@@ -201,7 +201,7 @@ function answerLogi(j){
           const tg=pick(FOREIGN_TAGS);
           unknown.push({id, n, brand:tg.b, note:tg.note, name:d.n});
           got.push(`${drugShort(d)} +${n}（待辨識）`);
-        } else { d.have+=n; d.book+=n; got.push(`${drugShort(d)} +${n}`); }
+        } else { stockIn(d,n); got.push(`${drugShort(d)} +${n}`); }
       });
       if (unknown.length){
         log(`※ ${c.f} 送來的 ${unknown.length} 項不是我們慣用的廠牌，先放在待辨識區，還不能上架。`,'l-warn');

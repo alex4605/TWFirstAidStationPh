@@ -45,7 +45,7 @@ function answerCbrne(j,i){
     j.status='done'; j.doneAt=S.t;
     const g=j.res.filter(r=>r.v==='good').length;
     log(`${j.title} 處置結束（${g}／${j.steps.length} 步驟正確）。`, g===j.steps.length?'l-ok':'l-warn');
-    S.fatigue=Math.min(100,S.fatigue+18);
+    tire(18);
     if (!S.contaminated && j.atr!==0) takeStock(drugById.atr, ATR_USE);        // 解毒劑只有神經性毒劑那一題會用到
     dirty.stock=true;
     startWork(S.contaminated?'脫除防護裝備，刷洗被污染的走道':'脫除防護裝備與清潔消毒', T.doff+(S.contaminated?T.clean:0), ()=>{
@@ -130,7 +130,7 @@ function answerEmt2(j,i){
   const mins = rint(3,6)*T.aid;
   player.pos=[at[0],at[1]];
   startWork(`${j.title}（在${zoneById[j.zone].name}）`, mins, ()=>{
-    S.fatigue=Math.min(100,S.fatigue+5);
+    tire(5);
     log(`${j.title} 完成，返回藥局。佇列 ${pending().length} 項。`, o.v==='good'?'l-ok':'l-warn');
     toBench();
   });

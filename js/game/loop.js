@@ -132,6 +132,45 @@ function gpuMark(){ const gl=renderer && renderer.getContext(); if (gpuFlag && g
 function gpuBusy(){ const gl=renderer && renderer.getContext(); if (!gpuFlag || gl.isContextLost()) return false;
   if (gl.getSyncParameter(gpuFlag,gl.SYNC_STATUS)!==gl.SIGNALED) return true;
   gl.deleteSync(gpuFlag); gpuFlag=null; return false; }
+/* 待會要發生的事。放進 S.pending 的那一筆寫 {at:幾分, 名字:內容}，時間到了就照名字找這裡的一格 */
+const LATER={
+  follow:c=>{ pushJob({...FOLLOWUP[c.follow], t:S.t}); log('先前的諮詢回覆帶回了一張處方。','l-warn'); },
+  note:c=>say(c.note.who, c.note.txt, 5600),
+  steal:c=>doTheft(c.steal),
+  fam:familyTime, own:ownMeds,
+  favor:doFavor,                       // 大家知道你會什麼，來找你幫忙
+  odd:spawnOdd,                        // 清單以外的東西：有人來要、調好的有人來拿
+  mixed:c=>pickMixed(c.mixed),
+  boom:()=>farBoom(), sky:skyPass,
+  wld:c=>worldNews(c.wld),             // 傳聞有了結果
+  grab:()=>grabbed(), draw:()=>fetchDrawn(),
+  fu:c=>spawnFollowUp(c.fu),           // 給錯的藥，從別人的嘴裡回來
+  wq:c=>spawnWindowQ(c.wq),
+  idn:c=>pushJob({kind:'idn', t:S.t, ...c.idn}),
+  raidLoss(){                          // 警報時沒鎖的那個櫃子
+    const t=DRUGS.filter(d=>d.st==='ctrl'&&d.have>0); if (!t.length) return;
+    const d=pick(t), n=stockLeak(d,rint(1,3));
+    mark('P3',false,`空襲警報期間管制藥品櫃未上鎖，${drugShort(d)} 短少 ${n} ${d.u}`);
+    log(`※ 警報結束後清點：${drugShort(d)} 少了 ${n} ${d.u}。櫃子當時是開的。`,'l-bad');
+    dirty.stock=true;
+  },
+  remind({src:r}){                     // 先給一劑的那張，剩下的要有人回來要
+    log(`護理站問 #${num(r)} ${drugShort(r.drug)} 剩下的劑量什麼時候給。`,'l-warn');
+    say(pick2(NURSES,r), pick2(['藥師，@ 那張只拿到一劑，後面呢？','@ 下一次的時間快到了，剩下的好了嗎？','我來拿 @ 後面的份。你說先給一劑，我記在交班本上了。','@ 剛剛問我，後面的藥在哪裡。'],r).replace('@',r.pat.nm), 4600);
+  },
+  reissue({src:b}){
+    pushJob({kind:'rx',pid:b.pid,d:b.d,dose:b.dose,by:b.by,flag:b.flag,why:b.why,
+      alt:b.alt,altD:b.altD,ctrl:b.ctrl,stat:b.stat,reissued:true});
+    log(`${b.by} 把處方 #${num(b)} 原樣送回。`,'l-warn');
+  },
+  fix({src:b}){
+    if (b.reason==='stock' && !b.altD && b.drug.have<=0){
+      log(`${b.by}：「架上沒有就先不開這個。${b.pat.nm} 我用別的方式處理，等補給到了再說。」`,'l-ok'); return; }
+    pushJob({kind:'rx',pid:b.pid,d:b.altD||b.d,dose:'依你的建議修正',by:b.by,flag:null,corrected:true,
+      why:'這是依你的攔截建議開立的修正處方。'});
+    log(`${b.by} 依你的建議開立修正處方。`,'l-ok');
+  },
+};
 function step(dt){
   while (S.nextJob<JOBS.length && S.t>=JOBS[S.nextJob].t){
     const spec = JOBS[S.nextJob++];
@@ -154,53 +193,17 @@ function step(dt){
     const c = S.pending[i];
     if (S.t<c.at) continue;
     S.pending.splice(i,1);
-    if (c.follow){ pushJob({...FOLLOWUP[c.follow], t:S.t}); log('先前的諮詢回覆帶回了一張處方。','l-warn'); continue; }
-    if (c.note){ say(c.note.who, c.note.txt, 5600); continue; }
-    if (c.steal){ doTheft(c.steal); continue; }
-    if (c.fam){ familyTime(c); continue; }
-    if (c.own){ ownMeds(c); continue; }
-    if (c.favor){ doFavor(c); continue; }              // 大家知道你會什麼，來找你幫忙
-    if (c.odd){ spawnOdd(c); continue; }                 // 清單以外的東西：有人來要、調好的有人來拿
-    if (c.mixed){ pickMixed(c.mixed); continue; }
-    if (c.boom){ farBoom(); continue; }
-    if (c.sky){ skyPass(c); continue; }
-    if (c.wld){ worldNews(c.wld); continue; }           // 傳聞有了結果
-    if (c.grab){ grabbed(); continue; }
-    if (c.draw){ fetchDrawn(); continue; }
-    if (c.fu){ spawnFollowUp(c.fu); continue; }        // 給錯的藥，從別人的嘴裡回來
-    if (c.wq){ spawnWindowQ(c.wq); continue; }
-    if (c.idn){ pushJob({kind:'idn', t:S.t, ...c.idn}); continue; }
-    if (c.raidLoss){                      // 警報時沒鎖的那個櫃子
-      const t=DRUGS.filter(d=>d.st==='ctrl'&&d.have>0);
-      if (t.length){ const d=pick(t), n=Math.min(d.have,rint(1,3)); d.have-=n;
-        mark('P3',false,`空襲警報期間管制藥品櫃未上鎖，${drugShort(d)} 短少 ${n} ${d.u}`);
-        log(`※ 警報結束後清點：${drugShort(d)} 少了 ${n} ${d.u}。櫃子當時是開的。`,'l-bad');
-        dirty.stock=true; }
-      continue; }
-    if (c.remind){                          // 先給一劑的那張，剩下的要有人回來要
-      const r=c.src;
-      log(`護理站問 #${num(r)} ${drugShort(r.drug)} 剩下的劑量什麼時候給。`,'l-warn');
-      say(pick2(NURSES,r), pick2(['藥師，@ 那張只拿到一劑，後面呢？','@ 下一次的時間快到了，剩下的好了嗎？','我來拿 @ 後面的份。你說先給一劑，我記在交班本上了。','@ 剛剛問我，後面的藥在哪裡。'],r).replace('@',r.pat.nm), 4600);
-      continue; }
-    const b = c.src;
-    if (c.reissue){ pushJob({kind:'rx',pid:b.pid,d:b.d,dose:b.dose,by:b.by,flag:b.flag,why:b.why,
-      alt:b.alt,altD:b.altD,ctrl:b.ctrl,stat:b.stat,reissued:true});
-      log(`${b.by} 把處方 #${num(b)} 原樣送回。`,'l-warn'); }
-    else if (b.reason==='stock' && !b.altD && b.drug.have<=0)
-      log(`${b.by}：「架上沒有就先不開這個。${b.pat.nm} 我用別的方式處理，等補給到了再說。」`,'l-ok');
-    else { pushJob({kind:'rx',pid:b.pid,d:b.altD||b.d,dose:'依你的建議修正',by:b.by,flag:null,corrected:true,
-      why:'這是依你的攔截建議開立的修正處方。'});
-      log(`${b.by} 依你的建議開立修正處方。`,'l-ok'); }
+    const k=Object.keys(c).find(x=>Object.hasOwn(LATER,x)); if (!k) throw new Error('不認得的待辦：'+Object.keys(c).join(' ')); LATER[k](c);
   }
   if (S.parked && !S.task && !statWaiting() && atPlace('pharm')){ const j=selJob(); if (!(j && j.stat && S.t-j.doneAt<2)) unpark(); }      // 剛做完的 STAT 先讓人看一眼結果
   if (S.task){ S.task.remain-=dt;
     if (S.task.remain<=0){ const f=S.task.then, w=S.task.walk; S.task=(S.taskStack&&S.taskStack.length)?S.taskStack.pop():null;
       if (S.task) log(`回到「${S.task.n}」。`); if(f){ if (!w) sfx('done'); f(); } }
     dirty.detail=true; }
-  if (S.genOn && S.fuel>0){ S.fuel=Math.max(0,S.fuel-dt*(S.dim?.03:.052));
-    if (S.fuel<=0){ S.genOn=false; log('※ 發電機油用罄。','l-bad'); } }
+  if (S.genOn && S.fuel>0){ burn(dt*burnRate());
+    if (!S.genOn){ log('※ 發電機油用罄。','l-bad'); } }
   if (S.off){ stepOff(dt); return; }
-  S.fatigue = Math.min(100,S.fatigue+dt*0.065*stamina()*tiredBy()*(S.fresh?FRESH:1));    // 一整個白班不休息，下午就會累到要自己核對
+  tire(dt*0.065*stamina()*tiredBy()*(S.fresh?FRESH:1));    // 一整個白班不休息，下午就會累到要自己核對
   tickBg(dt); tickHelperWork(dt); tickChatter(dt); tickPatrol(dt); tickArrive(dt);
   tickCold(dt); tickThreat(dt); tickGate(dt); stepWar(); tickRounds(); tickWaiting();
   for (const j of pending()){

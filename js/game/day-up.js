@@ -22,7 +22,7 @@ const upHeat=()=>S.peace?0:['rain','fog'].includes(skyNow())?DAY_HEAT*.35:DAY_HE
 /** 現在可能遇到的：白天夜裡、戰局、地點、第幾天都要對 */
 const meetPool=night=>STREET_MEET.filter(m=>(!m.at||m.at===(night?'n':'d')) && (!m.ev||cameToday(m.ev)) && (!m.after||(S.metDid||[]).some(x=>x[0]+':'+x[1]===m.after&&x[2]<DAY)) && (S.peace?m.st==='peace':m.st?m.st===warStage():true) && (!m.pl||m.pl.split(' ').includes(me().place)) && warDay()>=(m.from||1) && (!m.near||postNow().t>=m.near[0]&&postNow().t<=m.near[1]));
 function meetFx(fx){
-  if (!fx) return; if (fx.tired) S.fatigue=Math.max(0,S.fatigue+fx.tired);
+  if (!fx) return; if (fx.tired) tire(fx.tired);
   if (fx.expo && !S.peace){ if (S.eve) S.eve.expo+=fx.expo; else bumpExpo(fx.expo); }
 }
 /** 他在跟你說話：兩種回法。走開、去做別的，就是沒有回 */
@@ -113,7 +113,7 @@ function gateDo(id){
       hush(); if (!D.went){ D.went=true; S.upDays=(S.upDays||0)+1; } D.up=true; D.min=0; D.called=false; player.pos=[UP.x-.4,UP.z+2.4]; player.yaw=Math.PI; player.face=null; showStreet(true);
       D.said={who:S.peace?'':G.n, t:S.peace?streetLook(false):G.go}; D.look=streetLook(false); dirty.detail=dirty.top=true; passBy(); });
     return; }
-  if (id==='sun'){ D.did.sun=true; gateWork('靠著牆站一會兒',T.daySun,()=>{ S.fatigue=Math.max(0,S.fatigue-DAY_REST); D.look=null; if (D.up) D.said={who:'',t:dayStill()}; dirty.top=dirty.detail=true; }); return; }
+  if (id==='sun'){ D.did.sun=true; gateWork('靠著牆站一會兒',T.daySun,()=>{ tire(-DAY_REST); D.look=null; if (D.up) D.said={who:'',t:dayStill()}; dirty.top=dirty.detail=true; }); return; }
   if (id==='watch') gateWork('看一下來往的人',T.dayWatch,()=>{ D.look=null; if (D.up) D.said=nextMeet(false); dirty.detail=true; });
 }
 /** 每一小段時間：待多久了、上面有沒有東西 */

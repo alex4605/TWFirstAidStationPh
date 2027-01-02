@@ -77,7 +77,7 @@ const HANDS={
     mark(j,i){ const e=Math.abs(HANDS.tally.total(j,i)-j.rows[i].q); return !e?'good':e<j.rows[i].per?'mid':'bad'; },
     left:j=>`點好 ${j.rows.filter((r,i)=>HANDS.tally.total(j,i)>0).length}／${j.rows.length} 樣`,
     miss:(j,i)=>`你點 ${HANDS.tally.total(j,i)} 顆，架上 ${j.rows[i].q} 顆`,
-    after(j,m){ j.rows.forEach((r,i)=>{ const d=drugById[r.id]; if (m[i]==='good'){ d.counted=true; d.book=d.have; } else { d.counted=false; d.book=Math.max(0,HANDS.tally.total(j,i)-(r.q-d.have)); } });
+    after(j,m){ j.rows.forEach((r,i)=>{ const d=drugById[r.id]; if (m[i]==='good') stockFix(d); else stockSet(d, d.have, Math.max(0,HANDS.tally.total(j,i)-(r.q-d.have)), false); });
       const off=j.rows.filter((r,i)=>m[i]==='good'&&r.book!==r.q).length; say(j.who,off?`帳面有 ${off} 樣不對，還好你點過。`:'數字都對得上。這種日子，對得上就很好了。',4800); } },
 
   par:{ name:'補急救箱', comp:'P12',

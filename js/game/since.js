@@ -26,7 +26,7 @@ function oldStock(n){
 /** 開站時做一次（接續的日子照昨天留下的樣子，不再套） */
 function applySince(){
   const w=sinceOf(); if (!w.shift) return;
-  DRUGS.forEach(d=>{ const s=stockSince(d,w); d.have=s.have; d.book=s.book; d.counted=d.st==='ctrl'; });
+  DRUGS.forEach(d=>{ const s=stockSince(d,w); stockSet(d,s.have,s.book,d.st==='ctrl'); });
   S.fuel=Math.max(40,S.fuel+w.fuel);
   if (w.shift<0) Object.keys(S.sup).forEach(k=>{ S.sup[k]=true; });
   if (w.had) oldStock(w.had).forEach(id=>{ addOdd(id, OFFLIST[id].q, '前幾天搜刮回來的'); oddOf(id).old=1; });

@@ -51,6 +51,11 @@ for (const f of js) {
 }
 
 /* 3a. 先一支一支看語法：全部接在一起才看的話，只會說「某個地方少了括號」，不知道是哪一支 */
+/* 疲勞只從 tire() 加減（上下限才不會漏）；指定一個值（讀存檔、開場）可以 */
+js.filter(f => f !== 'js/game/state.js').forEach(f => eachLine(f, (l, at) => { if (/S\.fatigue\s*([-+]=|=[^=;]*S\.fatigue)/.test(l)) fail(at, '疲勞用 tire(n) 加減'); }));
+/* 架上、帳面、核對過，三個數字要一起動。只有 stock.js（和開場擺庫存的 data/drugs.js）可以直接寫 */
+js.filter(f => !['js/game/stock.js', 'js/data/drugs.js'].includes(f)).forEach(f => eachLine(f, (l, at) => {
+  if (/\.(have|book)\s*([-+*/]?=(?!=)|\+\+|--)/.test(l.replace(/\b(j|S\.sup)\.(have|book)\b/g, '')) || /\bd\.counted\s*=(?!=)\s*true/.test(l)) fail(at, '不要直接改庫存：用 stockIn／stockOut／stockLeak／stockFix／stockSet（js/game/stock.js）'); }));
 for (const f of js) try { new vm.Script(read(f), { filename: f }); } catch (e) { fail(`${f}:${(/:(\d+)/.exec(e.stack) || [])[1] || '?'}`, `語法錯誤：${e.message}`); }
 
 /* 3b. 全部接在一起要能通過語法檢查：兩支檔案各自宣告同名的 const／let，後面那一支會整支載不進來，單獨看每一支都沒有錯 */
@@ -107,7 +112,7 @@ for (const f of PLAIN.map(x => `js/${x}.js`)) { if (!js.includes(f)) { fail(f, '
   eachLine(f, (l, at) => { const m = /\d\s*(?:mg|mcg|μg|mL|ml|cc|IU|毫克|毫升|單位)(?![\w])|(?:每次|一次|吃)\s*[\d一二兩三四半]+\s*[顆錠粒片]|每\s*[\d一二兩三四五六八]+\s*小時(?:一次|吃|給)/.exec(l); if (m) fail(at, `這裡不放劑量與用法（「${m[0].trim()}」）：這個檔案沒有藥師審閱。要寫就放進題庫`); }); }
 
 /* 11. 測試只能變多。真的要合併或拿掉，先跟使用者說，再改這個數字 */
-const tests = walk('tests').filter(f => f.endsWith('.test.mjs')).reduce((a, f) => a + (code(read(f)).match(/(?<![\w.])test\(/g) || []).length, 0), TESTS = 410;
+const tests = walk('tests').filter(f => f.endsWith('.test.mjs')).reduce((a, f) => a + (code(read(f)).match(/(?<![\w.])test\(/g) || []).length, 0), TESTS = 417;
 if (tests < TESTS) fail('tests/', `測試從 ${TESTS} 條變成 ${tests} 條：不可以刪測試來讓檢查變綠`);
 
 if (bad.length) { console.error(`✖ 靜態檢查：${bad.length} 個問題\n` + bad.map(b => '  ' + b).join('\n')); process.exit(1); }
