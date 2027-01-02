@@ -117,7 +117,7 @@ function renderOdd(j){
 function answerOdd(j, i){
   const o=j.opts[i], c=OFF_CASES[j.id], n=OFFLIST[j.id].n;
   startWork(`處理非標準品項：${n}`, askMins(j), ()=>{
-    j.status='done'; j.doneAt=S.t; j.picked=i;
+    endJob(j); j.picked=i;
     if (o.v==='good') useOdd(j.id, c.use);
     mark(c.k, o.v==='good', `非標準品項 ${n}：${o.v==='good'?'判斷正確':o.v==='mid'?'處理不完整':'判斷錯誤'}`);
     log(`${n}：${o.v==='good'?'處理好了。':o.v==='mid'?'方向對，但不完整。':'這樣處理是錯的。'}`, o.v==='good'?'l-ok':o.v==='mid'?'l-warn':'l-bad');
@@ -166,14 +166,14 @@ function renderMix(j){
     else n.oninput=()=>{ j.num=n.value; moved(); };
     if (n) n.onchange=()=>{ dirty.detail=true; };
     go.onclick=()=>{ if (mixReady(j)&&!mixShort(j)) answerMix(j); };
-    if (no) no.onclick=()=>{ j.status='gone'; j.doneAt=S.t; j.gone=`材料不夠，沒有調成。${j.who} 去想別的辦法了。`; mark('P4',true,`${j.title}：材料不足，如實告知`,1); log(`${j.title}：材料不夠，如實告訴 ${j.who}。`,'l-warn'); dirty.q=dirty.detail=true; };
+    if (no) no.onclick=()=>{ endJob(j,'gone'); j.gone=`材料不夠，沒有調成。${j.who} 去想別的辦法了。`; mark('P4',true,`${j.title}：材料不足，如實告知`,1); log(`${j.title}：材料不夠，如實告訴 ${j.who}。`,'l-warn'); dirty.q=dirty.detail=true; };
   }
 }
 function answerMix(j){
   startWork(j.title, T.mix, ()=>{
-    j.status='done'; j.doneAt=S.t;
+    endJob(j);
     j.score=[j.picked.filter(i=>j.pts[i].ok).length, j.picked.filter(i=>!j.pts[i].ok).length];
-    if (j.drug){ const d=drugById[j.drug]; d.have=Math.max(0,d.have-j.dn); d.book=Math.max(0,d.book-j.dn); }
+    if (j.drug){ stockOut(drugById[j.drug],j.dn); }
     const ok=mixRight(j) && passed(j);
     mark('P12', ok, `臨場調製「${j.title}」：${ok?'濃度與標示正確':!mixRight(j)?'算錯了':'步驟不完整或有誤'}`);
     if (j.ctrl){ S.ctrlLedger.push({t:clock(S.t),d:drugById[j.drug].n,p:'稀釋備用',dual:passed(j)}); mark('P3', passed(j), `稀釋 ${drugShort(drugById[j.drug])}${passed(j)?'已登記並雙人核對':'的登記或核對不完整'}`); }

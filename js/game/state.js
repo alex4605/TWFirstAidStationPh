@@ -21,6 +21,10 @@ const COMP = {
   P14:['物資調撥與外部協調','對外請求與被徵調時的依據、優先順序與紀錄'],
   P15:['現場秩序與情緒處理','窗口前的憤怒、悲傷與急性壓力：先處理人，再處理事，而且不用藥去解決情緒'],
 };
+/* 哪一塊要重畫。遊戲改了狀態就把那一塊設成 true，畫面（ui/render.js）下一格才畫 */
+const dirty={top:true,q:true,stock:true,detail:true,log:true,helpers:true,bg:true,speech:true};
+/* 你站在哪、面向哪 */
+const player = {pos:[BENCH[0],BENCH[1]+2.5], yaw:Math.PI, tilt:0, keys:{}, wide:false};
 const S = {
   t:0, speed:1, running:false, over:false, autopause:true,
   jobs:[], nextJob:0, sel:null, nextN:1,
@@ -44,6 +48,11 @@ function log(m,c){ if (c==='l-bad') sfx('bad');
   S.log.push({t:S.eve?eveClock():clock(S.t),m,c:c||''}); if(S.log.length>300)S.log.shift(); dirty.log=true;}
 let onMark=null;                                   // 突發事件用：這個決定記了什麼，當場告訴玩家
 /* env：缺東西這類不是你做錯的事，檢討時不拿來當「先顧這一項」的例子 */
+/** 變累（負的是休息）：0～100。疲勞只從這裡加減 */
+const tire=n=>{ S.fatigue=Math.max(0,Math.min(100,S.fatigue+n)); dirty.top=true; };
+/** 用掉幾公升油（負的是補油）。用完發電機就停 */
+const burn=n=>{ S.fuel=Math.max(0,S.fuel-n); if (!S.fuel) S.genOn=false; dirty.top=true; };
+const burnRate=()=>S.dim?.03:.052;
 function mark(k,good,txt,env){const e=S.comp[k]; if(!e)return; good?e.good++:e.bad++; if (onMark) onMark(good,txt);
   e.ev.push(env?{t:clock(S.t),good,txt,env}:{t:clock(S.t),good,txt});
   // 只留 30 筆時先丟最舊的「做對了」——AAR 要討論的是做錯的那幾筆

@@ -92,6 +92,7 @@ function restoreSave(s){
   for (const {k,L,all,was} of keep){                                    // 內容換回目前這一版；清單也以目前這一版為準
     all.forEach((o,i)=>{ for (const f in o) if (!LIVE[k].includes(f) && !(f in was[i])) delete o[f]; Object.assign(o,was[i]); });
     L.length=0; L.push(...all); }
+  DRUGS.forEach(d=>stockSet(d,d.have,d.book,d.counted));                // 上一版的存檔可能標了已核對、數字卻不一樣
   oddRenew();
   setWho(S.who);                                                        // 時間表跟著身分走；舊存檔沒有身分，就是原本那一套
   gateLand(); player.yaw=R.yaw; CARRY=R.CARRY; rng.at(s.rng); lastSave=S.t;

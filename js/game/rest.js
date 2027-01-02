@@ -26,7 +26,7 @@ function restBegin(){
   log('今天休息。調劑檯有代班藥師。','l-key'); dirty.top=dirty.q=dirty.detail=dirty.bg=true;
 }
 /** 休息日往前走一小段（loop.js 的 step 叫的） */
-function stepOff(dt){ S.fatigue=Math.max(0,S.fatigue-dt*REST_EASE); tickGate(dt); dirty.top=true; if (S.t>=720) openEve(); }
+function stepOff(dt){ tire(-dt*REST_EASE); tickGate(dt); dirty.top=true; if (S.t>=720) openEve(); }
 
 /* ---------- 在站裡走 ---------- */
 function restHere(){ const p=player.pos; if (Math.hypot(p[0]-EVE_BED[0],p[1]-EVE_BED[1])<1.9) return 'bed'; return ['pharm','obs','pub','ramp'].find(id=>inZone(p,id))||null; }
@@ -45,7 +45,7 @@ function tickRest(raw){
 const restActs=at=>Object.keys(REST_DO).filter(k=>REST_DO[k].at===at).map(k=>{ const a=REST_DO[k], n=(S.restDid||{})[k]||0; return {id:k, n:a.n, why:n>=a.max?'今天做過了。':a.why, min:T[a.min], done:n>=a.max}; });
 function restDo(id){
   const a=REST_DO[id]; if (!offDay() || S.task || S.restHere!==a.at || restActs(a.at).find(x=>x.id===id).done) return;
-  S.restSaid=null; startWork(a.n,Math.min(T[a.min],720-S.t),()=>{ const D=S.restDid; D[id]=(D[id]||0)+1; S.fatigue=Math.max(0,S.fatigue-a.ease); S.restSaid={who:'',t:a.t[(DAY+D[id]-1)%a.t.length]}; dirty.top=dirty.detail=true; });
+  S.restSaid=null; startWork(a.n,Math.min(T[a.min],720-S.t),()=>{ const D=S.restDid; D[id]=(D[id]||0)+1; tire(-a.ease); S.restSaid={who:'',t:a.t[(DAY+D[id]-1)%a.t.length]}; dirty.top=dirty.detail=true; });
 }
 /** 什麼都不做，讓時間過去。night：一路到晚上 */
 function restWait(night){
@@ -65,8 +65,8 @@ function restNight(){
 /** 代班藥師今天用掉的、補進來的：帳面都有記。照種子算，不抽主亂數 */
 function restStock(){
   const L=DRUGS.filter(d=>d.st==='rt');
-  L.forEach(d=>{ const r=keyedRand('restuse'+DAY+d.id); if (r>.6 || d.have<=0) return; const n=Math.min(d.have,Math.round(d.q*(.03+r*.12))); d.have-=n; d.book=Math.max(0,d.book-n); });
-  L.slice().sort((a,b)=>a.have/a.q-b.have/b.q).slice(0,6).forEach(d=>{ const s=d.q>=100?10:1, n=Math.max(s,Math.round(d.q*.2/s)*s); d.have+=n; d.book+=n; });
+  L.forEach(d=>{ const r=keyedRand('restuse'+DAY+d.id); if (r>.6 || d.have<=0) return; const n=Math.min(d.have,Math.round(d.q*(.03+r*.12))); stockOut(d,n); });
+  L.slice().sort((a,b)=>a.have/a.q-b.have/b.q).slice(0,6).forEach(d=>{ const s=d.q>=100?10:1, n=Math.max(s,Math.round(d.q*.2/s)*s); stockIn(d,n); });
   dirty.stock=true;
 }
 /** 日誌那一行 */

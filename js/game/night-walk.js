@@ -27,8 +27,7 @@ function eveCar(){
 function eveSign(by){
   const c=S.eve&&S.eve.car; if (!c || c.st==='done') return;
   c.st='done'; c.by=by;
-  c.rows.forEach(r=>{ const d=drugById[r.id]; if (d.counted) d.book=d.have;
-    d.have+=r.real; d.book+=r.seen?r.real:r.n; if (!r.seen) d.counted=false; });
+  c.rows.forEach(r=>{ const d=drugById[r.id]; stockIn(d, r.real, r.seen?r.real:r.n); if (!r.seen) d.counted=false; });
   const left=c.rows.filter(r=>!r.seen).length;
   if (by==='me') mark('P4',!left,left?`夜間運補有 ${left} 箱沒有點，直接照單子入帳`:'夜間運補逐箱點收，照實際數量入帳');
   log(`夜間運補 ${c.rows.length} 箱入庫：${c.rows.map(r=>drugShort(drugById[r.id])).join('、')}。${left?`有 ${left} 箱沒有數，帳面照單子寫。`:'每一箱都數過。'}`,left?'l-warn':'l-ok');
@@ -149,7 +148,7 @@ function eveCtrl(same){
   const E=S.eve, X=E.ctrl; if (!eveOn() || E.open!=='ctrl' || !X) return;
   const d=X.L[X.i], ok=(d.have===ctrlBook(d))===same;
   if (!ok){ X.miss=true; dirty.detail=true; return; }
-  if (!same){ log(`${drugShort(d)} 簿冊寫 ${ctrlBook(d)}，櫃子裡是 ${d.have}，已經照實更正並註明。`,'l-warn'); d.book=d.have; dirty.stock=true; }
+  if (!same){ log(`${drugShort(d)} 簿冊寫 ${ctrlBook(d)}，櫃子裡是 ${d.have}，已經照實更正並註明。`,'l-warn'); stockFix(d); dirty.stock=true; }
   X.miss=false; X.i++;
   if (X.i>=X.L.length){ E.open=null; E.ctrl=null; E.did.ctrl=true; sfx('done'); E.said='都對過了。你把櫃子鎖好，在簿冊上簽了名字和時間。'; }
   dirty.detail=true;

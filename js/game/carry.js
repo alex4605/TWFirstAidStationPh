@@ -68,11 +68,11 @@ function applyCarry(){
   try { CARRY = JSON.parse(localStorage.getItem(CARRY_KEY(DAY))||'null'); } catch(e){ CARRY=null; }
   if (!usableCarry(CARRY)){ CARRY=null; return false; }
   CARRY=cleanCarry(CARRY);
-  DRUGS.forEach(d=>{ const c=CARRY.drugs[d.id]; if (c){ d.have=c[0]; d.book=c[1]; d.counted=!!c[2]; d.unverified=c[3]||0; } });
+  DRUGS.forEach(d=>{ const c=CARRY.drugs[d.id]; if (c){ stockSet(d,c[0],c[1],c[2]); d.unverified=c[3]||0; } });
   nightWake(CARRY);
   // 歸零的常用藥：夜裡有人分一點過來，撐一天用。管制和冷藏的不會這樣送
   S.nightAid = keyedShuffle(DRUGS.filter(d=>d.have<=0 && d.st==='rt'),'aid'+DAY).slice(0,AID_MAX).map(d=>{
-    const n=d.q>=100 ? Math.ceil(d.q*.12/10)*10 : Math.ceil(d.q*.12); d.have+=n; d.book+=n; return d.id; });
+    const n=d.q>=100 ? Math.ceil(d.q*.12/10)*10 : Math.ceil(d.q*.12); stockIn(d,n); return d.id; });
   S.sup = {...S.sup, ...CARRY.sup};
   // 清單以外的東西（較早的存檔沒有這一塊）
   S.oddSeen = Array.isArray(CARRY.oddSeen) ? CARRY.oddSeen.map(id=>ODD_WAS[id]||id) : [];

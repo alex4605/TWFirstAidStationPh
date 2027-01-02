@@ -10,7 +10,7 @@ const WAIT = {                       // [來催, 不等了]（分鐘，寫在 T�
 const waitOf = j => { const f=WAIT[j.kind==='rx'&&j.stat?'stat':j.kind]; return f?f(j):null; };
 /** 再放幾分鐘對方就不等了（沒有期限的工作回傳 null） */
 const waitLeft = j => { const w=waitOf(j); return w&&j.status==='pending' ? w[1]+(j.grace||0)-(S.t-j.issued) : null; };
-const beingDone = j => yours(j) || j.step>0 || !!j.taken || S.helpers.some(r=>(r.job&&r.job.j===j)||(r.edu&&r.edu.j===j));
+const beingDone = j => yours(j) || j.step>0 || !!j.taken || S.helpers.some(r=>(r.job&&r.job.j===j)||(r.edu&&r.edu.j===j)||(r.temp&&r.temp.j===j));
 function tickWaiting(){
   for (const j of pending()){
     const w=waitOf(j); if (!w) continue;
@@ -49,7 +49,7 @@ const pick2=(arr,j)=>arr[Math.floor(keyedRand('wait'+j.n)*arr.length)];        /
 /** 不等了。管制與冷藏藥品有上鎖、有看管，架上也可能不夠：這幾種拿不走，只能取消 */
 function giveUp(j){
   endSkip();
-  j.status='gone'; j.doneAt=S.t; dirty.q=dirty.detail=dirty.stock=true;
+  endJob(j,'gone'); dirty.q=dirty.detail=dirty.stock=true;
   if (SCENE[j.kind]){
     j.gone=`${pick2(NURSES,j)} 放下手上的事過去接手了。這件事在你面前放了 ${Math.round(S.t-j.issued)} 分鐘。`;
     mark(SCENE[j.kind][0],false,`#${num(j)} ${j.title}：等了 ${Math.round(S.t-j.issued)} 分鐘沒有過去，由別人接手`); log(`#${num(j)} ${j.title}：別人過去接手了。`,'l-warn'); return;
@@ -65,7 +65,7 @@ function giveUp(j){
     j.gone=`${j.by} 等不到藥，取消了這張處方。${j.pat.nm} 沒有拿到 ${rxShort(j)}。`;
     mark('P1',false,`#${num(j)} ${j.pat.nm} 的處方等候過久，被開立者取消`); log(`#${num(j)} ${j.by} 等不到，取消了。`,'l-warn'); return;
   }
-  d.have-=n; d.counted=false; j.selfTaken=true; j.pat.given.push({d:d.id,t:S.t,n:j.n});                // 帳面沒有人改
+  stockLeak(d,n); j.selfTaken=true; j.pat.given.push({d:d.id,t:S.t,n:j.n});                // 帳面沒有人改
   j.gone=`${nurse} 自己進藥局拿走了 ${rxShort(j)}。沒有人核對處方，也沒有登記——帳面跟架上又差了一筆。`;
   mark('P1',false,`#${num(j)} ${j.pat.nm} 的藥沒有經過藥師核對就被拿走`);
   log(`※ #${num(j)} ${nurse} 等不到，自己進藥局拿了 ${rxShort(j)}。沒有核對，也沒有登記。`,'l-bad');

@@ -80,6 +80,6 @@ function doFavor(c){
   if (S.task || S.parked || S.gate&&S.gate.up){ S.pending.push({...c, at:S.t+5}); return; }
   say(a.ask[0], a.ask[1], 5200);
   startWork(`幫忙：${a.n}`, T.favor, ()=>{ const f=a.fx||{};
-    if (f.fuel) S.fuel=Math.min(300,S.fuel+f.fuel); if (f.expo) S.expo=Math.max(0,S.expo+f.expo); if (f.fatigue) S.fatigue=Math.max(0,Math.min(100,S.fatigue+f.fatigue));
+    if (f.fuel) S.fuel=Math.min(300,S.fuel+f.fuel); if (f.expo) S.expo=Math.max(0,S.expo+f.expo); if (f.fatigue) tire(f.fatigue);
     dirty.top=true; log(a.done,'l-ok'); });
 }

@@ -257,7 +257,7 @@ function applyWho(){
   JOBS.sort((a,b)=>a.t-b.t);
   if (S.duty==='half') splitDay();     // 今天有兩個人：一部分歸同事
   if (DAY<=4 || !CARRY){ if (p.fuel) S.fuel+=p.fuel; if (BAG[w.bag].ice) S.iceReady=true;
-    S.fatigue=Math.max(0,(f.fresh?0:S.fatigue)+meParts(w).reduce((a,p)=>a+(p.tired||0),0));
+    if (f.fresh) S.fatigue=0; tire(meParts(w).reduce((a,p)=>a+(p.tired||0),0));
     if (WHY[w.why].brings) oldStock(WHY[w.why].brings).forEach(id=>addOdd(id, OFFLIST[id].q, '你自己帶來的')); }      // 接續的班：油和疲勞從昨天帶過來
   const fam=FAMILY[w.family];
   if (fam.visit) [[90,250],[430,600]].forEach(([a,b],i)=>S.pending.push({at:freeTime('fam'+i,a,b), fam:'visit', i}));
@@ -278,10 +278,10 @@ function farBoom(){
 /** 家人來窗口，或是終於有消息。手上有事就等一下再來 */
 function familyTime(c){
   if (S.task || S.parked || S.commsDown>S.t && c.fam==='news'){ S.pending.push({...c, at:S.t+5}); return; }
-  if (c.fam==='news'){ S.fatigue=Math.max(0,S.fatigue-20); dirty.top=true;
+  if (c.fam==='news'){ tire(-20); dirty.top=true;
     log('手機亮了一下。家人傳來兩個字：平安。','l-ok'); narrate('你把那兩個字看了三遍，然後把手機放回抽屜。'); return; }
   say('家人', c.i?'我把晚餐放在這裡。你忙，我不吵你。':'你有沒有吃東西？我就來看一眼。', 5200);
-  startWork('跟家人說幾句話', T.fam, ()=>{ S.fatigue=Math.max(0,S.fatigue-6); log('家人回去了。你把口罩戴好，回到檯前。','l-ok'); });
+  startWork('跟家人說幾句話', T.fam, ()=>{ tire(-6); log('家人回去了。你把口罩戴好，回到檯前。','l-ok'); });
 }
 
 /* ---------- 選了會怎樣 ----------

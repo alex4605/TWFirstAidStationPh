@@ -79,13 +79,13 @@ function spawnWindowQ(c){
 function answerWq(j, i){
   const o=j.opts[i];
   startWork(`回答窗口的問題`, skilled(j,T.wq), ()=>{
-    j.status='done'; j.doneAt=S.t; j.picked=i;
+    endJob(j); j.picked=i;
     const dn=drugShort(j.src.drug);
     if (o.v==='good'){ mark('P6', true, `窗口交付 ${dn} 時回答正確`); log(`回答 ${j.who}：${dn} 的問題。`,'l-ok'); }
     else { mark('P6', false, `窗口交付 ${dn} 時的回答${o.v==='mid'?'不完整':'有誤'}`);
       log(`回答 ${j.who} 的問題——${o.v==='mid'?'不完整':'說錯了'}。`, o.v==='mid'?'l-warn':'l-bad'); }
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 function renderWq(j){
   renderChoiceJob(j, {

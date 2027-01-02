@@ -26,7 +26,7 @@ function evtChoice(title, kicker, body, opts){
 function grabbed(){
   const L=DRUGS.filter(d=>['tra','iv'].includes(d.cat) && !['ctrl','cold'].includes(d.st) && d.have>=8);
   if (!L.length) return;
-  keyedShuffle(L,'grab').slice(0,3).forEach((d,i)=>{ d.have-=Math.max(1,Math.round(d.have*(.06+.08*keyedRand('grab'+i)))); d.counted=false; });
+  keyedShuffle(L,'grab').slice(0,3).forEach((d,i)=>{ stockLeak(d, Math.max(1,Math.round(d.have*(.06+.08*keyedRand('grab'+i))))); });
   log('※ 剛才那一陣，醫護自己從架上拿了外傷用的東西，沒有人登記。帳面又不準了，有空要再盤一次。','l-warn'); dirty.stock=dirty.bg=true;
 }
 /* 一種突發事件一格。要加新的，加一格就好 */
@@ -54,7 +54,7 @@ const EVT_DO={
           startWork('警報疏散', rint(6,10), ()=>log('警報解除，回到藥局。','l-warn')); }},
        {t:'不走，把手上這張 STAT 先配完', s:'病人在等這一張。',
         go:()=>{ mark('P9',false,'警報期間未依指示疏散');
-          log('你留在原地。沒有人來叫你第二次。','l-warn'); S.fatigue=Math.min(100,S.fatigue+8); }}]);
+          log('你留在原地。沒有人來叫你第二次。','l-warn'); tire(8); }}]);
   },
   comms(){
     const dur=Math.round(rint(45,80)*commsFactor()); S.commsDown=S.t+dur;
@@ -132,8 +132,8 @@ const EVT_DO={
         go:()=>{ if (!S.counted){ mark('P4',false,'未盤點即承諾調撥數量');
             log('你報了帳面數字。希望架上真的有。','l-warn'); }
           else { mark('P14',true,`依盤點結果調撥 ${drugShort(d)} 給鄰區急救站`);
-            mark('P4',true,'調撥前已確認實際庫存'); d.have=Math.max(0,d.have-Math.ceil(d.have*.2));
-            d.book=d.have; log(`已調撥 ${drugShort(d)} 給鄰區。`,'l-ok'); } }},
+            mark('P4',true,'調撥前已確認實際庫存'); stockOut(d,Math.ceil(d.have*.2)); stockFix(d);
+            log(`已調撥 ${drugShort(d)} 給鄰區。`,'l-ok'); } }},
        {t:'先保留本站所需，說明能分出的上限與條件', s:'對方要再等一輪。',
         go:()=>{ mark('P14',true,'以本站需求為前提回覆調撥上限'); }},
        {t:'回答我們也快用完了，請他們向上級申請', s:'保住本站的量。',
@@ -161,7 +161,7 @@ const EVT_DO={
       [{t:'整批隔離、標示「待確認」，登記並寫進交班紀錄', s:'這一箱暫時不能用。',
         go:()=>{ mark('P4',true,'效期與批號無法辨識之品項整批隔離並登記');
           mark('P8',true,'待確認品項已寫入交班紀錄');
-          d.have=Math.max(0,Math.round(d.have*.5)); d.book=d.have;
+          stockOut(d,d.have-Math.round(d.have*.5)); stockFix(d);
           startWork('隔離、標示與登記', 5, ()=>log('已隔離並登記。','l-ok')); }},
        {t:'依同一批進貨的其他箱推估效期，繼續使用', s:'這一箱照常可用。',
         go:()=>{ mark('P4',false,'效期無法辨識仍繼續使用'); log('你決定繼續用。','l-bad'); }},
@@ -208,9 +208,9 @@ function tickCold(dt){
     if (S.coldBreach>70 && !S.coldLost){
       S.coldLost=true;
       const ins=drugById.ins, tt=drugById.tt, oxy=drugById.oxy;
-      if (S.coldSaved!=='ins') ins.have=0;
-      if (S.coldSaved!=='tt') tt.have=Math.floor(tt.have*0.15);
-      oxy.have=Math.floor(oxy.have*0.5);
+      if (S.coldSaved!=='ins') stockOut(ins,ins.have);
+      if (S.coldSaved!=='tt') stockOut(tt,tt.have-Math.floor(tt.have*0.15));
+      stockOut(oxy,oxy.have-Math.floor(oxy.have*0.5));
       log('※ 脫鏈超過 70 分鐘。未受保護的冷藏品項效價存疑，依規不得使用。','l-bad');
       mark('P5',false,`冷鏈中斷 ${Math.round(S.coldBreach)} 分鐘，冷藏品項報廢`);
       dirty.stock=true;
@@ -271,7 +271,7 @@ function strike(){
   log('※ 打擊。配電室受損，發電機停機，藥品架部分倒塌。','l-bad');
   S.genOn=false; S.genHit=true;                 // 配電室受損：今天補了油也開不起來
   ['ceph','acet','ns','ibu'].forEach(id=>{ const d=drugById[id];
-    d.have = Math.max(0, Math.floor(d.have*0.72)); d.counted=false; });
+    stockLeak(d, d.have-Math.floor(d.have*0.72)); });
   mark('P5',false,'打擊導致發電機停機');
   mark('P4',false,'打擊造成藥品架倒塌，部分品項損毀');
   dirty.stock=true;

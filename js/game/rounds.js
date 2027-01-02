@@ -66,8 +66,8 @@ function queueTempRound(){
 function tickRounds(){
   if (S.t >= (S.nextTemp||120)){ S.nextTemp=(S.nextTemp||120)+120; if (S.t<700){ if (mateTemp()) log('同事去冷藏庫記了溫度。'); else queueTempRound(); } }
   for (const j of S.jobs){
-    if (j.kind!=='walk' || j.status!=='pending' || S.t<j.due) continue;
-    j.status='missed'; j.doneAt=S.t;
+    if (j.kind!=='walk' || j.status!=='pending' || S.t<j.due || beingDone(j)) continue;      // 正在做的，等做完再算
+    endJob(j,'missed');
     if (j.sub==='bed'){
       const s=j.src;
       mark(s.ctrl?'P3':'P2', false, `#${num(s)} ${drugShort(s.drug)}：給藥前沒有床邊核對${s.ctrl?'（雙人核對缺一人）':''}`);
@@ -79,10 +79,15 @@ function tickRounds(){
     dirty.q=dirty.detail=true;
   }
 }
+/** 自己去記。幫手可能也正在記，先寫完的算 */
+function recordTemp(j){
+  if (j.wrote==null) return;
+  startWork('記錄冷藏溫度', T.temp, ()=>{ if (j.status==='pending') logTemp(j); else log(`${j.byHelper||'有人'}已經記過了，這一格不用再寫。`); }, j);
+}
 /** 冷藏溫度寫進紀錄表。by：幫手代記時是誰；自己記的，寫的是你從溫度計上讀到的 */
 function logTemp(j, by){
   const v=by||j.wrote==null?S.fridge:j.wrote, ok=!!by||thermoRight(v,S.fridge);      // 幫手照溫度計寫，不會寫錯；溫度計只到 14℃，不能拿它來判
-  j.status='done'; j.doneAt=S.t; j.real=S.fridge; if (by) j.byHelper=by; (S.tempLog=S.tempLog||[]).push({t:clock(S.t), v});
+  endJob(j); j.real=S.fridge; if (by) j.byHelper=by; (S.tempLog=S.tempLog||[]).push({t:clock(S.t), v});
   if (ok) mark('P5', true, `${clock(S.t)} 記錄冷藏溫度 ${v.toFixed(1)}℃${by?`（${by}代記）`:''}`);
   else mark('P5', false, `${clock(S.t)} 冷藏溫度寫成 ${v.toFixed(1)}℃，溫度計上是 ${S.fridge.toFixed(1)}℃`);
   log(`${by?by+'：':''}冷藏庫 ${v.toFixed(1)}℃，已寫進紀錄表。${ok?'':`跟溫度計（${S.fridge.toFixed(1)}℃）對不上。`}${S.fridge>8?'超出 2–8℃！':''}`, !ok||S.fridge>8?'l-bad':'l-cold');
@@ -92,13 +97,13 @@ function logTemp(j, by){
 function doBedCheck(j, say){
   const c=bedCheck(j), s=j.src, k=s.ctrl?'P3':'P2', it=`#${num(s)} ${drugShort(s.drug)}`;
   startWork(`床邊核對：${s.pat.nm}`, T.bed, ()=>{
-    j.status='done'; j.doneAt=S.t; j.said=say;
+    endJob(j); j.said=say;
     if (s.ctrl){ s.dual=true; const e=S.ctrlLedger.find(x=>x.p===s.pat.nm && x.d===s.drug.n && !x.dual); if (e) e.dual=true; }
     if (say===(c.bad||'ok')){ mark(k, true, `${it}：${s.ctrl?'床邊雙人核對':'高警訊藥品床邊核對'}${c.bad?`，攔下${c.row[c.bad][0]}對不上的藥袋`:''}`);
       log(c.bad?`※ 床邊核對攔下一袋：#${num(s)} 的${c.row[c.bad][0]}對不上。換回正確的那一袋，再給。`:`和 ${j.who} 在床邊核對 #${num(s)}：病人、藥名、劑量、途徑、時間。`,'l-ok'); }
     else if (c.bad){ mark(k, false, `${it}：床邊核對沒有看出${c.row[c.bad][0]}對不上`); log(`※ #${num(s)} 的${c.row[c.bad][0]}對不上，你沒有看出來。${j.who} 給藥前又看了一眼，擋了下來。`,'l-bad'); }
     else { mark(k, false, `${it}：藥袋是對的，床邊核對時看錯，耽誤了給藥`); log(`#${num(s)} 的藥袋其實是對的。重看了一次才給。`,'l-warn'); }
-    dirty.q=dirty.detail=true; });
+  }, j);
 }
 function renderWalk(j){
   const here=atPlace(j.zone), left=Math.max(0,Math.round(j.due-S.t));
@@ -127,7 +132,7 @@ function renderWalk(j){
   if (put('detail',h)){
     if (!here) return;
     if (bed) $('detail').querySelectorAll('[data-bed]').forEach(b=>b.onclick=()=>doBedCheck(j,b.dataset.bed));
-    else { bindThermo(j); $('detail').querySelector('[data-cmd="tempgo"]').onclick=()=>{ if (j.wrote!=null) startWork('記錄冷藏溫度', T.temp, ()=>logTemp(j)); }; }
+    else { bindThermo(j); $('detail').querySelector('[data-cmd="tempgo"]').onclick=()=>{ recordTemp(j); }; }
   }
 }
 /* 留觀與診療區的病人：用藥指導要走到床邊做 */

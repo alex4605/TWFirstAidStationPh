@@ -7,7 +7,7 @@ function doTheft(rec){
   const targets = DRUGS.filter(d=>d.st==='ctrl' && d.have>0);
   if (!targets.length) return;
   const d = pick(targets), n = Math.min(d.have, rint(2,5));
-  d.have -= n; d.counted=false;      // 實際少了，帳面沒動——所以簿冊一定對不起來
+  stockLeak(d,n);      // 實際少了，帳面沒動——所以簿冊一定對不起來
   helperGone(rec);
   log(`※ ${rec.h.name} 不見了。`,'l-bad');
   say('吳志工', `藥師，剛剛那個人拿了東西就往樓梯間走了，我叫了也沒回頭。`, 6200);
@@ -75,7 +75,7 @@ function helperAuthorize(j){
 }
 function helperBrief(j, doIt){
   if (!doIt){
-    j.stage='done'; j.status='done'; j.doneAt=S.t;
+    j.stage='done'; endJob(j);
     if (j.h.needBrief) mark('P10', false, `${j.h.name} 沒有聽作業簡介就上工（還不熟本站的品項與流程）`);
     else mark('P10', false, `${j.h.name} 未接受作業簡介`);
     log(`${j.h.name} 直接上工，未做作業簡介。`,'l-warn');
@@ -84,14 +84,14 @@ function helperBrief(j, doIt){
   startWork(`對 ${j.h.name} 做作業簡介與共識討論`, T.brief, ()=>{
     if (j.rec) j.rec.briefed = true;
     S.briefed++;
-    j.stage='done'; j.status='done'; j.doneAt=S.t; j.briefed=true;
+    j.stage='done'; endJob(j); j.briefed=true;
     mark('P10', true, `${j.h.name} 完成作業簡介：動線、品項位置、標示規則、遇到不確定就停下來問`);
     log(`${j.h.name} 完成作業簡介。`,'l-ok');
     dirty.q=dirty.detail=dirty.helpers=true;
   }, j);
 }
 function helperDecline(j){
-  j.stage='done'; j.status='done'; j.doneAt=S.t; j.declined=true;
+  j.stage='done'; endJob(j); j.declined=true;
   mark('P10', j.h.verify==='bad', j.h.verify==='bad'
     ? `婉拒 ${j.h.name}（無醫事資格）進入藥局作業`
     : `婉拒 ${j.h.name}（${j.h.skill}）的協助——人力本來就不足`);

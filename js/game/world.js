@@ -118,8 +118,8 @@ function worldJobs(f,k,after=0){
 }
 /** 馬上看得到的那些：油、疲勞、耗材、曝光 */
 function worldNow(f){
-  if (f.fuel){ S.fuel=Math.max(0,S.fuel+f.fuel); if (!S.fuel) S.genOn=false; }
-  if (f.tired) S.fatigue=Math.max(0,Math.min(100,S.fatigue+f.tired));
+  if (f.fuel){ burn(-f.fuel); }
+  if (f.tired) tire(f.tired);
   if (f.sup) S.sup[f.sup]=true;
   if (f.expo && S.t) bumpExpo(f.expo);
   if (f.heat) S.worldHeat=(S.worldHeat||1)*f.heat;
@@ -157,7 +157,7 @@ function worldAsk(){
 function answerWld(j,i){
   const o=j.opts[i];
   startWork(`談「${j.title}」`, T.wld, ()=>{
-    j.status='done'; j.doneAt=S.t; j.picked=i; log(`${j.title}：${o.t}。`,'l-key');
+    endJob(j); j.picked=i; log(`${j.title}：${o.t}。`,'l-key');
     S.wldDid=askDone().concat([[j.id,WORLD_ASK.find(a=>a.id===j.id).opts.findIndex(a=>a.t===o.t)]]); dressWorld();
     if (o.now){ const {scout,...now}=o.now; worldJobs(now,'ask'+j.id,S.t); worldNow(now); if (scout) S.noScout=true; }
     if (o.later) S.wldDue.push({day:warDay()+o.later.in, txt:o.later.txt, fx:o.later.fx});

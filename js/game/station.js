@@ -5,7 +5,7 @@ function answerAssist(j){
   const helper = activeWith('draw') || activeWith('pack');
   const mins = (j.id==='a3'?T.assLong:T.ass) * (helper?0.65:1);
   startWork(`${j.title}${helper?`（${helper.h.name}協助）`:''}`, mins, ()=>{
-    j.status='done'; j.doneAt=S.t; j.score=[good,bad];
+    endJob(j); j.score=[good,bad];
     if (passed(j)){ S.assGood++;
       mark('P12',true,`${j.title}：${good} 項做法皆正確`);
       if (j.id==='a3'){ S.drawnReady=true; log('急救注射藥已預先抽妥並完成標示。','l-ok'); }
@@ -15,7 +15,7 @@ function answerAssist(j){
       log(`${j.title} 完成，但做法有誤或不完整。`,'l-warn'); }
     if (helper) mark('P10',true,`授權 ${helper.h.name} 協助 ${j.title}`);
     dirty.q=dirty.detail=true;
-  });
+  }, j);
 }
 /* 大量傷患開始後，護理師來拿急救注射藥。站長先前請你備的那一盤，現在見真章：
    備好了，人家拿了就走；沒備或備錯，就得在最忙的時候放下手邊的事現場抽。站長沒開口的那一場，沒有這件事。 */
@@ -42,10 +42,10 @@ function answerCbrne(j,i){
       log('※ 未除污即進站。急救站已遭污染，所有接觸者需除污。','l-bad'); } }
   j.step++;
   if (j.step>=j.steps.length){
-    j.status='done'; j.doneAt=S.t;
+    endJob(j);
     const g=j.res.filter(r=>r.v==='good').length;
     log(`${j.title} 處置結束（${g}／${j.steps.length} 步驟正確）。`, g===j.steps.length?'l-ok':'l-warn');
-    S.fatigue=Math.min(100,S.fatigue+18);
+    tire(18);
     if (!S.contaminated && j.atr!==0) takeStock(drugById.atr, ATR_USE);        // 解毒劑只有神經性毒劑那一題會用到
     dirty.stock=true;
     startWork(S.contaminated?'脫除防護裝備，刷洗被污染的走道':'脫除防護裝備與清潔消毒', T.doff+(S.contaminated?T.clean:0), ()=>{
@@ -60,7 +60,7 @@ function answerLang(j){
   const bad =j.picked.filter(i=>!j.pts[i].ok).length;
   const bias=j.picked.filter(i=>!j.pts[i].ok && /身分|敵方|用詞不一樣|底細|哪裡生活/.test(j.pts[i].t)).length;
   startWork(`用藥史確認與給藥指導（${j.flagTxt}）`, langMins(j)*shareOf('translate'), ()=>{
-    j.status='done'; j.doneAt=S.t; j.score=[good,bad,bias];
+    endJob(j); j.score=[good,bad,bias];
     if (passed(j)){
       mark('P13', true, `${j.nm}：於語言障礙（${j.flagTxt}）下完成過敏史確認與書面指示`);
       mark('P6', true, `${j.nm}：完成給藥指導`);
@@ -84,7 +84,7 @@ function answerCrowd(j){
   // 用藥去解決情緒，是這一類題目最典型的錯
   const sed=j.picked.filter(i=>!j.pts[i].ok && /鎮定劑|一顆給他|拿一顆/.test(j.pts[i].t)).length;
   startWork(`處理現場：${j.title}`, T.crowd, ()=>{
-    j.status='done'; j.doneAt=S.t; j.score=[good,bad,sed];
+    endJob(j); j.score=[good,bad,sed];
     if (passed(j)){
       mark('P15', true, `${j.title}：先處理人再處理事，${good} 項做法皆適當`);
       mark('P6', true, `${j.title}：把該講清楚的資訊講清楚了`);
@@ -121,7 +121,7 @@ function renderCrowd(j){
 function answerEmt2(j,i){
   const o=j.opts[i];
   const at=spotOf(j.zone);
-  j.status='done'; j.doneAt=S.t; j.picked=i;
+  endJob(j); j.picked=i;
   if (o.v==='good'){ S.emtGood++; mark('P9',true,`${j.title}：處置正確`); mark('P6',true,`回應 ${j.who} 的求援`); }
   else if (o.v==='mid'){ mark('P9',false,`${j.title}：處置不完整`); }
   else { mark('P9',false,`${j.title}：處置錯誤`);
@@ -130,7 +130,7 @@ function answerEmt2(j,i){
   const mins = rint(3,6)*T.aid;
   player.pos=[at[0],at[1]];
   startWork(`${j.title}（在${zoneById[j.zone].name}）`, mins, ()=>{
-    S.fatigue=Math.min(100,S.fatigue+5);
+    tire(5);
     log(`${j.title} 完成，返回藥局。佇列 ${pending().length} 項。`, o.v==='good'?'l-ok':'l-warn');
     toBench();
   });

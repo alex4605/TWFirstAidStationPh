@@ -117,7 +117,7 @@ function answerFlow(j){
   if (!flowReady(j)) return;
   const helper=availHelper('count'), hn=helper?helper.h.name:null;
   startWork(`${j.title}${hn?`・${hn}協助`:''}`, Math.max(1,Math.round(FLOW_MIN(j)*(helper?.7:1))), ()=>{
-    j.status='done'; j.doneAt=S.t;
+    endJob(j);
     const m=j.rows.map((r,i)=>flowMark(j,i)), bad=m.filter(x=>x==='bad').length, mid=m.filter(x=>x==='mid').length;
     j.score=[m.length-bad-mid, bad, mid]; FLOW_AFTER[j.mode](j,m);
     mark(HANDS[j.mode]?HANDS[j.mode].comp:'P4', !bad&&!mid, `${j.title}：${m.length} 項${bad||mid?`，${bad?`${bad} 項做錯`:''}${bad&&mid?'、':''}${mid?`${mid} 項不夠準`:''}`:'都正確'}`);
@@ -132,7 +132,7 @@ const FLOW_AFTER={
     j.rows.forEach((r,i)=>{
       const kept = j.ans[i]==='ok' || (r.err==='qty'&&j.ans[i]==='qty'); if (!kept) return;
       const d=r.own&&drugById[r.id];
-      if (d){ d.have+=r.err==='exp'?0:r.got.q; d.book+=j.ans[i]==='ok'?r.q:r.got.q; return; }
+      if (d){ stockIn(d, r.err==='exp'?0:r.got.q, j.ans[i]==='ok'?r.q:r.got.q); return; }
       if (r.err==='exp'||r.err==='cold') return;                       // 上架前貼標籤的時候才發現，只能報廢
       addOdd(r.got.id, r.got.q, `${j.from.where}送來的`); queueOdd(r.got.id, S.t+15+keyedRand('flowq'+r.got.id)*80);
     });

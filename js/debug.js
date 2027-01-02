@@ -11,6 +11,8 @@ function selfCheck(){
   ok(fin(S.t)&&S.t>=0&&S.t<=721,`時間 ${S.t}`); ok(fin(S.fatigue)&&S.fatigue>=0&&S.fatigue<=100,`疲勞 ${S.fatigue}`);
   ok(fin(S.fuel)&&S.fuel>=0,`油 ${S.fuel}`); ok(fin(S.fridge),`冰箱 ${S.fridge}`); ok(fin(S.expo),`曝光 ${S.expo}`);
   DRUGS.forEach(d=>ok(Number.isInteger(d.have)&&d.have>=0&&fin(d.book),`${d.id} 庫存 ${d.have}／帳面 ${d.book}`));
+  DRUGS.forEach(d=>ok(!d.counted||d.book===d.have,`${d.id} 標已核對，帳面 ${d.book} 架上 ${d.have}`)); ok(S.jobs.every(j=>j.status==='pending'||fin(j.doneAt)),'做完的工作沒有時間');
+  ok(S.pending.every(c=>Object.keys(c).some(k=>Object.hasOwn(LATER,k))),'認不得的待辦'); ok(!S.genOn||S.fuel>0,'沒有油，發電機還開著');
   for (let i=S.nextJob+1;i<JOBS.length;i++) if (JOBS[i].t<JOBS[i-1].t){ ok(false,`排程順序 ${i}`); break; }
   ok(!S.task||fin(S.task.remain)&&S.task.remain<=S.task.total+1e-6,'作業時間'); ok(player.pos.every(fin),'人不見了'); ok(!(S.peace&&S.left),'停火又離開');
   PATIENTS.forEach(p=>ok(p.given.every(g=>drugById[g.d]),`${p.nm} 拿過不存在的藥`));

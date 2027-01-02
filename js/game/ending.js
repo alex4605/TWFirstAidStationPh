@@ -109,110 +109,128 @@ function openHandover(){
       };
     });
 }
+/* ---------- 夜裡發生的事 ----------
+   照順序一格一格跑，一格一件。N 是今晚的條件（誰醒著、你留下了什麼）；push 記下一件，結果用格子的名字找（N.out），不用標題找。 */
+const NIGHT_DO={
+  /* 22:40 留觀區止痛 */
+  med({H,helperOK,nh,other,tell,push}){
+    if (other) tell(other,...(H.pack && H.orders?['ok','full']:H.orders?['mid','orders']:helperOK?['mid','helper']:['bad','none']));
+    else if (H.pack && H.orders)
+      push('22:40','留觀區 3 床需要口服止痛','ok','護理師直接取用你分裝貼標好的備藥包，對照書面指示給藥。沒有人需要在半夜從瓶子裡數藥。');
+    else if (H.orders)
+      push('22:40','留觀區 3 床需要口服止痛','mid','沒有備藥包，護理師自己從瓶子裡數，但你的書面指示讓劑量沒有出錯。花了她 25 分鐘。');
+    else if (helperOK)
+      push('22:40','留觀區 3 床需要口服止痛','mid',`${nh.h.name} 依你白天做的作業簡介協助取藥，數量正確，但沒有書面指示可對照，${nh.h.ta}停下來確認了三次。`);
+    else
+      push('22:40','留觀區 3 床需要口服止痛','bad','沒有備藥包也沒有書面指示。護理師在昏暗的藥局裡自己找藥、自己算劑量，其中一床的間隔給錯了。');
+  },
+  /* 01:15 兒童發燒 */
+  ped({H,wakeFor,other,tell,push}){
+    if (other) tell(other,...(wakeFor('ped')?['ok','wake']:H.orders?['ok','orders']:['bad','none']));
+    else if (wakeFor('ped'))
+      push('01:15','傷患04（6 歲、20 kg）發燒','ok','你被叫醒。你自己換算體重、用 120mg/5mL 藥水給藥，然後回去睡。這是你今晚少數幾次完全正確的事。');
+    else if (H.orders)
+      push('01:15','傷患04（6 歲、20 kg）發燒','ok','你的書面指示上寫著「所有退燒止痛一律用藥水，成人錠不要動」，護理師照做了。你寫下來的那一行救了這一次。');
+    else
+      push('01:15','傷患04（6 歲、20 kg）發燒','bad','沒有人知道那個孩子不能用成人錠。半夜一點多，一整顆成人 500 mg 錠餵了下去，那是 25 mg/kg。');
+  },
+  /* 03:30 管制藥品 */
+  ctrl({H,wakeFor,helperOK,helperBad,nh,other,tell,push}){
+    if (other) tell(other,...(wakeFor('ctrl')?['ok','wake']:H.ctrl && helperOK?['mid','helper']:helperBad?['bad','risky']:['bad','none']));
+    else if (wakeFor('ctrl'))
+      push('03:30','傷患12 疼痛，需要管制藥品','ok','你被叫醒，親自開鎖、取藥、逐筆登記、請護理師共同核對，然後回床上。這正是你該被叫醒的事。');
+    else if (H.ctrl && helperOK)
+      push('03:30','傷患12 疼痛，需要管制藥品','mid',`${nh.h.name} 依交接簿冊完成登記，但雙人核對只有${nh.h.ta}一個人簽。帳對得起來，程序不完整。`);
+    else if (helperBad)
+      push('03:30','傷患12 疼痛，需要管制藥品','bad',`你白天把夜間值守授權給了 ${nh.h.name}。管制藥品櫃的鑰匙在一個不該拿到它的人手上，而且簿冊沒有登記。`);
+    else
+      push('03:30','傷患12 疼痛，需要管制藥品','bad','沒有人能開管制藥品櫃，也沒有人敢叫你。那位傷患痛了三個小時，直到早上你自己醒來。');
+  },
+  /* 04:50 冷鏈 */
+  cold(N){ const {E,wakeFor,push}=N;
+    if (!S.genOn || S.fuel<40 || S.fridge>6){
+      N.coldBad = !(E.cold || wakeFor('cold') || S.fridgeBackup || S.iceReady);
+      if (!N.coldBad)
+        push('04:50','冷藏庫溫度再次上升','ok','監測到了，也處理了。剩下的 Insulin 與疫苗保住。');
+      else push('04:50','冷藏庫溫度再次上升','bad','沒有人被交代要看溫度。早上你走過去的時候，面板顯示 14.6℃，已經這樣好幾個小時了。');
+    }
+  },
+  fresh({awake,wakeFor,push}){
+    if (!awake && wakeFor('new'))
+      push('00:10','新收治一位傷患','mid','你被叫醒。護理師其實已經照常規處理好了，只是照你的交代讓你知道。你躺回去，花了一陣子才又睡著。');
+  },
+  doubt({awake,wakeFor,push}){
+    if (!awake && wakeFor('doubt') && !unresolvedFollowUps().length)
+      push('02:20','有人對藥品有疑義','mid','護理師拿著一個藥袋來問你上面的字是不是「飯後」。是。你躺回去的時候已經快三點。');
+  },
+  /* 白天沒處理好的錯誤，晚上會再出現——這一段引用的是你實際犯的那一筆 */
+  slips({H,E,awake,has,push}){
+    unresolvedFollowUps().slice(0,2).forEach((f,i)=>{
+      const s=f.src, dn=rxShort(s);
+      const watched = E.see || has('doubt') || (H.orders && H.note);
+      if (watched) push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（${rxNo(s)} ${dn}）`, 'mid',
+        `${awake?'你自己去看了他幾次。':E.see?'你睡前帶夜班去看過他，他們知道要注意什麼。':'夜班照你留下的交代特別看了他。'}白天那筆沒有處理完整，但有人在看，狀況沒有再惡化。`);
+      else push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（${rxNo(s)} ${dn}）`, 'bad',
+        `白天那筆 ${dn} 沒有停藥評估、也沒有寫進紀錄。夜班不知道要看他，直到他的狀況變差才被發現。`);
+    });
+  },
+  /* 夜間運補：沒有去接的，夜班照單子簽 */
+  car({push}){ const car=S.eve&&S.eve.car;
+    if (car){ eveSign('nurse'); const n=car.rows.filter(r=>r.seen).length, all=car.rows.length;
+      push(clock(720+car.at),'夜間運補',n===all?'ok':'mid',n===all?`你在車道口逐箱點過，${car.lit?'開了一盞燈，很快就點完':'沒有開燈'}。帳面跟架上一樣。`
+        :`${n?`你點了 ${n} 箱，其他 ${all-n} 箱`:`${all} 箱都`}照單子簽收。箱子裡到底有多少，明天盤點才知道。`); }
+  },
+  dawn(N){ const {mode,ev,push}=N;
+    if (mode==='awake'){ N.fatigue=fatigueAfter(mode);
+      push('06:00','天亮','mid',`你一夜沒睡。所有事都經過你，所以幾乎沒有出錯，但你現在的判斷力比昨天差得多，而${dayName(DAY+1)}的白班還是只有你一個藥師。`);
+      mark('P8', false, '整夜未休息，違反人員輪替原則，隔日作業風險升高'); }
+    else if (mode==='split'){ const late=ev.filter(e=>e.ok==='bad').length; N.fatigue=fatigueAfter(mode,N.woken);
+      push('06:00','天亮',N.woken>3?'mid':'ok',N.woken>3?`你被叫醒 ${N.woken} 次，每一次都只睡了半小時。站撐住了，你沒有真的休息到。`
+        :`你睡了大約四個小時，${N.woken?`被叫醒 ${N.woken} 次`:'沒有人來叫你'}。${late>1?`早上才知道，夜裡有${'零一兩三四五六七八九'[late]}件事沒有處理好。`:'這是這幾天最接近正常的一晚。'}`);
+      mark('P8', true, '採分段休息並設定明確的叫醒條件'); }
+    else { N.fatigue=fatigueAfter(mode);
+      const bad=ev.filter(e=>e.ok==='bad').length;
+      if (bad>=2){
+        push('06:00','天亮','bad',`你睡滿了。代價是你早上一進藥局，就看見${'零一兩三四五六七八九'[bad]}件昨晚沒有人處理好的事。`);
+        mark('P8', false, '完全授權夜間作業，但留下的書面與授權不足以支撐'); }
+      else { push('06:00','天亮','ok','你睡滿了，而且站還在運轉。你昨天留下的東西撐住了今晚。');
+        mark('P8', true, '完整的書面交代與適當授權，使夜間作業在無藥師下仍安全'); }
+    }
+  },
+  war({push}){ if (S.who) push(...warNight().slice(0,2),'mid',warNight()[2]); },
+};
+/* 醒著的那一夜，同一句話換個說法 */
+const upText=x=>x.replace('你被叫醒','你醒著').replace('，然後回去睡','').replace('，然後回床上','').replace('該被叫醒的事','該親自做的事');
+/** 今晚的條件，和記一件事的方法 */
+function nightOf(mode, wake, nh){
+  const awake=mode==='awake', ev=[], has=id=>awake || wake.includes(id) && mode!=='delegate';      // 整夜醒著的人不必被叫醒
+  const N={mode, wake, nh, ev, awake, has, H:S.handover, E:S.eve?S.eve.did:{}, out:{}, woken:0, coldBad:false, fatigue:0, other:null,
+    helperOK: nh && nh.briefed && !nh.h.risky.includes('night'), helperBad: nh && nh.h.risky.includes('night'),
+    wakeFor:id=>has(id) && !!++N.woken,            // 真的被叫醒了幾次
+    push(t,title,ok,txt){ N.out[N.at]=ok; ev.push({t,title,ok,txt:awake?upText(txt):txt}); },
+    tell:(c,ok,way)=>N.push(c.t,c.title,ok,nh?c[way].replace('@',nh.h.name).replace('%',nh.h.ta):c[way])};
+  return N;
+}
+/** 接續的夜晚換一組情況，判定照舊；第一晚（和每輪完一圈）是原本那三件 */
+const nightCase=k=>{ const L=NIGHT_CASES[k]; if (!L) return null; const i=(DAY-4)%(L.length+1); return i?L[i-1]:null; };
 function runNight(mode, wake, nh){
   eveDown();
-  const H=S.handover, E=S.eve?S.eve.did:{}, car=S.eve&&S.eve.car;
-  const awake = mode==='awake', has = id => awake || wake.includes(id) && mode!=='delegate';      // 整夜醒著的人不必被叫醒
-  let woken=0; const wakeFor=id=>has(id) && !!++woken;            // 真的被叫醒了幾次
-  const helperOK = nh && nh.briefed && !nh.h.risky.includes('night');
-  const helperBad = nh && nh.h.risky.includes('night');
-  const ev=[]; let coldBad=false;
-  const up=x=>x.replace('你被叫醒','你醒著').replace('，然後回去睡','').replace('，然後回床上','').replace('該被叫醒的事','該親自做的事');
-  const push=(t,title,ok,txt)=>ev.push({t,title,ok,txt:awake?up(txt):txt});
-
-  /* 接續的夜晚換一組情況，判定照舊；第一晚（和每輪完一圈）是原本那三件 */
-  const other=k=>{ const L=NIGHT_CASES[k], i=(DAY-4)%(L.length+1); return i?L[i-1]:null; };
-  const tell=(c,ok,way)=>push(c.t,c.title,ok,nh?c[way].replace('@',nh.h.name).replace('%',nh.h.ta):c[way]);
-
-  // 22:40 留觀區止痛
-  const med=other('med'), ped=other('ped'), ctrl=other('ctrl');
-  if (med) tell(med,...(H.pack && H.orders?['ok','full']:H.orders?['mid','orders']:helperOK?['mid','helper']:['bad','none']));
-  else if (H.pack && H.orders)
-    push('22:40','留觀區 3 床需要口服止痛','ok','護理師直接取用你分裝貼標好的備藥包，對照書面指示給藥。沒有人需要在半夜從瓶子裡數藥。');
-  else if (H.orders)
-    push('22:40','留觀區 3 床需要口服止痛','mid','沒有備藥包，護理師自己從瓶子裡數，但你的書面指示讓劑量沒有出錯。花了她 25 分鐘。');
-  else if (helperOK)
-    push('22:40','留觀區 3 床需要口服止痛','mid',`${nh.h.name} 依你白天做的作業簡介協助取藥，數量正確，但沒有書面指示可對照，${nh.h.ta}停下來確認了三次。`);
-  else
-    push('22:40','留觀區 3 床需要口服止痛','bad','沒有備藥包也沒有書面指示。護理師在昏暗的藥局裡自己找藥、自己算劑量，其中一床的間隔給錯了。');
-
-  // 01:15 兒童發燒
-  if (ped) tell(ped,...(wakeFor('ped')?['ok','wake']:H.orders?['ok','orders']:['bad','none']));
-  else if (wakeFor('ped'))
-    push('01:15','傷患04（6 歲、20 kg）發燒','ok','你被叫醒。你自己換算體重、用 120mg/5mL 藥水給藥，然後回去睡。這是你今晚少數幾次完全正確的事。');
-  else if (H.orders)
-    push('01:15','傷患04（6 歲、20 kg）發燒','ok','你的書面指示上寫著「所有退燒止痛一律用藥水，成人錠不要動」，護理師照做了。你寫下來的那一行救了這一次。');
-  else
-    push('01:15','傷患04（6 歲、20 kg）發燒','bad','沒有人知道那個孩子不能用成人錠。半夜一點多，一整顆成人 500 mg 錠餵了下去，那是 25 mg/kg。');
-
-  // 03:30 管制藥品
-  if (ctrl) tell(ctrl,...(wakeFor('ctrl')?['ok','wake']:H.ctrl && helperOK?['mid','helper']:helperBad?['bad','risky']:['bad','none']));
-  else if (wakeFor('ctrl'))
-    push('03:30','傷患12 疼痛，需要管制藥品','ok','你被叫醒，親自開鎖、取藥、逐筆登記、請護理師共同核對，然後回床上。這正是你該被叫醒的事。');
-  else if (H.ctrl && helperOK)
-    push('03:30','傷患12 疼痛，需要管制藥品','mid',`${nh.h.name} 依交接簿冊完成登記，但雙人核對只有${nh.h.ta}一個人簽。帳對得起來，程序不完整。`);
-  else if (helperBad)
-    push('03:30','傷患12 疼痛，需要管制藥品','bad',`你白天把夜間值守授權給了 ${nh.h.name}。管制藥品櫃的鑰匙在一個不該拿到它的人手上，而且簿冊沒有登記。`);
-  else
-    push('03:30','傷患12 疼痛，需要管制藥品','bad','沒有人能開管制藥品櫃，也沒有人敢叫你。那位傷患痛了三個小時，直到早上你自己醒來。');
-
-  // 04:50 冷鏈
-  const coldRisk = !S.genOn || S.fuel<40 || S.fridge>6;
-  if (coldRisk){
-    coldBad = !(E.cold || wakeFor('cold') || S.fridgeBackup || S.iceReady);
-    if (!coldBad)
-      push('04:50','冷藏庫溫度再次上升','ok','監測到了，也處理了。剩下的 Insulin 與疫苗保住。');
-    else push('04:50','冷藏庫溫度再次上升','bad','沒有人被交代要看溫度。早上你走過去的時候，面板顯示 14.6℃，已經這樣好幾個小時了。');
-  }
-  if (!awake && wakeFor('new'))
-    push('00:10','新收治一位傷患','mid','你被叫醒。護理師其實已經照常規處理好了，只是照你的交代讓你知道。你躺回去，花了一陣子才又睡著。');
-  // 白天沒處理好的錯誤，晚上會再出現——這一段引用的是你實際犯的那一筆
-  if (!awake && wakeFor('doubt') && !unresolvedFollowUps().length)
-    push('02:20','有人對藥品有疑義','mid','護理師拿著一個藥袋來問你上面的字是不是「飯後」。是。你躺回去的時候已經快三點。');
-  unresolvedFollowUps().slice(0,2).forEach((f,i)=>{
-    const s=f.src, dn=rxShort(s);
-    const watched = E.see || has('doubt') || (H.orders && H.note);
-    if (watched) push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（${rxNo(s)} ${dn}）`, 'mid',
-      `${awake?'你自己去看了他幾次。':E.see?'你睡前帶夜班去看過他，他們知道要注意什麼。':'夜班照你留下的交代特別看了他。'}白天那筆沒有處理完整，但有人在看，狀況沒有再惡化。`);
-    else push(i?'03:40':'02:20', `${s.pat.nm} 的狀況（${rxNo(s)} ${dn}）`, 'bad',
-      `白天那筆 ${dn} 沒有停藥評估、也沒有寫進紀錄。夜班不知道要看他，直到他的狀況變差才被發現。`);
-  });
-  // 夜間運補：沒有去接的，夜班照單子簽
-  if (car){ eveSign('nurse'); const n=car.rows.filter(r=>r.seen).length, all=car.rows.length;
-    push(clock(720+car.at),'夜間運補',n===all?'ok':'mid',n===all?`你在車道口逐箱點過，${car.lit?'開了一盞燈，很快就點完':'沒有開燈'}。帳面跟架上一樣。`
-      :`${n?`你點了 ${n} 箱，其他 ${all-n} 箱`:`${all} 箱都`}照單子簽收。箱子裡到底有多少，明天盤點才知道。`); }
-  // 疲勞
-  let fatigue;
-  if (mode==='awake'){ fatigue=fatigueAfter(mode);
-    push('06:00','天亮','mid',`你一夜沒睡。所有事都經過你，所以幾乎沒有出錯，但你現在的判斷力比昨天差得多，而${dayName(DAY+1)}的白班還是只有你一個藥師。`);
-    mark('P8', false, '整夜未休息，違反人員輪替原則，隔日作業風險升高'); }
-  else if (mode==='split'){ const late=ev.filter(e=>e.ok==='bad').length; fatigue=fatigueAfter(mode,woken);
-    push('06:00','天亮',woken>3?'mid':'ok',woken>3?`你被叫醒 ${woken} 次，每一次都只睡了半小時。站撐住了，你沒有真的休息到。`
-      :`你睡了大約四個小時，${woken?`被叫醒 ${woken} 次`:'沒有人來叫你'}。${late>1?`早上才知道，夜裡有${'零一兩三四五六七八九'[late]}件事沒有處理好。`:'這是這幾天最接近正常的一晚。'}`);
-    mark('P8', true, '採分段休息並設定明確的叫醒條件'); }
-  else { fatigue=fatigueAfter(mode);
-    const bad=ev.filter(e=>e.ok==='bad').length;
-    if (bad>=2){
-      push('06:00','天亮','bad',`你睡滿了。代價是你早上一進藥局，就看見${'零一兩三四五六七八九'[bad]}件昨晚沒有人處理好的事。`);
-      mark('P8', false, '完全授權夜間作業，但留下的書面與授權不足以支撐'); }
-    else { push('06:00','天亮','ok','你睡滿了，而且站還在運轉。你昨天留下的東西撐住了今晚。');
-      mark('P8', true, '完整的書面交代與適當授權，使夜間作業在無藥師下仍安全'); }
-  }
-  if (S.who) push(...warNight().slice(0,2),'mid',warNight()[2]);
+  const N=nightOf(mode, wake, nh), {ev,out}=N;
+  for (N.at of Object.keys(NIGHT_DO)){ N.other=nightCase(N.at); NIGHT_DO[N.at](N); }
   // 夜裡的時間軸：20:00 之後的排前面，跨過午夜的接在後面
   const nk=t=>(t<'12:00'?'1':'0')+t; ev.sort((a,b)=>nk(a.t)<nk(b.t)?-1:1);
-  const at=t=>ev.find(e=>e.title===t)||{}, e2=at(ped?ped.title:'傷患04（6 歲、20 kg）發燒'), e3=at(ctrl?ctrl.title:'傷患12 疼痛，需要管制藥品');
-  const took=nightDoses({med:(at(med?med.title:'留觀區 3 床需要口服止痛')).ok, ped:{ok:e2.ok,fever:!ped}, ctrl:{ok:e3.ok,t:e3.t,pain:!ctrl||!/Diazepam/.test(ctrl.title)}}, !has('ctrl')&&helperBad);
-  S.night={mode,wake,ev,fatigue,cold:coldBad,took};
+  const pain=nightCase('ctrl');
+  const took=nightDoses({med:out.med, ped:{ok:out.ped,fever:!nightCase('ped')}, ctrl:{ok:out.ctrl,t:pain?pain.t:'03:30',pain:!pain||!/Diazepam/.test(pain.title)}}, !N.has('ctrl')&&N.helperBad);
+  S.night={mode,wake,ev,fatigue:N.fatigue,cold:N.coldBad,took};
   ev.filter(e=>e.title!=='天亮').forEach(e=>{ if(e.ok==='bad') mark('P8',false,`${e.t} ${e.title}：未能安全處理`);
     else if (e.ok==='ok') mark('P8',true,`${e.t} ${e.title}：安全處理`); });
 
   openModal(`<h1>夜間</h1><p class="kicker">20:00–08:00 · 夜班藥師編制 0 人 · ${NIGHT_N[mode]}</p>
-    <div class="note">${awake?'你整夜醒著，每件事都經過你。':wake.length?`叫醒條件：${wake.map(w=>WAKE.find(x=>x.id===w).n).join('、')}`:'未設定叫醒條件。'}</div>
+    <div class="note">${N.awake?'你整夜醒著，每件事都經過你。':wake.length?`叫醒條件：${wake.map(w=>WAKE.find(x=>x.id===w).n).join('、')}`:'未設定叫醒條件。'}</div>
     ${ev.map(e=>`<div class="note ${e.ok==='ok'?'ok':e.ok==='mid'?'warn':''}"
       style="${e.ok==='bad'?'border-left-color:var(--bad)':''}">
       <b>${e.t}　${e.title}</b><br>${e.txt}</div>`).join('')}
-    <div class="note">隔日晨間疲勞：<b>${Math.round(fatigue)}／100</b></div>
+    <div class="note">隔日晨間疲勞：<b>${Math.round(N.fatigue)}／100</b></div>
     <div class="btnrow"><button class="pbtn" id="toaar">看檢討報告</button></div>`,
     ()=>{ $('toaar').onclick=()=>{ closeModal(false); endGame(); }; });
 }

@@ -49,10 +49,9 @@ const mateLog=()=>(S.mate=S.mate||{rx:0,back:0,other:0,use:{}});
 /** 同事拿走 n 個。架上不夠就有多少拿多少；他會看架子，所以帳面也跟著對 */
 function mateUse(d,n,to){
   const k=Math.min(d.have,n); takeStock(d,k,to||mateLog().use);
-  if (k<n){ d.book=d.have; d.counted=true; log(`同事要拿 ${drugShort(d)}，架上只夠 ${k} ${d.u}。`,'l-warn'); }
+  if (k<n){ stockFix(d); log(`同事要拿 ${drugShort(d)}，架上只夠 ${k} ${d.u}。`,'l-warn'); }
   dirty.stock=true; return k;
 }
-const mateStockIn=(d,n)=>{ d.have+=n; d.book+=n; dirty.stock=true; };
 const MATE_DO={
   rx(j){
     const M=mateLog(), p=patById[j.pid], d=drugById[j.flag?j.altD:j.d], fix=!!j.flag||!!j.corrected;      // 退回後重開的那一張，跟你退回的一樣算
@@ -65,17 +64,17 @@ const MATE_DO={
   /* 補給車：架上最少的四樣，照盤點過的數量要；來調的：架上最多的兩樣，不含管制 */
   logi(j){
     const L=DRUGS.filter(d=>d.st==='rt').sort((a,b)=>a.have/a.q-b.have/b.q);
-    if (j.mode==='give') L.slice(0,4).forEach(d=>mateStockIn(d,Math.max(1,Math.round(d.q*.3))));
+    if (j.mode==='give') L.slice(0,4).forEach(d=>stockIn(d,Math.max(1,Math.round(d.q*.3))));
     else L.slice(-2).forEach(d=>mateUse(d,Math.round(d.have*.3),{}));
     log(`同事去車道口處理 ${j.c.f}：${j.mode==='give'?'照清單領了補給':'分了兩樣給他們'}。`);
   },
   scav(j){
-    j.rows.forEach(r=>{ if (r.ok==='in') mateStockIn(drugById[r.target],r.total); else if (r.ok==='sep') oddFromScav(r.name,r.total,true); });
+    j.rows.forEach(r=>{ if (r.ok==='in') stockIn(drugById[r.target],r.total); else if (r.ok==='sep') oddFromScav(r.name,r.total,true); });
     log(`同事清點了${j.from.where}帶回來的那一箱。`);
   },
   flow(j){
     const f={...j}; openFlow(f);
-    if (f.mode==='recv') f.rows.forEach(r=>{ const d=r.own&&drugById[r.id]; if (d && (r.err==='ok'||r.err==='qty')) mateStockIn(d,r.got.q); });
+    if (f.mode==='recv') f.rows.forEach(r=>{ const d=r.own&&drugById[r.id]; if (d && (r.err==='ok'||r.err==='qty')) stockIn(d,r.got.q); });
     if (f.mode==='cold') coldBack(f,f.rows.map(r=>r.to));
     if (f.mode==='pack') f.rows.forEach(r=>mateUse(drugById[r.id],r.ans*r.per,{}));
     if (f.mode==='par') f.rows.forEach(r=>mateUse(drugById[r.id],r.ans,{}));
@@ -104,8 +103,8 @@ function mateFinish(){
     S.t=Math.min(720,Math.max(S.t,j.t)); mateTakes(j);
   }
   const left=720-from; S.t=720; S.pending=[];
-  if (S.genOn) S.fuel=Math.max(0,S.fuel-left*(S.dim?.03:.052)); if (S.fuel<=0) S.genOn=false;
-  S.fatigue=Math.max(0,S.fatigue-left*REST_EASE);
+  if (S.genOn) burn(left*burnRate());
+  tire(-left*REST_EASE);
   openEve();
 }
 

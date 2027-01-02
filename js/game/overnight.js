@@ -17,7 +17,7 @@ const OVERNIGHT={
   /* 夜裡被拿走的藥：{代號:數量}。舊檔沒有這一格，照以前的方式每樣少一點 */
   took:{ save:nightTook, read:v=>v===undefined?null:idMap(v,more0), wake(v){
     const kept=!!restOf(CARRY); if (!v) return nightOld(kept);
-    for (const [id,n] of Object.entries(v)){ const d=drugById[id], k=Math.min(d.have,n); d.have-=k; if (kept) d.book=Math.max(0,d.book-k); else if (k) d.counted=false; } } },      // 沒有藥師的晚上，帳面沒動
+    for (const [id,n] of Object.entries(v)){ (kept?stockOut:stockLeak)(drugById[id],n); } } },      // 沒有藥師的晚上，帳面沒動
   /* 混進架上的：含量不同的、受潮過期的。挑出來以前一直都在 */
   wrong:{ save:()=>Object.fromEntries(DRUGS.filter(d=>d.mixed||d.spoiled).map(d=>[d.id,[d.mixed||0,d.spoiled||0]])), read:v=>idMap(v,x=>Array.isArray(x)&&x.length===2&&x.every(n=>n>=0&&Number.isFinite(n))),
     wake(v){ for (const id in v) [drugById[id].mixed,drugById[id].spoiled]=v[id]; } },
@@ -47,13 +47,13 @@ function nightTook(){
 /** 較早的存檔：不知道夜裡用了什麼，每樣少一點 */
 function nightOld(kept){
   DRUGS.forEach(d=>{ if (!CARRY.drugs[d.id] || d.st==='ctrl' || d.have<=0) return;
-    const used=Math.min(d.have, Math.round(d.have*rnd(.03,.12))); d.have-=used; if (kept) d.book=Math.max(0,d.book-used); else if (used>0) d.counted=false; });
+    const used=Math.round(d.have*rnd(.03,.12)); (kept?stockOut:stockLeak)(d,used); });
 }
 /** 夜裡那三件事各用了什麼。risky：鑰匙給錯人，藥少了，簿冊上沒有 */
 function nightDoses({med,ped,ctrl}, risky){
   const took={acet:med==='bad'?10:6}; if (ped&&ped.fever&&ped.ok!=='bad') took.acetp=1;
   const d=['mor','fent'].map(id=>drugById[id]).find(x=>x.have>0);
-  if (d && ctrl.pain && (ctrl.ok!=='bad'||risky)){ d.have--; if (!risky){ d.book=Math.max(0,d.book-1); S.ctrlLedger.push({t:ctrl.t,d:d.n,p:'夜間用藥',dual:ctrl.ok==='ok'}); } }
+  if (d && ctrl.pain && (ctrl.ok!=='bad'||risky)){ (risky?stockLeak:stockOut)(d,1); if (!risky){ S.ctrlLedger.push({t:ctrl.t,d:d.n,p:'夜間用藥',dual:ctrl.ok==='ok'}); } }
   return took;
 }
 const nightTookHtml=()=>{ const L=Object.keys(CARRY.took||{}); return L.length?`<li>夜裡有人來拿過：<b>${L.slice(0,6).map(id=>drugShort(drugById[id])).join('、')}</b>${L.length>6?`，還有 ${L.length-6} 樣`:''}。${restOf(CARRY)?'代班藥師都記在帳上了。':'數量沒有人記，<b>要點就先點這幾樣</b>。'}</li>`:''; };
@@ -63,13 +63,13 @@ const nightTookHtml=()=>{ const L=Object.keys(CARRY.took||{}); return L.length?`
 const COLD_CH={ok:'照常使用', hold:'隔離，先問過', out:'不能用了'};
 function coldMorning(){
   S.fridge=COLD_NIGHT; const H=S.coldHold=S.coldHold||{};
-  DRUGS.filter(d=>d.st==='cold'&&d.have>0).forEach(d=>{ H[d.id]=(H[d.id]||0)+d.have; d.have=d.book=0; d.counted=true; });
+  DRUGS.filter(d=>d.st==='cold'&&d.have>0).forEach(d=>{ H[d.id]=(H[d.id]||0)+d.have; stockSet(d,0,0,true); });
 }
 const coldHeld=()=>Object.keys(S.coldHold||{}).length>0;
 const coldJob=()=>{ if (coldHeld()) JOBS.push({kind:'flow', mode:'cold', k:'cold', t:2}); };
 /** 判斷完，能用的才回到架上。ans：每一列決定怎麼處理 */
 function coldBack(j, ans){
-  j.rows.forEach((r,i)=>{ if (ans[i]!=='ok') return; const d=drugById[r.id]; d.have+=r.q; d.book+=r.q; if (r.to!=='ok') d.spoiled=(d.spoiled||0)+r.q; });
+  j.rows.forEach((r,i)=>{ if (ans[i]!=='ok') return; const d=drugById[r.id]; stockIn(d,r.q); if (r.to!=='ok') d.spoiled=(d.spoiled||0)+r.q; });
   S.coldHold={}; dirty.stock=true;
 }
 HANDS.cold={ name:'判斷冷藏藥', comp:'P5',
@@ -98,7 +98,7 @@ const oddLeft=c=>c&&c.odd?c.odd.at.filter(i=>!c.odd.out.includes(i)).length:0;
 function oddSettle(j,n){
   const d=j.drug, c=j.cnt, off=k=>{ for (const f of ['mixed','spoiled']){ const x=Math.min(d[f]||0,k); if (x) d[f]-=x; k-=x; } };
   if (vialOf(j)){ if (!d.spoiled) return; off(n); if (!j.flag && keyedRand('warm'+j.n)<.5) harm(j,'warm'); return; }
-  if (!c || !c.odd) return; const per=d.pk.type==='blister'?d.pk.per:1, left=oddLeft(c), got=c.odd.at.length-left, k=Math.min(d.have,got*per); d.have-=k; d.book=Math.max(0,d.book-k); off((got+left)*per);
+  if (!c || !c.odd) return; const per=d.pk.type==='blister'?d.pk.per:1, left=oddLeft(c), got=c.odd.at.length-left; stockOut(d,got*per); off((got+left)*per);
   if (got) log(`數 ${drugShort(d)} 的時候，挑出 ${got} ${per>1?'排':'顆'}不對的。`,'l-ok');
   if (left){ mark('P2',false,`#${num(j)} ${drugShort(d)} 裡混著不對的，沒有挑出來`); if (!j.flag) harm(j,c.odd.kind); } else mark('P2',true,`#${num(j)} 數藥時挑出混進來的藥`);
 }
