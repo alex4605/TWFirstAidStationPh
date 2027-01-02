@@ -147,6 +147,7 @@ function step(dt){
       }
     }
     if (heldOutside(spec)) continue;                 // 盤旋得太低：車和志工先不進來
+    if (spec.mate){ mateTakes(spec); continue; }      // 今天有兩個人：這一件是同事的（mate.js）
     if (spec.kind==='evt'){ if (spec.id==='raid' && S.who) raidIntro(); if (!worldEvt(spec.id)) fireEvent(spec.id); } else pushJob(spec);
   }
   for (let i=S.pending.length-1;i>=0;i--){

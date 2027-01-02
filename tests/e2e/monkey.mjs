@@ -2,7 +2,7 @@
    不管怎麼按，都不能丟錯，也不能弄壞「隨時都該成立的事」（js/debug.js 的 selfCheck）。整支送進瀏覽器裡執行，不能用外面的東西。 */
 export const monkey = ({ seed, clicks }) => {
   let r = seed >>> 0; const rand = n => (r = (Math.imul(r, 1664525) + 1013904223) >>> 0) % n;
-  const SKIP = /^(bootre|dbg-copy|m-new|fw-menu|endnow)$/, bad = [], trail = []; TROUBLE.strict = true;
+  const SKIP = /^(bootre|dbg-copy|m-new|fw-menu|endnow|handon)$/, bad = [], trail = []; TROUBLE.strict = true;
   const seen = e => !e.disabled && e.offsetParent !== null && e.getClientRects().length > 0;
   const note = m => { if (bad.length < 5) bad.push(`${m}（種子 ${seed}，最後按的：${trail.slice(-4).join(' → ')}）`); };
   const done = new Set(); let pressed = 0;

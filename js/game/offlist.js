@@ -37,8 +37,9 @@ function oddFromScav(name, total, kept){
   const at=S.t+35+keyedRand('oddsc'+id)*70;
   // 一天只有幾個人會來要清單以外的東西；今天排滿了，留下來的就放在架上，過幾天才有人來要
   const today=S.jobs.filter(j=>j.kind==='odd').length+S.pending.filter(c=>c.odd).length;
-  if (kept){ addOdd(id, total); if (today<ODD_DAY) queueOdd(id, at); }
-  else if (OFF_CASES[id].use && today<ODD_DAY) queueOdd(id, at, true);
+  const max=S.duty==='half'?ODD_MINE:ODD_DAY;
+  if (kept){ addOdd(id, total); if (today<max) queueOdd(id, at); }
+  else if (OFF_CASES[id].use && today<max) queueOdd(id, at, true);
 }
 
 /** 舊存檔裡的品項改用現在的代號與寫法；已經在問的那一題也換成更正過的 */

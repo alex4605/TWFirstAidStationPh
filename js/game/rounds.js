@@ -64,7 +64,7 @@ function queueTempRound(){
     title:'冷藏溫度記錄', who:'冷藏溫度紀錄表'});
 }
 function tickRounds(){
-  if (S.t >= (S.nextTemp||120)){ S.nextTemp=(S.nextTemp||120)+120; if (S.t<700) queueTempRound(); }
+  if (S.t >= (S.nextTemp||120)){ S.nextTemp=(S.nextTemp||120)+120; if (S.t<700){ if (mateTemp()) log('同事去冷藏庫記了溫度。'); else queueTempRound(); } }
   for (const j of S.jobs){
     if (j.kind!=='walk' || j.status!=='pending' || S.t<j.due) continue;
     j.status='missed'; j.doneAt=S.t;

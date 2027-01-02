@@ -22,9 +22,10 @@ function askEndEarly(){
   if (offDay()){ if (!S.task) askRestEnd(); return; }
   const q=pending().length;
   openModal(`<h1>現在就結束白班？</h1><p class="kicker">現在 ${clock(S.t)}　·　白班到 20:00</p>
-    <div class="note warn">結束之後不能再回來。${q?`佇列裡的 <b>${q} 項</b>會算成沒有處理，`:''}之後的處方與事件也都不會發生。</div>
-    <div class="btnrow"><button class="pbtn" id="keepon" data-esc>繼續值班</button><button class="gbtn" id="endnow">結束白班，進入交班</button></div>`,
-    ()=>{ $('keepon').onclick=()=>closeModal(); $('endnow').onclick=()=>{ closeModal(false); openHandover(); }; });
+    <div class="note warn">結束之後不能再回來。沒有人接手的話，${q?`佇列裡的 <b>${q} 項</b>會算成沒有處理，`:''}之後的處方與事件也都不會發生。</div>
+    ${canHand()?'<div class="note ok"><b>累了可以交棒。</b>隔壁站的藥師過來接到 20:00：佇列裡的和之後的處方由他配，架上的藥照樣用掉一整天的量。他做的不列入你的評核，你去躺下，明天比較不累。</div>':''}
+    <div class="btnrow"><button class="pbtn" id="keepon" data-esc>繼續值班</button>${canHand()?'<button class="gbtn" id="handon">請同事接手到 20:00</button>':''}<button class="gbtn" id="endnow">${canHand()?'沒有人接手，直接結束':'結束白班，進入交班'}</button></div>`,
+    ()=>{ $('keepon').onclick=()=>closeModal(); if ($('handon')) $('handon').onclick=()=>{ closeModal(false); mateFinish(); }; $('endnow').onclick=()=>{ closeModal(false); openHandover(); }; });
 }
 /* 睡前還能做多少事。白天先分裝好、先歸檔的，晚上就不用再花時間——所以三樣都留得下來的，是白天有準備的人 */
 const eveCost=()=>({pack:S.packReady||activeWith('pack')?0:T.evePack, orders:T.eveOrders, ctrl:S.tidy?T.eveCtrlTidy:T.eveCtrl});

@@ -28,7 +28,7 @@ function selfWatch(){
 function debugRows(){
   const n=s=>S.jobs.filter(j=>j.status===s).length, bad=selfCheck(), fps=perf.fps?perf.fps.toFixed(0)+' fps':'沒有量到', c=renderer&&$('scene');
   return [['版本','v1.11'],['種子',`${SEED}　第 ${DAY} 天（顯示 ${dayName(DAY)}）`],['身分',`${me().from||'—'}／${me().place}／${[].concat(me().also||[]).join('+')}`],
-    ['時間',`${clock(S.t)}${S.off?'　休息日':''}${S.left?'　離開':''}${S.peace?'　停火':''}`],
+    ['時間',`${clock(S.t)}${S.duty==='half'?'　兩個人':''}${S.handAt!=null?`　${clock(S.handAt)} 交棒`:''}${S.off?'　休息日':''}${S.left?'　離開':''}${S.peace?'　停火':''}`],
     ['工作',`${S.jobs.length} 件：${JOB_STATUS.map(s=>s+' '+n(s)).join('、')}；排程 ${S.nextJob}/${JOBS.length}`],
     ['數值',`疲勞 ${Math.round(S.fatigue)}　油 ${Math.round(S.fuel)}　冰箱 ${S.fridge.toFixed(1)}　曝光 ${Math.round(S.expo)}　錯誤 ${S.errors}`],
     ['畫面',c?`3D 開　${c.width}×${c.height}　畫質 ${SET.quality}（${perf.level}）　${fps}`:'3D 關'],['載入',BOOT.ms?`${(BOOT.ms/1000).toFixed(1)} 秒`:'—'],

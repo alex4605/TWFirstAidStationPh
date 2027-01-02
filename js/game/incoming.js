@@ -225,7 +225,7 @@ function answerLogi(j){
       picked.forEach(id=>{
         const d=drugById[id]; if (!d) return;
         const n = Math.max(1, Math.round(d.have*rnd(.25,.45)));
-        takeStock(d,n);
+        takeStock(d,n,{});
         gaveList.push(`${drugShort(d)} −${n}`);
         if (d.st==='ctrl'){
           mark('P3', rec, rec

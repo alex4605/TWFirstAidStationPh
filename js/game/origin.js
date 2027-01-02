@@ -255,6 +255,7 @@ function applyWho(){
   if (S.who) startOdd();                // 清單以外的東西、要你現場調的
   if (S.who) dayLoad();               // 一天的量：選擇題和處方都收到做得完的數目
   JOBS.sort((a,b)=>a.t-b.t);
+  if (S.duty==='half') splitDay();     // 今天有兩個人：一部分歸同事
   if (DAY<=4 || !CARRY){ if (p.fuel) S.fuel+=p.fuel; if (BAG[w.bag].ice) S.iceReady=true;
     S.fatigue=Math.max(0,(f.fresh?0:S.fatigue)+meParts(w).reduce((a,p)=>a+(p.tired||0),0));
     if (WHY[w.why].brings) oldStock(WHY[w.why].brings).forEach(id=>addOdd(id, OFFLIST[id].q, '你自己帶來的')); }      // 接續的班：油和疲勞從昨天帶過來

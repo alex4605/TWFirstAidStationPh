@@ -16,8 +16,8 @@ const doseOf=dose=>{ const t=dose.replace(/[\d.]+\s*mg\s*\/\s*[\d.]+\s*mL/gi,' '
 
 /** 這個人今天在本站拿過的藥，一筆一列：藥名、原處方的用法、幾點、誰開的、給了多少。要看得出有沒有跟手上這張重疊；判斷留給玩家 */
 function givenRows(p){
-  return p.given.slice().reverse().map(g=>{ const j=S.jobs.find(x=>x.n===g.n), d=drugById[g.d], c=j&&j.counted, swap=j&&j.drug.id!==g.d;
-    return `<div class="gv"><b>${d.n}</b>${j?`<span class="gd">${swap?`代替 ${rxShort(j)} ${j.dose}`:j.dose}</span>`:''}<small>${clock(g.t)}${j?`　${j.by}開立`:''}${c&&!swap?`　給了 ${c.total} ${c.unit||'顆'}`:''}${j?`　#${num(j)}`:''}</small></div>`; }).join('');
+  return p.given.slice().reverse().map(g=>{ const j=S.jobs.find(x=>x.n===g.n), d=drugById[g.d], c=j&&j.counted, swap=j&&j.drug.id!==g.d, he=!j&&g.dose;
+    return `<div class="gv"><b>${d.n}</b>${j?`<span class="gd">${swap?`代替 ${rxShort(j)} ${j.dose}`:j.dose}</span>`:he?`<span class="gd">${g.dose}</span>`:''}<small>${clock(g.t)}${j?`　${j.by}開立`:''}${c&&!swap?`　給了 ${c.total} ${c.unit||'顆'}`:''}${j?`　#${num(j)}`:he?`　${g.by}開立　同事配了 ${g.q} ${d.u}`:''}</small></div>`; }).join('');
 }
 function renderRx(j){
   const p=j.pat, age=Math.round(S.t-j.issued);

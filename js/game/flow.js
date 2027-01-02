@@ -140,7 +140,7 @@ const FLOW_AFTER={
     else if (j.rows.some(r=>r.err!=='ok')) say(j.who,pick2(['真的欸。你不說我還沒發現，我把差異寫在單子上帶回去。','少的我簽，多的你留著。下一趟我再跟他們對。','我回去再找一次。找不到就是真的沒有。'],j),5200);
   },
   pack(j,m){
-    j.rows.forEach((r,i)=>takeStock(drugById[r.id], Math.min(drugById[r.id].have, j.ans[i]*r.per)));
+    j.rows.forEach((r,i)=>takeStock(drugById[r.id], Math.min(drugById[r.id].have, j.ans[i]*r.per),{}));
     const i=m.indexOf('bad');
     if (i>=0) S.pending.push({at:S.t+60+keyedRand('flows'+j.k)*60, note:{who:j.who, txt:`藥師，${drugShort(drugById[j.rows[i].id])} 不夠，還沒到最後一天就沒了。`}});
     say(j.who, m.includes('mid')?'這麼多？我還以為不夠分。那我帶走了。':'好，我清點過了，走了。',4400);
